@@ -69,4 +69,13 @@ texts! {
 
     /// The gentle nudge when a distracting app stays in front during focus.
     FocusNudge => "Terug naar je focus?", "Back to your focus?";
+    /// Label in the summary of a focus session, before the focused time.
+    FocusFocused => "Gefocust", "Focused";
+    /// Label in the summary of a focus session, before the number of pauses.
+    FocusPauses => "Pauzes", "Pauses";
+    /// Label in the summary of a focus session, before the number of
+    /// notifications that were held back.
+    FocusHeld => "Bewaarde meldingen", "Held notifications";
+    /// Label in the summary of a focus session, before the number of nudges.
+    FocusNudges => "Duwtjes", "Nudges";
 }

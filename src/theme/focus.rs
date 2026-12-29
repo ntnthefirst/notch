@@ -1,6 +1,10 @@
-//! Tuning of focus and the countdown timer.
+//! Tuning of focus sessions and the countdown timer.
 
 use super::clock::{HOUR_MS, MINUTE_MS, SECOND_MS};
+
+/// Shortest and longest focus session. Any other length is brought inside.
+pub const SESSION_MIN_MS: u64 = MINUTE_MS;
+pub const SESSION_MAX_MS: u64 = 8 * HOUR_MS;
 
 /// Shortest and longest countdown.
 pub const COUNTDOWN_MIN_MS: u64 = SECOND_MS;
