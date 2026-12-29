@@ -45,16 +45,16 @@ fn closing_the_page_stops_everything_at_once() {
     let busy = session.open(at(1)).unwrap();
     session.admitted(busy, at(1));
     session.transfer_started(busy, at(1));
-    assert!(session.expired(at(2)).is_empty());
+    assert!(!session.is_expired(waiting, at(2)));
+    assert!(!session.is_expired(busy, at(2)));
 
     session.stop(StopReason::PageClosed);
     assert!(!session.is_running());
     assert_eq!(session.open(at(2)), Err(Refusal::NotRunning));
     assert_eq!(session.reserve(busy, 1), Err(Refusal::NotRunning));
     // Every open connection is to be cut, however fresh.
-    let mut expired = session.expired(at(2));
-    expired.sort_by_key(|id| *id != waiting);
-    assert_eq!(expired, [waiting, busy]);
+    assert!(session.is_expired(waiting, at(2)));
+    assert!(session.is_expired(busy, at(2)));
     assert_eq!(
         session.take_events(),
         [Event::Stopped(StopReason::PageClosed)]
@@ -89,8 +89,8 @@ fn connections_beyond_the_limit_are_refused() {
 fn a_request_head_has_a_fixed_time_to_arrive() {
     let mut session = running();
     let slow = session.open(at(100)).unwrap();
-    assert!(session.expired(at(109)).is_empty());
-    assert_eq!(session.expired(at(110)), [slow]);
+    assert!(!session.is_expired(slow, at(109)));
+    assert!(session.is_expired(slow, at(110)));
 }
 
 #[test]
@@ -100,10 +100,10 @@ fn trickling_a_request_does_not_buy_more_time() {
     // One byte every second, for as long as it likes.
     for second in 1..10 {
         session.progress(slow, at(second));
-        assert!(session.expired(at(second)).is_empty());
+        assert!(!session.is_expired(slow, at(second)));
     }
     session.progress(slow, at(10));
-    assert_eq!(session.expired(at(10)), [slow]);
+    assert!(session.is_expired(slow, at(10)));
 }
 
 #[test]
@@ -115,11 +115,20 @@ fn a_transfer_lives_as_long_as_it_moves() {
     // Long past the head timeout, but still moving.
     for second in (10..200).step_by(15) {
         session.progress(id, at(second));
-        assert!(session.expired(at(second + 14)).is_empty());
+        assert!(!session.is_expired(id, at(second + 14)));
     }
     // Last progress was at 190.
-    assert!(session.expired(at(209)).is_empty());
-    assert_eq!(session.expired(at(210)), [id]);
+    assert!(!session.is_expired(id, at(209)));
+    assert!(session.is_expired(id, at(210)));
+}
+
+#[test]
+fn each_connection_is_judged_on_its_own() {
+    let mut session = running();
+    let old = session.open(at(0)).unwrap();
+    let fresh = session.open(at(8)).unwrap();
+    assert!(session.is_expired(old, at(10)));
+    assert!(!session.is_expired(fresh, at(10)));
 }
 
 #[test]
@@ -127,8 +136,8 @@ fn an_answered_request_that_stalls_is_dropped_too() {
     let mut session = running();
     let id = session.open(at(0)).unwrap();
     session.admitted(id, at(3));
-    assert!(session.expired(at(22)).is_empty());
-    assert_eq!(session.expired(at(23)), [id]);
+    assert!(!session.is_expired(id, at(22)));
+    assert!(session.is_expired(id, at(23)));
 }
 
 #[test]
@@ -315,5 +324,6 @@ fn unknown_connections_are_ignored() {
     session.received(id, "ghost".to_owned(), at(1));
     assert_eq!(session.reserve(id, 1), Err(Refusal::NotRunning));
     assert!(session.take_events().is_empty());
-    assert!(session.expired(at(1_000)).is_empty());
+    // Whoever still holds on to it is told to let go.
+    assert!(session.is_expired(id, at(1)));
 }

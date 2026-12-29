@@ -143,7 +143,7 @@ impl Session {
     }
 
     /// Stops sharing. Open connections stay known until they are closed,
-    /// and [`Session::expired`] names them all from now on.
+    /// and every one of them counts as expired from now on.
     pub fn stop(&mut self, reason: StopReason) {
         if self.running {
             self.running = false;
@@ -262,22 +262,20 @@ impl Session {
         }
     }
 
-    /// The connections to cut off now: too slow with their request, stalled
-    /// in a transfer, or simply still open after the session stopped.
-    pub fn expired(&self, now: Duration) -> Vec<ConnectionId> {
-        self.connections
-            .iter()
-            .filter(|connection| {
-                let (since, allowed) = match connection.phase {
-                    Phase::Head => (connection.opened, self.limits.head_timeout),
-                    Phase::Serving | Phase::Transfer => {
-                        (connection.last_progress, self.limits.stall_timeout)
-                    }
-                };
-                !self.running || now.saturating_sub(since) >= allowed
-            })
-            .map(|connection| connection.id)
-            .collect()
+    /// Whether a connection has to be cut off now: too slow with its
+    /// request, stalled while being served, or simply still open after the
+    /// session stopped.
+    pub fn is_expired(&self, id: ConnectionId, now: Duration) -> bool {
+        let Some(connection) = self.connections.iter().find(|c| c.id == id) else {
+            return true;
+        };
+        let (since, allowed) = match connection.phase {
+            Phase::Head => (connection.opened, self.limits.head_timeout),
+            Phase::Serving | Phase::Transfer => {
+                (connection.last_progress, self.limits.stall_timeout)
+            }
+        };
+        !self.running || now.saturating_sub(since) >= allowed
     }
 
     /// Hands over what happened since the last call, oldest first.
