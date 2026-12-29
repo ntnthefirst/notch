@@ -2,7 +2,14 @@
 //! in here, in [`crate::render`] and in the dev tooling, behind functions
 //! that cannot be misused.
 
+pub mod adapters;
 pub mod com;
+pub mod files;
 pub mod folders;
 pub mod instance;
 pub mod locale;
+pub mod random;
+pub mod sockets;
+
+#[cfg(test)]
+pub mod scratch;
