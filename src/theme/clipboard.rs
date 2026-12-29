@@ -19,3 +19,6 @@ pub const CALC_MAX_DECIMALS: usize = 10;
 
 /// Longest text that is tried as a colour, in bytes.
 pub const COLOUR_MAX_LENGTH: usize = 64;
+
+/// Longest text that is tried as a link, in bytes.
+pub const LINK_MAX_LENGTH: usize = 2048;
