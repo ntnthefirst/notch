@@ -638,4 +638,23 @@ texts! {
     BrightnessFailed =>
         "De helderheid kon niet aangepast worden.",
         "The brightness could not be changed.";
+
+    /// In the empty search field of the app launcher.
+    LauncherHint => "Zoek een app", "Search for an app";
+    /// Shown when no app fits what was typed.
+    LauncherNothingFound => "Geen app gevonden.", "No app found.";
+    /// Shown when Windows would not list the installed apps.
+    LauncherListFailed =>
+        "De lijst met je apps kon niet geladen worden.",
+        "The list of your apps could not be loaded.";
+
+    /// Heading above the actions for the app in front.
+    QuickTitle => "Snelle acties", "Quick actions";
+    /// Shown when the app in front has no quick actions.
+    QuickNone => "Geen snelle acties voor deze app.", "No quick actions for this app.";
+    /// Under the small-screen action while the browser plays no video.
+    QuickNeedsVideo => "Er speelt geen video.", "No video is playing.";
+    /// Under the keep and convert actions while nothing is selected in
+    /// Explorer.
+    QuickNeedsFiles => "Selecteer eerst bestanden.", "Select files first.";
 }

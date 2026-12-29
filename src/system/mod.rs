@@ -7,3 +7,4 @@
 
 pub mod battery;
 pub mod brightness;
+pub mod launcher;
