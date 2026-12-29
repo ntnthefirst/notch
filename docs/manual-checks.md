@@ -150,3 +150,139 @@ break a check that passed sets it back to `unverified`.
   prompt, and they talk to it with a plain connection instead of a browser.
   A real phone, its browser, its camera, the Wi-Fi network and the
   firewall are not covered by any of them.
+
+## Calls and notifications
+
+What was learned without showing anything, on Windows 11 build 26300: for
+a program without a package, as Notch is, Windows reports notification
+access as allowed without a question, and refuses to report changes to
+the notifications (error 0x80070490). So Notch asks for the list every 3
+seconds. The checks below are written with that in mind.
+
+### A call in Teams is seen from start to end
+
+- Status: unverified
+- Needs: the calls page in Notch. It does not exist yet: so far there is
+  the detection, with nothing on screen to show it. When the page is
+  built, the steps must name the exact clicks. Also a Teams account and a
+  microphone.
+- Appears: Notch with its calls page, and Teams with a meeting, for as
+  long as the meeting lasts.
+- Steps:
+  1. Start Notch. In Teams, start a meeting with "Meet now", microphone
+     on, camera off.
+  2. Turn the camera on in Teams, wait a few seconds, turn it off again.
+  3. Put another window in front and minimise Teams. In Notch, click
+     "return to call".
+  4. Leave the meeting.
+- Pass:
+  - Step 1: within about a second Notch shows a call in Teams, counting
+    from the moment the meeting took the microphone, with the camera off.
+  - Step 2: the camera state in Notch follows, on and off.
+  - Step 3: the Teams window is restored and comes in front.
+  - Step 4: the call goes away after the short grace period.
+- Why by hand: the tests feed made-up records and windows to the
+  detection. A real meeting, the records Windows writes for it and the
+  window Teams opens are not covered by any of them, and bringing a window
+  in front is never done in a test.
+
+### A call in Meet is seen in a browser
+
+- Status: unverified
+- Needs: the calls page in Notch, as above. A Google account and a
+  microphone.
+- Appears: Notch with its calls page, and a browser with a meeting.
+- Steps:
+  1. In Chrome or Edge, open `meet.google.com`, start a meeting and allow
+     the microphone.
+  2. Switch to another tab in the same browser window and wait ten
+     seconds.
+  3. Go back to the meeting and leave it.
+- Pass:
+  - Step 1: Notch shows a call in Meet.
+  - Step 2: the call stays, although the window no longer says Meet.
+  - Step 3: the call goes away.
+- Why by hand: which title a browser gives a meeting, and how it holds
+  the microphone, can only be seen with a real browser.
+
+### Other uses of the microphone are not a call
+
+- Status: unverified
+- Needs: the calls page in Notch, as above.
+- Appears: Notepad, Sound Recorder and a browser, each for a few seconds.
+- Steps:
+  1. With no meeting open, press Win+H and dictate a sentence into
+     Notepad.
+  2. Record a few seconds in Sound Recorder.
+  3. In a browser, use voice search on a page that is not a meeting.
+  4. Join a Discord voice channel, then close Discord to the tray.
+- Pass:
+  - Steps 1 to 3: Notch shows no call at any moment.
+  - Step 4: Notch shows a call in Discord until the window is closed, and
+    none after. That is a known limit, not a fault: a call needs a window
+    to show for it, so that a record left behind by a crash is not taken
+    for a call.
+- Why by hand: needs a real microphone and the real apps.
+
+### Notification access is asked for only after a click
+
+- Status: unverified
+- Needs: the notifications page in Notch. It does not exist yet: so far
+  there is the reading and the model, with nothing on screen to show them.
+  When the page is built, the steps must name the exact clicks.
+- Appears: the notifications page of Notch. Possibly, only after your
+  click in step 2, a question from Windows whether Notch may read your
+  notifications; it stays until you answer. And the Settings app of
+  Windows, which you open yourself in step 3.
+- Steps:
+  1. Start Notch and open the notifications page. Do not click anything.
+  2. Only if the page says that Notch may not read your notifications
+     yet: click the button to allow it, and answer yes if Windows asks.
+  3. In Windows Settings, under Privacy & security, Notifications, turn
+     notification access off. Open the notifications page of Notch again.
+  4. Turn notification access on again and open the page once more.
+- Pass:
+  - Step 1: no question from Windows appears by itself. On a PC like the
+    one described above the notifications are simply listed.
+  - Step 2: after a yes, the notifications are listed. This path has
+    never been run; write down what Windows showed.
+  - Step 3: the page shows one sentence saying that reading notifications
+    is off, and lists nothing.
+  - Step 4: the list is back.
+- Why by hand: asking for access can put a system dialog on screen, so no
+  test ever does it, and the settings of Windows are never changed by a
+  test.
+
+### A WhatsApp or mail notification arrives and can be handled
+
+- Status: unverified
+- Needs: the notifications page and the focus page in Notch, as above.
+  WhatsApp Desktop or Outlook, and someone to send a message.
+- Appears: the notifications page of Notch, the banner Windows itself
+  shows for each message, and the app you click through to.
+- Steps:
+  1. With WhatsApp not in front, have someone send you a message. Or
+     send yourself a mail in Outlook.
+  2. Click the notification in Notch.
+  3. Mute that app in Notch, receive another message, then unmute it.
+  4. Turn hide-content mode on, look, and turn it off again.
+  5. Dismiss one notification in Notch, then open the notification
+     centre of Windows.
+  6. Start a focus session, receive a message, and end the session.
+  7. Search the data folder of Notch for a word from one of the messages.
+- Pass:
+  - Step 1: within about 3 seconds the message is listed under its app,
+    newest first, with its title and text.
+  - Step 2: that app opens or comes in front.
+  - Step 3: the group goes away and the new message is not shown. After
+    unmuting, what Windows still holds comes back, without being
+    announced as new.
+  - Step 4: each app shows a count and no text. The text is back within
+    about 3 seconds after turning the mode off.
+  - Step 5: the notification is gone from Notch and stays gone, while
+    Windows still lists it.
+  - Step 6: nothing new is shown during the session, and the session
+    counts one held notification. It appears when the session ends.
+  - Step 7: no file holds the word.
+- Why by hand: no test reads a real notification, and opening an app is
+  never done in a test.
