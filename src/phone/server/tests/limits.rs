@@ -48,72 +48,72 @@ fn a_wrong_token_gets_nothing() {
     assert!(fixture.events().is_empty());
 }
 
+/// Sends each request and expects its status, with nothing else.
+fn expect_statuses(fixture: &Fixture, cases: &[(String, u16)]) {
+    for (request, status) in cases {
+        let response = fixture.send(request.as_bytes());
+        let shown: String = request.chars().take(40).collect();
+        assert_eq!(response.status, *status, "{shown:?}");
+        assert!(response.body.is_empty(), "{shown:?}");
+    }
+    assert!(fixture.received_names().is_empty());
+    // The server is still fine after all that.
+    assert_eq!(fixture.get("/files").status, 200);
+}
+
 #[test]
 fn malformed_requests_get_a_short_status() {
     let fixture = Fixture::start("malformed", roomy());
+    let token = &fixture.token;
+    let upload = format!("POST /{token}/upload");
+    let cases = [
+        ("hello\r\n\r\n".to_owned(), 400),
+        (format!("GET /{token}/ HTTP/1.1\r\n\r\n"), 400),
+        (format!("GET /{token}/ HTTP/1.0\r\nHost: t\r\n\r\n"), 505),
+        (
+            format!("DELETE /{token}/file/0 HTTP/1.1\r\nHost: t\r\n\r\n"),
+            405,
+        ),
+        (
+            format!("POST /{token}/ HTTP/1.1\r\nHost: t\r\nContent-Length: 0\r\n\r\n"),
+            405,
+        ),
+        (format!("{upload} HTTP/1.1\r\nHost: t\r\n\r\n"), 411),
+        (
+            format!("{upload} HTTP/1.1\r\nHost: t\r\nTransfer-Encoding: chunked\r\n\r\n"),
+            501,
+        ),
+        (
+            format!("{upload}?name=%zz HTTP/1.1\r\nHost: t\r\nContent-Length: 1\r\n\r\nx"),
+            400,
+        ),
+    ];
+    expect_statuses(&fixture, &cases);
+
+    // The first bytes of an encrypted connection, as a phone sends them
+    // when it tries https on this port.
+    let response = fixture.send(b"\x16\x03\x01\x02\x00\x01\x00\x01\xfc\x03\x03");
+    assert_eq!(response.status, 400);
+}
+
+#[test]
+fn oversized_requests_get_a_short_status() {
+    let fixture = Fixture::start("oversized", roomy());
     let token = &fixture.token;
     let huge_header = format!(
         "GET /{token}/ HTTP/1.1\r\nHost: t\r\nX-Big: {}\r\n\r\n",
         "h".repeat(20 * KIB)
     );
-    let long_path = format!(
-        "GET /{token}/{} HTTP/1.1\r\nHost: t\r\n\r\n",
-        "p".repeat(6 * KIB)
-    );
     let many_headers = format!(
         "GET /{token}/ HTTP/1.1\r\nHost: t\r\n{}\r\n",
         "X-H: v\r\n".repeat(100)
     );
-    let cases = [
-        (
-            b"\x16\x03\x01\x02\x00\x01\x00\x01\xfc\x03\x03".to_vec(),
-            400,
-        ),
-        (b"hello\r\n\r\n".to_vec(), 400),
-        (format!("GET /{token}/ HTTP/1.1\r\n\r\n").into_bytes(), 400),
-        (
-            format!("GET /{token}/ HTTP/1.0\r\nHost: t\r\n\r\n").into_bytes(),
-            505,
-        ),
-        (
-            format!("DELETE /{token}/file/0 HTTP/1.1\r\nHost: t\r\n\r\n").into_bytes(),
-            405,
-        ),
-        (
-            format!("POST /{token}/ HTTP/1.1\r\nHost: t\r\nContent-Length: 0\r\n\r\n").into_bytes(),
-            405,
-        ),
-        (
-            format!("POST /{token}/upload HTTP/1.1\r\nHost: t\r\n\r\n").into_bytes(),
-            411,
-        ),
-        (
-            format!(
-                "POST /{token}/upload HTTP/1.1\r\nHost: t\r\nTransfer-Encoding: chunked\r\n\r\n"
-            )
-            .into_bytes(),
-            501,
-        ),
-        (
-            format!(
-                "POST /{token}/upload?name=%zz HTTP/1.1\r\nHost: t\r\nContent-Length: 1\r\n\r\nx"
-            )
-            .into_bytes(),
-            400,
-        ),
-        (huge_header.into_bytes(), 431),
-        (many_headers.into_bytes(), 431),
-        (long_path.into_bytes(), 414),
-    ];
-    for (request, status) in cases {
-        let response = fixture.send(&request);
-        let shown = String::from_utf8_lossy(&request[..request.len().min(40)]).into_owned();
-        assert_eq!(response.status, status, "{shown:?}");
-        assert!(response.body.is_empty());
-    }
-    assert!(fixture.received_names().is_empty());
-    // The server is still fine after all that.
-    assert_eq!(fixture.get("/files").status, 200);
+    let long_path = format!(
+        "GET /{token}/{} HTTP/1.1\r\nHost: t\r\n\r\n",
+        "p".repeat(6 * KIB)
+    );
+    let cases = [(huge_header, 431), (many_headers, 431), (long_path, 414)];
+    expect_statuses(&fixture, &cases);
 }
 
 #[test]
