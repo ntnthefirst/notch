@@ -28,7 +28,8 @@ pub const PAGE_REFRESH: Duration = Duration::from_secs(5);
 pub const MAX_CONNECTIONS: usize = 8;
 /// A request head has to arrive in full within this time.
 pub const HEAD_TIMEOUT: Duration = Duration::from_secs(10);
-/// A transfer that moves no bytes for this long is given up.
+/// A transfer that moves less than one chunk in this time is given up,
+/// and so is an answer that is not taken in this time.
 pub const STALL_TIMEOUT: Duration = Duration::from_secs(20);
 /// Sharing stops by itself after this long without a visit or transfer.
 pub const IDLE_STOP: Duration = Duration::from_secs(10 * 60);
@@ -43,8 +44,9 @@ pub const MAX_HEAD_BYTES: usize = 8 * 1024;
 pub const MAX_LINE_BYTES: usize = 4 * 1024;
 pub const MAX_HEADERS: usize = 48;
 
-/// How often the listener looks for new connections and expired ones.
-pub const LISTEN_INTERVAL: Duration = Duration::from_millis(25);
+/// Longest wait on a socket before looking whether the session stopped or
+/// the connection's time is up. Also how fast a stop takes effect.
+pub const WAIT_SLICE: Duration = Duration::from_millis(50);
 /// Bytes moved between socket and disk in one step.
 pub const CHUNK_BYTES: usize = 64 * 1024;
 /// After an answer, how long and how much of an unread request is still

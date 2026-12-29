@@ -1,0 +1,362 @@
+//! What a stranger or a broken client does, and how sharing ends.
+
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::time::{Duration, Instant};
+
+use super::{Fixture, KIB, LOOPBACK, PATIENCE, eventually, noise, parse, read_all, roomy};
+use crate::phone::server::{Config, Server, StartError};
+use crate::phone::session::{Event, Limits, StopReason};
+use crate::phone::token::Token;
+use crate::platform::scratch::Scratch;
+use crate::strings::{Lang, Text};
+
+#[test]
+fn a_wrong_token_gets_nothing() {
+    let fixture = Fixture::start("wrong-token", roomy());
+    let wrong = Token::from_random([0x42; 16]);
+    let wrong = wrong.as_str();
+    let real = &fixture.token;
+    let requests = [
+        "GET / HTTP/1.1\r\nHost: t\r\n\r\n".to_owned(),
+        "GET /files HTTP/1.1\r\nHost: t\r\n\r\n".to_owned(),
+        "GET /favicon.ico HTTP/1.1\r\nHost: t\r\n\r\n".to_owned(),
+        format!("GET /{wrong}/ HTTP/1.1\r\nHost: t\r\n\r\n"),
+        format!("GET /{wrong}/files HTTP/1.1\r\nHost: t\r\n\r\n"),
+        format!("GET /{wrong}/file/0 HTTP/1.1\r\nHost: t\r\n\r\n"),
+        format!("GET /{real} HTTP/1.1\r\nHost: t\r\n\r\n"),
+        format!("GET /{}/ HTTP/1.1\r\nHost: t\r\n\r\n", &real[..20]),
+        format!("GET /x/../{real}/ HTTP/1.1\r\nHost: t\r\n\r\n"),
+        format!(
+            "POST /{wrong}/upload?name=a.txt HTTP/1.1\r\nHost: t\r\nContent-Length: 4\r\n\r\ndata"
+        ),
+        "POST /upload?name=a.txt HTTP/1.1\r\nHost: t\r\nContent-Length: 4\r\n\r\ndata".to_owned(),
+    ];
+    for request in requests {
+        let response = fixture.send(request.as_bytes());
+        let line = request.lines().next().unwrap();
+        assert_eq!(response.status, 404, "{line}");
+        // No detail: not a byte of body, and the same head every time.
+        assert!(response.body.is_empty(), "{line}");
+        assert!(
+            response
+                .head
+                .starts_with("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n")
+        );
+    }
+    assert!(fixture.received_names().is_empty());
+    assert!(fixture.events().is_empty());
+}
+
+#[test]
+fn malformed_requests_get_a_short_status() {
+    let fixture = Fixture::start("malformed", roomy());
+    let token = &fixture.token;
+    let huge_header = format!(
+        "GET /{token}/ HTTP/1.1\r\nHost: t\r\nX-Big: {}\r\n\r\n",
+        "h".repeat(20 * KIB)
+    );
+    let long_path = format!(
+        "GET /{token}/{} HTTP/1.1\r\nHost: t\r\n\r\n",
+        "p".repeat(6 * KIB)
+    );
+    let many_headers = format!(
+        "GET /{token}/ HTTP/1.1\r\nHost: t\r\n{}\r\n",
+        "X-H: v\r\n".repeat(100)
+    );
+    let cases = [
+        (
+            b"\x16\x03\x01\x02\x00\x01\x00\x01\xfc\x03\x03".to_vec(),
+            400,
+        ),
+        (b"hello\r\n\r\n".to_vec(), 400),
+        (format!("GET /{token}/ HTTP/1.1\r\n\r\n").into_bytes(), 400),
+        (
+            format!("GET /{token}/ HTTP/1.0\r\nHost: t\r\n\r\n").into_bytes(),
+            505,
+        ),
+        (
+            format!("DELETE /{token}/file/0 HTTP/1.1\r\nHost: t\r\n\r\n").into_bytes(),
+            405,
+        ),
+        (
+            format!("POST /{token}/ HTTP/1.1\r\nHost: t\r\nContent-Length: 0\r\n\r\n").into_bytes(),
+            405,
+        ),
+        (
+            format!("POST /{token}/upload HTTP/1.1\r\nHost: t\r\n\r\n").into_bytes(),
+            411,
+        ),
+        (
+            format!(
+                "POST /{token}/upload HTTP/1.1\r\nHost: t\r\nTransfer-Encoding: chunked\r\n\r\n"
+            )
+            .into_bytes(),
+            501,
+        ),
+        (
+            format!(
+                "POST /{token}/upload?name=%zz HTTP/1.1\r\nHost: t\r\nContent-Length: 1\r\n\r\nx"
+            )
+            .into_bytes(),
+            400,
+        ),
+        (huge_header.into_bytes(), 431),
+        (many_headers.into_bytes(), 431),
+        (long_path.into_bytes(), 414),
+    ];
+    for (request, status) in cases {
+        let response = fixture.send(&request);
+        let shown = String::from_utf8_lossy(&request[..request.len().min(40)]).into_owned();
+        assert_eq!(response.status, status, "{shown:?}");
+        assert!(response.body.is_empty());
+    }
+    assert!(fixture.received_names().is_empty());
+    // The server is still fine after all that.
+    assert_eq!(fixture.get("/files").status, 200);
+}
+
+#[test]
+fn file_and_session_size_limits_are_enforced() {
+    let fixture = Fixture::start("size-limits", roomy());
+    // Stating a size over the limit is refused before any body is read.
+    let too_large = fixture.send(&fixture.upload_head("name=huge.bin", 1024 * KIB + 1));
+    assert_eq!(too_large.status, 413);
+
+    assert_eq!(
+        fixture.upload("name=a.bin", &noise(1024 * KIB, 1)).status,
+        201
+    );
+    // 512 KiB of the session total are left.
+    let over_total = fixture.send(&fixture.upload_head("name=b.bin", 512 * KIB + 1));
+    assert_eq!(over_total.status, 507);
+    assert_eq!(
+        fixture.upload("name=c.bin", &noise(512 * KIB, 2)).status,
+        201
+    );
+    let full = fixture.send(&fixture.upload_head("name=d.bin", 1));
+    assert_eq!(full.status, 507);
+
+    assert_eq!(fixture.received_names(), ["a.bin", "c.bin"]);
+    // Downloads are not held back by a full session.
+    assert_eq!(fixture.get("/file/0").status, 200);
+}
+
+#[test]
+fn connections_beyond_the_limit_are_refused() {
+    let fixture = Fixture::start("connection-limit", roomy());
+    // Four clients connect and say nothing.
+    let mut silent: Vec<TcpStream> = (0..4).map(|_| fixture.connect()).collect();
+    // The fifth is turned away at the door, before it has asked anything.
+    let refused = parse(&read_all(&mut fixture.connect()));
+    assert_eq!(refused.status, 503);
+    assert!(refused.body.is_empty());
+
+    // When one of them leaves, there is room again.
+    drop(silent.pop());
+    eventually("a place frees up", || {
+        fixture.status_of("/files") == Some(200)
+    });
+}
+
+#[test]
+fn a_client_that_is_too_slow_with_its_request_is_cut_off() {
+    let limits = Limits {
+        head_timeout: Duration::from_millis(300),
+        ..roomy()
+    };
+    let fixture = Fixture::start("slow-head", limits);
+    let mut stream = fixture.connect();
+    let started = Instant::now();
+    // A byte now and then, forever, never finishing the head.
+    let mut cut_off = false;
+    for _ in 0..200 {
+        if stream.write_all(b"G").is_err() {
+            cut_off = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    let nothing = read_all(&mut stream);
+    assert!(cut_off || nothing.is_empty());
+    assert!(
+        started.elapsed() < PATIENCE / 2,
+        "took {:?}",
+        started.elapsed()
+    );
+    // And the server still serves others.
+    assert_eq!(fixture.get("/files").status, 200);
+}
+
+#[test]
+fn a_broken_upload_leaves_nothing_behind() {
+    let fixture = Fixture::start("broken-upload", roomy());
+    let mut stream = fixture.connect();
+    stream
+        .write_all(&fixture.upload_head("name=half.bin", 100_000))
+        .unwrap();
+    stream.write_all(&noise(40_000, 5)).unwrap();
+    // While it comes in, only the partial file exists.
+    eventually("the partial file appears", || {
+        fixture.received_names() == ["half.bin.part"]
+    });
+
+    drop(stream);
+    eventually("the partial file is removed", || {
+        fixture.received_names().is_empty()
+    });
+    assert!(fixture.events().is_empty());
+    // The room it had reserved is free again.
+    assert_eq!(
+        fixture
+            .upload("name=whole.bin", &noise(1024 * KIB, 6))
+            .status,
+        201
+    );
+}
+
+#[test]
+fn a_stalled_upload_is_cut_off_and_removed() {
+    let limits = Limits {
+        stall_timeout: Duration::from_millis(400),
+        ..roomy()
+    };
+    let fixture = Fixture::start("stalled-upload", limits);
+    let mut stream = fixture.connect();
+    stream
+        .write_all(&fixture.upload_head("name=stuck.bin", 100_000))
+        .unwrap();
+    stream.write_all(&noise(10_000, 5)).unwrap();
+    eventually("the partial file appears", || {
+        fixture.received_names() == ["stuck.bin.part"]
+    });
+
+    // The phone goes quiet but keeps the connection open.
+    let started = Instant::now();
+    let mut byte = [0_u8; 1];
+    let ended = matches!(stream.read(&mut byte), Ok(0) | Err(_));
+    assert!(ended);
+    assert!(
+        started.elapsed() < PATIENCE / 2,
+        "took {:?}",
+        started.elapsed()
+    );
+    eventually("the partial file is removed", || {
+        fixture.received_names().is_empty()
+    });
+    assert!(fixture.events().is_empty());
+}
+
+#[test]
+fn sharing_stops_by_itself_when_idle() {
+    let limits = Limits {
+        idle_stop: Duration::from_millis(400),
+        ..roomy()
+    };
+    let fixture = Fixture::start("idle-stop", limits);
+    assert!(fixture.server().is_running());
+    eventually("the session stops", || !fixture.server().is_running());
+    assert_eq!(fixture.events(), [Event::Stopped(StopReason::Idle)]);
+    eventually("the port is closed", || {
+        TcpStream::connect_timeout(&fixture.address, PATIENCE).is_err()
+    });
+}
+
+#[test]
+fn closing_the_page_stops_sharing_at_once() {
+    let fixture = Fixture::start("page-closed", roomy());
+    assert_eq!(fixture.get("/files").status, 200);
+    // A client that is in the middle of something when the page closes.
+    let mut waiting = fixture.connect();
+    waiting.write_all(b"GET /").unwrap();
+
+    fixture.server().page_closed();
+    assert!(!fixture.server().is_running());
+    assert_eq!(fixture.events(), [Event::Stopped(StopReason::PageClosed)]);
+    // It is cut off without an answer, or was turned away at the door if
+    // the listener had not got to it yet. Either way it is not served.
+    let answer = read_all(&mut waiting);
+    assert!(answer.is_empty() || parse(&answer).status == 503);
+    eventually("the port is closed", || {
+        TcpStream::connect_timeout(&fixture.address, PATIENCE).is_err()
+    });
+    // Closing twice is fine and says nothing new.
+    fixture.server().page_closed();
+    assert_eq!(fixture.events().len(), 1);
+}
+
+#[test]
+fn dropping_the_server_does_not_wait_for_a_client_that_stopped_reading() {
+    let mut fixture = Fixture::start("drop-mid-transfer", roomy());
+    // Far more than the socket buffers hold, so the server blocks sending.
+    let large = fixture.scratch.path().join("offered").join("large.bin");
+    std::fs::File::create(&large)
+        .unwrap()
+        .set_len(64 * 1024 * 1024)
+        .unwrap();
+    fixture.server().offer(vec![crate::phone::server::Offered {
+        name: "large.bin".to_owned(),
+        path: large,
+    }]);
+
+    let mut stream = fixture.connect();
+    let request = format!("GET /{}/file/0 HTTP/1.1\r\nHost: t\r\n\r\n", fixture.token);
+    stream.write_all(request.as_bytes()).unwrap();
+    let mut start = [0_u8; 1024];
+    stream.read_exact(&mut start).unwrap();
+    assert_eq!(parse(&start).status, 200);
+    // Give the server time to fill the buffers and block.
+    std::thread::sleep(Duration::from_millis(300));
+
+    let started = Instant::now();
+    drop(fixture.server.take());
+    // Well under the thirty seconds a stalled transfer is given.
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "took {:?}",
+        started.elapsed()
+    );
+    assert_eq!(fixture.events(), [Event::Stopped(StopReason::PageClosed)]);
+}
+
+#[test]
+fn sharing_does_not_start_without_its_page() {
+    let scratch = Scratch::new("no-page");
+    let folder = scratch.path().join("received");
+    let config = Config {
+        bind: LOOPBACK,
+        token: Token::from_random([1; 16]),
+        receive_folder: folder.clone(),
+        language: Lang::Nl,
+        limits: roomy(),
+        page_active: false,
+    };
+    let Err(error) = Server::start(config, Vec::new(), |_| {}) else {
+        panic!("started without its page");
+    };
+    assert!(matches!(error, StartError::PageNotActive));
+    assert_eq!(error.text(), Text::PhoneStartFailed);
+    // It did not get as far as touching the disk.
+    assert!(!folder.exists());
+}
+
+#[test]
+fn a_folder_that_cannot_be_made_is_reported() {
+    let scratch = Scratch::new("bad-folder");
+    let in_the_way = scratch.path().join("file");
+    std::fs::write(&in_the_way, b"not a folder").unwrap();
+    let config = Config {
+        bind: LOOPBACK,
+        token: Token::from_random([1; 16]),
+        receive_folder: in_the_way.join("received"),
+        language: Lang::Nl,
+        limits: roomy(),
+        page_active: true,
+    };
+    let Err(error) = Server::start(config, Vec::new(), |_| {}) else {
+        panic!("started without a folder");
+    };
+    assert!(matches!(error, StartError::Folder(_)));
+    assert_eq!(error.text(), Text::PhoneFolderFailed);
+    assert_eq!(std::fs::read(&in_the_way).unwrap(), b"not a folder");
+}
