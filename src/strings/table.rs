@@ -355,4 +355,19 @@ texts! {
     ConvertPdfNoView =>
         "Windows kan deze PDF niet openen.",
         "Windows cannot open this PDF.";
+
+    /// Shown on the shelf while nothing is kept.
+    ShelfEmpty =>
+        "Sleep bestanden naar de bovenrand om ze hier te bewaren.",
+        "Drag files to the top edge to keep them here.";
+    /// Label on a kept file that is no longer where it was.
+    ShelfMissing => "Niet gevonden", "Not found";
+    /// Tooltip on such a file.
+    ShelfMissingHint =>
+        "Dit bestand is verplaatst, verwijderd of staat op een schijf die niet verbonden is.",
+        "This file was moved, deleted or is on a drive that is not connected.";
+    /// More files were dropped than the shelf still has room for.
+    ShelfFull =>
+        "Er is geen plaats meer. Haal eerst iets weg.",
+        "There is no room left. Take something off first.";
 }

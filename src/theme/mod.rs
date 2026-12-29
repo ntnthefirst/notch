@@ -22,6 +22,7 @@ pub mod reveal;
 pub mod scene;
 #[cfg(feature = "dev")]
 pub mod sheet;
+pub mod shelf;
 pub mod shell;
 pub mod smart;
 
