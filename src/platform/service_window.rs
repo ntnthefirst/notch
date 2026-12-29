@@ -31,6 +31,8 @@ use windows::core::{Error, HSTRING, PCWSTR, Result};
 pub mod message {
     use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 
+    /// The monitors changed: one came or went, or changed its size.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_DISPLAYCHANGE as DISPLAY_CHANGE;
     /// A global shortcut was pressed. The first value is the number it
     /// was registered under.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY as HOTKEY;

@@ -16,6 +16,7 @@ pub mod convert;
 pub mod dev;
 pub mod edit;
 pub mod focus;
+pub mod fullscreen;
 pub mod geometry;
 pub mod hotkeys;
 pub mod icons;
