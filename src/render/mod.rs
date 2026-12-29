@@ -7,7 +7,9 @@
 mod canvas;
 mod convert;
 mod factory;
+mod shape;
 
 pub use canvas::{Canvas, draw};
 pub use factory::Factory;
+pub use shape::{Figure, FillRule, GradientStop, Paint};
 pub use windows::core::Result;

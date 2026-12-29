@@ -10,8 +10,8 @@ use crate::theme::Color;
 /// One frame in progress on a render target. All coordinates are in DIPs;
 /// the render target maps them to pixels with its own scale.
 pub struct Canvas<'a> {
-    factory: &'a Factory,
-    target: &'a ID2D1RenderTarget,
+    pub(super) factory: &'a Factory,
+    pub(super) target: &'a ID2D1RenderTarget,
 }
 
 impl Canvas<'_> {
