@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Drawn on the pixel grid for 16 px. -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="16">
+      <stop offset="0" stop-color="#121317"/>
+      <stop offset="1" stop-color="#070708"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="16">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="12">
+      <stop offset="0" stop-color="#3d86ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#2f7bf6" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 5.25 C0 0.984 0.984 0 5.25 0 L10.75 0 C15.016 0 16 0.984 16 5.25 L16 10.75 C16 15.016 15.016 16 10.75 16 L5.25 16 C0.984 16 0 15.016 0 10.75 Z"/>
+  <path fill="url(#rim)" fill-rule="evenodd" d="M0 5.25 C0 0.984 0.984 0 5.25 0 L10.75 0 C15.016 0 16 0.984 16 5.25 L16 10.75 C16 15.016 15.016 16 10.75 16 L5.25 16 C0.984 16 0 15.016 0 10.75 Z M1 5.05 C1 1.759 1.759 1 5.05 1 L10.95 1 C14.241 1 15 1.759 15 5.05 L15 10.95 C15 14.241 14.241 15 10.95 15 L5.05 15 C1.759 15 1 14.241 1 10.95 Z"/>
+  <path fill="url(#glass)" d="M2 5 L2 8.25 C2 11.297 2.703 12 5.75 12 L10.25 12 C13.297 12 14 11.297 14 8.25 L14 5 Z"/>
+  <path fill="#ffffff" d="M1.5 4 H14.5 A0.5 0.5 0 0 1 14.5 5 H1.5 A0.5 0.5 0 0 1 1.5 4 Z"/>
+  <path fill="#ffffff" d="M5 5 L5 6.5 C5 7.719 5.281 8 6.5 8 L9.5 8 C10.719 8 11 7.719 11 6.5 L11 5 Z"/>
+</svg>

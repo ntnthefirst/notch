@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- The master drawing. Sizes below 64 px have their own drawing in grid/. -->
+  <path fill="currentColor" fill-opacity="0.42" d="M4 76 C13.752 76 16 78.248 16 88 L16 128 C16 170.257 25.743 180 68 180 L188 180 C230.257 180 240 170.257 240 128 L240 88 C240 78.248 242.248 76 252 76 Z"/>
+  <path fill="currentColor" d="M0 60 H256 V76 H0 Z"/>
+  <path fill="currentColor" d="M68 76 C77.752 76 80 78.248 80 88 L80 96 C80 112.253 83.747 116 100 116 L156 116 C172.253 116 176 112.253 176 96 L176 88 C176 78.248 178.248 76 188 76 Z"/>
+</svg>

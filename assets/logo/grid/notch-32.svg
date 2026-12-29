@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Drawn on the pixel grid for 32 px. -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32">
+      <stop offset="0" stop-color="#121317"/>
+      <stop offset="1" stop-color="#070708"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="32">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="22">
+      <stop offset="0" stop-color="#3d86ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#2f7bf6" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 10.5 C0 1.967 1.967 0 10.5 0 L21.5 0 C30.033 0 32 1.967 32 10.5 L32 21.5 C32 30.033 30.033 32 21.5 32 L10.5 32 C1.967 32 0 30.033 0 21.5 Z"/>
+  <path fill="url(#rim)" fill-rule="evenodd" d="M0 10.5 C0 1.967 1.967 0 10.5 0 L21.5 0 C30.033 0 32 1.967 32 10.5 L32 21.5 C32 30.033 30.033 32 21.5 32 L10.5 32 C1.967 32 0 30.033 0 21.5 Z M1 10.3 C1 2.743 2.743 1 10.3 1 L21.7 1 C29.257 1 31 2.743 31 10.3 L31 21.7 C31 29.257 29.257 31 21.7 31 L10.3 31 C2.743 31 1 29.257 1 21.7 Z"/>
+  <path fill="url(#glass)" d="M1.875 9 C2.789 9 3 9.211 3 10.125 L3 15.5 C3 20.782 4.218 22 9.5 22 L22.5 22 C27.782 22 29 20.782 29 15.5 L29 10.125 C29 9.211 29.211 9 30.125 9 Z"/>
+  <path fill="#ffffff" d="M2.5 8 H29.5 A0.5 0.5 0 0 1 29.5 9 H2.5 A0.5 0.5 0 0 1 2.5 8 Z"/>
+  <path fill="#ffffff" d="M8.875 9 C9.789 9 10 9.211 10 10.125 L10 11.5 C10 13.532 10.468 14 12.5 14 L19.5 14 C21.532 14 22 13.532 22 11.5 L22 10.125 C22 9.211 22.211 9 23.125 9 Z"/>
+</svg>

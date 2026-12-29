@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Drawn on the pixel grid for 24 px. -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="24">
+      <stop offset="0" stop-color="#121317"/>
+      <stop offset="1" stop-color="#070708"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="24">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="7" x2="0" y2="17">
+      <stop offset="0" stop-color="#3d86ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#2f7bf6" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 7.875 C0 1.476 1.476 0 7.875 0 L16.125 0 C22.524 0 24 1.476 24 7.875 L24 16.125 C24 22.524 22.524 24 16.125 24 L7.875 24 C1.476 24 0 22.524 0 16.125 Z"/>
+  <path fill="url(#rim)" fill-rule="evenodd" d="M0 7.875 C0 1.476 1.476 0 7.875 0 L16.125 0 C22.524 0 24 1.476 24 7.875 L24 16.125 C24 22.524 22.524 24 16.125 24 L7.875 24 C1.476 24 0 22.524 0 16.125 Z M1 7.675 C1 2.251 2.251 1 7.675 1 L16.325 1 C21.749 1 23 2.251 23 7.675 L23 16.325 C23 21.749 21.749 23 16.325 23 L7.675 23 C2.251 23 1 21.749 1 16.325 Z"/>
+  <path fill="url(#glass)" d="M1.25 7 C1.859 7 2 7.141 2 7.75 L2 12 C2 16.063 2.937 17 7 17 L17 17 C21.063 17 22 16.063 22 12 L22 7.75 C22 7.141 22.141 7 22.75 7 Z"/>
+  <path fill="#ffffff" d="M1.5 6 H22.5 A0.5 0.5 0 0 1 22.5 7 H1.5 A0.5 0.5 0 0 1 1.5 6 Z"/>
+  <path fill="#ffffff" d="M6.25 7 C6.859 7 7 7.141 7 7.75 L7 9 C7 10.625 7.375 11 9 11 L15 11 C16.625 11 17 10.625 17 9 L17 7.75 C17 7.141 17.141 7 17.75 7 Z"/>
+</svg>

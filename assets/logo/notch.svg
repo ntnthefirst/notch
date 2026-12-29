@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- The master drawing. Sizes below 64 px have their own drawing in grid/. -->
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="256">
+      <stop offset="0" stop-color="#121317"/>
+      <stop offset="1" stop-color="#070708"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="256">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="180">
+      <stop offset="0" stop-color="#3d86ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#2f7bf6" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="sheen" gradientUnits="userSpaceOnUse" x1="0" y1="72" x2="0" y2="180">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.1"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 84 C0 15.739 15.739 0 84 0 L172 0 C240.261 0 256 15.739 256 84 L256 172 C256 240.261 240.261 256 172 256 L84 256 C15.739 256 0 240.261 0 172 Z"/>
+  <path fill="url(#rim)" fill-rule="evenodd" d="M0 84 C0 15.739 15.739 0 84 0 L172 0 C240.261 0 256 15.739 256 84 L256 172 C256 240.261 240.261 256 172 256 L84 256 C15.739 256 0 240.261 0 172 Z M4 83.2 C4 18.839 18.839 4 83.2 4 L172.8 4 C237.161 4 252 18.839 252 83.2 L252 172.8 C252 237.161 237.161 252 172.8 252 L83.2 252 C18.839 252 4 237.161 4 172.8 Z"/>
+  <path fill="url(#glass)" d="M15 72 C22.314 72 24 73.686 24 81 L24 126 C24 169.882 34.118 180 78 180 L178 180 C221.882 180 232 169.882 232 126 L232 81 C232 73.686 233.686 72 241 72 Z"/>
+  <path fill="url(#sheen)" fill-rule="evenodd" d="M24 72 L24 126 C24 169.882 34.118 180 78 180 L178 180 C221.882 180 232 169.882 232 126 L232 72 Z M27 72 L27 127.5 C27 167.725 36.275 177 76.5 177 L179.5 177 C219.725 177 229 167.725 229 127.5 L229 72 Z"/>
+  <path fill="#ffffff" d="M16 64 H240 A4 4 0 0 1 240 72 H16 A4 4 0 0 1 16 64 Z"/>
+  <path fill="#ffffff" d="M71 72 C78.314 72 80 73.686 80 81 L80 90 C80 104.627 83.373 108 98 108 L158 108 C172.627 108 176 104.627 176 90 L176 81 C176 73.686 177.686 72 185 72 Z"/>
+</svg>

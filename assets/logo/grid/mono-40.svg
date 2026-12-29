@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <!-- Drawn on the pixel grid for 40 px. -->
+  <path fill="currentColor" fill-opacity="0.42" d="M1.5 12 C2.719 12 3 12.281 3 13.5 L3 20.5 C3 27.407 4.593 29 11.5 29 L28.5 29 C35.407 29 37 27.407 37 20.5 L37 13.5 C37 12.281 37.281 12 38.5 12 Z"/>
+  <path fill="currentColor" d="M0 10 H40 V12 H0 Z"/>
+  <path fill="currentColor" d="M11.5 12 C12.719 12 13 12.281 13 13.5 L13 15 C13 17.438 13.562 18 16 18 L24 18 C26.438 18 27 17.438 27 15 L27 13.5 C27 12.281 27.281 12 28.5 12 Z"/>
+</svg>
