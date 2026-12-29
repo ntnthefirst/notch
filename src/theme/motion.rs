@@ -32,3 +32,11 @@ pub const RUBBER_BAND: f32 = 0.55;
 /// A swipe released faster than this, in DIPs per second, goes on to the next
 /// page however short it was.
 pub const FLICK_VELOCITY: f32 = 400.0;
+
+/// How quickly a coasting strip slows down: the share of its speed it loses
+/// per second, as a rate. A released strip travels its speed divided by this.
+pub const INERTIA_FRICTION: f32 = 5.0;
+
+/// The fastest a strip can be thrown, in DIPs per second, so a wild flick
+/// does not send it months away.
+pub const INERTIA_MAX_SPEED: f32 = 4000.0;

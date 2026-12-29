@@ -6,9 +6,11 @@
 //! asks. Presets and thresholds are in [`crate::theme::motion`].
 
 pub mod drag;
+pub mod inertia;
 pub mod spring;
 
 pub use drag::{PageDrag, Pages, Release};
+pub use inertia::Inertia;
 pub use spring::{Animated, Spring};
 
 /// Whether animations play or jump straight to their end.
