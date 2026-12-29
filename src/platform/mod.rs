@@ -4,6 +4,7 @@
 
 pub mod adapters;
 pub mod com;
+pub mod consent_store;
 pub mod event;
 pub mod files;
 pub mod folders;
