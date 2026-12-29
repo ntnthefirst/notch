@@ -7,4 +7,5 @@ pub mod http;
 pub mod json;
 pub mod names;
 pub mod routes;
+pub mod session;
 pub mod token;
