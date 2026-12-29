@@ -11,6 +11,7 @@
 pub mod format;
 pub mod job;
 pub mod output;
+pub mod pdf;
 pub mod picture;
 pub mod plan;
 pub mod zip;

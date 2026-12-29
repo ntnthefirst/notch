@@ -40,3 +40,17 @@ pub const STRIP_BYTES: usize = 1 << 20;
 pub const GIF_COLOURS: u32 = 256;
 /// A pixel in a GIF is see-through below this much opacity, in percent.
 pub const GIF_ALPHA_THRESHOLD: f64 = 50.0;
+
+/// How deep lists and tables in a PDF may be nested, and how deep its
+/// tree of pages may be.
+pub const PDF_MAX_DEPTH: usize = 64;
+/// The most that one packed table of a PDF may unpack to.
+pub const INFLATE_MAX_BYTES: usize = 256 << 20;
+/// How far from the end of a PDF the pointer to its table is looked for.
+pub const PDF_TAIL_WINDOW: usize = 2_048;
+/// How far from the start of a PDF its first line may be.
+pub const PDF_HEADER_WINDOW: usize = 1_024;
+/// The largest PDF that is read: it is held in memory as a whole.
+pub const PDF_MAX_BYTES: u64 = 1 << 30;
+/// The most pages one PDF may have.
+pub const PDF_MAX_PAGES: usize = 100_000;

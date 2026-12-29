@@ -338,4 +338,17 @@ texts! {
     ConvertPictureUnknown =>
         "Windows kan deze afbeelding niet openen.",
         "Windows cannot open this picture.";
+    /// The PDF does not follow the rules of its format.
+    ConvertPdfDamaged => "Deze PDF is beschadigd.", "This PDF is damaged.";
+    /// The contents of the PDF are encrypted, with or without a password.
+    ConvertPdfLocked =>
+        "Deze PDF is beveiligd en kan niet bewerkt worden.",
+        "This PDF is protected and cannot be changed.";
+    ConvertPdfTooLarge => "Deze PDF is te groot.", "This PDF is too large.";
+    /// Splitting a PDF of one page would only copy it.
+    ConvertPdfOnePage =>
+        "Deze PDF heeft maar één pagina.",
+        "This PDF has only one page.";
+    /// The name of a file made by merging, before its extension.
+    ConvertMergedName => "Samengevoegd", "Merged";
 }
