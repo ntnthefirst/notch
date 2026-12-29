@@ -22,6 +22,10 @@ pub const POSITION_JITTER_MS: u64 = 200;
 /// belongs to the new track; an older one is dropped with the old track.
 pub const TRACK_TIMELINE_FRESH_MS: u64 = SECOND_MS;
 
+/// Largest album picture that is read, in bytes. Anything bigger is not
+/// a thumbnail.
+pub const ARTWORK_MAX_BYTES: u64 = 8 * 1024 * 1024;
+
 /// What one notch of a mouse wheel reports.
 pub const WHEEL_NOTCH: i32 = 120;
 
