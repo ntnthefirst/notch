@@ -256,6 +256,39 @@ fn a_fragment_is_for_links_only() {
 }
 
 #[test]
+fn a_path_has_no_dot_parts() {
+    for path in [
+        "/a/../b",
+        "/..",
+        "/../",
+        "/a/./b",
+        "/.",
+        "/a/%2e%2e/b",
+        "/a/%2E%2e/b",
+        "/a/.%2e/b",
+        "/%2e",
+        "/a/..?x=1",
+    ] {
+        let text = format!("https://example.com{path}");
+        assert_eq!(source(&text), Err(UrlError::Dots), "{path}");
+    }
+    // Dots inside a name, and anything after the question mark, are fine.
+    for path in [
+        "/v1.2/data.json",
+        "/a/...",
+        "/a/..b/c",
+        "/.well-known/x",
+        "/a?path=../b",
+        "/a/..%2Fb",
+    ] {
+        let text = format!("https://example.com{path}");
+        assert!(source(&text).is_ok(), "{path}");
+    }
+    let from = source("https://example.com/a/b").unwrap();
+    assert_eq!(from.redirect("/../admin"), Err(UrlError::Dots));
+}
+
+#[test]
 fn a_redirect_is_held_to_the_same_rules() {
     let from = source("https://api.example.com:8443/v1/data?x=1").unwrap();
     let to = |location: &str| from.redirect(location).map(|url| url.as_str().to_owned());
@@ -306,6 +339,7 @@ fn every_error_has_its_own_sentence() {
         UrlError::BadPort,
         UrlError::BadCharacter,
         UrlError::Fragment,
+        UrlError::Dots,
     ];
     let mut seen = Vec::new();
     for error in errors {

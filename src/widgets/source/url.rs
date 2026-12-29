@@ -50,6 +50,8 @@ pub enum UrlError {
     BadCharacter,
     /// A `#` part, which a data source has no use for.
     Fragment,
+    /// A `.` or `..` as a part of the path.
+    Dots,
 }
 
 impl UrlError {
@@ -64,6 +66,7 @@ impl UrlError {
             Self::BadPort => Text::UrlBadPort,
             Self::BadCharacter => Text::UrlBadCharacter,
             Self::Fragment => Text::UrlFragment,
+            Self::Dots => Text::UrlDots,
         }
     }
 }
@@ -114,6 +117,10 @@ impl HttpsUrl {
         } else {
             format!("/{target}")
         };
+        let path = target.split('?').next().unwrap_or_default();
+        if path.split('/').any(is_dot_part) {
+            return Err(UrlError::Dots);
+        }
         let mut text = format!("{SCHEME}{host}");
         if port != DEFAULT_PORT {
             text.push_str(&format!(":{port}"));
@@ -182,6 +189,14 @@ const fn is_url_byte(byte: u8) -> bool {
 }
 
 /// Splits `name`, `name:port`, `[v6]` or `[v6]:port` and checks both parts.
+/// Whether a part of a path is `.` or `..`, written plainly or with `%2e`.
+/// A server or a proxy may fold such a part away, and then the address
+/// that is asked for is not the one that was checked.
+fn is_dot_part(part: &str) -> bool {
+    let plain = part.replace("%2e", ".").replace("%2E", ".");
+    plain == "." || plain == ".."
+}
+
 fn split_authority(authority: &str) -> Result<(String, u16), UrlError> {
     if authority.contains('@') {
         return Err(UrlError::Credentials);

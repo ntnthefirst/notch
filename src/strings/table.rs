@@ -566,6 +566,9 @@ texts! {
         "bevat tekens die niet in een link kunnen",
         "contains characters that cannot be in a link";
     UrlFragment => "mag geen # bevatten", "must not contain a #";
+    UrlDots =>
+        "mag geen . of .. als deel van het pad hebben",
+        "must not have . or .. as a part of the path";
 
     SourceTimeout => "De bron antwoordde niet op tijd.", "The source did not answer in time.";
     SourceTooLarge => "De bron stuurde te veel gegevens.", "The source sent too much data.";
