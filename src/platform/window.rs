@@ -22,6 +22,19 @@ use super::message::decode;
 pub use super::message::{Axis, Button, Message, PointerEvent};
 use super::px::PxRect;
 
+/// What a window procedure answers to the questions Windows asks it.
+pub mod reply {
+    use windows::Win32::UI::WindowsAndMessaging::{HTCLIENT, HTTRANSPARENT, MA_NOACTIVATE};
+
+    /// To a hit test: this point is on the window.
+    pub const ON_THE_WINDOW: isize = HTCLIENT as isize;
+    /// To a hit test: nothing of the window is here, ask what lies below.
+    pub const NOTHING_HERE: isize = HTTRANSPARENT as isize;
+    /// To a click that would make the window the active one: take the
+    /// click and stay inactive.
+    pub const DO_NOT_ACTIVATE: isize = MA_NOACTIVATE as isize;
+}
+
 /// Names a window. Plain data, so code that calls nothing in Windows can
 /// keep it and pass it on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -325,6 +338,21 @@ fn dispatch(message: &MSG) {
         let _ = TranslateMessage(message);
         DispatchMessageW(message);
     }
+}
+
+/// Sends the window a message as Windows would, and waits for the answer.
+/// Nothing when the message has no form that is safe to make up, as with
+/// one that carries a handle or a pointer.
+#[cfg(feature = "dev")]
+pub fn send(window: WindowId, message: Message) -> Option<isize> {
+    use windows::Win32::UI::WindowsAndMessaging::SendMessageW;
+
+    let (number, wparam, lparam) = super::message::encode(message)?;
+    // SAFETY: the call checks the window itself. `encode` only gives
+    // messages whose parameters are plain numbers, so nothing on the
+    // other side reads them as a pointer.
+    let answer = unsafe { SendMessageW(window.hwnd(), number, WPARAM(wparam), LPARAM(lparam)) };
+    Some(answer.0)
 }
 
 /// Delivers the messages that are waiting right now, without waiting for

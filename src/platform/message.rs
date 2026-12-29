@@ -93,6 +93,48 @@ pub fn decode(message: u32, wparam: usize, lparam: isize) -> Message {
     }
 }
 
+/// A message and its parameters, as Windows would send it. Nothing for a
+/// message that carries a handle or a pointer, or that only Windows can
+/// send: those cannot be made up.
+#[cfg(feature = "dev")]
+pub fn encode(message: Message) -> Option<(u32, usize, isize)> {
+    let turned = |delta: i32| (delta as i16 as u16 as usize) << 16;
+    Some(match message {
+        Message::HitTest(at) => (WM_NCHITTEST, 0, pack(at)),
+        Message::MouseActivate => (WM_MOUSEACTIVATE, 0, 0),
+        Message::Pointer(PointerEvent::Moved, at) => (WM_MOUSEMOVE, 0, pack(at)),
+        Message::Pointer(PointerEvent::Pressed(Button::Primary), at) => {
+            (WM_LBUTTONDOWN, 0, pack(at))
+        }
+        Message::Pointer(PointerEvent::Released(Button::Primary), at) => {
+            (WM_LBUTTONUP, 0, pack(at))
+        }
+        Message::Pointer(PointerEvent::Pressed(Button::Middle), at) => {
+            (WM_MBUTTONDOWN, 0, pack(at))
+        }
+        Message::Pointer(PointerEvent::Released(Button::Middle), at) => (WM_MBUTTONUP, 0, pack(at)),
+        Message::Wheel(Axis::Vertical, delta) => (WM_MOUSEWHEEL, turned(delta), 0),
+        Message::Wheel(Axis::Horizontal, delta) => (WM_MOUSEHWHEEL, turned(delta), 0),
+        Message::CaptureLost => (WM_CAPTURECHANGED, 0, 0),
+        Message::Timer(number) => (WM_TIMER, number, 0),
+        Message::SurroundingsChanged => (WM_DISPLAYCHANGE, 0, 0),
+        Message::Activated(active) => (WM_ACTIVATE, usize::from(active), 0),
+        Message::Close => (WM_CLOSE, 0, 0),
+        Message::App(number, wparam, lparam) if number <= LAST_APP_MESSAGE - WM_APP => {
+            (WM_APP + number, wparam, lparam)
+        }
+        Message::RawInput(_) | Message::Destroyed | Message::App(..) | Message::Other => {
+            return None;
+        }
+    })
+}
+
+/// Two coordinates in one message parameter.
+#[cfg(feature = "dev")]
+fn pack(at: PxPoint) -> isize {
+    ((at.y as i16 as u16 as isize) << 16) | (at.x as i16 as u16 as isize)
+}
+
 fn pressed(button: Button, lparam: isize) -> Message {
     Message::Pointer(PointerEvent::Pressed(button), point(lparam))
 }
@@ -211,6 +253,42 @@ mod tests {
         assert_eq!(decode(WM_APP, 7, -3), Message::App(0, 7, -3));
         assert_eq!(decode(WM_APP + 5, 0, 0), Message::App(5, 0, 0));
         assert_eq!(decode(LAST_APP_MESSAGE + 1, 0, 0), Message::Other);
+    }
+
+    #[cfg(feature = "dev")]
+    #[test]
+    fn a_message_that_is_made_up_reads_back_as_itself() {
+        let at = PxPoint::new(-300, 17);
+        for message in [
+            Message::HitTest(at),
+            Message::MouseActivate,
+            Message::Pointer(PointerEvent::Moved, at),
+            Message::Pointer(PointerEvent::Pressed(Button::Primary), at),
+            Message::Pointer(PointerEvent::Released(Button::Primary), at),
+            Message::Pointer(PointerEvent::Pressed(Button::Middle), at),
+            Message::Pointer(PointerEvent::Released(Button::Middle), at),
+            Message::Wheel(Axis::Vertical, -120),
+            Message::Wheel(Axis::Horizontal, 40),
+            Message::CaptureLost,
+            Message::Timer(5),
+            Message::SurroundingsChanged,
+            Message::Activated(true),
+            Message::Activated(false),
+            Message::Close,
+            Message::App(2, 9, -9),
+        ] {
+            let (number, wparam, lparam) = encode(message).unwrap();
+            assert_eq!(decode(number, wparam, lparam), message);
+        }
+    }
+
+    #[cfg(feature = "dev")]
+    #[test]
+    fn what_only_windows_can_send_is_not_made_up() {
+        assert_eq!(encode(Message::RawInput(1)), None);
+        assert_eq!(encode(Message::Destroyed), None);
+        assert_eq!(encode(Message::Other), None);
+        assert_eq!(encode(Message::App(u32::MAX, 0, 0)), None);
     }
 
     #[test]

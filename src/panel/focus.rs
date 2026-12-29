@@ -43,6 +43,13 @@ impl Borrowed {
         }
     }
 
+    /// The keyboard went to another window without the panel giving it:
+    /// the user moved on, and there is nothing left to give back.
+    pub fn lost(&mut self) {
+        self.held = false;
+        self.from = None;
+    }
+
     /// Whether the panel took the keyboard and has not given it back.
     pub fn held(&self) -> bool {
         self.held
@@ -112,6 +119,20 @@ mod tests {
         assert!(!borrowed.held());
         borrowed.give_back(&desk, OWN);
         assert_eq!(desk.foreground.get(), Some(EDITOR));
+    }
+
+    #[test]
+    fn a_keyboard_that_went_elsewhere_is_not_fetched_back() {
+        let desk = desk();
+        let mut borrowed = Borrowed::default();
+        assert!(borrowed.take(&desk, OWN));
+        desk.foreground.set(Some(BROWSER));
+        borrowed.lost();
+        assert!(!borrowed.held());
+        // Even when the panel is in front again later, by a new request.
+        desk.foreground.set(Some(OWN));
+        borrowed.give_back(&desk, OWN);
+        assert_eq!(desk.foreground.get(), Some(OWN));
     }
 
     #[test]
