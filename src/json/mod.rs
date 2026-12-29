@@ -13,9 +13,13 @@
 //! Duplicate keys: an object that names the same key twice is rejected.
 //! Readers disagree on which of the two counts, so such a file cannot be
 //! rewritten without changing what it means to someone.
+//!
+//! [`patch`] adds entries to a document that belongs to another program
+//! and takes exactly those entries out again.
 
 mod error;
 mod parse;
+pub mod patch;
 mod path;
 mod value;
 mod write;
