@@ -168,6 +168,25 @@ pub struct Shortcut {
 }
 
 impl Shortcut {
+    /// `Ctrl+Alt+N`: hides the panel and brings it back, unless changed.
+    pub const TOGGLE: Self = Self::ctrl_alt(b'N');
+
+    /// `Ctrl+Alt+V`: opens the clipboard page, unless changed.
+    pub const CLIPBOARD: Self = Self::ctrl_alt(b'V');
+
+    const fn ctrl_alt(letter: u8) -> Self {
+        let modifiers = Modifiers {
+            ctrl: true,
+            alt: true,
+            shift: false,
+            win: false,
+        };
+        Self {
+            modifiers,
+            key: Key(letter),
+        }
+    }
+
     pub fn new(modifiers: Modifiers, key: Key) -> Result<Self, ShortcutError> {
         if modifiers.ctrl || modifiers.alt || modifiers.win {
             Ok(Self { modifiers, key })
