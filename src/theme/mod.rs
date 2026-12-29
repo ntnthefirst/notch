@@ -3,6 +3,7 @@
 //!
 //! Each area of the design has its own file in this module.
 
+pub mod clipboard;
 pub mod clock;
 pub mod color;
 pub mod focus;

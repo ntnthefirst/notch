@@ -9,4 +9,5 @@
 //! Types that hold clipboard text keep it out of their `Debug` output, so
 //! content cannot reach a log or an error message by accident.
 
+pub mod calc;
 pub mod privacy;

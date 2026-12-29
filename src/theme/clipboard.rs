@@ -1,0 +1,18 @@
+//! Limits of the clipboard page: how much it keeps and how far it looks.
+
+/// Longest text that is tried as a calculation, in bytes.
+pub const CALC_MAX_LENGTH: usize = 200;
+
+/// Deepest nesting of brackets, signs and powers in a calculation.
+pub const CALC_MAX_DEPTH: usize = 32;
+
+/// Results at or beyond this size are refused: a 64-bit float no longer
+/// holds every whole number there, so the last digits would be invented.
+pub const CALC_MAX_MAGNITUDE: f64 = 1e15;
+
+/// Digits a result shows at most, before and after the decimal mark
+/// together. Fewer than a float holds, so rounding noise stays hidden.
+pub const CALC_MAX_DIGITS: usize = 12;
+
+/// Decimal places a result shows at most.
+pub const CALC_MAX_DECIMALS: usize = 10;
