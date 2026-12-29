@@ -1,0 +1,7 @@
+//! "To your phone": files to and from a phone over the local network,
+//! through a page the phone opens by scanning a code.
+//!
+//! The parts that decide anything are pure and tested without a socket.
+
+pub mod names;
+pub mod token;

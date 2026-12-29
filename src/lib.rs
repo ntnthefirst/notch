@@ -11,6 +11,7 @@ pub mod dev;
 pub mod focus;
 pub mod geometry;
 pub mod json;
+pub mod phone;
 pub mod platform;
 pub mod profile;
 pub mod qr;
