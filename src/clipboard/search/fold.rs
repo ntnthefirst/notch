@@ -6,7 +6,7 @@
 use std::ops::Range;
 
 /// Appends the folded form of `text` to `out`.
-pub(crate) fn fold_into(text: &str, out: &mut String) {
+pub(super) fn fold_into(text: &str, out: &mut String) {
     if text.is_ascii() {
         // Most of what is copied: nothing to strip, and no character
         // changes its length.
@@ -82,7 +82,7 @@ fn plain(c: char) -> Option<&'static str> {
 /// `ss` of a sharp s, takes the whole character. Marks that follow the
 /// last letter of a range belong to it, so a highlight never splits a
 /// letter from its accent.
-pub(crate) fn origins(text: &str, mut folded: Vec<Range<usize>>) -> Vec<Range<usize>> {
+pub(super) fn origins(text: &str, mut folded: Vec<Range<usize>>) -> Vec<Range<usize>> {
     folded.sort_by_key(|range| range.start);
     // Up to its first character outside ASCII a text and its fold run in
     // step, so the walk can start where the first range does.

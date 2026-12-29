@@ -297,3 +297,41 @@ fn a_keystroke_over_a_few_thousand_items_is_fast() {
         assert!(best < KEYSTROKE_BUDGET, "{query:?} took {best:?}");
     }
 }
+
+#[test]
+fn a_needle_finds_the_typed_words_in_any_text() {
+    let mut scratch = String::new();
+    let name = "Visual Studio Code";
+    let found = Needle::new("stu co").find(name, &mut scratch).unwrap();
+    assert_eq!(found.rank, Rank::WordStart);
+    assert_eq!(found.ranges, [7..10, 14..16]);
+    let rank = |typed| {
+        Needle::new(typed)
+            .find(name, &mut String::new())
+            .map(|found| found.rank)
+    };
+    assert_eq!(rank("VIS"), Some(Rank::Prefix));
+    assert_eq!(rank("sual"), Some(Rank::Inside));
+    assert_eq!(rank("code vis"), Some(Rank::WordStart));
+    assert_eq!(rank("studio x"), None);
+}
+
+#[test]
+fn an_empty_needle_fits_every_text() {
+    let nothing = Found {
+        rank: Rank::Prefix,
+        ranges: Vec::new(),
+    };
+    for typed in ["", "   "] {
+        let needle = Needle::new(typed);
+        assert!(needle.is_empty());
+        let found = needle.find("anything", &mut String::new());
+        assert_eq!(found, Some(nothing.clone()));
+    }
+    assert!(!Needle::new("a").is_empty());
+}
+
+#[test]
+fn a_needle_does_not_show_what_was_typed() {
+    assert_eq!(format!("{:?}", Needle::new("secret")), "Needle(6 bytes)");
+}

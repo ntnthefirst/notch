@@ -6,7 +6,7 @@
 //! word; with several words, the weakest decides. Within one such group
 //! the order of the history stands: pinned first, then newest.
 
-pub(crate) mod fold;
+mod fold;
 
 #[cfg(test)]
 mod tests;
@@ -65,9 +65,62 @@ impl fmt::Debug for Query<'_> {
 /// Where a typed word was found; the best comes first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Rank {
+    /// The text starts with it.
     Prefix,
+    /// A word of the text starts with it.
     WordStart,
+    /// It sits inside a word.
     Inside,
+}
+
+/// What was typed, folded once so it can be looked for in many texts.
+/// This is the one way in for the other lists that are searched by
+/// typing, such as the notes, so that every search in the notch behaves
+/// alike.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub(crate) struct Needle {
+    folded: String,
+}
+
+/// Where the typed words stand in one text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Found {
+    /// How well the text fits: the rank of its weakest word.
+    pub rank: Rank,
+    /// The parts of the text to highlight, as byte ranges in rising order
+    /// that do not touch.
+    pub ranges: Vec<Range<usize>>,
+}
+
+impl Needle {
+    pub fn new(typed: &str) -> Self {
+        let mut folded = String::new();
+        fold::fold_into(typed, &mut folded);
+        Self { folded }
+    }
+
+    /// Nothing was typed, so every text fits.
+    pub fn is_empty(&self) -> bool {
+        self.folded.trim().is_empty()
+    }
+
+    /// Looks for every typed word in `text`; `None` when one is missing.
+    /// `scratch` is working room, kept between calls so that a long list
+    /// costs no allocation per entry.
+    pub fn find(&self, text: &str, scratch: &mut String) -> Option<Found> {
+        scratch.clear();
+        fold::fold_into(text, scratch);
+        let (rank, found) = find_all(scratch, self.folded.split_whitespace())?;
+        let ranges = fold::origins(text, found);
+        Some(Found { rank, ranges })
+    }
+}
+
+impl fmt::Debug for Needle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // What was typed is as private as what was copied.
+        write!(f, "Needle({} bytes)", self.folded.len())
+    }
 }
 
 /// One item a search shows.
@@ -119,26 +172,21 @@ impl<'a> Results<'a> {
 /// Only the start of a long item is looked through, so that one keystroke
 /// never costs more than a few thousand short items do.
 pub fn search<'a>(items: &'a [Item], query: &Query<'_>) -> Results<'a> {
-    let mut typed = String::new();
-    fold::fold_into(query.text, &mut typed);
-    let terms: Vec<&str> = typed.split_whitespace().collect();
-    let mut folded = String::new();
+    let needle = Needle::new(query.text);
+    let mut scratch = String::new();
     let mut ranked = Vec::new();
     for item in items
         .iter()
         .filter(|item| query.kinds.contains(item.kind()))
     {
-        if terms.is_empty() {
+        if needle.is_empty() {
             let ranges = Vec::new();
             ranked.push((Rank::Prefix, Hit { item, ranges }));
             continue;
         }
         let label = item.label();
         let window = super::head(&label, SEARCH_WINDOW_BYTES);
-        folded.clear();
-        fold::fold_into(window, &mut folded);
-        if let Some((rank, found)) = find_all(&folded, &terms) {
-            let ranges = fold::origins(window, found);
+        if let Some(Found { rank, ranges }) = needle.find(window, &mut scratch) {
             ranked.push((rank, Hit { item, ranges }));
         }
     }
@@ -150,9 +198,12 @@ pub fn search<'a>(items: &'a [Item], query: &Query<'_>) -> Results<'a> {
 }
 
 /// Finds every term, or nothing. The rank is that of the weakest term.
-pub(crate) fn find_all(text: &str, terms: &[&str]) -> Option<(Rank, Vec<Range<usize>>)> {
+fn find_all<'a>(
+    text: &str,
+    terms: impl Iterator<Item = &'a str>,
+) -> Option<(Rank, Vec<Range<usize>>)> {
     let mut weakest = Rank::Prefix;
-    let mut found = Vec::with_capacity(terms.len());
+    let mut found = Vec::new();
     for term in terms {
         let (rank, at) = find_best(text, term)?;
         weakest = weakest.max(rank);
