@@ -40,6 +40,11 @@ path = "tests/desktop.rs"
 required-features = ["dev"]
 
 [[test]]
+name = "resources"
+path = "tests/resources.rs"
+required-features = ["dev"]
+
+[[test]]
 name = "scenes"
 path = "tests/scenes.rs"
 required-features = ["dev"]
