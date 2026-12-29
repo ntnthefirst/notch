@@ -6,12 +6,14 @@
 //! caller can act on. A damaged file is copied aside before anything else
 //! happens, so what the user had typed into it is not lost.
 //!
-//! Apart from replacing the file it is asked to write, this module never
-//! deletes or overwrites a file it did not create. Temporary files and
-//! copies of damaged files only take names that are free, and the only
-//! thing ever removed is its own unfinished output.
+//! Apart from replacing the file it is asked to write, and removing the one
+//! it is asked to remove, this module never deletes or overwrites a file it
+//! did not create. Temporary files and copies of damaged files only take
+//! names that are free, and the only other thing ever removed is its own
+//! unfinished output.
 
 mod atomic;
+mod folder;
 mod name;
 #[cfg(test)]
 pub(crate) mod testing;
