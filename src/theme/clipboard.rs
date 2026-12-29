@@ -32,3 +32,7 @@ pub const ADDRESS_MAX_LENGTH: usize = 200;
 /// Lines and comma-separated parts an address has at most: two names, a
 /// street, a flat, a place, a state with its code, and a country.
 pub const ADDRESS_MAX_PARTS: usize = 7;
+
+/// Lines of a text that are read to tell code from prose. The start of a
+/// text says enough, and a long text must not cost long.
+pub const CODE_SCAN_LINES: usize = 200;
