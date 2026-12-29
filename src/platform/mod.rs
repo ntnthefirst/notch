@@ -25,6 +25,7 @@ pub mod pdf;
 pub mod process;
 pub mod random;
 pub mod registry;
+pub mod service_window;
 pub mod sockets;
 pub mod thumbnails;
 pub mod time;
