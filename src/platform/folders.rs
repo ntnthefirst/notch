@@ -4,7 +4,9 @@ use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 
+use windows::Win32::Foundation::MAX_PATH;
 use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
 use windows::core::Result;
 
@@ -21,9 +23,28 @@ pub fn local_app_data() -> Result<PathBuf> {
     Ok(path)
 }
 
+/// The folder with the programs that ship with Windows, such as
+/// `tar.exe`. `None` when Windows will not say where it is.
+pub fn system() -> Option<PathBuf> {
+    let mut buffer = [0_u16; MAX_PATH as usize];
+    // SAFETY: the buffer is valid for writing for its whole length.
+    let length = unsafe { GetSystemDirectoryW(Some(&mut buffer)) } as usize;
+    // Zero is a failure, and a length beyond the buffer is the size that
+    // would have been needed.
+    let path = buffer.get(..length).filter(|path| !path.is_empty())?;
+    Some(PathBuf::from(OsString::from_wide(path)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_system_folder_is_an_absolute_existing_folder() {
+        let folder = system().unwrap();
+        assert!(folder.is_absolute());
+        assert!(folder.is_dir());
+    }
 
     #[test]
     fn local_app_data_is_an_absolute_existing_folder() {

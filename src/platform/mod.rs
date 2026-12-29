@@ -18,6 +18,7 @@ pub mod loopback;
 pub mod media_sessions;
 pub mod module;
 pub mod notification_listener;
+pub mod process;
 pub mod random;
 pub mod registry;
 pub mod sockets;
