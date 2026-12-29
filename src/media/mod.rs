@@ -6,6 +6,9 @@
 //! the small notch to track, volume and mute. [`Waveform`] turns the sound
 //! that plays into a few calm bars. The host passes the time in with
 //! every call.
+//!
+//! Nothing in here logs, and the `Debug` output of a track leaves out its
+//! title, artist and album.
 
 pub mod controls;
 pub mod gestures;

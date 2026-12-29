@@ -1,5 +1,7 @@
 //! What media sessions report: the words the platform and the model share.
 
+use std::fmt;
+
 use super::controls::{Controls, Repeat};
 use super::timeline::TimelineReading;
 
@@ -35,12 +37,25 @@ pub enum Kind {
 }
 
 /// What plays, as the session describes it. Any field can be empty.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct Track {
     pub title: String,
     pub artist: String,
     pub album: String,
     pub artwork: Option<ArtworkId>,
+}
+
+/// Says which words are there, never what they are: what somebody
+/// listens to is not for logs.
+impl fmt::Debug for Track {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Track")
+            .field("title", &!self.title.is_empty())
+            .field("artist", &!self.artist.is_empty())
+            .field("album", &!self.album.is_empty())
+            .field("artwork", &self.artwork)
+            .finish()
+    }
 }
 
 impl Track {
@@ -145,6 +160,22 @@ mod tests {
             album: album.to_owned(),
             artwork: None,
         }
+    }
+
+    #[test]
+    fn a_track_in_a_log_says_nothing_of_what_plays() {
+        let secret = track("a title", "an artist", "");
+        let shown = format!("{secret:?}");
+        assert_eq!(
+            shown,
+            "Track { title: true, artist: true, album: false, artwork: None }"
+        );
+        let update = Update::Track {
+            id: SessionId(4),
+            track: secret,
+        };
+        let shown = format!("{update:?}");
+        assert!(!shown.contains("a title") && !shown.contains("an artist"));
     }
 
     #[test]
