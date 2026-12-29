@@ -50,7 +50,7 @@ impl YearOffsets {
 /// or `None` when it has none.
 pub fn offset_by_year(
     at: Timestamp,
-    year_offsets: impl Fn(i32) -> Option<YearOffsets>,
+    mut year_offsets: impl FnMut(i32) -> Option<YearOffsets>,
 ) -> Option<UtcOffset> {
     let utc_year = at.utc().date().year();
     let offset = year_offsets(utc_year)?.offset_at(at);
