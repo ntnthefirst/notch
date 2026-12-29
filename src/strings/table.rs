@@ -391,4 +391,13 @@ texts! {
         "The list of kept files could not be saved.";
     /// Files could not be dragged out of the panel.
     ShelfDragFailed => "Slepen is niet gelukt.", "Dragging did not work.";
+    /// The list of programs that start with Windows could not be read or
+    /// changed. Followed by the error code of Windows.
+    AutostartFailed =>
+        "Opstarten met Windows kon niet worden aangepast.",
+        "Starting with Windows could not be changed.";
+    /// The switch stays off: the entry under the app's name is not ours.
+    AutostartNameTaken =>
+        "Een ander programma start al op onder de naam Notch.",
+        "Another program already starts under the name Notch.";
 }
