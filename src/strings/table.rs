@@ -166,4 +166,10 @@ texts! {
     PhoneFolderFailed =>
         "De map voor ontvangen bestanden kan niet gebruikt worden.",
         "The folder for received files cannot be used.";
+    /// A calendar link gave more data than the app will read.
+    CalendarTooLarge => "Deze agenda is te groot om te laden.",
+        "This calendar is too large to load.";
+    /// A calendar link gave something that is not a calendar.
+    CalendarNotACalendar => "Op deze link staat geen agenda.",
+        "There is no calendar behind this link.";
 }

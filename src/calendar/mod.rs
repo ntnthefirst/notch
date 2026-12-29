@@ -3,6 +3,7 @@
 
 pub mod date;
 pub mod event;
+pub mod ical;
 pub mod limits;
 pub mod rrule;
 pub mod zone;
