@@ -10,6 +10,7 @@ pub mod calendar;
 pub mod calls;
 pub mod cli;
 pub mod clipboard;
+pub mod convert;
 #[cfg(feature = "dev")]
 pub mod dev;
 pub mod edit;

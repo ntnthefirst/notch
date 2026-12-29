@@ -289,4 +289,20 @@ texts! {
     AiLinkNoRecord =>
         "Notch kan zijn eigen gegevens niet lezen of opslaan.",
         "Notch cannot read or save its own data.";
+    /// Choices on the Convert page: what the files can be turned into.
+    ConvertToJpeg => "JPG", "JPG";
+    ConvertToPng => "PNG", "PNG";
+    ConvertToBmp => "BMP", "BMP";
+    ConvertToTiff => "TIFF", "TIFF";
+    ConvertToGif => "GIF", "GIF";
+    /// Several pictures become the pages of one PDF.
+    ConvertToPdf => "PDF", "PDF";
+    ConvertToZip => "ZIP", "ZIP";
+    /// Every page of a PDF becomes a picture.
+    ConvertPagesToJpeg => "Pagina's als JPG", "Pages as JPG";
+    ConvertPagesToPng => "Pagina's als PNG", "Pages as PNG";
+    /// Several PDFs become one.
+    ConvertMerge => "Samenvoegen", "Merge";
+    /// Every page of a PDF becomes a PDF of its own.
+    ConvertSplit => "Splitsen", "Split";
 }

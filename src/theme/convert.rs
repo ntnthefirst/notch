@@ -11,3 +11,6 @@ pub const PROCESS_KILL_WAIT: Duration = Duration::from_secs(5);
 pub const PROCESS_OUTPUT_MAX: usize = 64 << 10;
 /// Size of the pipes a helper program writes its output to.
 pub const PROCESS_PIPE_BYTES: u32 = 64 << 10;
+
+/// Names tried before giving up on finding a free one.
+pub const NAME_ATTEMPTS: u32 = 10_000;
