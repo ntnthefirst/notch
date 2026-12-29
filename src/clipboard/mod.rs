@@ -13,6 +13,7 @@ pub mod calc;
 pub mod classify;
 pub mod history;
 pub mod item;
+pub mod paste;
 pub mod privacy;
 pub mod search;
 pub mod suggest;
