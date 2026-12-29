@@ -5,6 +5,7 @@
 
 pub mod clock;
 pub mod color;
+pub mod focus;
 pub mod shell;
 pub mod smart;
 
