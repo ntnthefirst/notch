@@ -11,6 +11,7 @@ pub mod cli;
 pub mod clipboard;
 #[cfg(feature = "dev")]
 pub mod dev;
+pub mod edit;
 pub mod focus;
 pub mod geometry;
 pub mod json;
