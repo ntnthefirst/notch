@@ -13,7 +13,7 @@ use crate::strings::Lang;
 use crate::theme;
 
 /// Every scene. A module that has scenes adds one line here.
-const CATALOGUE: &[&[Scene]] = &[crate::shell::scenes::SCENES];
+const CATALOGUE: &[&[Scene]] = &[crate::shell::scenes::SCENES, super::logo::scenes::SCENES];
 
 /// Every scene, in catalogue order.
 pub fn all() -> impl Iterator<Item = &'static Scene> {

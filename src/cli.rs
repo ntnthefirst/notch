@@ -24,6 +24,9 @@ pub enum DevCommand {
     /// Draw every SVG file of one folder side by side, and save the sheets
     /// in another.
     Compare { from: PathBuf, to: PathBuf },
+    /// Make the icon files and the large picture of the logo again, in
+    /// this folder.
+    Logo(PathBuf),
     /// Write to this file where the instance runs and which names it
     /// claims, for the test harness to check.
     Report(PathBuf),
@@ -104,6 +107,7 @@ fn apply(
             let (from, to) = (value()?, value()?);
             invocation.command = Command::Dev(DevCommand::Compare { from, to });
         }
+        "--logo" => invocation.command = Command::Dev(DevCommand::Logo(value()?)),
         "--report" => invocation.command = Command::Dev(DevCommand::Report(value()?)),
         "--idle" => invocation.command = Command::Dev(DevCommand::Idle),
         _ => return Ok(false),
@@ -171,6 +175,19 @@ mod tests {
             assert_eq!(
                 parse_strs(&["--render"]).unwrap_err(),
                 CliError::MissingValue("--render".into())
+            );
+        }
+
+        #[test]
+        fn logo_takes_the_folder_to_write() {
+            let invocation = parse_strs(&["--logo", "assets/logo"]).unwrap();
+            assert_eq!(
+                invocation.command,
+                Command::Dev(DevCommand::Logo(PathBuf::from("assets/logo")))
+            );
+            assert_eq!(
+                parse_strs(&["--logo"]).unwrap_err(),
+                CliError::MissingValue("--logo".into())
             );
         }
 

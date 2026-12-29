@@ -49,6 +49,7 @@ pub fn run(command: &DevCommand, profile: &Profile) -> io::Result<()> {
     match command {
         DevCommand::Render(dir) => gallery::save_all(dir).map(drop),
         DevCommand::Compare { from, to } => logo::compare::save(from, to).map(drop),
+        DevCommand::Logo(dir) => logo::assets::save(dir).map(drop),
         DevCommand::Report(file) => Report::gather(profile)?.write(file),
         DevCommand::Idle => {
             thread::sleep(IDLE);
