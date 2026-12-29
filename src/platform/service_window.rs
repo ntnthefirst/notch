@@ -36,6 +36,9 @@ pub mod message {
     /// A global shortcut was pressed. The first value is the number it
     /// was registered under.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY as HOTKEY;
+    /// Windows has news about power: the plug, the battery, battery
+    /// saver, going to sleep or waking up. The first value says which.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_POWERBROADCAST as POWER;
     /// A setting of Windows changed, such as the theme of the taskbar.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_SETTINGCHANGE as SETTING_CHANGE;
     /// A timer of the window went off. The first value is its number.

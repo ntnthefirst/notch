@@ -28,6 +28,7 @@ pub mod notification_listener;
 pub mod notify_icon;
 pub mod pdf;
 pub mod popup_menu;
+pub mod power;
 pub mod process;
 pub mod protect;
 pub mod random;
