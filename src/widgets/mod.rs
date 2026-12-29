@@ -6,5 +6,6 @@
 //! an `https` link, or report a named action.
 
 pub mod local;
+pub mod model;
 pub mod source;
 pub mod template;
