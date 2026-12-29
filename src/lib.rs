@@ -5,6 +5,7 @@
 
 pub mod app;
 pub mod calendar;
+pub mod calls;
 pub mod cli;
 pub mod clipboard;
 #[cfg(feature = "dev")]
