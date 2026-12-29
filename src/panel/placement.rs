@@ -8,6 +8,7 @@
 use crate::geometry::{Point, Size};
 use crate::platform::display::{BASE_DPI, Monitor};
 use crate::platform::px::{PxPoint, PxRect, PxSize};
+use crate::reveal::Zone;
 use crate::shell::ShellGeometry;
 use crate::theme::panel::{EDGE_DEPTH, EDGE_WIDTH, STAGE_MARGIN};
 
@@ -69,6 +70,19 @@ impl Placement {
             edge,
             notch: body_area(&window, scale, &ShellGeometry::small(0.0)),
             panel: body_area(&window, scale, &ShellGeometry::open(0.0)),
+        }
+    }
+
+    /// Which of the nested areas a pixel of the desktop is in.
+    pub fn zone(&self, pixel: PxPoint) -> Zone {
+        if self.edge.contains(pixel) {
+            Zone::Edge
+        } else if self.notch.contains(pixel) {
+            Zone::Notch
+        } else if self.panel.contains(pixel) {
+            Zone::Panel
+        } else {
+            Zone::Away
         }
     }
 
@@ -221,6 +235,33 @@ mod tests {
         let placed = Placement::on(&screen);
         assert_eq!(placed.scale, 1.0);
         assert_eq!(placed.window.top, 0);
+    }
+
+    #[test]
+    fn the_zones_are_nested_from_the_edge_outwards() {
+        let placed = Placement::on(&monitor(PxRect::new(0, 0, 1920, 1080), 96));
+        assert_eq!(placed.zone(PxPoint::new(960, 0)), Zone::Edge);
+        assert_eq!(placed.zone(PxPoint::new(960, 1)), Zone::Edge);
+        assert_eq!(placed.zone(PxPoint::new(960, 2)), Zone::Notch);
+        // Beside the strip, the top row is still the notch.
+        assert_eq!(placed.zone(PxPoint::new(850, 0)), Zone::Notch);
+        assert_eq!(placed.zone(PxPoint::new(960, 31)), Zone::Notch);
+        assert_eq!(placed.zone(PxPoint::new(960, 32)), Zone::Panel);
+        assert_eq!(placed.zone(PxPoint::new(600, 0)), Zone::Panel);
+        assert_eq!(placed.zone(PxPoint::new(960, 207)), Zone::Panel);
+        assert_eq!(placed.zone(PxPoint::new(960, 208)), Zone::Away);
+        assert_eq!(placed.zone(PxPoint::new(100, 0)), Zone::Away);
+        assert_eq!(placed.zone(PxPoint::new(960, -1)), Zone::Away);
+    }
+
+    #[test]
+    fn below_a_taskbar_at_the_top_the_edge_and_the_notch_lie_apart() {
+        let mut screen = monitor(PxRect::new(0, 0, 1920, 1080), 96);
+        screen.work.top = 48;
+        let placed = Placement::on(&screen);
+        assert_eq!(placed.zone(PxPoint::new(960, 0)), Zone::Edge);
+        assert_eq!(placed.zone(PxPoint::new(960, 20)), Zone::Away);
+        assert_eq!(placed.zone(PxPoint::new(960, 60)), Zone::Notch);
     }
 
     #[test]
