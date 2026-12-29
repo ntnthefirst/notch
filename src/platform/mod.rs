@@ -4,12 +4,15 @@
 
 pub mod adapters;
 pub mod com;
+pub mod event;
 pub mod files;
 pub mod folders;
 pub mod instance;
 pub mod locale;
 pub mod random;
+pub mod registry;
 pub mod sockets;
+pub mod time;
 
 #[cfg(test)]
 pub mod scratch;
