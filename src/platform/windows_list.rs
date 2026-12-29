@@ -87,7 +87,7 @@ fn process_id(window: HWND) -> u32 {
 
 /// The file name of the program behind a process. `None` when Windows
 /// does not let this app look, as for a protected process.
-fn program_name(process_id: u32) -> Option<String> {
+pub(super) fn program_name(process_id: u32) -> Option<String> {
     // SAFETY: the call has no preconditions; it fails for a process that
     // is gone or out of reach.
     let handle =
@@ -121,7 +121,7 @@ fn title(window: HWND) -> String {
     lossy(&text, length)
 }
 
-fn class(window: HWND) -> String {
+pub(super) fn class(window: HWND) -> String {
     let mut text = [0_u16; CLASS_UNITS];
     // SAFETY: the call accepts any window value and writes at most the
     // length of `text`.
