@@ -65,3 +65,10 @@ pub const PICTURE_DPI_MAX: f64 = 2_400.0;
 /// The largest and smallest side a page of a PDF may have, in points.
 pub const PDF_PAGE_MAX: f64 = 14_400.0;
 pub const PDF_PAGE_MIN: f64 = 3.0;
+
+/// How sharp the pages of a PDF are drawn, in dots per inch.
+pub const PDF_RENDER_DPI: f64 = 150.0;
+/// The longest side a drawn page may have, in pixels.
+pub const PDF_RENDER_MAX_SIDE: f64 = 8_192.0;
+/// The reader of Windows measures pages in these units per inch.
+pub const PDF_UNITS_PER_INCH: f64 = 96.0;

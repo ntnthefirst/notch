@@ -351,4 +351,8 @@ texts! {
         "This PDF has only one page.";
     /// The name of a file made by merging, before its extension.
     ConvertMergedName => "Samengevoegd", "Merged";
+    /// The reader of Windows, which draws the pages, refuses the file.
+    ConvertPdfNoView =>
+        "Windows kan deze PDF niet openen.",
+        "Windows cannot open this PDF.";
 }

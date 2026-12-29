@@ -14,34 +14,44 @@ use crate::convert::plan::part_name;
 use crate::strings::Text;
 
 /// Writes every page of a PDF as a PDF of its own, together in a new
-/// folder beside the original.
+/// folder beside the original. Several PDFs each get their own folder.
 pub struct Split {
-    input: PathBuf,
+    inputs: Vec<PathBuf>,
 }
 
 impl Split {
-    pub const fn new(input: PathBuf) -> Self {
-        Self { input }
+    pub const fn new(inputs: Vec<PathBuf>) -> Self {
+        Self { inputs }
     }
 }
 
 impl Engine for Split {
     fn run(&self, task: &Task) -> Result<Vec<PathBuf>, Stop> {
-        let (folder, stem) = place(&self.input).ok_or(Text::ConvertNothing)?;
-        let document = super::open(&self.input)?;
-        let pages = pages::read(&document).map_err(Text::from)?;
-        let count = pages.pages.len();
-        if count < 2 {
-            return Err(Text::ConvertPdfOnePage.into());
+        if self.inputs.is_empty() {
+            return Err(Text::ConvertNothing.into());
         }
-        let mut parts = PartFolder::create(&folder, &stem).map_err(cannot_write)?;
-        for (index, page) in pages.pages.iter().enumerate() {
-            task.check()?;
-            let path = parts.file(&part_name(&stem, index + 1, count, "pdf"));
-            one_page(&document, &pages, page, &path)?;
-            task.progress((index + 1) as f32 / count as f32);
+        // No folder gets its real name before every file is split.
+        let mut folders = Vec::new();
+        for (index, input) in self.inputs.iter().enumerate() {
+            let (folder, stem) = place(input).ok_or(Text::ConvertNothing)?;
+            let document = super::open(input)?;
+            let pages = pages::read(&document).map_err(Text::from)?;
+            let count = pages.pages.len();
+            if count < 2 {
+                return Err(Text::ConvertPdfOnePage.into());
+            }
+            let mut parts = PartFolder::create(&folder, &stem).map_err(cannot_write)?;
+            for (done, page) in pages.pages.iter().enumerate() {
+                task.check()?;
+                let path = parts.file(&part_name(&stem, done + 1, count, "pdf"));
+                one_page(&document, &pages, page, &path)?;
+                let share = (done + 1) as f32 / count as f32;
+                task.progress_in(index, self.inputs.len(), share);
+            }
+            folders.push(parts);
         }
-        Ok(vec![parts.keep().map_err(cannot_write)?])
+        let keep = |parts: PartFolder| parts.keep().map_err(|error| cannot_write(error).into());
+        folders.into_iter().map(keep).collect()
     }
 }
 

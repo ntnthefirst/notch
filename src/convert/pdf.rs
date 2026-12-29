@@ -18,6 +18,9 @@ pub mod merge;
 mod object;
 mod pages;
 mod parser;
+pub mod render;
+#[cfg(test)]
+mod render_tests;
 pub mod split;
 #[cfg(test)]
 mod testing;

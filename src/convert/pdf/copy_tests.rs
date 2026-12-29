@@ -36,7 +36,7 @@ fn merge(inputs: Vec<PathBuf>) -> Result<Vec<PathBuf>, Stop> {
 }
 
 fn split(input: &Path) -> Result<Vec<PathBuf>, Stop> {
-    Split::new(input.to_owned()).run(&Task::alone())
+    Split::new(vec![input.to_owned()]).run(&Task::alone())
 }
 
 /// How many objects a file made by this program holds.
@@ -189,7 +189,7 @@ fn a_split_file_gives_a_file_for_every_page() {
         let source = folder.join(format!("{name}.pdf"));
         fs::write(&source, &file).unwrap();
         let task = Task::alone();
-        let made = Split::new(source.clone()).run(&task).unwrap();
+        let made = Split::new(vec![source.clone()]).run(&task).unwrap();
         assert_eq!(made, [folder.join(name)]);
         assert_eq!(task.reached(), 1.0);
         let expected =
@@ -319,7 +319,15 @@ fn too_little_to_do_is_said_plainly() {
     let single = folder.join("single.pdf");
     fs::write(&single, Sample::with_pages(&["only"]).as_text()).unwrap();
     assert_eq!(split(&single), Err(Stop::Failed(Text::ConvertPdfOnePage)));
+    let none = Split::new(Vec::new()).run(&Task::alone());
+    assert_eq!(none, Err(Stop::Failed(Text::ConvertNothing)));
+    // Of several files none is split when one of them cannot be.
+    let several = Split::new(vec![inputs[0].clone(), single.clone()]).run(&Task::alone());
+    assert_eq!(several, Err(Stop::Failed(Text::ConvertPdfOnePage)));
     assert_eq!(names(&folder), ["letter.pdf", "numbers.pdf", "single.pdf"]);
+    let several = Split::new(inputs.clone()).run(&Task::alone()).unwrap();
+    assert_eq!(several, [folder.join("letter"), folder.join("numbers")]);
+    assert_eq!(names(&several[1]), ["numbers-1.pdf", "numbers-2.pdf"]);
 }
 
 #[test]
@@ -333,13 +341,13 @@ fn a_cancelled_job_leaves_nothing_behind() {
         Err(Stop::Cancelled)
     );
     assert_eq!(
-        Split::new(inputs[0].clone()).run(&task),
+        Split::new(vec![inputs[0].clone()]).run(&task),
         Err(Stop::Cancelled)
     );
     assert_eq!(names(&folder), ["letter.pdf", "numbers.pdf"]);
 
     // And as real jobs they report what they made.
-    let job = Job::start(Box::new(Split::new(inputs[0].clone())), || {});
+    let job = Job::start(Box::new(Split::new(vec![inputs[0].clone()])), || {});
     assert_eq!(job.wait(), Outcome::Done(vec![folder.join("letter")]));
     let job = Job::start(Box::new(Merge::new(inputs, Lang::En)), || {});
     assert_eq!(job.wait(), Outcome::Done(vec![folder.join("Merged.pdf")]));
