@@ -23,6 +23,8 @@ dev = [
     "windows/Win32_Graphics_Gdi",
     "windows/Win32_Graphics_Imaging",
     "windows/Win32_System_Com_StructuredStorage",
+    "windows/Win32_System_Diagnostics_Debug",
+    "windows/Win32_System_JobObjects",
     "windows/Win32_System_LibraryLoader",
     "windows/Win32_System_StationsAndDesktops",
     "windows/Win32_UI_WindowsAndMessaging",
