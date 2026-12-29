@@ -892,3 +892,140 @@ screen, because a real drag takes hold of the mouse.
 - Why by hand: the same images are judged in the background, but not on
   your display at your scaling, by your eyes. Icons on the glass of the
   real panel can only be judged once a page draws them.
+## Tied into Windows
+
+The tray icon, the global shortcuts, the full-screen watch and the start
+with Windows are tested in the background against stand-ins: a test never
+puts an icon in the taskbar, claims a shortcut, looks at your windows or
+writes the registry. The checks below are the first time each of them
+meets the real thing. They need a build in which the panel starts these
+parts, and Notch running normally (`target\release\notch.exe`). Until that
+build exists they cannot be done.
+
+### The tray icon and its menu
+
+- Status: unverified
+- Appears: the Notch icon in the notification area of the taskbar, for as
+  long as Notch runs, and its menu while you have it open.
+- Steps:
+  1. Start Notch. Find its icon next to the clock; it may be under the
+     arrow that shows hidden icons.
+  2. Rest the mouse on the icon.
+  3. Click the icon.
+  4. Right-click the icon, look at the menu, then click somewhere else.
+  5. Right-click the icon and choose `Verbergen`. Rest the mouse on the
+     icon, right-click it again, and choose `Weer tonen`.
+  6. Press Win+B, move to the Notch icon with the arrow keys, press Enter.
+     Then press the menu key or Shift+F10 and close the menu with Esc.
+  7. Right-click the icon and choose `Afsluiten`.
+- Pass: the icon is the mark of the logo; how it looks is judged in `The
+  tray shows the mark in the ink of the taskbar`. The tooltip says
+  `Notch`, and `Notch is verborgen` while the panel is hidden. A click
+  opens the panel. The menu opens at the icon and lists `Openen` (bold),
+  `Verbergen` or `Weer tonen`, `Instellingen`, a line, and `Afsluiten`; it
+  closes when you click elsewhere or press Esc. Enter on the icon opens
+  the panel like a click. After `Afsluiten` the icon is gone at once, not
+  only when the mouse passes over it.
+
+### The tray icon survives a restart of Explorer
+
+- Status: unverified
+- Appears: the taskbar and the desktop icons disappear and come back,
+  within a few seconds.
+- Steps:
+  1. With Notch running, open Task Manager, select `Windows Explorer` and
+     choose `Restart task`.
+  2. When the taskbar is back, click the Notch icon, then press
+     Ctrl+Alt+N twice.
+  3. Sign out of Windows and in again with Notch set to start with
+     Windows (see the last check of this section).
+- Pass: the Notch icon is back within a few seconds, once and not twice,
+  and the click and the shortcut work as before. After signing in the icon
+  appears without starting Notch by hand, also when the taskbar took a
+  while to come up.
+
+### The global shortcuts on QWERTY and AZERTY
+
+- Status: unverified
+- Appears: the panel hides and comes back, and opens on the clipboard
+  page.
+- Steps:
+  1. With a US QWERTY layout active, click in a text editor so that it has
+     the focus. Press Ctrl+Alt+N, and again. Press Ctrl+Alt+V.
+  2. Switch to a Belgian AZERTY layout (Win+Space) and repeat step 1.
+  3. Hold Ctrl+Alt+N down for two seconds.
+  4. Quit Notch. In `%LOCALAPPDATA%\Notch\settings.json`, under
+     `shortcuts`, set `toggle` to `Ctrl+Alt+J`. Start Notch and press
+     Ctrl+Alt+N, then Ctrl+Alt+J. Put the setting back afterwards.
+  5. Start a second program that claims a global shortcut, such as
+     PowerToys with a shortcut set to Ctrl+Alt+K, then set `toggle` to
+     `Ctrl+Alt+K` as in step 4 and start Notch.
+  6. Set `toggle` to `Ctrl+Alt+E` as in step 4 and start Notch.
+- Pass: in both layouts Ctrl+Alt+N hides the panel and brings it back, and
+  Ctrl+Alt+V opens the clipboard page, while the editor keeps the focus
+  and gets no stray character. Holding the keys toggles once, not over and
+  over. After step 4 the old shortcut does nothing and the new one works.
+  In step 5 Notch says that another program already uses the shortcut, the
+  other program keeps it, and the clipboard shortcut still works. In step
+  6 Notch warns that the shortcut takes away the euro sign that AltGr+E
+  types on a Belgian keyboard.
+- Why by hand: the tests register nothing with Windows, so that a test run
+  can never take a shortcut away from you.
+
+### The panel stays out of the way of full-screen
+
+- Status: unverified
+- Appears: whatever you open full-screen, for as long as you keep it so.
+- Steps:
+  1. On the monitor with the panel, open a video in a browser and make it
+     full-screen (double-click the video, or F11 for the whole browser).
+     Leave full-screen with Esc.
+  2. Start a game or a video player in borderless full-screen and in
+     exclusive full-screen on that monitor. Alt+Tab away and back.
+  3. Start a slide show in a presentation program. Then end it, press
+     Win+X, open the Mobility Center where your Windows has one, and turn
+     the presentation settings on and off.
+  4. With a second monitor: play a video full-screen on the monitor of
+     the panel and click in a window on the other monitor. Then do it the
+     other way round: the video on the other monitor.
+  5. Turn on `Automatically hide the taskbar` and maximize a browser and
+     an Explorer window on the monitor of the panel.
+  6. Click on the desktop, press Win+Tab, press Alt+Tab.
+- Pass: the panel goes away within a moment of the video, the game or the
+  slide show filling its monitor, and comes back when that ends. It stays
+  away while you work on the other monitor and the video still fills the
+  monitor of the panel. It stays where it is for full-screen on the other
+  monitor, for a maximized window over a hidden taskbar, for the desktop
+  and for the window switchers. It stays away while the presentation
+  settings are on. Write down any case in which the panel only notices
+  after you click another window: that is the notice of the shell not
+  arriving, most likely on a second monitor.
+- Why by hand: the decision is tested on written-down window facts. Which
+  facts real programs report, and whether the shell sends its notice for
+  every monitor, only shows on a real desktop.
+
+### Starting with Windows follows the switch and nothing else
+
+- Status: unverified
+- Appears: nothing, apart from Notch starting after you sign in.
+- Steps:
+  1. Before starting Notch for the first time, run:
+     ```powershell
+     New-Item -ItemType Directory -Force target\manual | Out-Null
+     $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+     Get-ItemProperty $run | Out-File target\manual\run-before.txt
+     ```
+  2. Start Notch, use it for a while, quit it, and run the command again
+     with `run-first.txt`.
+  3. Turn `Start with Windows` on in the settings of Notch and run the
+     command again with `run-on.txt`. Sign out and in.
+  4. Turn the switch off and run the command again with `run-off.txt`.
+  5. Compare the files, for example with
+     `Compare-Object (Get-Content target\manual\run-before.txt) (Get-Content target\manual\run-on.txt)`.
+- Pass: `run-first.txt` equals `run-before.txt`: running Notch alone
+  writes nothing. `run-on.txt` differs by exactly one value named `Notch`,
+  holding the full path of `notch.exe` between quotes. Notch starts by
+  itself after signing in. `run-off.txt` equals `run-before.txt` again,
+  and every other value in the key is as it was throughout.
+- Why by hand: the tests write to a stand-in and to a private registry
+  file, never to your `Run` key.
