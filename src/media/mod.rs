@@ -6,6 +6,7 @@
 //! with every call.
 
 pub mod controls;
+pub mod gestures;
 pub mod model;
 pub mod report;
 pub mod timeline;
