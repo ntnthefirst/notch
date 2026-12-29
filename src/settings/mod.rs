@@ -4,7 +4,7 @@
 //! in this folder, and every section is a list of fields with a default.
 //! [`Document`] is the settings file as a whole: the settings this version
 //! knows plus everything else that was in the file, which is written back
-//! untouched.
+//! untouched. [`store`] reads and writes it in the data folder.
 //!
 //! Reading forgives. A key that is missing, has the wrong type or holds a
 //! value the setting does not allow falls back to its default, on its own;
@@ -24,6 +24,7 @@ mod migrate;
 pub mod pages;
 pub mod shortcut;
 pub mod shortcuts;
+pub mod store;
 
 use crate::json::Object;
 

@@ -79,6 +79,24 @@ texts! {
     /// Label in the summary of a focus session, before the number of nudges.
     FocusNudges => "Duwtjes", "Nudges";
 
+    /// The settings file made no sense, so the defaults are in use again.
+    /// Followed by the name of the copy that was kept of the old file.
+    SettingsDamagedKept =>
+        "Je instellingen waren beschadigd. Notch gebruikt weer de standaard. Het oude bestand is bewaard als",
+        "Your settings were damaged. Notch is back on the defaults. The old file was kept as";
+    /// The same, when no copy of the old file could be made.
+    SettingsDamaged =>
+        "Je instellingen waren beschadigd. Notch gebruikt weer de standaard.",
+        "Your settings were damaged. Notch is back on the defaults.";
+    /// The settings file is there but cannot be opened.
+    SettingsUnreadable =>
+        "Je instellingen konden niet gelezen worden. Notch gebruikt voorlopig de standaard.",
+        "Your settings could not be read. Notch uses the defaults for now.";
+    /// Writing the settings file failed.
+    SettingsNotSaved =>
+        "Je instellingen konden niet opgeslagen worden.",
+        "Your settings could not be saved.";
+
     /// A shortcut that is empty or holds only keys such as Ctrl and Alt.
     ShortcutNeedsKey =>
         "Een sneltoets heeft een gewone toets nodig, zoals de N in Ctrl+Alt+N.",
