@@ -9,5 +9,6 @@ pub mod geometry;
 pub mod platform;
 pub mod profile;
 pub mod shell;
+pub mod smart;
 pub mod strings;
 pub mod theme;

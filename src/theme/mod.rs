@@ -3,7 +3,9 @@
 //!
 //! Each area of the design has its own file in this module.
 
+pub mod clock;
 pub mod color;
 pub mod shell;
+pub mod smart;
 
 pub use color::Color;

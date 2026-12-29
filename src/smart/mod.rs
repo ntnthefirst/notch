@@ -1,0 +1,7 @@
+//! The smart layer: the right thing is already there.
+//!
+//! Everything here is local and pure. The host passes in what it sensed
+//! (signals, the app in front, the time) and gets plain values back. Nothing
+//! reads a clock, touches Windows or talks to a network.
+
+pub mod rank;
