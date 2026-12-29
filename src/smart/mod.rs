@@ -4,4 +4,6 @@
 //! (signals, the app in front, the time) and gets plain values back. Nothing
 //! reads a clock, touches Windows or talks to a network.
 
+pub mod app;
+pub mod context;
 pub mod rank;

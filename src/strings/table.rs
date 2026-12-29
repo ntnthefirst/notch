@@ -35,4 +35,15 @@ texts! {
     MissingValue => "Deze optie mist een waarde", "This option needs a value";
     /// Shown when the app cannot start at all.
     StartFailed => "Notch kon niet starten.", "Notch could not start.";
+
+    /// Offer for a video that plays in a browser.
+    OfferSmallScreen => "Klein scherm", "Small screen";
+    /// Offer for files selected in Explorer, and for a finished download.
+    OfferConvert => "Omzetten", "Convert";
+    /// Offer for a document open in Word, Excel or PowerPoint.
+    OfferPdf => "Opslaan als PDF", "Save as PDF";
+    /// Offer while a meeting app is in front.
+    OfferMute => "Microfoon dempen", "Mute microphone";
+    /// Offer while a meeting app is in front: the camera mirror.
+    OfferMirror => "Spiegel", "Mirror";
 }

@@ -59,3 +59,6 @@ pub const SWITCH_MARGIN: u8 = 8;
 /// A call or music that drops out keeps its slot this long, which covers
 /// the silence between two tracks.
 pub const DROPOUT_GRACE_MS: u64 = 2 * SECOND_MS;
+
+/// Longest app, page or format name that is remembered, in characters.
+pub const NAME_MAX_CHARS: usize = 64;
