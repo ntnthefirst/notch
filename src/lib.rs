@@ -14,6 +14,7 @@ pub mod dev;
 pub mod focus;
 pub mod geometry;
 pub mod json;
+pub mod media;
 pub mod motion;
 pub mod notifications;
 pub mod phone;

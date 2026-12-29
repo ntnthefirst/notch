@@ -9,6 +9,7 @@ pub mod clipboard;
 pub mod clock;
 pub mod color;
 pub mod focus;
+pub mod media;
 pub mod motion;
 pub mod notifications;
 pub mod phone;
