@@ -15,6 +15,7 @@ pub mod dev;
 pub mod edit;
 pub mod focus;
 pub mod geometry;
+pub mod ipc;
 pub mod json;
 pub mod media;
 pub mod motion;

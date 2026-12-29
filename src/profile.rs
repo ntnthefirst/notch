@@ -10,6 +10,7 @@ const DATA_FOLDER: &str = "Notch";
 // "Local\" scopes the mutex to the signed-in session: each user gets a notch.
 const USER_MUTEX: &str = "Local\\Notch.Instance";
 const USER_WINDOW_CLASS: &str = "Notch.Shell";
+const USER_PIPE: &str = "Notch.Ipc";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -24,6 +25,7 @@ pub struct Profile {
     data_dir: PathBuf,
     mutex_name: String,
     window_class: String,
+    pipe_name: String,
 }
 
 impl Profile {
@@ -34,6 +36,7 @@ impl Profile {
             data_dir: local_app_data.join(DATA_FOLDER),
             mutex_name: USER_MUTEX.to_owned(),
             window_class: USER_WINDOW_CLASS.to_owned(),
+            pipe_name: USER_PIPE.to_owned(),
         }
     }
 
@@ -46,6 +49,7 @@ impl Profile {
             data_dir: dir.to_owned(),
             mutex_name: format!("Local\\Notch.Test.{tag}"),
             window_class: format!("Notch.Test.{tag}"),
+            pipe_name: format!("Notch.Test.{tag}.Ipc"),
         }
     }
 
@@ -65,6 +69,12 @@ impl Profile {
     /// Window class of the panel, also how another instance finds it.
     pub fn window_class(&self) -> &str {
         &self.window_class
+    }
+
+    /// Name of the pipe on which helper processes reach the running panel.
+    /// It is not a full path yet: [`crate::ipc::endpoint`] makes one of it.
+    pub fn pipe_name(&self) -> &str {
+        &self.pipe_name
     }
 }
 
@@ -97,6 +107,7 @@ mod tests {
         );
         assert_eq!(profile.mutex_name(), "Local\\Notch.Instance");
         assert_eq!(profile.window_class(), "Notch.Shell");
+        assert_eq!(profile.pipe_name(), "Notch.Ipc");
     }
 
     #[cfg(feature = "dev")]
@@ -116,6 +127,7 @@ mod tests {
             let test = Profile::test(Path::new(r"C:\data\Notch"));
             assert_ne!(test.mutex_name(), user.mutex_name());
             assert_ne!(test.window_class(), user.window_class());
+            assert_ne!(test.pipe_name(), user.pipe_name());
         }
 
         #[test]
@@ -124,6 +136,7 @@ mod tests {
             let b = Profile::test(Path::new(r"C:\temp\b"));
             assert_ne!(a.mutex_name(), b.mutex_name());
             assert_ne!(a.window_class(), b.window_class());
+            assert_ne!(a.pipe_name(), b.pipe_name());
         }
 
         #[test]
@@ -132,6 +145,7 @@ mod tests {
             let b = Profile::test(Path::new("c:/temp/profile/"));
             assert_eq!(a.mutex_name(), b.mutex_name());
             assert_eq!(a.window_class(), b.window_class());
+            assert_eq!(a.pipe_name(), b.pipe_name());
         }
     }
 }
