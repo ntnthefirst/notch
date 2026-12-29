@@ -1029,3 +1029,19 @@ build exists they cannot be done.
   and every other value in the key is as it was throughout.
 - Why by hand: the tests write to a stand-in and to a private registry
   file, never to your `Run` key.
+
+## Widgets
+
+### The fetcher reaches the services of the shipped widgets
+
+- Status: unverified
+- Appears: nothing. Takes a few seconds. It sends two requests from this
+  computer: one to `api.open-meteo.com` and one to `api.github.com`.
+- Steps:
+  1. Make sure the computer is online.
+  2. Run
+     `powershell -NoProfile -File scripts/low.ps1 test the_shipped_sources_answer -- --ignored`.
+- Pass: the run ends with `test result: ok. 1 passed`. That shows a
+  request over HTTPS works on this computer, with its proxy settings, and
+  that both services still answer with the values the widgets show.
+- Why by hand: no test sends anything to the internet.

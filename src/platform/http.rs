@@ -318,4 +318,6 @@ fn reason(error: &Error) -> FetchError {
 }
 
 #[cfg(test)]
+mod online_tests;
+#[cfg(test)]
 mod tests;
