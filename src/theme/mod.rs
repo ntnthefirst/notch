@@ -7,6 +7,7 @@ pub mod clipboard;
 pub mod clock;
 pub mod color;
 pub mod focus;
+pub mod motion;
 pub mod phone;
 pub mod reveal;
 #[cfg(feature = "dev")]

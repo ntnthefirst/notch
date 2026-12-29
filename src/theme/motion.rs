@@ -1,0 +1,26 @@
+//! How things move. Distances are in DIPs and times in seconds.
+
+use crate::motion::Spring;
+
+/// The shell growing from small to open: quick, with an overshoot of about
+/// one and a half percent, just enough to feel alive.
+pub const OPEN: Spring = Spring::new(0.42, 0.8);
+
+/// The shell shrinking again: no overshoot, so nothing wobbles against the
+/// screen edge.
+pub const CLOSE: Spring = Spring::new(0.3, 1.0);
+
+/// Hover and press feedback: over before it is noticed as an animation.
+pub const QUICK: Spring = Spring::new(0.18, 1.0);
+
+/// A page settling after a swipe. No overshoot: a page must not bounce past
+/// its place.
+pub const PAGE: Spring = Spring::new(0.34, 1.0);
+
+/// A value this close to its target, and too slow to leave it again, counts
+/// as arrived. For values measured in DIPs.
+pub const SETTLE_DISTANCE: f32 = 0.05;
+
+/// The same for values that run from 0 to 1, such as a progress or an
+/// opacity.
+pub const SETTLE_FRACTION: f32 = 0.0005;
