@@ -16,8 +16,14 @@ mod fit;
 pub mod motion;
 mod paint;
 mod path;
+#[cfg(feature = "dev")]
+pub mod scenes;
 mod snap;
 
+// Painting needs the off-screen renderer of the dev build.
+#[cfg(test)]
+#[cfg(feature = "dev")]
+mod paint_tests;
 // The converter of the build, here as well so that its tests run with all
 // the others.
 #[cfg(test)]

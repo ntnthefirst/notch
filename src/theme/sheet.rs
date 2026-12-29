@@ -1,5 +1,7 @@
 //! The sheets on which the dev tooling sets drawings side by side.
 
+use super::Color;
+
 /// Free space around every picture on a sheet, in pixels.
 pub const GAP: f32 = 16.0;
 
@@ -26,3 +28,13 @@ pub const STRIP: f32 = 64.0;
 
 /// Height of a row of enlarged pictures on the logo sheet, in DIPs.
 pub const ENLARGED_ROW: f32 = 144.0;
+
+/// What a sheet of icons is laid out on: dark, as the panel is.
+pub const BACKGROUND: Color = Color::rgb(18, 18, 20);
+/// What the icons on a sheet are drawn in.
+pub const SAMPLE: Color = Color::rgb(255, 255, 255);
+/// The same, letting half of the sheet through: shapes of an icon that
+/// overlap would show in it.
+pub const SAMPLE_FAINT: Color = Color { a: 0.5, ..SAMPLE };
+/// How many icons a sheet puts on a row.
+pub const COLUMNS: usize = 10;
