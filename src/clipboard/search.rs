@@ -6,7 +6,7 @@
 //! word; with several words, the weakest decides. Within one such group
 //! the order of the history stands: pinned first, then newest.
 
-mod fold;
+pub(crate) mod fold;
 
 #[cfg(test)]
 mod tests;
@@ -64,7 +64,7 @@ impl fmt::Debug for Query<'_> {
 
 /// Where a typed word was found; the best comes first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Rank {
+pub(crate) enum Rank {
     Prefix,
     WordStart,
     Inside,
@@ -150,7 +150,7 @@ pub fn search<'a>(items: &'a [Item], query: &Query<'_>) -> Results<'a> {
 }
 
 /// Finds every term, or nothing. The rank is that of the weakest term.
-fn find_all(text: &str, terms: &[&str]) -> Option<(Rank, Vec<Range<usize>>)> {
+pub(crate) fn find_all(text: &str, terms: &[&str]) -> Option<(Rank, Vec<Range<usize>>)> {
     let mut weakest = Rank::Prefix;
     let mut found = Vec::with_capacity(terms.len());
     for term in terms {

@@ -18,6 +18,10 @@ pub const AUTOSAVE_QUIET_MS: u64 = 800;
 /// pauses. A crash then costs no more than this.
 pub const AUTOSAVE_MAX_WAIT_MS: u64 = 5 * SECOND_MS;
 
+/// Bytes of a note that a search looks through. Notes are found by what
+/// they start with, and a keystroke in the search field must stay cheap.
+pub const SEARCH_WINDOW_BYTES: usize = 64 * 1024;
+
 /// How many file names are tried for a note before giving up. A name is
 /// only taken when two notes were made in the same millisecond, or when a
 /// note is deleted while the trash holds one with the same number.
