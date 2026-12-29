@@ -49,7 +49,12 @@ required-features = ["dev"]
 [dependencies.windows]
 version = "0.58"
 features = [
+    "ApplicationModel",
+    "Foundation",
+    "Foundation_Collections",
     "Foundation_Numerics",
+    "UI_Notifications",
+    "UI_Notifications_Management",
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Direct2D",

@@ -10,6 +10,7 @@ pub mod files;
 pub mod folders;
 pub mod instance;
 pub mod locale;
+pub mod notification_listener;
 pub mod random;
 pub mod registry;
 pub mod sockets;

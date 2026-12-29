@@ -65,10 +65,12 @@ pub struct Round {
 
 /// Looks at a source, one round at a time.
 pub struct Pump<S: Source> {
+    // Before the source: fields are dropped in this order, and a
+    // subscription must not outlive the source that gave it.
+    subscription: Option<S::Subscription>,
     source: S,
     on_change: Arc<dyn Fn() + Send + Sync>,
     watch: Watch,
-    subscription: Option<S::Subscription>,
     subscribing_tried: bool,
     access: Option<Access>,
     /// A digest of the last list, to tell whether the next one differs
@@ -82,10 +84,10 @@ impl<S: Source> Pump<S> {
     /// change. It should lead to another [`Pump::round`].
     pub fn new(source: S, on_change: impl Fn() + Send + Sync + 'static) -> Self {
         Self {
+            subscription: None,
             source,
             on_change: Arc::new(on_change),
             watch: Watch::new(false),
-            subscription: None,
             subscribing_tried: false,
             access: None,
             digest: None,
