@@ -14,6 +14,7 @@ pub mod process;
 pub mod report;
 pub mod scenes;
 pub mod svg;
+pub mod usage;
 
 use std::io;
 use std::thread;
