@@ -11,6 +11,7 @@ pub mod event;
 pub mod files;
 pub mod folders;
 pub mod icon;
+pub mod identity;
 pub mod instance;
 pub mod locale;
 pub mod loopback;
@@ -23,6 +24,7 @@ pub mod sockets;
 pub mod time;
 pub mod windows_list;
 
+pub mod pipe;
 #[cfg(test)]
 pub mod scratch;
 pub mod timezone;
