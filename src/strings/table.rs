@@ -46,4 +46,17 @@ texts! {
     OfferMute => "Microfoon dempen", "Mute microphone";
     /// Offer while a meeting app is in front: the camera mirror.
     OfferMirror => "Spiegel", "Mirror";
+    /// Button on the offer for a finished download.
+    DownloadOpen => "Openen", "Open";
+    /// Button on the offer for a finished download: put it in the tray.
+    DownloadKeep => "Bewaren", "Keep";
+
+    /// Stored data that is something else than expected.
+    ImportWrongKind => "Dit zijn geen gegevens van Notch.", "This is not Notch data.";
+    /// Stored data that a newer version of the app wrote.
+    ImportNewer =>
+        "Deze gegevens komen van een nieuwere versie van Notch.",
+        "This data comes from a newer version of Notch.";
+    /// Followed by the number of the line that cannot be read.
+    ImportBadLine => "Deze gegevens zijn beschadigd op regel", "This data is damaged at line";
 }

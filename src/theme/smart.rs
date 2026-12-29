@@ -60,5 +60,16 @@ pub const SWITCH_MARGIN: u8 = 8;
 /// the silence between two tracks.
 pub const DROPOUT_GRACE_MS: u64 = 2 * SECOND_MS;
 
+/// How long an offer that fits the app in front stays on screen.
+pub const CONTEXT_OFFER_MS: u64 = 6 * SECOND_MS;
+/// How long a finished download is offered.
+pub const DOWNLOAD_OFFER_MS: u64 = 8 * SECOND_MS;
+/// The same offer for the same app is not repeated within this time.
+pub const OFFER_REPEAT_GAP_MS: u64 = 5 * MINUTE_MS;
+/// After this many dismissals in a row an offer is no longer made.
+pub const DISMISS_LIMIT: u8 = 3;
+/// Most offers whose dismissals are remembered.
+pub const DISMISSALS_MAX: usize = 256;
+
 /// Longest app, page or format name that is remembered, in characters.
 pub const NAME_MAX_CHARS: usize = 64;
