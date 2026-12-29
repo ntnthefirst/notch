@@ -184,4 +184,19 @@ texts! {
     /// No more calendars can be subscribed to.
     CalendarTooMany => "Je kunt geen agenda's meer toevoegen.",
         "You cannot add more calendars.";
+
+    /// Shown on the notifications page while the user was never asked
+    /// whether the notch may read notifications.
+    NotificationsNotAsked =>
+        "Notch mag je meldingen nog niet lezen.",
+        "Notch may not read your notifications yet.";
+    /// Shown on the notifications page after the user said no.
+    NotificationsDenied =>
+        "Meldingen lezen staat uit. Zet het aan in de instellingen van Windows.",
+        "Reading notifications is off. Turn it on in Windows settings.";
+    /// Shown when Windows does not hand out notifications at all. Followed
+    /// by the code Windows gave.
+    NotificationsUnavailable =>
+        "Meldingen lezen lukt niet op deze pc.",
+        "Reading notifications does not work on this PC.";
 }
