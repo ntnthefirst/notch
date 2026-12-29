@@ -1045,3 +1045,172 @@ build exists they cannot be done.
   request over HTTPS works on this computer, with its proxy settings, and
   that both services still answer with the values the widgets show.
 - Why by hand: no test sends anything to the internet.
+## System
+
+All checks in this section need the system page of Notch, which does not
+exist yet: so far there is the code that reads and sets things, with
+nothing on screen to call it. Until then none of them can be done. When
+that page is built, the steps that say "on the system page" must name the
+exact clicks.
+
+### Brightness of the laptop's own screen
+
+- Status: unverified
+- Needs: a laptop, and the system page.
+- Appears: the system page of Notch, for as long as you keep it open. The
+  screen gets darker and brighter while you move the slider.
+- Steps:
+  1. Note the brightness Windows shows under Settings, System, Display.
+  2. Open the system page and look at the slider of the built-in screen.
+  3. Drag the slider to its lowest end, to its highest end, and to about
+     the middle. Wait a second at each.
+  4. Look at the brightness in Windows Settings again.
+  5. Change the brightness with the keys of the laptop, then close and
+     reopen the system page.
+  6. Pull the charger out and put it back in.
+- Pass:
+  - Step 2: the slider stands where Windows said, and the screen is
+    called `Ingebouwd scherm` or `Built-in screen`.
+  - Step 3: the screen follows the slider at once, without flicker, and
+    the slider rests on the value the screen took.
+  - Step 4: Windows shows the same value as the slider.
+  - Step 5: the slider shows what the keys set.
+  - Step 6: the brightness does not jump.
+- Why by hand: the tests read the brightness of the screen they run on and
+  never set it, so that no test can ever dim the display of whoever is
+  working.
+
+### Brightness of a plugged-in monitor
+
+- Status: unverified
+- Needs: a monitor on a cable, with DDC/CI switched on in its own menu, and
+  the system page. For the last step a screen that cannot be dimmed from a
+  PC, such as most beamers and televisions, or the same monitor with
+  DDC/CI switched off.
+- Appears: the system page of Notch. The monitor gets darker and brighter
+  while you move its slider. Some monitors show their own brightness bar
+  for a moment.
+- Steps:
+  1. Open the system page with the monitor connected.
+  2. Drag the monitor's slider to its lowest end, to its highest end, and
+     to about the middle. Wait a second at each.
+  3. Change the brightness with the buttons on the monitor, then close and
+     reopen the system page.
+  4. On a laptop: move the slider of the built-in screen too.
+  5. Pull the monitor's cable out, wait until Windows has rearranged the
+     screens, and put it back in.
+  6. Connect the screen that cannot be dimmed, or switch DDC/CI off, and
+     reopen the system page.
+- Pass:
+  - Step 1: the monitor is listed under its own name, such as the model on
+    its bezel, with a slider at its current brightness. On a laptop the
+    built-in screen is listed once, above it.
+  - Step 2: the monitor follows within about a second and the slider rests
+    on the value it took. Notch stays responsive while it does.
+  - Step 3: the slider shows what the buttons set.
+  - Step 4: each slider changes its own screen only.
+  - Step 5: the monitor leaves the list and comes back with its slider.
+  - Step 6: that screen is listed with one sentence instead of a slider:
+    `Dit scherm laat zijn helderheid niet door je pc regelen.` Nothing
+    else on the page changed.
+- Why by hand: monitors differ in what they answer over their cable, and
+  the tests run on whatever happens to be connected and never set
+  anything.
+
+### Battery and battery saver
+
+- Status: unverified
+- Needs: a laptop running on its battery, and the system page. For the
+  last step a desktop PC.
+- Appears: the system page of Notch. The whole panel changes from glass to
+  its solid dark look and back.
+- Steps:
+  1. Set the appearance of Notch to glass and open the system page.
+  2. Compare the battery level with the one in the Windows taskbar.
+  3. Put the charger in, wait a few seconds, and pull it out again.
+  4. Turn battery saver on: Windows Settings, System, Power & battery, or
+     the quick settings of the taskbar.
+  5. Turn battery saver off again.
+  6. Leave the page open on battery until the level in the taskbar drops
+     by one.
+  7. On a desktop PC, open the system page.
+- Pass:
+  - Step 2: the same percentage. On battery the page says `Op batterij`
+    and, once Windows has an estimate, the time that is left.
+  - Step 3: within a second the page says `Laadt op` or `Aangesloten` and
+    the time left is gone; after pulling the charger it says `Op batterij`
+    again.
+  - Step 4: within a second the panel draws its solid look and the page
+    says `Batterijbesparing aan`.
+  - Step 5: the glass is back.
+  - Step 6: the level on the page drops at the same moment.
+  - Step 7: the page says `Deze pc heeft geen batterij.` and shows no
+    level.
+- Why by hand: the tests check that Windows delivers its power messages to
+  a hidden window and that each reading is understood, but they cannot pull
+  a plug or switch battery saver.
+
+### Starting an app from the launcher
+
+- Status: unverified
+- Needs: the system page.
+- Appears: the system page of Notch, and then the apps you start, which
+  stay open until you close them.
+- Steps:
+  1. Open the launcher on the system page, before typing anything.
+  2. Type `reken` (or `calc`).
+  3. Click Rekenmachine (Calculator), a packaged app.
+  4. Open the launcher again, type `klad` (or `note`) and start Kladblok
+     (Notepad).
+  5. Start one classic desktop app that you installed yourself, such as a
+     browser.
+  6. Open the launcher again without typing.
+  7. Type letters that fit no app, such as `qqqq`.
+- Pass:
+  - Step 1: within about two seconds the launcher shows apps, and at most
+    eight of them.
+  - Step 2: Rekenmachine is on top, with the typed letters marked in its
+    name.
+  - Steps 3 to 5: each app opens once, in front, as it does from the Start
+    menu. No dialog of Windows or Notch appears.
+  - Step 6: the apps you just started are on top.
+  - Step 7: `Geen app gevonden.`
+  - Typing stays smooth throughout.
+- Why by hand: the tests list the installed apps and look them up again by
+  their id, but never start one, because an app that opens would land on
+  the desktop of whoever is working.
+
+### Quick actions follow the app in front
+
+- Status: unverified
+- Needs: the system page, and whatever the actions lead to: the small
+  screen, the tray and the conversions.
+- Appears: the system page of Notch, an Explorer window and a browser
+  window that you open yourself.
+- Steps:
+  1. Open an Explorer window on a folder with a few files and select none.
+     Open the system page.
+  2. Select two files in Explorer and open the system page again.
+  3. Open a second tab in the same Explorer window, on another folder, and
+     select one file there. Open the system page again and click Bewaren.
+  4. Bring a browser without a playing video to the front, then one that
+     plays a video.
+  5. Bring Notepad to the front.
+  6. Minimise Notepad, then restore the Explorer window from the taskbar.
+- Pass:
+  - Step 1: Bewaren and Omzetten are listed but disabled, with
+    `Selecteer eerst bestanden.`
+  - Step 2: both are enabled.
+  - Step 3: the tray receives the one file of the tab in front, not the
+    two of the other tab.
+  - Step 4: Klein scherm is disabled with `Er speelt geen video.`, then
+    enabled.
+  - Step 5: `Geen snelle acties voor deze app.`
+  - Step 6: the actions of Explorer are back.
+  - The page never showed the actions of Notch itself, and the selection
+    in Explorer was never changed.
+- Why by hand: no test may bring a window to the front or open Explorer on
+  the desktop of whoever is working. The tests hand the watcher made-up
+  notices on a hidden desktop and ask Explorer for its windows, but a real
+  change of the window in front and a real selection are covered by none
+  of them.
