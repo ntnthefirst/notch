@@ -2,7 +2,9 @@
 //! change nothing.
 
 use super::*;
-use crate::calendar::testing::{at, hours, utc};
+use crate::calendar::agenda::{Agenda, CalendarId, Source};
+use crate::calendar::date::DateTime;
+use crate::calendar::testing::{at, date, events, hours, utc};
 use crate::calendar::zone::LocalTime;
 
 #[test]
@@ -157,4 +159,53 @@ fn the_table_agrees_with_icu_where_icu_has_an_answer() {
 fn the_zones_can_be_shared_between_threads() {
     fn shared<T: Send + Sync>() {}
     shared::<SystemZones>();
+}
+
+#[test]
+fn an_agenda_built_on_these_zones_keeps_nine_at_nine() {
+    // The same meetings under an IANA name and under a Windows name, for a
+    // viewer whose zone Windows names, across both changes of 2024.
+    let events = events(
+        "BEGIN:VEVENT\nDTSTART;TZID=Europe/Brussels:20240101T090000\nRRULE:FREQ=DAILY\nEND:VEVENT\n\
+         BEGIN:VEVENT\nDTSTART;TZID=Eastern Standard Time:20240101T090000\nRRULE:FREQ=DAILY\n\
+         END:VEVENT",
+    );
+    let sources = [Source {
+        calendar: CalendarId::Own,
+        colour: 0,
+        events: &events,
+        zones: None,
+    }];
+    let zones = SystemZones::new();
+    let viewer = "Romance Standard Time";
+    let starts = |first, days| -> Vec<DateTime> {
+        let agenda = Agenda::build(&sources, &zones, viewer, first, days);
+        agenda
+            .entries()
+            .iter()
+            .map(|entry| entry.local_start)
+            .collect()
+    };
+    assert_eq!(
+        starts(date(2024, 3, 9), 2),
+        [
+            at(2024, 3, 9, 9, 0),
+            at(2024, 3, 9, 15, 0),
+            at(2024, 3, 10, 9, 0),
+            // New York has changed its clocks, Brussels not yet.
+            at(2024, 3, 10, 14, 0),
+        ]
+    );
+    assert_eq!(
+        starts(date(2024, 3, 31), 1),
+        [at(2024, 3, 31, 9, 0), at(2024, 3, 31, 15, 0)]
+    );
+    assert_eq!(
+        starts(date(2024, 10, 27), 1),
+        [at(2024, 10, 27, 9, 0), at(2024, 10, 27, 14, 0)]
+    );
+    assert_eq!(
+        starts(date(2024, 11, 3), 1),
+        [at(2024, 11, 3, 9, 0), at(2024, 11, 3, 15, 0)]
+    );
 }
