@@ -5,6 +5,9 @@
 //! passes can only show text, numbers, bars, rings, lists and charts, open
 //! an `https` link, or report a named action.
 
+/// The folder inside the data folder that holds the widget files.
+pub const FOLDER: &str = "widgets";
+
 pub mod local;
 pub mod model;
 pub mod parse;
