@@ -8,6 +8,7 @@ pub mod calls;
 pub mod clipboard;
 pub mod clock;
 pub mod color;
+pub mod edit;
 pub mod focus;
 pub mod media;
 pub mod motion;
