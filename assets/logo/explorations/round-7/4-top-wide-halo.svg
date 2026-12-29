@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#121317"/>
+      <stop offset="1" stop-color="#070708"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="13" x2="0" y2="37">
+      <stop offset="0" stop-color="#1d55d0"/>
+      <stop offset="1" stop-color="#4f9bff"/>
+    </linearGradient>
+    <linearGradient id="halo" gradientUnits="userSpaceOnUse" x1="0" y1="13" x2="0" y2="53">
+      <stop offset="0" stop-color="#2f7bf6" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#2f7bf6" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 21 C0 3.935 3.935 0 21 0 L43 0 C60.065 0 64 3.935 64 21 L64 43 C64 60.065 60.065 64 43 64 L21 64 C3.935 64 0 60.065 0 43 Z"/>
+  <path fill="url(#rim)" fill-rule="evenodd" d="M0 21 C0 3.935 3.935 0 21 0 L43 0 C60.065 0 64 3.935 64 21 L64 43 C64 60.065 60.065 64 43 64 L21 64 C3.935 64 0 60.065 0 43 Z M1 20.8 C1 4.71 4.71 1 20.8 1 L43.2 1 C59.29 1 63 4.71 63 20.8 L63 43.2 C63 59.29 59.29 63 43.2 63 L20.8 63 C4.71 63 1 59.29 1 43.2 Z"/>
+  <path fill="url(#halo)" d="M1.75 13 L1.75 13 C3.578 13 4 13.422 4 15.25 L4 36.5 C4 49.908 7.092 53 20.5 53 L43.5 53 C56.908 53 60 49.908 60 36.5 L60 15.25 C60 13.422 60.422 13 62.25 13 L62.25 13 Z"/>
+  <path fill="url(#glass)" d="M5.75 13 L5.75 13 C7.578 13 8 13.422 8 15.25 L8 26.5 C8 35.033 9.967 37 18.5 37 L45.5 37 C54.033 37 56 35.033 56 26.5 L56 15.25 C56 13.422 56.422 13 58.25 13 L58.25 13 Z"/>
+  <path fill="#ffffff" d="M4 11 H60 A1 1 0 0 1 60 13 H4 A1 1 0 0 1 4 11 Z"/>
+  <path fill="#ffffff" d="M19.75 13 L19.75 13 C21.578 13 22 13.422 22 15.25 L22 17.5 C22 21.157 22.843 22 26.5 22 L37.5 22 C41.157 22 42 21.157 42 17.5 L42 15.25 C42 13.422 42.422 13 44.25 13 L44.25 13 Z"/>
+</svg>

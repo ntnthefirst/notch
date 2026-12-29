@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#121317"/>
+      <stop offset="1" stop-color="#070708"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="64">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="21" x2="0" y2="43">
+      <stop offset="0" stop-color="#1d55d0"/>
+      <stop offset="1" stop-color="#4f9bff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M0 21 C0 3.935 3.935 0 21 0 L43 0 C60.065 0 64 3.935 64 21 L64 43 C64 60.065 60.065 64 43 64 L21 64 C3.935 64 0 60.065 0 43 Z"/>
+  <path fill="url(#rim)" fill-rule="evenodd" d="M0 21 C0 3.935 3.935 0 21 0 L43 0 C60.065 0 64 3.935 64 21 L64 43 C64 60.065 60.065 64 43 64 L21 64 C3.935 64 0 60.065 0 43 Z M1 20.8 C1 4.71 4.71 1 20.8 1 L43.2 1 C59.29 1 63 4.71 63 20.8 L63 43.2 C63 59.29 59.29 63 43.2 63 L20.8 63 C4.71 63 1 59.29 1 43.2 Z"/>
+  <path fill="url(#glass)" d="M3.75 21 L3.75 21 C5.578 21 6 21.422 6 23.25 L6 32.5 C6 41.033 7.967 43 16.5 43 L47.5 43 C56.033 43 58 41.033 58 32.5 L58 23.25 C58 21.422 58.422 21 60.25 21 L60.25 21 Z"/>
+  <path fill="#ffffff" d="M4 19 H60 A1 1 0 0 1 60 21 H4 A1 1 0 0 1 4 19 Z"/>
+  <path fill="#ffffff" d="M18.75 21 L18.75 21 C20.578 21 21 21.422 21 23.25 L21 25.5 C21 29.157 21.843 30 25.5 30 L38.5 30 C42.157 30 43 29.157 43 25.5 L43 23.25 C43 21.422 43.422 21 45.25 21 L45.25 21 Z"/>
+</svg>

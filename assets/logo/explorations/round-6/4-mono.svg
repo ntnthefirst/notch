@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="currentColor" fill-opacity="0.42" d="M3 21 L3 21 C5.438 21 6 21.562 6 24 L6 34 C6 44.564 8.436 47 19 47 L45 47 C55.564 47 58 44.564 58 34 L58 24 C58 21.562 58.562 21 61 21 L61 21 Z"/>
+  <path fill="currentColor" d="M0 18 H64 V21 H0 Z"/>
+  <path fill="currentColor" d="M15 21 L15 21 C17.438 21 18 21.562 18 24 L18 26 C18 30.063 18.937 31 23 31 L41 31 C45.063 31 46 30.063 46 26 L46 24 C46 21.562 46.562 21 49 21 L49 21 Z"/>
+</svg>
