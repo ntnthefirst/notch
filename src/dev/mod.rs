@@ -12,6 +12,7 @@ pub mod offscreen;
 pub mod process;
 pub mod report;
 pub mod scenes;
+pub mod svg;
 
 use std::io;
 use std::thread;
