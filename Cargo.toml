@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.85"
 description = "A light panel at the top edge of the screen, for Windows"
 repository = "https://github.com/ntnthefirst/notch"
+license = "MIT"
 publish = false
 
 [lib]
