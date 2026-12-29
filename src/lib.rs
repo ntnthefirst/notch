@@ -42,3 +42,4 @@ pub mod storage;
 pub mod strings;
 pub mod theme;
 pub mod tray;
+pub mod widgets;
