@@ -189,8 +189,78 @@ mod tests {
         bytes
     }
 
+    /// What a page shows: the facts and bytes of its picture, and the
+    /// page itself.
+    fn shown(document: &Document, page: u32) -> (Dict, Vec<u8>, Dict) {
+        let Object::Dict(page) = document.load(page).unwrap() else {
+            panic!("a page that is no table");
+        };
+        let resources = page.get("Resources").unwrap().as_dict().unwrap();
+        let pictures = resources.get("XObject").unwrap().as_dict().unwrap();
+        let picture = document.resolve(pictures.get("Im0").unwrap()).unwrap();
+        let Object::Stream(facts, bytes) = picture else {
+            panic!("a picture that is no stream");
+        };
+        (facts, document.bytes(bytes).to_vec(), page)
+    }
+
+    /// The colours of a picture in a few words.
+    fn colours(document: &Document, facts: &Dict) -> String {
+        match facts.get("ColorSpace").unwrap() {
+            Object::Name(name) => String::from_utf8_lossy(name).into_owned(),
+            Object::Array(parts) => {
+                assert!(parts[0].is_name("ICCBased"));
+                let Object::Stream(facts, bytes) = document.resolve(&parts[1]).unwrap() else {
+                    panic!("a profile that is no stream");
+                };
+                let filler = document.bytes(bytes)[0];
+                format!("profile {filler} {:?}", facts.get("N").unwrap())
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
     #[test]
     fn every_picture_gets_a_page_that_shows_it() {
+        let colour = jpeg::tests::header(0xC0, 8, 640, 480, 3);
+        let grey = jpeg::tests::header(0xC0, 8, 100, 200, 1);
+        let frame = |bytes: &[u8]| jpeg::frame(bytes).unwrap();
+        let mut file = Vec::new();
+        let mut book = Book::new(&mut file).unwrap();
+        book.page(&colour, frame(&colour), (480.0, 360.0), None)
+            .unwrap();
+        book.page(&grey, frame(&grey), (75.5, 151.0), None).unwrap();
+        book.finish().unwrap();
+
+        let document = Document::new(file).unwrap();
+        let found = pages::read(&document).unwrap();
+        assert_eq!(found.pages.len(), 2);
+        let (facts, bytes, _) = shown(&document, found.pages[0].number);
+        assert!(bytes == colour);
+        assert!(facts.get("Filter").unwrap().is_name("DCTDecode"));
+        assert_eq!(facts.get("Width"), Some(&Object::Integer(640)));
+        assert_eq!(facts.get("Height"), Some(&Object::Integer(480)));
+        assert_eq!(colours(&document, &facts), "DeviceRGB");
+
+        let (facts, bytes, page) = shown(&document, found.pages[1].number);
+        assert!(bytes == grey);
+        assert_eq!(facts.get("Width"), Some(&Object::Integer(100)));
+        assert_eq!(colours(&document, &facts), "DeviceGray");
+        let mut size = Vec::new();
+        crate::convert::pdf::writer::write(page.get("MediaBox").unwrap(), &mut size);
+        assert_eq!(size, b"[0 0 75.50 151.00]");
+        let drawing = document.resolve(page.get("Contents").unwrap()).unwrap();
+        let Object::Stream(_, drawing) = drawing else {
+            panic!("contents that are no stream");
+        };
+        assert_eq!(
+            document.bytes(drawing),
+            b"q 75.50 0 0 151.00 0 0 cm /Im0 Do Q"
+        );
+    }
+
+    #[test]
+    fn a_colour_profile_is_written_once_and_only_where_it_fits() {
         let colour = jpeg::tests::header(0xC0, 8, 640, 480, 3);
         let grey = jpeg::tests::header(0xC0, 8, 100, 200, 1);
         let (rgb, other_rgb, gray) = (
@@ -198,81 +268,33 @@ mod tests {
             profile(b"RGB ", 2),
             profile(b"GRAY", 3),
         );
+        let frame = |bytes: &[u8]| jpeg::frame(bytes).unwrap();
+        let size = (10.0, 10.0);
         let mut file = Vec::new();
         let mut book = Book::new(&mut file).unwrap();
-        let frame = |bytes: &[u8]| jpeg::frame(bytes).unwrap();
-        book.page(&colour, frame(&colour), (480.0, 360.0), None)
+        book.page(&colour, frame(&colour), size, Some(&rgb))
             .unwrap();
-        book.page(&grey, frame(&grey), (75.5, 151.0), None).unwrap();
-        book.page(&colour, frame(&colour), (10.0, 10.0), Some(&rgb))
+        book.page(&colour, frame(&colour), size, Some(&rgb))
             .unwrap();
-        book.page(&colour, frame(&colour), (10.0, 10.0), Some(&rgb))
+        book.page(&colour, frame(&colour), size, Some(&other_rgb))
             .unwrap();
-        book.page(&colour, frame(&colour), (10.0, 10.0), Some(&other_rgb))
+        // A profile for another kind of picture is left out, and so is
+        // one that is too short to be a profile.
+        book.page(&colour, frame(&colour), size, Some(&gray))
             .unwrap();
-        // A profile for another kind of picture is left out.
-        book.page(&colour, frame(&colour), (10.0, 10.0), Some(&gray))
-            .unwrap();
-        book.page(&grey, frame(&grey), (10.0, 10.0), Some(&gray))
-            .unwrap();
-        book.page(&grey, frame(&grey), (10.0, 10.0), Some(b"short"))
+        book.page(&grey, frame(&grey), size, Some(&gray)).unwrap();
+        book.page(&grey, frame(&grey), size, Some(b"short"))
             .unwrap();
         book.finish().unwrap();
 
-        let document = Document::new(file).unwrap();
+        let document = Document::new(file.clone()).unwrap();
         let found = pages::read(&document).unwrap();
-        assert_eq!(found.pages.len(), 8);
-        let mut colours = Vec::new();
-        for (index, page) in found.pages.iter().enumerate() {
-            let page = document.load(page.number).unwrap();
-            let page = page.as_dict().unwrap();
-            let resources = page.get("Resources").unwrap().as_dict().unwrap();
-            let pictures = resources.get("XObject").unwrap().as_dict().unwrap();
-            let Object::Stream(facts, bytes) =
-                document.resolve(pictures.get("Im0").unwrap()).unwrap()
-            else {
-                panic!("a picture that is no stream");
-            };
-            let source = if matches!(index, 1 | 6 | 7) {
-                &grey
-            } else {
-                &colour
-            };
-            assert!(document.bytes(bytes) == source.as_slice());
-            assert!(facts.get("Filter").unwrap().is_name("DCTDecode"));
-            let width = if matches!(index, 1 | 6 | 7) { 100 } else { 640 };
-            assert_eq!(facts.get("Width"), Some(&Object::Integer(width)));
-            colours.push(match facts.get("ColorSpace").unwrap() {
-                Object::Name(name) => String::from_utf8_lossy(name).into_owned(),
-                Object::Array(parts) => {
-                    assert!(parts[0].is_name("ICCBased"));
-                    let Object::Stream(facts, bytes) = document.resolve(&parts[1]).unwrap() else {
-                        panic!("a profile that is no stream");
-                    };
-                    let filler = document.bytes(bytes)[0];
-                    format!("profile {filler} {:?}", facts.get("N").unwrap())
-                }
-                other => panic!("{other:?}"),
-            });
-            if index == 1 {
-                let size = page.get("MediaBox").unwrap();
-                let mut text = Vec::new();
-                crate::convert::pdf::writer::write(size, &mut text);
-                assert_eq!(text, b"[0 0 75.50 151.00]");
-                let Object::Stream(_, drawing) =
-                    document.resolve(page.get("Contents").unwrap()).unwrap()
-                else {
-                    panic!("contents that are no stream");
-                };
-                assert_eq!(
-                    document.bytes(drawing),
-                    b"q 75.50 0 0 151.00 0 0 cm /Im0 Do Q"
-                );
-            }
-        }
+        let seen: Vec<String> = found
+            .pages
+            .iter()
+            .map(|page| colours(&document, &shown(&document, page.number).0))
+            .collect();
         let expected = [
-            "DeviceRGB",
-            "DeviceGray",
             "profile 1 Integer(3)",
             "profile 1 Integer(3)",
             "profile 2 Integer(3)",
@@ -280,7 +302,10 @@ mod tests {
             "profile 3 Integer(1)",
             "DeviceGray",
         ];
-        assert_eq!(colours, expected);
+        assert_eq!(seen, expected);
+        // Two pictures share the first profile: three were written.
+        let written = file.windows(10).filter(|bytes| bytes == b"/Alternate");
+        assert_eq!(written.count(), 3);
     }
 
     #[test]

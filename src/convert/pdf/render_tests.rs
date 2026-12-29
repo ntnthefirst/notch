@@ -5,6 +5,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use windows::Win32::Graphics::Imaging::GUID_WICPixelFormat8bppGray;
+
 use super::images::PicturesToPdf;
 use super::merge::Merge;
 use super::render::{PdfToImages, pixels};
@@ -205,37 +207,38 @@ fn windows_reads_merged_and_split_files_as_they_were_meant() {
     }
 }
 
-#[test]
-fn windows_shows_the_pictures_of_a_pdf_made_from_pictures() {
-    let scratch = Scratch::new("pdf-judge-pictures");
-    let folder = scratch.path().to_owned();
-    let (blue, red) = ([255, 0, 0, 255], [0, 0, 255, 255]);
+const BLUE: [u8; 4] = [255, 0, 0, 255];
+const RED: [u8; 4] = [0, 0, 255, 255];
+
+/// Three pictures: one wide, blue on the left and red on the right; the
+/// same stored lying down with a tag that says to stand it up; and one
+/// in plain grey.
+fn three_pictures(folder: &Path) -> Vec<PathBuf> {
     let halves = |(width, height): (u32, u32)| -> Vec<u8> {
-        let colour = move |x: u32| if x < width / 2 { blue } else { red };
-        (0..height)
-            .flat_map(|_| (0..width).flat_map(colour))
-            .collect()
+        let colour = move |x: u32| if x < width / 2 { BLUE } else { RED };
+        let row = move |_| (0..width).flat_map(colour);
+        (0..height).flat_map(row).collect()
     };
-    let inputs = vec![
-        folder.join("wide.png"),
-        folder.join("turned.jpg"),
-        folder.join("grey.png"),
-    ];
+    let inputs = ["wide.png", "turned.jpg", "grey.png"].map(|name| folder.join(name));
     let pixels = halves((192, 96));
-    testing::write(
-        &inputs[0],
-        &testing::Sample::new(Container::Png, (192, 96), &pixels),
-    );
-    // Stored lying down, with a tag that says to stand it up.
+    let wide = testing::Sample::new(Container::Png, (192, 96), &pixels);
+    testing::write(&inputs[0], &wide);
     let pixels = halves((96, 48));
     let mut turned = testing::Sample::new(Container::Jpeg, (96, 48), &pixels);
     turned.tag = Some(6);
     testing::write(&inputs[1], &turned);
     let pixels: Vec<u8> = (0..96 * 96).flat_map(|_| [128, 128, 128, 255]).collect();
     let mut grey = testing::Sample::new(Container::Png, (96, 96), &pixels);
-    grey.format = Some(windows::Win32::Graphics::Imaging::GUID_WICPixelFormat8bppGray);
+    grey.format = Some(GUID_WICPixelFormat8bppGray);
     testing::write(&inputs[2], &grey);
+    inputs.to_vec()
+}
 
+#[test]
+fn windows_shows_the_pictures_of_a_pdf_made_from_pictures() {
+    let scratch = Scratch::new("pdf-judge-pictures");
+    let inputs = three_pictures(scratch.path());
+    let (blue, red) = (BLUE, RED);
     let made = PicturesToPdf::new(inputs).run(&Task::alone()).unwrap();
     assert_eq!(as_windows_sees(&made[0]), [(144, 72), (36, 72), (72, 72)]);
     let drawn = draw(made, PageFormat::Png).unwrap();

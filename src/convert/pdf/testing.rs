@@ -67,39 +67,7 @@ impl Sample {
             ),
         ];
         for (index, label) in labels.iter().enumerate() {
-            let page = page_number(index);
-            let next = page_number((index + 1) % count);
-            let size = if index == 1 {
-                " /MediaBox [0 0 500 600]"
-            } else {
-                ""
-            };
-            let data = format!("BT /F1 24 Tf 40 300 Td ({label}) Tj ET").into_bytes();
-            let far_length = (index % 2 == 1).then_some(page + 3);
-            objects.push((
-                page,
-                Body::Plain(format!(
-                    "<< /Type /Page /Parent 3 0 R /Contents {} 0 R /Annots [{} 0 R]{size} >>",
-                    page + 1,
-                    page + 2
-                )),
-            ));
-            objects.push((page + 3, Body::Plain(data.len().to_string())));
-            objects.push((
-                page + 1,
-                Body::Stream {
-                    dict: String::new(),
-                    data,
-                    far_length,
-                },
-            ));
-            objects.push((
-                page + 2,
-                Body::Plain(format!(
-                    "<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /P {page} 0 R \
-                 /Dest [{next} 0 R /Fit] >>"
-                )),
-            ));
+            objects.extend(page_objects(index, label, count));
         }
         let trailer_extra = String::new();
         Self {
@@ -224,6 +192,43 @@ impl Sample {
         file.extend(end.bytes());
         file
     }
+}
+
+/// The objects of page `index` out of `count`: the page, what it shows,
+/// the length of that, and a link to the next page.
+fn page_objects(index: usize, label: &str, count: usize) -> [(u32, Body); 4] {
+    let page = page_number(index);
+    let next = page_number((index + 1) % count);
+    let size = if index == 1 {
+        " /MediaBox [0 0 500 600]"
+    } else {
+        ""
+    };
+    let data = format!("BT /F1 24 Tf 40 300 Td ({label}) Tj ET").into_bytes();
+    let far_length = (index % 2 == 1).then_some(page + 3);
+    let facts = format!(
+        "<< /Type /Page /Parent 3 0 R /Contents {} 0 R /Annots [{} 0 R]{size} >>",
+        page + 1,
+        page + 2
+    );
+    let link = format!(
+        "<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /P {page} 0 R \
+         /Dest [{next} 0 R /Fit] >>"
+    );
+    let dict = String::new();
+    [
+        (page, Body::Plain(facts)),
+        (page + 3, Body::Plain(data.len().to_string())),
+        (
+            page + 1,
+            Body::Stream {
+                dict,
+                data,
+                far_length,
+            },
+        ),
+        (page + 2, Body::Plain(link)),
+    ]
 }
 
 fn write_object(file: &mut Vec<u8>, number: u32, body: &Body) {
