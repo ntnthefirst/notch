@@ -345,3 +345,148 @@ seconds. The checks below are written with that in mind.
   not among the windows of Alt+Tab or Win+Tab, open or closed. The logo
   only shows in the tray.
 - Why by hand: the taskbar belongs to the visible desktop.
+## Media
+
+All checks in this section need the parts of Notch that show media: the
+small notch with its track line and waveform, and the media page with its
+buttons, timeline, picture and device list. They do not exist yet: so far
+there is the model, the watcher for media sessions, the volume and device
+wrappers and the loopback capture, with nothing on screen that uses them.
+Until then these checks cannot be done. When those parts are built, the
+steps must name the exact clicks.
+
+These checks play sound and change the volume. Do them with the volume low.
+
+### Spotify and a browser are followed
+
+- Status: unverified
+- Needs: Spotify, and a browser with a video site open.
+- Appears: Notch, and the two players you open yourself. Music plays.
+- Steps:
+  1. Start Notch. Play a track in Spotify.
+  2. Play a video in the browser while Spotify keeps playing.
+  3. Pause the video in the browser.
+  4. Pause Spotify as well.
+  5. In Notch, pick the browser by hand. Then press play in Spotify itself.
+  6. Clear that choice in Notch.
+  7. Skip to the next track in Spotify itself.
+  8. Close Spotify.
+- Pass:
+  - Step 1: within a second Notch shows the title and artist of the track,
+    as playing, and its position runs along with Spotify's own.
+  - Step 2: Notch shows the video, the one that started last.
+  - Step 3: Notch goes back to Spotify, because playing beats paused.
+  - Step 4: Notch stays on Spotify, the one that played last, as paused.
+    Its position stands still.
+  - Step 5: Notch stays on the browser although Spotify plays.
+  - Step 6: Notch goes to Spotify.
+  - Step 7: title and artist change within a second and the position
+    starts again near zero. It never shows the old position under the
+    new title.
+  - Step 8: Notch goes to the browser. Nothing of Spotify is left.
+- Why by hand: the automated tests only list the sessions that happen to
+  exist and never start a player. The rules for which session is shown are
+  tested without Windows.
+
+### The buttons reach the player
+
+- Status: unverified
+- Needs: Spotify playing a playlist, and a browser playing a video.
+- Appears: Notch and the two players. Music plays.
+- Steps:
+  1. With Spotify shown in Notch, press pause, then play.
+  2. Press next, then previous.
+  3. Drag the timeline to about the middle, hold it there for three
+     seconds, then let go.
+  4. Start a drag on the timeline and press Escape.
+  5. Turn shuffle on and off. Step through the repeat modes.
+  6. Make the browser the shown session and look at the buttons.
+- Pass:
+  - Step 1 and 2: Spotify does what was pressed, and Notch shows the new
+    state within a second.
+  - Step 3: while you hold, the timeline shows where you are and the music
+    plays on undisturbed. On release the music jumps there once, and the
+    timeline does not jump back first.
+  - Step 4: nothing jumps.
+  - Step 5: Spotify's own shuffle and repeat buttons follow.
+  - Step 6: buttons the browser does not support, such as shuffle, are not
+    offered.
+- Why by hand: the automated tests must never send a command to a player.
+
+### The picture belongs to the track
+
+- Status: unverified
+- Needs: Spotify playing an album, and a browser tab that plays sound
+  without a picture.
+- Appears: Notch and the two players. Music plays.
+- Steps:
+  1. Look at the picture in Notch while Spotify plays.
+  2. Skip to a track from another album.
+  3. Make the browser tab the shown session.
+- Pass:
+  - Step 1: the picture is the cover Spotify shows, sharp and not
+    stretched.
+  - Step 2: the picture changes with the title. The old cover is never
+    shown under the new title for longer than a blink.
+  - Step 3: no cover of Spotify is left on the browser's track.
+- Why by hand: the automated tests read a picture only when a player
+  happens to offer one, and never look at it.
+
+### Volume, mute and devices follow Windows
+
+- Status: unverified
+- Needs: two outputs, such as speakers and headphones that can be
+  unplugged, and a microphone.
+- Appears: Notch. On step 7 the sound page of Windows Settings opens and
+  stays until you close it. Music plays, and the volume changes.
+- Steps:
+  1. Open the volume slider of Windows next to Notch. Scroll one notch at
+     a time over the small notch, up and down.
+  2. Scroll fast in one sweep.
+  3. Click the small notch with the middle button, twice.
+  4. Press the volume keys of the keyboard.
+  5. Mute the microphone in Notch. Look at the input volume on the sound
+     page of Windows Settings. Unmute it again.
+  6. Switch the output in the quick settings of Windows.
+  7. In Notch, click the control for switching the output.
+  8. Unplug the headphones.
+- Pass:
+  - Step 1: each notch of the wheel moves the Windows slider by 2.
+  - Step 2: the volume moves further than the same number of slow notches
+    would, without jumping to the end.
+  - Step 3: Windows shows the output as muted, then as not muted. The
+    volume itself is unchanged.
+  - Step 4: Notch follows the keys at once.
+  - Step 5: Windows shows the microphone as muted, then as not muted.
+  - Step 6: Notch marks the new output as the default within a second and
+    shows that device's volume.
+  - Step 7: the sound page of Windows Settings opens. Notch changes no
+    device itself, because Windows offers apps no documented way to do so.
+  - Step 8: the headphones leave the list within a second.
+- Why by hand: the automated tests read the volume, the mute and the list
+  of devices, and never change one of them or open a settings page.
+
+### The waveform moves with real sound only
+
+- Status: unverified
+- Needs: Task Manager open on the Details tab, with the CPU column shown.
+- Appears: Notch. Music plays.
+- Steps:
+  1. With nothing playing anywhere, look at the waveform for ten seconds
+     and at the CPU of `notch.exe`.
+  2. Play music with a clear beat.
+  3. Pause the music.
+  4. Play again, then switch the output in the quick settings of Windows.
+  5. Play again and hide the panel. Look at the CPU of `notch.exe`.
+- Pass:
+  - Step 1: every bar is down and still. The CPU stays at 0.
+  - Step 2: the bars move with the music: low bars with the bass, high
+    bars with the cymbals, loud and soft passages both visible. Nothing
+    flickers.
+  - Step 3: the bars come down calmly within about a second and then stay
+    still.
+  - Step 4: the bars follow the sound on the new output.
+  - Step 5: the CPU of `notch.exe` goes back to 0 although music plays.
+- Why by hand: the automated tests listen for a fraction of a second to
+  whatever plays, which is mostly nothing, and never play a sound
+  themselves. The waveform itself is tested with computed tones.
