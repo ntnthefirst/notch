@@ -305,4 +305,7 @@ texts! {
     ConvertMerge => "Samenvoegen", "Merge";
     /// Every page of a PDF becomes a PDF of its own.
     ConvertSplit => "Splitsen", "Split";
+
+    /// A conversion that went wrong without a clearer reason.
+    ConvertFailed => "Omzetten is mislukt.", "The conversion failed.";
 }

@@ -12,5 +12,15 @@ pub const PROCESS_OUTPUT_MAX: usize = 64 << 10;
 /// Size of the pipes a helper program writes its output to.
 pub const PROCESS_PIPE_BYTES: u32 = 64 << 10;
 
+/// What a file is called while it is being written. It gets its real name
+/// only once it is complete.
+pub const PART_SUFFIX: &str = ".part";
 /// Names tried before giving up on finding a free one.
 pub const NAME_ATTEMPTS: u32 = 10_000;
+/// How often giving a finished file its name is tried while another
+/// program, such as a virus scanner, holds it.
+pub const RENAME_TRIES: u32 = 20;
+pub const RENAME_PAUSE: Duration = Duration::from_millis(50);
+
+/// Progress is announced again once it has moved this many thousandths.
+pub const PROGRESS_STEP: u32 = 10;
