@@ -24,3 +24,9 @@ pub const RENAME_PAUSE: Duration = Duration::from_millis(50);
 
 /// Progress is announced again once it has moved this many thousandths.
 pub const PROGRESS_STEP: u32 = 10;
+
+/// Longest a ZIP may take before it is stopped.
+pub const ZIP_TIMEOUT: Duration = Duration::from_secs(60 * 60);
+/// A ZIP in the making shows at most this much progress until it is done,
+/// because its final size is only a guess.
+pub const ZIP_PROGRESS_MAX: f32 = 0.95;

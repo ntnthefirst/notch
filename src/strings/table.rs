@@ -308,4 +308,26 @@ texts! {
 
     /// A conversion that went wrong without a clearer reason.
     ConvertFailed => "Omzetten is mislukt.", "The conversion failed.";
+    /// A conversion that was started without any file.
+    ConvertNothing => "Er is niets om om te zetten.", "There is nothing to convert.";
+    /// The folder of the original does not take new files.
+    ConvertCannotWrite =>
+        "Notch kan in deze map niet schrijven.",
+        "Notch cannot write in this folder.";
+    /// A helper program ran into its time limit.
+    ConvertTooSlow => "Dit duurde te lang en is gestopt.", "This took too long and was stopped.";
+    /// Windows normally ships with tar.exe, which makes the ZIP.
+    ConvertNoTar =>
+        "Zippen lukt niet: tar.exe ontbreekt in Windows.",
+        "Cannot zip: tar.exe is missing from Windows.";
+    /// tar.exe reads names in the legacy code page of the PC.
+    ConvertZipNames =>
+        "Zippen lukt niet: een naam heeft tekens die tar.exe niet kent.",
+        "Cannot zip: a name has characters that tar.exe does not know.";
+    ConvertZipTooMany =>
+        "Dat zijn te veel bestanden voor één ZIP.",
+        "That is too many files for one ZIP.";
+    ConvertZipFailed =>
+        "Het ZIP-bestand kon niet gemaakt worden.",
+        "The ZIP file could not be made.";
 }

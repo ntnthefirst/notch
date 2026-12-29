@@ -5,6 +5,7 @@
 pub mod adapters;
 pub mod app_launch;
 pub mod audio;
+pub mod codepage;
 pub mod com;
 pub mod consent_store;
 pub mod event;
