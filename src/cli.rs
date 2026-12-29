@@ -21,6 +21,12 @@ pub enum Command {
 pub enum DevCommand {
     /// Save every scene as a PNG in this folder.
     Render(PathBuf),
+    /// Write to this file where the instance runs and which names it
+    /// claims, for the test harness to check.
+    Report(PathBuf),
+    /// Stay alive for a while and do nothing: a stand-in for a process
+    /// that hangs, for the test harness to time out on.
+    Idle,
 }
 
 /// The parsed command line.
@@ -30,6 +36,9 @@ pub struct Invocation {
     /// Use this folder as an isolated profile instead of the user's own.
     #[cfg(feature = "dev")]
     pub test_profile: Option<PathBuf>,
+    /// Let a test profile run on a desktop the user can see.
+    #[cfg(feature = "dev")]
+    pub allow_visible: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,6 +67,8 @@ where
         command: Command::Run,
         #[cfg(feature = "dev")]
         test_profile: None,
+        #[cfg(feature = "dev")]
+        allow_visible: false,
     };
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
@@ -69,7 +80,8 @@ where
     Ok(invocation)
 }
 
-/// Applies one option. Returns `false` when the option is not known.
+/// Applies one option. Returns `false` when the option is not known. When
+/// several commands are given, the last one is the one that runs.
 #[cfg(feature = "dev")]
 fn apply(
     option: &str,
@@ -83,7 +95,10 @@ fn apply(
     };
     match option {
         "--test-profile" => invocation.test_profile = Some(value()?),
+        "--allow-visible" => invocation.allow_visible = true,
         "--render" => invocation.command = Command::Dev(DevCommand::Render(value()?)),
+        "--report" => invocation.command = Command::Dev(DevCommand::Report(value()?)),
+        "--idle" => invocation.command = Command::Dev(DevCommand::Idle),
         _ => return Ok(false),
     }
     Ok(true)
@@ -149,6 +164,40 @@ mod tests {
             assert_eq!(
                 parse_strs(&["--render"]).unwrap_err(),
                 CliError::MissingValue("--render".into())
+            );
+        }
+
+        #[test]
+        fn report_takes_a_file_and_keeps_the_test_profile() {
+            let invocation = parse_strs(&["--test-profile", "p", "--report", "r.txt"]).unwrap();
+            assert_eq!(
+                invocation.command,
+                Command::Dev(DevCommand::Report(PathBuf::from("r.txt")))
+            );
+            assert_eq!(invocation.test_profile, Some(PathBuf::from("p")));
+        }
+
+        #[test]
+        fn idle_is_a_command_without_a_value() {
+            let invocation = parse_strs(&["--idle"]).unwrap();
+            assert_eq!(invocation.command, Command::Dev(DevCommand::Idle));
+        }
+
+        #[test]
+        fn a_test_profile_stays_hidden_unless_asked_otherwise() {
+            let hidden = parse_strs(&["--test-profile", "p"]).unwrap();
+            assert!(!hidden.allow_visible);
+            let visible = parse_strs(&["--test-profile", "p", "--allow-visible"]).unwrap();
+            assert!(visible.allow_visible);
+            assert_eq!(visible.command, Command::Run);
+        }
+
+        #[test]
+        fn the_last_command_wins() {
+            let invocation = parse_strs(&["--idle", "--render", "out"]).unwrap();
+            assert_eq!(
+                invocation.command,
+                Command::Dev(DevCommand::Render(PathBuf::from("out")))
             );
         }
 

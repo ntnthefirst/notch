@@ -7,6 +7,8 @@ use crate::cli::{self, Command, Invocation};
 #[cfg(feature = "dev")]
 use crate::dev;
 use crate::platform::{folders, instance, locale};
+#[cfg(feature = "dev")]
+use crate::profile::Kind;
 use crate::profile::Profile;
 use crate::strings::{Lang, Text};
 
@@ -22,6 +24,9 @@ pub enum Failure {
     /// A dev command could not finish its job.
     #[cfg(feature = "dev")]
     Dev(std::io::Error),
+    /// A test profile was started where the user could see it.
+    #[cfg(feature = "dev")]
+    Refused,
 }
 
 impl Failure {
@@ -35,6 +40,8 @@ impl Failure {
             // Dev tooling speaks English only: it never reaches a user.
             #[cfg(feature = "dev")]
             Self::Dev(error) => format!("{}: {error}", dev::COMMAND_FAILED),
+            #[cfg(feature = "dev")]
+            Self::Refused => dev::guard::REFUSAL.to_owned(),
         }
     }
 
@@ -44,6 +51,8 @@ impl Failure {
             Self::Start(_) => ExitCode::FAILURE,
             #[cfg(feature = "dev")]
             Self::Dev(_) => ExitCode::FAILURE,
+            #[cfg(feature = "dev")]
+            Self::Refused => ExitCode::from(dev::guard::EXIT_REFUSED),
         }
     }
 }
@@ -55,6 +64,11 @@ impl From<windows::core::Error> for Failure {
 }
 
 pub fn main() -> ExitCode {
+    // A dev build runs unattended, next to someone at work. Whatever goes
+    // wrong in it, also before the command line is read, stays silent.
+    #[cfg(feature = "dev")]
+    dev::quiet_failures();
+
     let lang = Lang::from_tags(&locale::preferred_ui_languages());
     let outcome = cli::parse(std::env::args_os().skip(1))
         .map_err(Failure::Usage)
@@ -74,9 +88,15 @@ pub fn main() -> ExitCode {
 fn run(invocation: Invocation) -> Result<(), Failure> {
     let profile = profile_for(&invocation)?;
     match invocation.command {
-        Command::Run => run_panel(&profile),
+        Command::Run => {
+            #[cfg(feature = "dev")]
+            if profile.kind() == Kind::Test {
+                dev::guard::check(invocation.allow_visible).map_err(|_| Failure::Refused)?;
+            }
+            run_panel(&profile)
+        }
         #[cfg(feature = "dev")]
-        Command::Dev(command) => dev::run(&command).map_err(Failure::Dev),
+        Command::Dev(command) => dev::run(&command, &profile).map_err(Failure::Dev),
     }
 }
 
@@ -106,6 +126,13 @@ mod tests {
     fn a_usage_failure_names_the_option() {
         let failure = Failure::Usage(cli::CliError::UnknownOption("--x".into()));
         assert_eq!(failure.sentence(Lang::En), "Unknown option: --x");
+    }
+
+    #[cfg(feature = "dev")]
+    #[test]
+    fn a_refused_test_profile_says_why_in_english_whatever_the_language() {
+        assert_eq!(Failure::Refused.sentence(Lang::Nl), dev::guard::REFUSAL);
+        assert_eq!(Failure::Refused.sentence(Lang::En), dev::guard::REFUSAL);
     }
 
     #[test]

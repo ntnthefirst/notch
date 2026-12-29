@@ -7,20 +7,30 @@
 pub mod cmdline;
 pub mod desktop;
 pub mod gallery;
+pub mod guard;
 pub mod offscreen;
 pub mod process;
+pub mod report;
 pub mod scenes;
 
 use std::io;
+use std::thread;
+use std::time::Duration;
 
 use windows::Win32::System::Diagnostics::Debug::{
     SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SEM_NOOPENFILEERRORBOX, SetErrorMode,
 };
 
 use crate::cli::DevCommand;
+use crate::profile::Profile;
+use report::Report;
 
 /// Starts the sentence that reports a dev command that could not finish.
 pub const COMMAND_FAILED: &str = "The dev command failed";
+
+/// How long `--idle` stays alive. Longer than any harness waits for a
+/// child, and short enough that a leaked one soon ends by itself.
+const IDLE: Duration = Duration::from_secs(30);
 
 /// Makes sure that nothing going wrong in this process opens a dialog: not
 /// a crash, not a missing library, not a drive without a disk. Processes
@@ -33,8 +43,13 @@ pub fn quiet_failures() {
 }
 
 /// Runs one dev command to its end.
-pub fn run(command: &DevCommand) -> io::Result<()> {
+pub fn run(command: &DevCommand, profile: &Profile) -> io::Result<()> {
     match command {
         DevCommand::Render(dir) => gallery::save_all(dir).map(drop),
+        DevCommand::Report(file) => Report::gather(profile)?.write(file),
+        DevCommand::Idle => {
+            thread::sleep(IDLE);
+            Ok(())
+        }
     }
 }
