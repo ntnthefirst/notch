@@ -4,6 +4,7 @@
 //! in [`platform`], so it can be tested without a window.
 
 pub mod app;
+pub mod calendar;
 pub mod cli;
 pub mod clipboard;
 #[cfg(feature = "dev")]
