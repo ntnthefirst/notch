@@ -33,6 +33,12 @@ impl Ticks {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
+
+    /// Ticks as a test wants them, without a file.
+    #[cfg(test)]
+    pub(in crate::widgets) fn of(names: &[&str]) -> Self {
+        Self(names.iter().map(|name| (*name).to_owned()).collect())
+    }
 }
 
 /// The file the ticks of this widget are kept in, relative to the data

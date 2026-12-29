@@ -51,7 +51,12 @@ pub const CHART_MAX_HEIGHT: f32 = 96.0;
 /// Space between two bars of a bar chart, dropped when bars get thinner
 /// than [`GRID`].
 pub const CHART_BAR_GAP: f32 = 2.0;
+/// Thinnest bar of a bar chart. With more numbers than bars this thin,
+/// evenly spread ones are shown.
+pub const CHART_BAR_MIN: f32 = 2.0;
 pub const BUTTON_HEIGHT: f32 = 28.0;
+/// Space between the edge of a button and its label.
+pub const BUTTON_PADDING: f32 = 8.0;
 pub const BUTTON_CORNER: f32 = 8.0;
 /// Narrowest cell of a row. Cells that would get narrower are left out.
 pub const CELL_MIN_WIDTH: f32 = 48.0;
