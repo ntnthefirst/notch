@@ -1,0 +1,29 @@
+{
+  "$schema": "../../docs/widget.schema.json",
+  "version": 1,
+  "id": "countdown",
+  "title": { "nl": "Aftellen tot {{param.name}}", "en": "Countdown to {{param.name}}" },
+  "accent": "orange",
+  "params": {
+    "name": "2028",
+    "date": "2028-01-01"
+  },
+  "source": { "type": "countdown", "to": "{{param.date}}" },
+  "refresh": 60,
+  "elements": [
+    {
+      "type": "stat",
+      "label": { "nl": "Nog", "en": "To go" },
+      "value": "{{days}}",
+      "unit": { "nl": "dagen", "en": "days" }
+    },
+    {
+      "type": "text",
+      "style": "caption",
+      "text": {
+        "nl": "{{hours}} uur en {{minutes}} min",
+        "en": "{{hours}} h and {{minutes}} min"
+      }
+    }
+  ]
+}

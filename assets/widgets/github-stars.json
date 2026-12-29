@@ -1,0 +1,32 @@
+{
+  "$schema": "../../docs/widget.schema.json",
+  "version": 1,
+  "id": "github-stars",
+  "title": "{{param.owner}}/{{param.repo}}",
+  "accent": "amber",
+  "params": {
+    "owner": "rust-lang",
+    "repo": "rust"
+  },
+  "source": {
+    "type": "https",
+    "url": "https://api.github.com/repos/{{param.owner}}/{{param.repo}}"
+  },
+  "refresh": 3600,
+  "elements": [
+    {
+      "type": "stat",
+      "label": { "nl": "Sterren", "en": "Stars" },
+      "value": "{{stargazers_count | compact}}"
+    },
+    {
+      "type": "list",
+      "items": [{ "label": "Forks", "value": "{{forks_count | compact}}" }]
+    },
+    {
+      "type": "button",
+      "label": { "nl": "Openen", "en": "Open" },
+      "open": "https://github.com/{{param.owner}}/{{param.repo}}"
+    }
+  ]
+}

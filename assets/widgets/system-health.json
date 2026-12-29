@@ -1,0 +1,43 @@
+{
+  "$schema": "../../docs/widget.schema.json",
+  "version": 1,
+  "id": "system-health",
+  "title": { "nl": "Deze pc", "en": "This PC" },
+  "size": "medium",
+  "accent": "blue",
+  "source": { "type": "system" },
+  "refresh": 2,
+  "elements": [
+    {
+      "type": "row",
+      "items": [
+        {
+          "type": "ring",
+          "value": "{{cpu.percent}}",
+          "text": "{{cpu.percent | fixed:0}}%",
+          "label": "Processor"
+        },
+        {
+          "type": "ring",
+          "value": "{{memory.percent}}",
+          "text": "{{memory.percent | fixed:0}}%",
+          "label": { "nl": "Geheugen", "en": "Memory" }
+        },
+        {
+          "type": "ring",
+          "value": "{{battery.percent}}",
+          "text": "{{battery.percent | fixed:0}}%",
+          "label": { "nl": "Batterij", "en": "Battery" }
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "style": "caption",
+      "text": {
+        "nl": "{{memory.used_gb | fixed:1}} van {{memory.total_gb | fixed:0}} GB in gebruik",
+        "en": "{{memory.used_gb | fixed:1}} of {{memory.total_gb | fixed:0}} GB in use"
+      }
+    }
+  ]
+}

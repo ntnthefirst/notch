@@ -198,6 +198,11 @@ fn params(fields: &mut Fields<'_>) -> Result<Params, Problem> {
     Ok(params)
 }
 
+/// The problem of a value given for a parameter the widget does not have.
+pub(super) fn unknown_param(name: &str) -> Problem {
+    Problem::new(&format!("params.{}", shown_key(name)), Reason::Unknown)
+}
+
 /// Whether `value`, written out, stays within `budget` bytes. Counting
 /// stops as soon as it does not.
 fn fits(value: &Value, budget: &mut usize, depth: usize) -> bool {

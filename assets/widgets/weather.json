@@ -1,0 +1,52 @@
+{
+  "$schema": "../../docs/widget.schema.json",
+  "version": 1,
+  "id": "weather",
+  "title": { "nl": "Weer in {{param.place}}", "en": "Weather in {{param.place}}" },
+  "size": "medium",
+  "accent": "teal",
+  "params": {
+    "place": "Brussel",
+    "latitude": "50.85",
+    "longitude": "4.35"
+  },
+  "source": {
+    "type": "https",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude={{param.latitude}}&longitude={{param.longitude}}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m&forecast_days=1&timezone=auto"
+  },
+  "refresh": 1800,
+  "elements": [
+    {
+      "type": "row",
+      "items": [
+        {
+          "type": "stat",
+          "label": { "nl": "Nu", "en": "Now" },
+          "value": "{{current.temperature_2m | fixed:1}}",
+          "unit": "°C"
+        },
+        {
+          "type": "list",
+          "items": [
+            {
+              "label": { "nl": "Voelt als", "en": "Feels like" },
+              "value": "{{current.apparent_temperature | fixed:0}}°"
+            },
+            {
+              "label": "Wind",
+              "value": {
+                "nl": "{{current.wind_speed_10m | fixed:0}} km/u",
+                "en": "{{current.wind_speed_10m | fixed:0}} km/h"
+              }
+            },
+            {
+              "label": { "nl": "Vocht", "en": "Humidity" },
+              "value": "{{current.relative_humidity_2m | fixed:0}}%"
+            }
+          ]
+        }
+      ]
+    },
+    { "type": "chart", "values": "{{hourly.temperature_2m}}" }
+  ]
+}

@@ -12,6 +12,7 @@ pub mod layout;
 pub mod local;
 pub mod model;
 pub mod parse;
+pub mod shipped;
 pub mod source;
 pub mod store;
 pub mod template;

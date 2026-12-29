@@ -1,0 +1,19 @@
+{
+  "$schema": "../../docs/widget.schema.json",
+  "version": 1,
+  "id": "checklist",
+  "title": { "nl": "Vandaag", "en": "Today" },
+  "accent": "green",
+  "source": { "type": "checklist" },
+  "elements": [
+    { "type": "progress", "value": "{{percent}}", "text": "{{done}}/{{total}}" },
+    {
+      "type": "list",
+      "items": [
+        { "label": { "nl": "Water drinken", "en": "Drink water" }, "check": "water" },
+        { "label": { "nl": "Even bewegen", "en": "Move a bit" }, "check": "move" },
+        { "label": { "nl": "Inbox leegmaken", "en": "Clear the inbox" }, "check": "inbox" }
+      ]
+    }
+  ]
+}
