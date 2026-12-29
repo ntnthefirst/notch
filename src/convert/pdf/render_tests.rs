@@ -15,7 +15,7 @@ use crate::convert::job::{Engine, Job, Outcome, Stop, Task};
 use crate::convert::kind_of;
 use crate::platform::com::{Apartment, Threading};
 use crate::platform::pdf::Pdf;
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 use crate::platform::wic::Container;
 use crate::platform::wic::testing::{self, Seen, read};
 use crate::strings::{Lang, Text};
@@ -84,7 +84,8 @@ fn pages_are_drawn_sharp_but_not_without_end() {
 
 #[test]
 fn a_pdf_of_one_page_becomes_one_picture_beside_it() {
-    let folder = scratch::folder("pdf-draw-one");
+    let scratch = Scratch::new("pdf-draw-one");
+    let folder = scratch.path().to_owned();
     let source = folder.join("note.pdf");
     pdf(&source, &["Hello"]);
     let before = fs::read(&source).unwrap();
@@ -115,7 +116,8 @@ fn a_pdf_of_one_page_becomes_one_picture_beside_it() {
 
 #[test]
 fn a_pdf_of_more_pages_becomes_a_folder_of_pictures() {
-    let folder = scratch::folder("pdf-draw-many");
+    let scratch = Scratch::new("pdf-draw-many");
+    let folder = scratch.path().to_owned();
     let (book, note) = (folder.join("book.pdf"), folder.join("note.pdf"));
     pdf(&book, &["one", "two", "three"]);
     pdf(&note, &["single"]);
@@ -133,7 +135,8 @@ fn a_pdf_of_more_pages_becomes_a_folder_of_pictures() {
 
 #[test]
 fn a_file_windows_cannot_open_leaves_nothing_behind() {
-    let folder = scratch::folder("pdf-draw-refused");
+    let scratch = Scratch::new("pdf-draw-refused");
+    let folder = scratch.path().to_owned();
     let good = folder.join("good.pdf");
     pdf(&good, &["one", "two"]);
     let words = folder.join("words.pdf");
@@ -166,7 +169,8 @@ fn a_file_windows_cannot_open_leaves_nothing_behind() {
 
 #[test]
 fn windows_reads_merged_and_split_files_as_they_were_meant() {
-    let folder = scratch::folder("pdf-judge-copies");
+    let scratch = Scratch::new("pdf-judge-copies");
+    let folder = scratch.path().to_owned();
     let (letter, numbers) = (folder.join("letter.pdf"), folder.join("numbers.pdf"));
     fs::write(&letter, Sample::with_pages(&["a", "b", "c"]).as_text()).unwrap();
     fs::write(&numbers, Sample::with_pages(&["one", "two"]).as_streams()).unwrap();
@@ -203,7 +207,8 @@ fn windows_reads_merged_and_split_files_as_they_were_meant() {
 
 #[test]
 fn windows_shows_the_pictures_of_a_pdf_made_from_pictures() {
-    let folder = scratch::folder("pdf-judge-pictures");
+    let scratch = Scratch::new("pdf-judge-pictures");
+    let folder = scratch.path().to_owned();
     let (blue, red) = ([255, 0, 0, 255], [0, 0, 255, 255]);
     let halves = |(width, height): (u32, u32)| -> Vec<u8> {
         let colour = move |x: u32| if x < width / 2 { blue } else { red };

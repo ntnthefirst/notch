@@ -3,7 +3,7 @@
 use super::testing::{Sample, read, write};
 use super::tests::{close, paint, patchwork, save_as};
 use super::*;
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 
 /// Where a stored pixel ends up when a picture is stood upright, worked
 /// out from what the orientation tag means.
@@ -20,7 +20,8 @@ fn upright_position(turn: Turn, (width, height): (u32, u32), (x, y): (u32, u32))
 
 #[test]
 fn a_turned_picture_comes_out_upright_without_its_tag() {
-    let folder = scratch::folder("wic-turned");
+    let scratch = Scratch::new("wic-turned");
+    let folder = scratch.path().to_owned();
     let stored = (3, 2);
     let pixels = paint(stored, patchwork);
     for tag in 1..=8_u16 {
@@ -45,7 +46,8 @@ fn a_turned_picture_comes_out_upright_without_its_tag() {
 
 #[test]
 fn a_turned_jpeg_is_stood_upright_too() {
-    let folder = scratch::folder("wic-turned-jpeg");
+    let scratch = Scratch::new("wic-turned-jpeg");
+    let folder = scratch.path().to_owned();
     let stored = (64, 32);
     // Blue on the left half, red on the right.
     let halves = |x: u32, _| {
@@ -70,7 +72,8 @@ fn a_turned_jpeg_is_stood_upright_too() {
 
 #[test]
 fn a_picture_shrinks_to_fit_and_is_never_enlarged() {
-    let folder = scratch::folder("wic-fit");
+    let scratch = Scratch::new("wic-fit");
+    let folder = scratch.path().to_owned();
     let size = (40, 20);
     let halves = |x: u32, _| {
         if x < 20 {
@@ -109,7 +112,8 @@ fn a_picture_shrinks_to_fit_and_is_never_enlarged() {
 
 #[test]
 fn shrinking_does_not_darken_the_edge_of_transparency() {
-    let folder = scratch::folder("wic-fit-alpha");
+    let scratch = Scratch::new("wic-fit-alpha");
+    let folder = scratch.path().to_owned();
     let size = (32, 32);
     // Solid white beside see-through black: a naive scaler mixes them to
     // grey along the border.

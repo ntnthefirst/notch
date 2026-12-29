@@ -35,18 +35,3 @@ impl Drop for Scratch {
         let _ = fs::remove_dir_all(&self.path);
     }
 }
-
-/// A fresh, empty folder for the test with this name, which stays after
-/// the test so its files can be looked at. What an earlier run left
-/// there is removed first.
-pub fn folder(name: &str) -> PathBuf {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("target")
-        .join("scratch")
-        .join(name);
-    if folder.exists() {
-        fs::remove_dir_all(&folder).unwrap();
-    }
-    fs::create_dir_all(&folder).unwrap();
-    folder
-}

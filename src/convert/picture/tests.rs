@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::*;
 use crate::convert::job::{Job, Outcome};
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 use crate::platform::wic::testing::{Sample, read, write};
 
 fn names(folder: &Path) -> Vec<String> {
@@ -35,7 +35,8 @@ fn run(engine: &Pictures) -> Result<Vec<PathBuf>, Stop> {
 
 #[test]
 fn a_picture_becomes_a_new_file_beside_the_original() {
-    let folder = scratch::folder("picture-one");
+    let scratch = Scratch::new("picture-one");
+    let folder = scratch.path().to_owned();
     let source = folder.join("holiday.png");
     picture(&source, Container::Png, (40, 30));
     let before = fs::read(&source).unwrap();
@@ -53,7 +54,8 @@ fn a_picture_becomes_a_new_file_beside_the_original() {
 
 #[test]
 fn every_format_can_be_written() {
-    let folder = scratch::folder("picture-formats");
+    let scratch = Scratch::new("picture-formats");
+    let folder = scratch.path().to_owned();
     let source = folder.join("source.png");
     picture(&source, Container::Png, (24, 16));
     let formats = [
@@ -76,7 +78,8 @@ fn every_format_can_be_written() {
 
 #[test]
 fn several_pictures_each_land_beside_their_own_original() {
-    let folder = scratch::folder("picture-several");
+    let scratch = Scratch::new("picture-several");
+    let folder = scratch.path().to_owned();
     let (here, there) = (folder.join("here"), folder.join("there"));
     fs::create_dir_all(&here).unwrap();
     fs::create_dir_all(&there).unwrap();
@@ -94,7 +97,8 @@ fn several_pictures_each_land_beside_their_own_original() {
 
 #[test]
 fn an_existing_file_is_never_overwritten() {
-    let folder = scratch::folder("picture-taken");
+    let scratch = Scratch::new("picture-taken");
+    let folder = scratch.path().to_owned();
     let source = folder.join("scan.png");
     picture(&source, Container::Png, (8, 8));
     fs::write(folder.join("scan.jpg"), "not a picture, but mine").unwrap();
@@ -107,7 +111,8 @@ fn an_existing_file_is_never_overwritten() {
 
 #[test]
 fn a_failure_halfway_leaves_nothing_behind() {
-    let folder = scratch::folder("picture-halfway");
+    let scratch = Scratch::new("picture-halfway");
+    let folder = scratch.path().to_owned();
     let good = folder.join("good.png");
     picture(&good, Container::Png, (8, 8));
     let bad = folder.join("bad.png");
@@ -120,7 +125,8 @@ fn a_failure_halfway_leaves_nothing_behind() {
 
 #[test]
 fn a_missing_file_and_no_file_are_said_plainly() {
-    let folder = scratch::folder("picture-missing");
+    let scratch = Scratch::new("picture-missing");
+    let folder = scratch.path().to_owned();
     let missing = Pictures::new(vec![folder.join("gone.png")], ImageFormat::Jpeg);
     assert_eq!(run(&missing), Err(Stop::Failed(Text::ConvertCannotRead)));
     let none = Pictures::new(Vec::new(), ImageFormat::Jpeg);
@@ -136,7 +142,8 @@ fn a_missing_file_and_no_file_are_said_plainly() {
 
 #[test]
 fn a_cancelled_conversion_leaves_nothing_behind() {
-    let folder = scratch::folder("picture-cancelled");
+    let scratch = Scratch::new("picture-cancelled");
+    let folder = scratch.path().to_owned();
     let source = folder.join("large.png");
     picture(&source, Container::Png, (700, 700));
 
@@ -170,7 +177,8 @@ fn a_cancelled_conversion_leaves_nothing_behind() {
 
 #[test]
 fn pictures_can_be_made_smaller_on_the_way() {
-    let folder = scratch::folder("picture-smaller");
+    let scratch = Scratch::new("picture-smaller");
+    let folder = scratch.path().to_owned();
     let source = folder.join("wide.png");
     picture(&source, Container::Png, (200, 100));
 
@@ -183,7 +191,8 @@ fn pictures_can_be_made_smaller_on_the_way() {
 
 #[test]
 fn the_quality_decides_the_size_of_a_jpeg() {
-    let folder = scratch::folder("picture-quality");
+    let scratch = Scratch::new("picture-quality");
+    let folder = scratch.path().to_owned();
     let source = folder.join("detail.png");
     picture(&source, Container::Png, (120, 120));
     let size = |percent| {
@@ -197,7 +206,8 @@ fn the_quality_decides_the_size_of_a_jpeg() {
 
 #[test]
 fn a_job_reports_what_it_made() {
-    let folder = scratch::folder("picture-job");
+    let scratch = Scratch::new("picture-job");
+    let folder = scratch.path().to_owned();
     let source = folder.join("photo.bmp");
     picture(&source, Container::Bmp, (16, 16));
     let engine = Pictures::new(vec![source], ImageFormat::Png);
@@ -207,7 +217,8 @@ fn a_job_reports_what_it_made() {
 
 #[test]
 fn files_are_told_apart_by_what_is_in_them() {
-    let folder = scratch::folder("picture-kind");
+    let scratch = Scratch::new("picture-kind");
+    let folder = scratch.path().to_owned();
     let disguised = folder.join("really-a-jpeg.png");
     picture(&disguised, Container::Jpeg, (8, 8));
     let kind = crate::convert::kind_of(&disguised);

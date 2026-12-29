@@ -11,7 +11,7 @@ use super::images::PicturesToPdf;
 use super::object::{Dict, Object};
 use super::pages;
 use crate::convert::job::{Engine, Job, Outcome, Stop, Task};
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 use crate::platform::wic::Container;
 use crate::platform::wic::testing::{Sample, Seen, profile_path, read, write};
 use crate::strings::Text;
@@ -106,7 +106,8 @@ fn run(inputs: Vec<PathBuf>) -> Result<Vec<PathBuf>, Stop> {
 
 #[test]
 fn every_picture_becomes_a_page_of_its_own_size() {
-    let folder = scratch::folder("pdf-images");
+    let scratch = Scratch::new("pdf-images");
+    let folder = scratch.path().to_owned();
     let inputs = vec![
         folder.join("scan.png"),
         folder.join("photo.jpg"),
@@ -165,7 +166,8 @@ fn every_picture_becomes_a_page_of_its_own_size() {
 
 #[test]
 fn grey_stays_grey_and_see_through_turns_white() {
-    let folder = scratch::folder("pdf-images-kinds");
+    let scratch = Scratch::new("pdf-images-kinds");
+    let folder = scratch.path().to_owned();
     let (grey, glass) = (folder.join("grey.png"), folder.join("glass.png"));
     picture(&grey, Container::Png, (32, 32), |sample| {
         sample.format = Some(GUID_WICPixelFormat8bppGray);
@@ -195,7 +197,8 @@ fn grey_stays_grey_and_see_through_turns_white() {
 
 #[test]
 fn the_colour_profile_of_a_picture_comes_along() {
-    let folder = scratch::folder("pdf-images-profile");
+    let scratch = Scratch::new("pdf-images-profile");
+    let folder = scratch.path().to_owned();
     let inputs = vec![
         folder.join("a.tiff"),
         folder.join("b.tiff"),
@@ -229,7 +232,8 @@ fn the_colour_profile_of_a_picture_comes_along() {
 
 #[test]
 fn a_picture_that_cannot_be_read_leaves_nothing_behind() {
-    let folder = scratch::folder("pdf-images-refused");
+    let scratch = Scratch::new("pdf-images-refused");
+    let folder = scratch.path().to_owned();
     let good = folder.join("good.png");
     picture(&good, Container::Png, (8, 8), |_| {});
     let words = folder.join("words.png");

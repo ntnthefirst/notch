@@ -8,7 +8,7 @@ use super::format::{ImageFormat, Kind, PageFormat};
 use super::job::{Job, Outcome};
 use super::plan::{self, Target};
 use super::{engine, kind_of};
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 use crate::platform::wic::Container;
 use crate::platform::wic::testing::{Sample, write};
 use crate::strings::Lang;
@@ -34,7 +34,8 @@ fn file_names(made: &[PathBuf]) -> Vec<String> {
 
 #[test]
 fn everything_offered_for_pictures_can_be_made() {
-    let folder = scratch::folder("convert-pictures");
+    let scratch = Scratch::new("convert-pictures");
+    let folder = scratch.path().to_owned();
     let inputs = [folder.join("one.png"), folder.join("two.jpg")];
     picture(&inputs[0], Container::Png);
     picture(&inputs[1], Container::Jpeg);
@@ -71,7 +72,8 @@ fn everything_offered_for_pictures_can_be_made() {
 
 #[test]
 fn everything_offered_for_pdfs_can_be_made() {
-    let folder = scratch::folder("convert-pdfs");
+    let scratch = Scratch::new("convert-pdfs");
+    let folder = scratch.path().to_owned();
     // The PDFs are made from pictures first, by the converter itself.
     let mut inputs = Vec::new();
     for name in ["first", "second"] {

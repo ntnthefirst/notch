@@ -3,7 +3,7 @@
 use std::sync::atomic::AtomicBool;
 
 use super::*;
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 
 fn names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(folder)
@@ -59,7 +59,8 @@ fn unpack(zip: &Path, into: &Path) {
 
 #[test]
 fn files_and_folders_go_into_one_zip_beside_the_first() {
-    let folder = scratch::folder("zip-basic");
+    let scratch = Scratch::new("zip-basic");
+    let folder = scratch.path().to_owned();
     let notes = folder.join("my notes.txt");
     let photos = folder.join("photos");
     fs::write(&notes, "remember the milk").unwrap();
@@ -94,7 +95,8 @@ fn files_and_folders_go_into_one_zip_beside_the_first() {
 
 #[test]
 fn names_beyond_ascii_are_stored_as_utf8() {
-    let folder = scratch::folder("zip-utf8");
+    let scratch = Scratch::new("zip-utf8");
+    let folder = scratch.path().to_owned();
     let file = folder.join("\u{e9}\u{e9}n caf\u{e9}.txt");
     if !fits_legacy(file.file_name().unwrap()) {
         // On a PC whose code page has no "e" with an accent, the refusal
@@ -112,7 +114,8 @@ fn names_beyond_ascii_are_stored_as_utf8() {
 
 #[test]
 fn names_that_look_like_options_are_taken_as_files() {
-    let folder = scratch::folder("zip-odd-names");
+    let scratch = Scratch::new("zip-odd-names");
+    let folder = scratch.path().to_owned();
     let (dash, at) = (folder.join("-x.txt"), folder.join("@list.txt"));
     fs::write(&dash, "dash").unwrap();
     fs::write(&at, "at").unwrap();
@@ -127,7 +130,8 @@ fn names_that_look_like_options_are_taken_as_files() {
 
 #[test]
 fn files_from_different_folders_each_keep_only_their_own_name() {
-    let folder = scratch::folder("zip-two-folders");
+    let scratch = Scratch::new("zip-two-folders");
+    let folder = scratch.path().to_owned();
     let (here, there) = (folder.join("here"), folder.join("over there"));
     fs::create_dir_all(&here).unwrap();
     fs::create_dir_all(&there).unwrap();
@@ -145,7 +149,8 @@ fn files_from_different_folders_each_keep_only_their_own_name() {
 
 #[test]
 fn an_existing_zip_is_never_overwritten() {
-    let folder = scratch::folder("zip-taken");
+    let scratch = Scratch::new("zip-taken");
+    let folder = scratch.path().to_owned();
     let file = folder.join("report.txt");
     fs::write(&file, "text").unwrap();
     fs::write(folder.join("report.zip"), "not really a zip").unwrap();
@@ -159,7 +164,8 @@ fn an_existing_zip_is_never_overwritten() {
 
 #[test]
 fn a_missing_tar_is_said_in_one_sentence() {
-    let folder = scratch::folder("zip-no-tar");
+    let scratch = Scratch::new("zip-no-tar");
+    let folder = scratch.path().to_owned();
     let file = folder.join("report.txt");
     fs::write(&file, "text").unwrap();
     for tar in [None, Some(folder.join("tar.exe"))] {
@@ -177,7 +183,8 @@ fn a_missing_tar_is_said_in_one_sentence() {
 
 #[test]
 fn a_name_tar_cannot_take_is_refused_before_anything_is_written() {
-    let folder = scratch::folder("zip-names");
+    let scratch = Scratch::new("zip-names");
+    let folder = scratch.path().to_owned();
     let sub = folder.join("mixed");
     fs::create_dir(&sub).unwrap();
     let odd = sub.join("\u{65e5}\u{672c} \u{3b5}\u{3bb} \u{5e2}\u{5d1}.txt");
@@ -195,7 +202,8 @@ fn a_name_tar_cannot_take_is_refused_before_anything_is_written() {
 
 #[test]
 fn a_failing_tar_leaves_nothing_behind() {
-    let folder = scratch::folder("zip-failed");
+    let scratch = Scratch::new("zip-failed");
+    let folder = scratch.path().to_owned();
     let gone = folder.join("gone.txt");
     assert_eq!(zip(&[gone]), Err(Stop::Failed(Text::ConvertZipFailed)));
     assert_eq!(names(&folder), Vec::<String>::new());
@@ -203,7 +211,8 @@ fn a_failing_tar_leaves_nothing_behind() {
 
 #[test]
 fn a_cancelled_zip_leaves_nothing_behind() {
-    let folder = scratch::folder("zip-cancelled");
+    let scratch = Scratch::new("zip-cancelled");
+    let folder = scratch.path().to_owned();
     let file = folder.join("report.txt");
     fs::write(&file, "text").unwrap();
     let task = Task::alone();

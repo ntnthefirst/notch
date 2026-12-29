@@ -11,7 +11,7 @@ use super::pages;
 use super::split::Split;
 use super::testing::{Sample, label, labels};
 use crate::convert::job::{Engine, Job, Outcome, Stop, Task};
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 use crate::strings::{Lang, Text};
 
 fn names(folder: &Path) -> Vec<String> {
@@ -50,7 +50,8 @@ fn object_count(file: &[u8]) -> usize {
 
 #[test]
 fn merged_files_hold_all_pages_in_order() {
-    let folder = scratch::folder("pdf-merge");
+    let scratch = Scratch::new("pdf-merge");
+    let folder = scratch.path().to_owned();
     let inputs = two_files(&folder);
     let before: Vec<Vec<u8>> = inputs
         .iter()
@@ -85,7 +86,8 @@ fn merged_files_hold_all_pages_in_order() {
 
 #[test]
 fn a_copied_page_says_itself_what_its_groups_gave_it() {
-    let folder = scratch::folder("pdf-merge-page");
+    let scratch = Scratch::new("pdf-merge-page");
+    let folder = scratch.path().to_owned();
     let made = merge(two_files(&folder)).unwrap();
     let document = Document::new(fs::read(&made[0]).unwrap()).unwrap();
     let found = pages::read(&document).unwrap();
@@ -155,7 +157,8 @@ fn link_target(document: &Document, found: &pages::Pages, index: usize) -> Optio
 
 #[test]
 fn links_between_pages_follow_the_pages() {
-    let folder = scratch::folder("pdf-merge-links");
+    let scratch = Scratch::new("pdf-merge-links");
+    let folder = scratch.path().to_owned();
     let made = merge(two_files(&folder)).unwrap();
     let document = Document::new(fs::read(&made[0]).unwrap()).unwrap();
     let found = pages::read(&document).unwrap();
@@ -170,7 +173,8 @@ fn links_between_pages_follow_the_pages() {
 
 #[test]
 fn a_file_can_be_merged_with_itself() {
-    let folder = scratch::folder("pdf-merge-twice");
+    let scratch = Scratch::new("pdf-merge-twice");
+    let folder = scratch.path().to_owned();
     let inputs = two_files(&folder);
     let made = merge(vec![inputs[1].clone(), inputs[1].clone()]).unwrap();
     assert_eq!(
@@ -181,7 +185,8 @@ fn a_file_can_be_merged_with_itself() {
 
 #[test]
 fn a_split_file_gives_a_file_for_every_page() {
-    let folder = scratch::folder("pdf-split");
+    let scratch = Scratch::new("pdf-split");
+    let folder = scratch.path().to_owned();
     for (name, file) in [
         ("text", Sample::with_pages(&["a", "b", "c"]).as_text()),
         ("streams", Sample::with_pages(&["a", "b", "c"]).as_streams()),
@@ -229,7 +234,8 @@ fn label_index(label: &str) -> usize {
 
 #[test]
 fn split_and_merged_again_is_the_same_file_to_a_reader() {
-    let folder = scratch::folder("pdf-round-trip");
+    let scratch = Scratch::new("pdf-round-trip");
+    let folder = scratch.path().to_owned();
     let source = folder.join("book.pdf");
     let labelled: Vec<String> = (1..=12).map(|page| format!("page {page}")).collect();
     let labelled: Vec<&str> = labelled.iter().map(String::as_str).collect();
@@ -251,7 +257,8 @@ fn split_and_merged_again_is_the_same_file_to_a_reader() {
 
 #[test]
 fn a_file_that_cannot_be_used_stops_everything_and_leaves_nothing() {
-    let folder = scratch::folder("pdf-refused");
+    let scratch = Scratch::new("pdf-refused");
+    let folder = scratch.path().to_owned();
     let good = two_files(&folder);
     let mut locked = Sample::with_pages(&["x", "y"]);
     locked.trailer_extra = "/Encrypt << /Filter /Standard >>".to_owned();
@@ -292,7 +299,8 @@ fn a_file_that_cannot_be_used_stops_everything_and_leaves_nothing() {
 
 #[test]
 fn a_page_whose_parts_are_damaged_stops_the_copy() {
-    let folder = scratch::folder("pdf-damaged-inside");
+    let scratch = Scratch::new("pdf-damaged-inside");
+    let folder = scratch.path().to_owned();
     let mut sample = Sample::with_pages(&["x", "y"]);
     // The font of the pages is not something that can be read.
     sample.set(4, "<< /Type /Font /Broken [ >>");
@@ -309,7 +317,8 @@ fn a_page_whose_parts_are_damaged_stops_the_copy() {
 
 #[test]
 fn too_little_to_do_is_said_plainly() {
-    let folder = scratch::folder("pdf-too-little");
+    let scratch = Scratch::new("pdf-too-little");
+    let folder = scratch.path().to_owned();
     let inputs = two_files(&folder);
     assert_eq!(merge(Vec::new()), Err(Stop::Failed(Text::ConvertNothing)));
     assert_eq!(
@@ -332,7 +341,8 @@ fn too_little_to_do_is_said_plainly() {
 
 #[test]
 fn a_cancelled_job_leaves_nothing_behind() {
-    let folder = scratch::folder("pdf-cancelled");
+    let scratch = Scratch::new("pdf-cancelled");
+    let folder = scratch.path().to_owned();
     let inputs = two_files(&folder);
     let task = Task::alone();
     task.cancel();

@@ -12,7 +12,8 @@ use windows::Win32::UI::Shell::CommandLineToArgvW;
 use windows::core::HSTRING;
 
 use super::*;
-use crate::platform::{folders, scratch};
+use crate::platform::folders;
+use crate::platform::scratch::Scratch;
 
 const LONG: Duration = Duration::from_secs(60);
 
@@ -86,7 +87,8 @@ fn a_child_that_waits_for_input_gets_none() {
 
 #[test]
 fn the_child_starts_in_the_folder_that_was_asked() {
-    let folder = scratch::folder("process-directory");
+    let scratch = Scratch::new("process-directory");
+    let folder = scratch.path().to_owned();
     let output = run_to_end(&shell("cd", LONG).directory(&folder)).unwrap();
     let reported = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     assert_eq!(PathBuf::from(reported), folder);
@@ -156,7 +158,8 @@ fn watch(process_id: u32) -> OwnedHandle {
 
 #[test]
 fn cancelling_ends_the_child_and_what_it_started() {
-    let folder = scratch::folder("process-cancel");
+    let scratch = Scratch::new("process-cancel");
+    let folder = scratch.path().to_owned();
     let powershell = system(r"WindowsPowerShell\v1.0\powershell.exe");
     // The interpreter is the child; PowerShell is started by it, writes
     // its own process id and then sleeps.

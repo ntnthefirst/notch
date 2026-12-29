@@ -9,7 +9,7 @@ use windows::Win32::Graphics::Imaging::{
 use super::testing::{Sample, Seen, profile_path, read, write};
 use super::*;
 use crate::platform::com::{Apartment, Threading};
-use crate::platform::scratch;
+use crate::platform::scratch::Scratch;
 use crate::theme::convert::JPEG_QUALITY;
 
 const LOSSLESS: [Container; 3] = [Container::Png, Container::Bmp, Container::Tiff];
@@ -61,7 +61,8 @@ pub(super) fn close(a: [u8; 4], b: [u8; 4], by: u8) -> bool {
 
 #[test]
 fn lossless_formats_keep_every_pixel() {
-    let folder = scratch::folder("wic-lossless");
+    let scratch = Scratch::new("wic-lossless");
+    let folder = scratch.path().to_owned();
     let pixels = paint((4, 3), patchwork);
     let source = folder.join("source.png");
     write(&source, &Sample::new(Container::Png, (4, 3), &pixels));
@@ -74,7 +75,8 @@ fn lossless_formats_keep_every_pixel() {
 
 #[test]
 fn jpeg_and_gif_keep_the_picture_within_what_they_can_hold() {
-    let folder = scratch::folder("wic-lossy");
+    let scratch = Scratch::new("wic-lossy");
+    let folder = scratch.path().to_owned();
     // Large flat fields, which JPEG keeps almost exactly.
     let size = (64, 48);
     let field = |x: u32, y: u32| patchwork(x / 16, y / 16);
@@ -94,7 +96,8 @@ fn jpeg_and_gif_keep_the_picture_within_what_they_can_hold() {
 
 #[test]
 fn transparency_is_kept_or_turns_white() {
-    let folder = scratch::folder("wic-alpha");
+    let scratch = Scratch::new("wic-alpha");
+    let folder = scratch.path().to_owned();
     let size = (32, 32);
     // Left half solid red, right half fully see-through green.
     let halves = |x: u32, _| {
@@ -136,7 +139,8 @@ fn transparency_is_kept_or_turns_white() {
 
 #[test]
 fn the_colour_profile_travels_along_where_the_format_has_room() {
-    let folder = scratch::folder("wic-profile");
+    let scratch = Scratch::new("wic-profile");
+    let folder = scratch.path().to_owned();
     let pixels = paint((8, 8), patchwork);
     let source = folder.join("source.tiff");
     let mut sample = Sample::new(Container::Tiff, (8, 8), &pixels);
@@ -157,7 +161,8 @@ fn the_colour_profile_travels_along_where_the_format_has_room() {
 
 #[test]
 fn grey_stays_grey_and_deep_colour_is_brought_to_eight_bits() {
-    let folder = scratch::folder("wic-depth");
+    let scratch = Scratch::new("wic-depth");
+    let folder = scratch.path().to_owned();
     let size = (16, 16);
     let ramp = |x: u32, _| [(x * 16) as u8, (x * 16) as u8, (x * 16) as u8, 255];
     let pixels = paint(size, ramp);
@@ -183,7 +188,8 @@ fn grey_stays_grey_and_deep_colour_is_brought_to_eight_bits() {
 
 #[test]
 fn the_resolution_travels_along() {
-    let folder = scratch::folder("wic-dpi");
+    let scratch = Scratch::new("wic-dpi");
+    let folder = scratch.path().to_owned();
     let pixels = paint((4, 4), patchwork);
     let source = folder.join("source.tiff");
     let mut sample = Sample::new(Container::Tiff, (4, 4), &pixels);
@@ -223,7 +229,8 @@ fn noisy(folder: &Path, size: (u32, u32)) -> PathBuf {
 
 #[test]
 fn a_lower_jpeg_quality_makes_a_smaller_file() {
-    let folder = scratch::folder("wic-quality");
+    let scratch = Scratch::new("wic-quality");
+    let folder = scratch.path().to_owned();
     let source = noisy(&folder, (96, 96));
     let _com = Apartment::enter(Threading::Multi).unwrap();
     let picture = Imaging::new().unwrap().open(&source).unwrap();
@@ -242,7 +249,8 @@ fn a_lower_jpeg_quality_makes_a_smaller_file() {
 
 #[test]
 fn progress_runs_to_the_end_and_can_stop_the_work() {
-    let folder = scratch::folder("wic-progress");
+    let scratch = Scratch::new("wic-progress");
+    let folder = scratch.path().to_owned();
     // Larger than one strip, so there is a halfway.
     let source = noisy(&folder, (700, 700));
     let _com = Apartment::enter(Threading::Multi).unwrap();
@@ -271,7 +279,8 @@ fn progress_runs_to_the_end_and_can_stop_the_work() {
 
 #[test]
 fn only_an_upright_plain_jpeg_can_be_used_as_it_is() {
-    let folder = scratch::folder("wic-plain-jpeg");
+    let scratch = Scratch::new("wic-plain-jpeg");
+    let folder = scratch.path().to_owned();
     let pixels = paint((16, 16), patchwork);
     let plain = folder.join("plain.jpg");
     write(&plain, &Sample::new(Container::Jpeg, (16, 16), &pixels));
@@ -291,7 +300,8 @@ fn only_an_upright_plain_jpeg_can_be_used_as_it_is() {
 
 #[test]
 fn a_file_that_is_no_picture_does_not_open() {
-    let folder = scratch::folder("wic-no-picture");
+    let scratch = Scratch::new("wic-no-picture");
+    let folder = scratch.path().to_owned();
     let text = folder.join("notes.png");
     std::fs::write(&text, "these are words, not pixels").unwrap();
     let _com = Apartment::enter(Threading::Multi).unwrap();
