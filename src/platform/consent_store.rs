@@ -8,6 +8,10 @@
 //! app started and stopped using the device; the stop time is zero while
 //! it is in use.
 //!
+//! A crash or a power cut can leave a record saying "in use" forever.
+//! Nothing keeps a device across a restart of Windows, so such a record
+//! is handed over as stopped, see [`close_if_left_open`].
+//!
 //! Read-only: nothing here writes to the registry.
 
 use std::sync::Arc;
@@ -17,7 +21,7 @@ use windows::core::Result;
 
 use super::event::{Event, Woken, wait_any};
 use super::registry::Key;
-use super::time::filetime_to_unix_ms;
+use super::time::{filetime_to_unix_ms, started_unix_ms};
 use crate::calls::{AppRef, Device, Usage};
 use crate::theme::calls as limits;
 
@@ -48,6 +52,10 @@ pub fn read() -> Result<Vec<Usage>> {
             Ok(key) => read_device(device, &key, &mut records),
             Err(error) => failure = Some(error),
         }
+    }
+    let windows_started = started_unix_ms();
+    for record in &mut records {
+        close_if_left_open(record, windows_started);
     }
     match failure {
         Some(error) if records.is_empty() => Err(error),
@@ -89,6 +97,16 @@ fn record(device: Device, parent: &Key, name: &str, app: AppRef) -> Option<Usage
             filetime_to_unix_ms(stopped).max(1)
         },
     })
+}
+
+/// Closes a record that says "in use" since clearly before Windows
+/// started. Its app cannot still hold the device; it stopped at the latest
+/// when Windows started.
+fn close_if_left_open(record: &mut Usage, windows_started_unix_ms: u64) {
+    let latest_start = windows_started_unix_ms.saturating_sub(limits::RESTART_MARGIN_MS);
+    if record.in_use() && record.started_unix_ms < latest_start {
+        record.stopped_unix_ms = windows_started_unix_ms.max(1);
+    }
 }
 
 /// The path of a program from the name of its key, where every backslash
@@ -194,6 +212,36 @@ mod tests {
             r"C:\Program Files\Zoom\bin\Zoom.exe"
         );
         assert_eq!(program_path("plain"), "plain");
+    }
+
+    #[test]
+    fn a_record_left_open_before_a_restart_is_closed() {
+        const STARTED: u64 = 1_750_000_000_000;
+        let record = |started, stopped| Usage {
+            device: Device::Microphone,
+            app: AppRef::Packaged("MSTeams_8wekyb3d8bbwe".to_owned()),
+            started_unix_ms: started,
+            stopped_unix_ms: stopped,
+        };
+        let closed = |mut usage: Usage| {
+            close_if_left_open(&mut usage, STARTED);
+            usage
+        };
+
+        // Left open by a crash, days before Windows started.
+        let stale = closed(record(STARTED - 86_400_000, 0));
+        assert!(!stale.in_use());
+        assert_eq!(stale.stopped_unix_ms, STARTED);
+
+        // In use since Windows started: a call that is going on.
+        let live = record(STARTED + 60_000, 0);
+        assert_eq!(closed(live.clone()), live);
+        // Too close to the start to be sure: left alone.
+        let close = record(STARTED - limits::RESTART_MARGIN_MS, 0);
+        assert_eq!(closed(close.clone()), close);
+        // Already stopped, whenever: left alone.
+        let old = record(STARTED - 86_400_000, STARTED - 86_000_000);
+        assert_eq!(closed(old.clone()), old);
     }
 
     /// Reads the real records of this PC. Tolerant: a PC may have none.
