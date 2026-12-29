@@ -73,17 +73,12 @@ fn an_event_in_a_log_says_nothing_of_what_plays() {
     assert_eq!(format!("{:?}", MediaEvent::Ready), "Ready");
 }
 
-#[test]
-fn watching_lists_the_sessions_and_stops_cleanly() {
-    let (sender, events) = mpsc::channel();
-    let watcher = MediaSessions::watch(move |event| {
-        let _ = sender.send(event);
-    })
-    .unwrap();
-
+/// Takes in everything the watcher reports at its start. `None` when
+/// this machine gives no access to media sessions.
+fn listed(events: &Receiver<MediaEvent>) -> Option<Media> {
     let mut media = Media::new();
     let mut unavailable = false;
-    let ready = wait_for(&events, |event| match event {
+    let ready = wait_for(events, |event| match event {
         MediaEvent::Update(update) => {
             media.apply(update, 0);
             None
@@ -97,10 +92,20 @@ fn watching_lists_the_sessions_and_stops_cleanly() {
         _ => panic!("an answer without a question"),
     });
     assert!(ready.is_some(), "the watcher never got ready");
-    if unavailable {
-        // This machine gives no access to media sessions. Nothing to list.
+    (!unavailable).then_some(media)
+}
+
+#[test]
+fn watching_lists_the_sessions_and_stops_cleanly() {
+    let (sender, events) = mpsc::channel();
+    let watcher = MediaSessions::watch(move |event| {
+        let _ = sender.send(event);
+    })
+    .unwrap();
+    let Some(media) = listed(&events) else {
+        // Nothing to list on this machine.
         return;
-    }
+    };
 
     let ids: Vec<_> = media.sessions().iter().map(Session::id).collect();
     for (index, id) in ids.iter().enumerate() {
