@@ -11,6 +11,16 @@ use crate::strings::{Lang, Text};
 pub enum Command {
     /// Run the panel.
     Run,
+    /// Do one job of the dev tooling and exit. None of them shows a window.
+    #[cfg(feature = "dev")]
+    Dev(DevCommand),
+}
+
+#[cfg(feature = "dev")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DevCommand {
+    /// Save every scene as a PNG in this folder.
+    Render(PathBuf),
 }
 
 /// The parsed command line.
@@ -73,6 +83,7 @@ fn apply(
     };
     match option {
         "--test-profile" => invocation.test_profile = Some(value()?),
+        "--render" => invocation.command = Command::Dev(DevCommand::Render(value()?)),
         _ => return Ok(false),
     }
     Ok(true)
@@ -126,6 +137,19 @@ mod tests {
             let invocation = parse_strs(&["--test-profile", "some dir"]).unwrap();
             assert_eq!(invocation.command, Command::Run);
             assert_eq!(invocation.test_profile, Some(PathBuf::from("some dir")));
+        }
+
+        #[test]
+        fn render_takes_the_folder_for_the_images() {
+            let invocation = parse_strs(&["--render", "target/scenes"]).unwrap();
+            assert_eq!(
+                invocation.command,
+                Command::Dev(DevCommand::Render(PathBuf::from("target/scenes")))
+            );
+            assert_eq!(
+                parse_strs(&["--render"]).unwrap_err(),
+                CliError::MissingValue("--render".into())
+            );
         }
 
         #[test]

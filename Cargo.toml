@@ -24,6 +24,12 @@ dev = [
     "windows/Win32_System_Com_StructuredStorage",
 ]
 
+# The integration tests drive the dev tooling, so they need its feature.
+[[test]]
+name = "scenes"
+path = "tests/scenes.rs"
+required-features = ["dev"]
+
 [dependencies.windows]
 version = "0.58"
 features = [

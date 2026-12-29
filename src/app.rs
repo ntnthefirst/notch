@@ -4,6 +4,8 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use crate::cli::{self, Command, Invocation};
+#[cfg(feature = "dev")]
+use crate::dev;
 use crate::platform::{folders, instance, locale};
 use crate::profile::Profile;
 use crate::strings::{Lang, Text};
@@ -17,6 +19,9 @@ pub enum Failure {
     Usage(cli::CliError),
     /// A Windows call the app cannot run without has failed.
     Start(windows::core::Error),
+    /// A dev command could not finish its job.
+    #[cfg(feature = "dev")]
+    Dev(std::io::Error),
 }
 
 impl Failure {
@@ -27,6 +32,9 @@ impl Failure {
             Self::Start(error) => {
                 format!("{} ({:#010x})", Text::StartFailed.get(lang), error.code().0)
             }
+            // Dev tooling speaks English only: it never reaches a user.
+            #[cfg(feature = "dev")]
+            Self::Dev(error) => format!("{}: {error}", dev::COMMAND_FAILED),
         }
     }
 
@@ -34,6 +42,8 @@ impl Failure {
         match self {
             Self::Usage(_) => ExitCode::from(EXIT_USAGE),
             Self::Start(_) => ExitCode::FAILURE,
+            #[cfg(feature = "dev")]
+            Self::Dev(_) => ExitCode::FAILURE,
         }
     }
 }
@@ -65,6 +75,8 @@ fn run(invocation: Invocation) -> Result<(), Failure> {
     let profile = profile_for(&invocation)?;
     match invocation.command {
         Command::Run => run_panel(&profile),
+        #[cfg(feature = "dev")]
+        Command::Dev(command) => dev::run(&command).map_err(Failure::Dev),
     }
 }
 

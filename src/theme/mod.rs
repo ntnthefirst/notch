@@ -6,6 +6,8 @@
 pub mod clock;
 pub mod color;
 pub mod focus;
+#[cfg(feature = "dev")]
+pub mod scene;
 pub mod shell;
 pub mod smart;
 
