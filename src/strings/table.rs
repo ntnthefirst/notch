@@ -78,4 +78,26 @@ texts! {
     FocusHeld => "Bewaarde meldingen", "Held notifications";
     /// Label in the summary of a focus session, before the number of nudges.
     FocusNudges => "Duwtjes", "Nudges";
+
+    /// A shortcut that is empty or holds only keys such as Ctrl and Alt.
+    ShortcutNeedsKey =>
+        "Een sneltoets heeft een gewone toets nodig, zoals de N in Ctrl+Alt+N.",
+        "A shortcut needs a regular key, like the N in Ctrl+Alt+N.";
+    ShortcutOneKey =>
+        "Een sneltoets kan maar één gewone toets hebben.",
+        "A shortcut can have only one regular key.";
+    ShortcutNeedsModifier =>
+        "Een sneltoets heeft Ctrl, Alt of de Windows-toets nodig.",
+        "A shortcut needs Ctrl, Alt or the Windows key.";
+    /// Followed by the key that was not understood.
+    ShortcutUnknownKey =>
+        "Deze toets kan niet in een sneltoets",
+        "This key cannot be used in a shortcut";
+    /// Followed by the characters the shortcut takes away, each with the
+    /// keyboard layout it is on.
+    ShortcutSwallows =>
+        "Ctrl+Alt is hetzelfde als AltGr. Met deze sneltoets kun je dit niet meer typen",
+        "Ctrl+Alt is the same as AltGr. With this shortcut you can no longer type";
+    LayoutBelgian => "Belgisch AZERTY", "Belgian AZERTY";
+    LayoutUsInternational => "VS internationaal", "US International";
 }
