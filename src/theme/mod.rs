@@ -26,6 +26,7 @@ pub mod sheet;
 pub mod shelf;
 pub mod shell;
 pub mod smart;
+pub mod system;
 pub mod tray;
 pub mod widgets;
 

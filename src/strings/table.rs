@@ -611,4 +611,17 @@ texts! {
     WidgetUnreadable =>
         "Het bestand kon niet gelezen worden.",
         "The file could not be read.";
+
+    /// Beside the battery level while it is charging.
+    BatteryCharging => "Laadt op", "Charging";
+    /// Beside the battery level: on the charger, but not charging.
+    BatteryPluggedIn => "Aangesloten", "Plugged in";
+    /// Beside the battery level while the PC runs on its battery.
+    BatteryOnBattery => "Op batterij", "On battery";
+    /// Label before the time a battery still lasts.
+    BatteryRemaining => "Resterend", "Remaining";
+    /// Shown while Windows has battery saver on.
+    BatterySaver => "Batterijbesparing aan", "Battery saver on";
+    /// Shown instead of a level on a PC without a battery.
+    BatteryNone => "Deze pc heeft geen batterij.", "This PC has no battery.";
 }
