@@ -253,4 +253,40 @@ texts! {
     NotesSkippedKept =>
         "De bestanden staan nog in je notitiemap.",
         "Their files are still in your notes folder.";
+    /// After the user linked an AI tool.
+    AiLinked => "Gekoppeld.", "Linked.";
+    /// Linked, but the tool's own hook setting could not take ours.
+    AiLinkedWithoutHooks =>
+        "Gekoppeld, maar zonder sessiestatus: die instelling is al in gebruik of onleesbaar.",
+        "Linked, but without session status: that setting is already in use or cannot be read.";
+    /// After the user unlinked an AI tool.
+    AiUnlinked => "Ontkoppeld.", "Unlinked.";
+    /// Unlinked, but entries the user edited were not removed.
+    AiUnlinkedPartly =>
+        "Ontkoppeld. Wat je zelf hebt aangepast, is blijven staan.",
+        "Unlinked. What you changed yourself was left in place.";
+    /// Unlinking a tool that was not linked.
+    AiNoLink => "Er was geen koppeling.", "There was no link.";
+    /// The AI tool the user wants to link is not installed.
+    AiToolMissing => "Dit programma staat niet op deze pc.", "This program is not on this PC.";
+    /// Linking a tool that is linked already.
+    AiAlreadyLinked => "Dit programma is al gekoppeld.", "This program is already linked.";
+    /// The tool's settings hold an entry named notch that Notch did not make.
+    AiLinkOccupied =>
+        "Dit programma heeft al een eigen instelling met de naam notch; Notch blijft ervan af.",
+        "This program already has its own entry named notch; Notch leaves it alone.";
+    /// The tool's settings file is not something Notch can safely edit.
+    AiLinkUnreadable =>
+        "Notch kan de instellingen van dit programma niet lezen en laat ze met rust.",
+        "Notch cannot read this program's settings and leaves them alone.";
+    /// The tool's settings file changed while Notch worked on it.
+    AiLinkChanged =>
+        "De instellingen van dit programma veranderden net. Probeer het nog eens.",
+        "This program's settings just changed. Try again.";
+    /// Writing the tool's settings file failed.
+    AiLinkNotSaved => "Opslaan lukte niet. Probeer het nog eens.", "Saving failed. Try again.";
+    /// Notch's own record of what it added cannot be read or written.
+    AiLinkNoRecord =>
+        "Notch kan zijn eigen gegevens niet lezen of opslaan.",
+        "Notch cannot read or save its own data.";
 }

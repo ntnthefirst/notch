@@ -181,6 +181,13 @@ fn io_error(name: &str, kind: io::ErrorKind) -> StorageError {
     }
 }
 
+/// Replaces a file outside the data folder in one step, the way
+/// [`DataDir::write`] does inside it. For the settings file of another
+/// program that the user has linked: the caller has made its backup first.
+pub fn replace_file(target: &Path, bytes: &[u8]) -> io::Result<()> {
+    atomic::write(target, bytes)
+}
+
 /// Whether the file at `path` has exactly this content.
 fn holds(path: &Path, bytes: &[u8]) -> bool {
     let same_size = fs::metadata(path).is_ok_and(|file| file.len() == bytes.len() as u64);

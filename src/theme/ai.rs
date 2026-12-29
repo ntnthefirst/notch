@@ -97,3 +97,12 @@ pub const MCP_LINES_QUEUED: usize = 16;
 pub const HOOK_FIELD_MAX_CHARS: usize = 1_024;
 /// The part of a hook's time budget that is kept for telling the panel.
 pub const HOOK_SEND_MS: u64 = 10;
+
+/// Largest settings file of another program that linking reads. A larger
+/// one is left alone.
+pub const LINK_FILE_MAX_BYTES: u64 = 8 * 1024 * 1024;
+/// How many backups of one file may carry the same time in their name.
+pub const LINK_BACKUPS_PER_SECOND: u32 = 50;
+/// How long Codex waits for a tool of Notch, in seconds: the longest
+/// question and a little more.
+pub const CODEX_TOOL_TIMEOUT_SECONDS: u64 = (QUESTION_TIMEOUT_MAX_MS + MINUTE_MS) / SECOND_MS;
