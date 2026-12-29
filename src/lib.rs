@@ -5,6 +5,9 @@
 
 pub mod app;
 pub mod cli;
+pub mod geometry;
 pub mod platform;
 pub mod profile;
+pub mod shell;
 pub mod strings;
+pub mod theme;
