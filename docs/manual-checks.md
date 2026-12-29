@@ -490,3 +490,144 @@ These checks play sound and change the volume. Do them with the volume low.
 - Why by hand: the automated tests listen for a fraction of a second to
   whatever plays, which is mostly nothing, and never play a sound
   themselves. The waveform itself is tested with computed tones.
+## Claude Code, Claude and Codex
+
+Everything in this section changes the settings of another program on this
+PC, and only because you turn a switch in Notch. Before each change Notch
+puts a copy of the file beside it, named after the file with
+`.notch-backup-` and the time behind it. Notch never removes those copies;
+delete them yourself once you are sure.
+
+### Linking Claude Code brings a session and a question to Notch
+
+- Status: unverified
+- Needs: Claude Code on this PC, and two parts of Notch that do not exist
+  yet: the switch that links a program, and the page that shows sessions
+  and questions. So far there is the state behind that page, the MCP
+  server, the hook process, the pipe between them and the panel, and the
+  linking itself, with nothing on screen to drive them. Until then this
+  check cannot be done. When the page is built, the steps below must name
+  the exact clicks.
+- Appears: the terminal you start Claude Code in, and the Notch panel with
+  its page of sessions, for as long as you keep them open.
+- Steps:
+  1. Close Claude Code, because it writes to its settings while it runs.
+     Find the two files in the folder of your user profile: `.claude.json`
+     and `.claude\settings.json`.
+  2. In Notch, turn the switch for Claude Code on.
+  3. Open both files in a text editor.
+  4. Start Claude Code in a project folder. Type `/mcp`, then `/hooks`.
+  5. Give it a small task, such as: `list the files here`.
+  6. Ask: `Use the ask_user tool of notch to ask me whether I want tea or
+     coffee.` Answer in Notch.
+  7. Ask the same again, with `timeout_seconds` set to 15, and do not
+     answer.
+  8. Quit Notch. Give Claude Code another small task, then ask it to send
+     a notice through notch.
+  9. Start Notch again and turn the switch for Claude Code off. Open both
+     files again.
+- Pass:
+  - Step 2: Notch says it is linked. Beside each of the two files is one
+    new copy with `.notch-backup-` in its name, the same as the file was.
+  - Step 3: `.claude.json` has gained `notch` under `mcpServers`, with the
+    path of `notch.exe` and `--mcp`. `settings.json` has gained one entry
+    under `hooks` for each of `SessionStart`, `UserPromptSubmit`,
+    `PreToolUse`, `PostToolUse`, `Notification`, `Stop` and `SessionEnd`,
+    after any entries of your own. Nothing else in either file changed and
+    nothing moved.
+  - Step 4: `/mcp` lists `notch` as connected, with seven tools: `notify`,
+    `set_status`, `ask_user`, `set_widget`, `remove_widget`,
+    `list_widgets` and `read_events`. `/hooks` lists the seven hooks.
+    Notch shows one session with the name of the project folder.
+  - Step 5: the session reads as working while Claude Code is busy, as
+    waiting for you when it asks for a permission, and as done when it
+    stops. No second Notch starts and no window flashes when a hook runs.
+    Claude Code feels as fast as without the link.
+  - Step 6: the question appears in Notch with both options looking the
+    same, none marked or chosen beforehand. Claude Code gets the option you
+    picked.
+  - Step 7: after 15 seconds the question is gone from Notch. Claude Code
+    is told there was no answer, says so, and does not go on as if you had
+    agreed.
+  - Step 8: Claude Code works as usual. It shows no error about a hook,
+    and a tool of notch answers that Notch is not running.
+  - Step 9: Notch says it is unlinked. The `notch` entry and the seven
+    hook entries are gone, your own entries are as they were, and each
+    file has a second copy beside it.
+- Why by hand: the automated tests link and unlink made-up settings files
+  in the build folder and talk to the server and the hooks directly. They
+  never read the real settings of any program and never start Claude Code.
+  Whether Claude Code reads the server from `.claude.json`, starts a hook
+  with its arguments instead of through a shell, and hands over what the
+  hook process expects, only shows with the real program.
+
+### An entry you changed yourself stays when you unlink
+
+- Status: unverified
+- Needs: the same as the check above.
+- Appears: the Notch panel, and the text editor you open yourself.
+- Steps:
+  1. Turn the switch for Claude Code on.
+  2. In `.claude.json`, add `"--verbose"` to the `args` of `notch` and save.
+  3. Turn the switch off. Open the file again.
+- Pass: Notch says it is unlinked and that what you changed yourself is
+  still there. The `notch` entry with your change is still in
+  `.claude.json`; the hooks are gone from `settings.json`.
+- Why by hand: the automated tests cover this on made-up files. This is
+  the same with a real file that the real program also writes to.
+
+### Linking the Claude desktop app
+
+- Status: unverified
+- Needs: the Claude desktop app, and the switch in Notch, which does not
+  exist yet.
+- Appears: the Claude desktop app you open yourself, and the Notch panel.
+- Steps:
+  1. Quit the Claude desktop app completely, also from the notification
+     area.
+  2. In Notch, turn the switch for Claude on.
+  3. Open `%APPDATA%\Claude\claude_desktop_config.json` in a text editor.
+  4. Start the Claude desktop app and look at its list of connectors or
+     tools.
+  5. Ask it to send a notice through notch with the title `hello`.
+  6. Turn the switch off and open the file again.
+- Pass:
+  - Step 3: the file has gained `notch` under `mcpServers` and nothing
+    else changed. If the file was there before, a copy with
+    `.notch-backup-` in its name is beside it.
+  - Step 4: `notch` is listed with its seven tools.
+  - Step 5: the notice appears in Notch.
+  - Step 6: the `notch` entry is gone and the rest is as it was.
+- Why by hand: where the desktop app keeps its settings, and whether it
+  reads them the way the tests assume, only shows with the real app. The
+  app has no hooks, so Notch shows no sessions for it.
+
+### Linking Codex
+
+- Status: unverified
+- Needs: Codex on this PC, and the switch in Notch, which does not exist
+  yet.
+- Appears: the terminal you start Codex in, and the Notch panel.
+- Steps:
+  1. Close Codex. In Notch, turn the switch for Codex on.
+  2. Open `.codex\config.toml` in the folder of your user profile.
+  3. Start Codex in a project folder and give it a small task.
+  4. Ask it to use the `ask_user` tool of notch, and wait a full minute
+     before you answer in Notch.
+  5. Turn the switch off and open the file again.
+- Pass:
+  - Step 2: the file has gained two blocks, each between a line that
+    starts with `# Added by Notch` and the line `# End of what Notch
+    added.`: at the very top a `notify` line, and at the very end the
+    table `[mcp_servers.notch]`. Everything between them is untouched. If
+    you already had a `notify` line of your own, only the block at the end
+    was added and Notch says it linked without session status.
+  - Step 3: when Codex finishes its turn, Notch shows the session as done,
+    with the name of the project folder.
+  - Step 4: Codex is still waiting after the minute and gets your answer.
+  - Step 5: both blocks are gone. If Codex wrote nothing to the file in
+    between, it is byte for byte what it was before step 1.
+- Why by hand: the tests work on made-up files. Whether Codex accepts the
+  two blocks, starts the program on `notify` with what the hook process
+  expects, and waits as long as `tool_timeout_sec` says, only shows with
+  the real program.
