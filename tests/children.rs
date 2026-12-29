@@ -186,6 +186,65 @@ fn a_wrong_command_line_is_reported_on_the_error_output() {
 }
 
 #[test]
+fn a_hook_without_a_panel_ends_well_and_says_nothing() {
+    // The program that runs a hook reads its output and its exit code,
+    // and takes anything but silence and 0 as something to act on. That
+    // holds for a command line that makes no sense as well.
+    let scratch = Scratch::new("hook");
+    let isolated = IsolatedDesktop::create().unwrap();
+    let lines: [&[&str]; 5] = [
+        &["--hook", "stop"],
+        &[
+            "--hook",
+            "codex-notify",
+            r#"{"type":"agent-turn-complete"}"#,
+        ],
+        &["--hook", "coffee-break"],
+        &["--hook"],
+        &["--no-such-option", "--hook", "stop"],
+    ];
+    for (number, line) in lines.iter().enumerate() {
+        let output = scratch.path(&format!("output {number}.txt"));
+        let mut launch = notch().arg("--test-profile").arg(scratch.path("profile"));
+        for word in *line {
+            launch = launch.arg(word);
+        }
+        let child = launch
+            .on_desktop(&isolated)
+            .output_to(&output)
+            .start()
+            .unwrap();
+        assert_eq!(
+            child.wait(PATIENCE).unwrap(),
+            Outcome::Exited(0),
+            "{line:?}"
+        );
+        assert_eq!(fs::read_to_string(&output).unwrap(), "", "{line:?}");
+    }
+}
+
+#[test]
+fn the_mcp_server_ends_with_its_input_and_prints_nothing_unasked() {
+    // A child of the harness has no input, so the server sees the end of
+    // it at once. Its output belongs to the protocol: not a word on it
+    // that was not asked for.
+    let scratch = Scratch::new("mcp");
+    let isolated = IsolatedDesktop::create().unwrap();
+    let output = scratch.path("output.txt");
+
+    let child = notch()
+        .arg("--test-profile")
+        .arg(scratch.path("profile"))
+        .arg("--mcp")
+        .on_desktop(&isolated)
+        .output_to(&output)
+        .start()
+        .unwrap();
+    assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));
+    assert_eq!(fs::read_to_string(&output).unwrap(), "");
+}
+
+#[test]
 fn a_hanging_child_is_stopped_at_the_timeout() {
     let isolated = IsolatedDesktop::create().unwrap();
     let child = start_idle(&isolated);
