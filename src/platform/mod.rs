@@ -3,6 +3,7 @@
 //! that cannot be misused.
 
 pub mod adapters;
+pub mod app_bar;
 pub mod app_launch;
 pub mod audio;
 pub mod bitmap;
@@ -33,6 +34,8 @@ pub mod service_window;
 pub mod sockets;
 pub mod thumbnails;
 pub mod time;
+pub mod win_event;
+pub mod window_facts;
 pub mod windows_list;
 
 pub mod pipe;
