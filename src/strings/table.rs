@@ -624,4 +624,18 @@ texts! {
     BatterySaver => "Batterijbesparing aan", "Battery saver on";
     /// Shown instead of a level on a PC without a battery.
     BatteryNone => "Deze pc heeft geen batterij.", "This PC has no battery.";
+
+    /// Name of the screen that is part of a laptop.
+    ScreenBuiltIn => "Ingebouwd scherm", "Built-in screen";
+    /// Name of a plugged-in monitor that does not say what it is called.
+    ScreenExternal => "Extern scherm", "External screen";
+    /// Shown instead of a slider for a screen that cannot be dimmed from
+    /// the PC.
+    BrightnessNotSupported =>
+        "Dit scherm laat zijn helderheid niet door je pc regelen.",
+        "This screen does not let your PC set its brightness.";
+    /// The screen can be dimmed, but did not take the new brightness.
+    BrightnessFailed =>
+        "De helderheid kon niet aangepast worden.",
+        "The brightness could not be changed.";
 }

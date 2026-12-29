@@ -6,3 +6,4 @@
 //! clock, polls or touches Windows.
 
 pub mod battery;
+pub mod brightness;
