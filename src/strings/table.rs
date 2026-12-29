@@ -199,4 +199,11 @@ texts! {
     NotificationsUnavailable =>
         "Meldingen lezen lukt niet op deze pc.",
         "Reading notifications does not work on this PC.";
+
+    /// Shown after a click on a notification whose app Windows does not
+    /// list.
+    AppNotFound => "Windows vindt deze app niet.", "Windows cannot find this app.";
+    /// Shown after a click on a notification whose app did not start.
+    /// Followed by the code Windows gave.
+    AppOpenFailed => "Deze app openen lukt niet.", "This app could not be opened.";
 }

@@ -6,11 +6,13 @@
 //! is written to disk.
 
 pub mod item;
+pub mod launch;
 pub mod model;
 pub mod pump;
 pub mod watch;
 
 pub use item::{Content, Notification, app_key};
+pub use launch::OpenError;
 pub use model::{Arrival, Center, Focus, Group, Line, Lines};
 pub use pump::{Pump, Source, Update, Watcher};
 pub use watch::{Access, ListenError, Watch};

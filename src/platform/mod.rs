@@ -3,6 +3,7 @@
 //! that cannot be misused.
 
 pub mod adapters;
+pub mod app_launch;
 pub mod com;
 pub mod consent_store;
 pub mod event;
