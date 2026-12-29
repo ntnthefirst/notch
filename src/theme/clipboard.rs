@@ -25,3 +25,10 @@ pub const LINK_MAX_LENGTH: usize = 2048;
 
 /// Longest text that is tried as a date or time, in bytes.
 pub const DATE_MAX_LENGTH: usize = 64;
+
+/// Longest text that is tried as a postal address, in bytes.
+pub const ADDRESS_MAX_LENGTH: usize = 200;
+
+/// Lines and comma-separated parts an address has at most: two names, a
+/// street, a flat, a place, a state with its code, and a country.
+pub const ADDRESS_MAX_PARTS: usize = 7;
