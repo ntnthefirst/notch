@@ -54,3 +54,31 @@ pub const VOLUME_SCROLL_GAP_MS: u64 = 300;
 /// Two scroll events closer together than this count as this far apart,
 /// so a burst in one instant does not read as an endless pace.
 pub const VOLUME_SCROLL_INTERVAL_MIN_MS: u64 = 4;
+
+/// Bars in the waveform on the small notch.
+pub const WAVE_BANDS: usize = 6;
+/// Most bars any waveform has.
+pub const WAVE_BANDS_MAX: usize = 32;
+/// Pitch of the lowest and the highest bar, in hertz.
+pub const WAVE_LOW_HZ: f64 = 90.0;
+pub const WAVE_HIGH_HZ: f64 = 7_000.0;
+/// The bars take in sound in pieces of this length, in milliseconds.
+pub const WAVE_BLOCK_MS: f64 = 10.0;
+/// How fast a bar rises and falls. The slow fall is what keeps it calm.
+pub const WAVE_ATTACK_MS: f64 = 70.0;
+pub const WAVE_RELEASE_MS: f64 = 380.0;
+/// How fast the bars grow back after a loud passage. Quiet and loud music
+/// fill the same height; only changes within a song show.
+pub const WAVE_GAIN_RELEASE_MS: f64 = 4_000.0;
+/// Sound below this level, as a share of full scale, is not stretched to
+/// full height, so a faint hiss stays small.
+pub const WAVE_FLOOR: f64 = 0.004;
+/// A bar lower than this share of the full height shows nothing at all.
+pub const WAVE_LEVEL_MIN: f64 = 0.02;
+/// Each octave up is lifted by two to this power. Music holds less energy
+/// in its high notes; without the lift the right-hand bars would barely
+/// move.
+pub const WAVE_TILT: f64 = 0.35;
+/// Bar height is the level to this power, which gives soft passages some
+/// height.
+pub const WAVE_CURVE: f64 = 0.7;

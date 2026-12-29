@@ -2,16 +2,21 @@
 //!
 //! Pure models. [`Media`] holds the sessions as the platform reports them
 //! and answers what the panel shows: the current session, its track and
-//! controls, and its position at any moment. The host passes the time in
-//! with every call.
+//! controls, and its position at any moment. [`Gestures`] maps input on
+//! the small notch to track, volume and mute. [`Waveform`] turns the sound
+//! that plays into a few calm bars. The host passes the time in with
+//! every call.
 
 pub mod controls;
 pub mod gestures;
 pub mod model;
 pub mod report;
 pub mod timeline;
+pub mod waveform;
 
 pub use controls::{Command, Control, Controls, Repeat};
+pub use gestures::Gestures;
 pub use model::{Change, Media, Scrub, Session};
 pub use report::{ArtworkId, Kind, Playback, SessionId, Snapshot, Status, Track, Update};
 pub use timeline::{Motion, Timeline, TimelineReading};
+pub use waveform::{PcmFormat, SampleFormat, Waveform};
