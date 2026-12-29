@@ -12,5 +12,6 @@ pub mod platform;
 pub mod profile;
 pub mod shell;
 pub mod smart;
+pub mod storage;
 pub mod strings;
 pub mod theme;
