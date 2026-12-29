@@ -16,6 +16,7 @@ pub mod platform;
 pub mod profile;
 pub mod qr;
 pub mod render;
+pub mod reveal;
 pub mod settings;
 pub mod shell;
 pub mod smart;
