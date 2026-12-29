@@ -59,6 +59,14 @@ pub const VOLUME_SCROLL_GAP_MS: u64 = 300;
 /// so a burst in one instant does not read as an endless pace.
 pub const VOLUME_SCROLL_INTERVAL_MIN_MS: u64 = 4;
 
+/// How often the bars of the waveform are handed on while they move, in
+/// milliseconds: about thirty times a second. Without sound, this is
+/// also how often they are brought down.
+pub const WAVE_FRAME_MS: u32 = 33;
+/// How much sound Windows keeps ready for the waveform, in milliseconds.
+/// Room enough for a thread that is kept waiting.
+pub const WAVE_BUFFER_MS: u32 = 200;
+
 /// Bars in the waveform on the small notch.
 pub const WAVE_BANDS: usize = 6;
 /// Most bars any waveform has.

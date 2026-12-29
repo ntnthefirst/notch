@@ -13,6 +13,7 @@ pub mod folders;
 pub mod icon;
 pub mod instance;
 pub mod locale;
+pub mod loopback;
 pub mod media_sessions;
 pub mod module;
 pub mod notification_listener;
