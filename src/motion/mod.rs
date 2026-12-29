@@ -7,10 +7,12 @@
 
 pub mod drag;
 pub mod inertia;
+pub mod roll;
 pub mod spring;
 
 pub use drag::{PageDrag, Pages, Release};
 pub use inertia::Inertia;
+pub use roll::{Cell, Offsets, Roll, RollDirection};
 pub use spring::{Animated, Spring};
 
 /// Whether animations play or jump straight to their end.

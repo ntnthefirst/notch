@@ -40,3 +40,11 @@ pub const INERTIA_FRICTION: f32 = 5.0;
 /// The fastest a strip can be thrown, in DIPs per second, so a wild flick
 /// does not send it months away.
 pub const INERTIA_MAX_SPEED: f32 = 4000.0;
+
+/// How much later each next digit to the left starts rolling, as a share of
+/// the whole roll.
+pub const ROLL_STAGGER: f32 = 0.12;
+
+/// The most the stagger of all digits together may take from the roll, so
+/// each digit keeps at least the rest of it for its own movement.
+pub const ROLL_STAGGER_LIMIT: f32 = 0.5;
