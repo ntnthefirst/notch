@@ -32,6 +32,30 @@ impl Size {
     }
 }
 
+/// A rectangle with sides along the axes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    /// The top-left corner.
+    pub origin: Point,
+    pub size: Size,
+}
+
+impl Rect {
+    pub const fn new(x: f32, y: f32, width: f32, height: f32) -> Self {
+        Self {
+            origin: Point::new(x, y),
+            size: Size::new(width, height),
+        }
+    }
+
+    pub fn center(&self) -> Point {
+        Point::new(
+            self.origin.x + self.size.width / 2.0,
+            self.origin.y + self.size.height / 2.0,
+        )
+    }
+}
+
 /// One of the four axis directions. Y grows downwards, as on screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Direction {
@@ -68,9 +92,25 @@ impl Step {
     }
 }
 
+/// One uninterrupted line of a path: it starts at `start` and follows
+/// `steps`. A path can have several.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Subpath<'a> {
+    pub start: Point,
+    pub steps: &'a [Step],
+    /// Whether a straight line joins the end back to the start.
+    pub closed: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_centre_of_a_rectangle_is_halfway_its_sides() {
+        let rect = Rect::new(10.0, 20.0, 8.0, 4.0);
+        assert_eq!(rect.center(), Point::new(14.0, 22.0));
+    }
 
     #[test]
     fn along_moves_in_screen_space() {
