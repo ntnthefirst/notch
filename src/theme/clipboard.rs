@@ -51,3 +51,10 @@ pub const HISTORY_MAX_BYTES: usize = 16 * 1024 * 1024;
 /// Bytes one item may take. A larger copy is not kept, so that it cannot
 /// push out everything else.
 pub const HISTORY_MAX_ITEM_BYTES: usize = 4 * 1024 * 1024;
+
+/// Items that a digit key pastes directly: the keys 1 to 9.
+pub const DIRECT_PASTE_SLOTS: usize = 9;
+
+/// Bytes of an item that a search looks through. What an item is about
+/// stands at its start, and a keystroke must stay cheap.
+pub const SEARCH_WINDOW_BYTES: usize = 4 * 1024;

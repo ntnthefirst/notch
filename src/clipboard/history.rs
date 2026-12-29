@@ -6,6 +6,7 @@
 
 use super::item::{Capture, Item, ItemId};
 use super::privacy::Permit;
+use super::search::{self, Query, Results};
 use crate::theme::clipboard::{HISTORY_MAX_BYTES, HISTORY_MAX_ITEM_BYTES, HISTORY_MAX_ITEMS};
 
 #[cfg(test)]
@@ -90,6 +91,11 @@ impl History {
     /// Bytes all items together count for.
     pub fn byte_size(&self) -> usize {
         self.items.iter().map(Item::byte_size).sum()
+    }
+
+    /// The items a query shows, best first. An empty query shows them all.
+    pub fn search(&self, query: &Query<'_>) -> Results<'_> {
+        search::search(&self.items, query)
     }
 
     /// Records a clipboard change. Taking the permit by value means a

@@ -342,3 +342,24 @@ fn debug_output_never_shows_content() {
     let shown = format!("{history:?} {added:?}");
     assert!(!shown.contains("geheim"), "{shown}");
 }
+
+#[test]
+fn the_search_of_a_history_covers_its_items_in_order() {
+    let mut history = History::default();
+    let een = add(&mut history, "appel").id;
+    add(&mut history, "peer");
+    add(&mut history, "ananas");
+    history.set_pinned(een, true);
+    let everything = history.search(&Query::default());
+    let shown: Vec<_> = everything
+        .hits()
+        .iter()
+        .filter_map(|hit| hit.item.text())
+        .collect();
+    assert_eq!(shown, ["appel", "ananas", "peer"]);
+    let found = history.search(&Query {
+        text: "an",
+        ..Query::default()
+    });
+    assert_eq!(found.first().and_then(Item::text), Some("ananas"));
+}
