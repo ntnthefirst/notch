@@ -43,5 +43,8 @@ mod event;
 mod machine;
 mod push;
 
+#[cfg(test)]
+mod tests;
+
 pub use event::{Effect, Event, Mode, Moment, State, Target, Timer, Zone};
 pub use machine::Reveal;
