@@ -1,4 +1,8 @@
 //! The calendar engine. Everything in here is pure: no clock, no files, no
-//! Windows calls.
+//! Windows calls. Time zone data comes in through [`zone::Zones`].
 
 pub mod date;
+pub mod zone;
+
+#[cfg(test)]
+pub(crate) mod testing;
