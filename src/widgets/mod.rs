@@ -16,3 +16,6 @@ pub mod shipped;
 pub mod source;
 pub mod store;
 pub mod template;
+
+#[cfg(test)]
+mod schema_tests;

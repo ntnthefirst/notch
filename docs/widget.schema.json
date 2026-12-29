@@ -1,0 +1,574 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Notch widget",
+  "description": "A widget for the Notch panel: a small card described by data. The app's own validator is stricter than this schema; see docs/widgets.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "elements"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "version": {
+      "const": 1,
+      "description": "The version of this format."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "description": "The name of the widget and of its file. Lowercase letters, digits, - and _."
+    },
+    "title": {
+      "$ref": "#/$defs/title"
+    },
+    "size": {
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "description": "How wide the card is. small when left out."
+    },
+    "accent": {
+      "enum": [
+        "blue",
+        "teal",
+        "green",
+        "amber",
+        "orange",
+        "red",
+        "pink",
+        "purple"
+      ],
+      "description": "The colour of bars, rings and charts. blue when left out."
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "description": "Named values, used as {{param.name}} in texts, addresses and dates."
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "refresh": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400,
+      "description": "Seconds between two refreshes. At least 300 for an https source, at least 1 for system and countdown, not allowed otherwise."
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/$defs/element"
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "title": {
+      "description": "The title at the top of the card. One text for every language, or one per language.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nl",
+            "en"
+          ],
+          "properties": {
+            "nl": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        }
+      ]
+    },
+    "label": {
+      "description": "A short text. May hold {{path}} values. One text for every language, or one per language.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nl",
+            "en"
+          ],
+          "properties": {
+            "nl": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          }
+        }
+      ]
+    },
+    "unit": {
+      "description": "A unit, shown small after a value. One text for every language, or one per language.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nl",
+            "en"
+          ],
+          "properties": {
+            "nl": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 12
+            }
+          }
+        }
+      ]
+    },
+    "text": {
+      "description": "A longer text. May hold {{path}} values. One text for every language, or one per language.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nl",
+            "en"
+          ],
+          "properties": {
+            "nl": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          }
+        }
+      ]
+    },
+    "amount": {
+      "description": "A number, or exactly one {{path}} to a number in the data.",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": -1000000000000.0,
+          "maximum": 1000000000000.0
+        },
+        {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240,
+          "pattern": "^\\{\\{[^{}|]+\\}\\}$"
+        }
+      ]
+    },
+    "source": {
+      "description": "Where the data comes from.",
+      "oneOf": [
+        {
+          "description": "JSON fetched from a public https address.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "url"
+          ],
+          "properties": {
+            "type": {
+              "const": "https"
+            },
+            "url": {
+              "type": "string",
+              "minLength": 9,
+              "maxLength": 512,
+              "pattern": "^https://",
+              "description": "An https address. May use {{param.name}}, never data."
+            }
+          }
+        },
+        {
+          "description": "Processor load, memory and battery of this computer.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "system"
+            }
+          }
+        },
+        {
+          "description": "The time left until a date.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "to"
+          ],
+          "properties": {
+            "type": {
+              "const": "countdown"
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "A date such as 2027-01-31 or 2027-01-31T09:30, or one {{param.name}}."
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The start, which adds percent to the data. Before to."
+            }
+          }
+        },
+        {
+          "description": "Ticks the user sets on list items.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "checklist"
+            }
+          }
+        }
+      ]
+    },
+    "element": {
+      "oneOf": [
+        {
+          "description": "A piece of text.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "text": {
+              "$ref": "#/$defs/text"
+            },
+            "style": {
+              "enum": [
+                "body",
+                "caption",
+                "heading"
+              ]
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        {
+          "description": "One large value with a small label above it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "stat"
+            },
+            "label": {
+              "$ref": "#/$defs/label"
+            },
+            "value": {
+              "$ref": "#/$defs/label"
+            },
+            "unit": {
+              "$ref": "#/$defs/unit"
+            }
+          }
+        },
+        {
+          "description": "A bar filled to value out of max.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "progress"
+            },
+            "label": {
+              "$ref": "#/$defs/label"
+            },
+            "text": {
+              "$ref": "#/$defs/label"
+            },
+            "value": {
+              "$ref": "#/$defs/amount"
+            },
+            "max": {
+              "type": "number",
+              "minimum": 1e-06,
+              "maximum": 1000000000000.0,
+              "description": "The value at which the bar or ring is full. 100 when left out."
+            }
+          }
+        },
+        {
+          "description": "A ring filled to value out of max.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "ring"
+            },
+            "label": {
+              "$ref": "#/$defs/label"
+            },
+            "text": {
+              "$ref": "#/$defs/label"
+            },
+            "value": {
+              "$ref": "#/$defs/amount"
+            },
+            "max": {
+              "type": "number",
+              "minimum": 1e-06,
+              "maximum": 1000000000000.0,
+              "description": "The value at which the bar or ring is full. 100 when left out."
+            }
+          }
+        },
+        {
+          "description": "Rows of a label and an optional value.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "list"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "$ref": "#/$defs/label"
+                  },
+                  "value": {
+                    "$ref": "#/$defs/label"
+                  },
+                  "check": {
+                    "$ref": "#/$defs/name"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "description": "A line or bars for a list of numbers.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "values"
+          ],
+          "properties": {
+            "type": {
+              "const": "chart"
+            },
+            "values": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 120,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1000000000000.0,
+                    "maximum": 1000000000000.0
+                  }
+                },
+                {
+                  "type": "string",
+                  "minLength": 5,
+                  "maxLength": 240,
+                  "pattern": "^\\{\\{[^{}|]+\\}\\}$"
+                }
+              ]
+            },
+            "kind": {
+              "enum": [
+                "line",
+                "bars"
+              ]
+            },
+            "min": {
+              "type": "number",
+              "minimum": -1000000000000.0,
+              "maximum": 1000000000000.0
+            },
+            "max": {
+              "type": "number",
+              "minimum": -1000000000000.0,
+              "maximum": 1000000000000.0
+            }
+          }
+        },
+        {
+          "description": "A button that opens an https link.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "label",
+            "open"
+          ],
+          "properties": {
+            "type": {
+              "const": "button"
+            },
+            "label": {
+              "$ref": "#/$defs/label"
+            },
+            "open": {
+              "type": "string",
+              "minLength": 9,
+              "maxLength": 512,
+              "pattern": "^https://",
+              "description": "An https address. May use {{param.name}}, never data."
+            }
+          }
+        },
+        {
+          "description": "A button that reports an action by name.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "label",
+            "action"
+          ],
+          "properties": {
+            "type": {
+              "const": "button"
+            },
+            "label": {
+              "$ref": "#/$defs/label"
+            },
+            "action": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        },
+        {
+          "description": "Elements side by side. A row may sit in a row once.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "row"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/element"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
