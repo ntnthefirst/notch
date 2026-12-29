@@ -29,6 +29,7 @@ pub mod notes;
 pub mod notifications;
 pub mod phone;
 pub mod platform;
+pub mod ports;
 pub mod profile;
 pub mod qr;
 pub mod render;

@@ -11,6 +11,8 @@
 mod fullscreen;
 #[path = "system/hotkeys.rs"]
 mod hotkeys;
+#[path = "system/ports.rs"]
+mod ports;
 #[path = "system/service_window.rs"]
 mod service_window;
 #[path = "system/support.rs"]
