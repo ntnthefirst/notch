@@ -99,6 +99,8 @@ pub const TEXT_LINES_MAX: u64 = 4;
 pub const CHART_POINTS_MAX: usize = 120;
 /// Largest number a bar, ring or chart takes, either way from zero.
 pub const AMOUNT_MAX: f64 = 1e12;
+/// Smallest `max` of a bar or a ring. A scale has to have some length.
+pub const SCALE_MIN: f64 = 1e-6;
 
 pub const PARAMS_MAX: usize = 8;
 pub const PARAM_VALUE_MAX_CHARS: usize = 64;
