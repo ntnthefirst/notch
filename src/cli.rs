@@ -21,6 +21,9 @@ pub enum Command {
 pub enum DevCommand {
     /// Save every scene as a PNG in this folder.
     Render(PathBuf),
+    /// Draw every SVG file of one folder side by side, and save the sheets
+    /// in another.
+    Compare { from: PathBuf, to: PathBuf },
     /// Write to this file where the instance runs and which names it
     /// claims, for the test harness to check.
     Report(PathBuf),
@@ -97,6 +100,10 @@ fn apply(
         "--test-profile" => invocation.test_profile = Some(value()?),
         "--allow-visible" => invocation.allow_visible = true,
         "--render" => invocation.command = Command::Dev(DevCommand::Render(value()?)),
+        "--compare" => {
+            let (from, to) = (value()?, value()?);
+            invocation.command = Command::Dev(DevCommand::Compare { from, to });
+        }
         "--report" => invocation.command = Command::Dev(DevCommand::Report(value()?)),
         "--idle" => invocation.command = Command::Dev(DevCommand::Idle),
         _ => return Ok(false),
@@ -164,6 +171,22 @@ mod tests {
             assert_eq!(
                 parse_strs(&["--render"]).unwrap_err(),
                 CliError::MissingValue("--render".into())
+            );
+        }
+
+        #[test]
+        fn compare_takes_the_folder_to_read_and_the_folder_to_write() {
+            let invocation = parse_strs(&["--compare", "drawings", "target/sheets"]).unwrap();
+            assert_eq!(
+                invocation.command,
+                Command::Dev(DevCommand::Compare {
+                    from: PathBuf::from("drawings"),
+                    to: PathBuf::from("target/sheets"),
+                })
+            );
+            assert_eq!(
+                parse_strs(&["--compare", "drawings"]).unwrap_err(),
+                CliError::MissingValue("--compare".into())
             );
         }
 

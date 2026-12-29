@@ -3,6 +3,7 @@
 //!
 //! Each area of the design has its own file in this module.
 
+pub mod brand;
 pub mod calls;
 pub mod clipboard;
 pub mod clock;
@@ -14,6 +15,8 @@ pub mod phone;
 pub mod reveal;
 #[cfg(feature = "dev")]
 pub mod scene;
+#[cfg(feature = "dev")]
+pub mod sheet;
 pub mod shell;
 pub mod smart;
 

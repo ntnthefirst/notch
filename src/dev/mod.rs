@@ -8,6 +8,7 @@ pub mod cmdline;
 pub mod desktop;
 pub mod gallery;
 pub mod guard;
+pub mod logo;
 pub mod offscreen;
 pub mod process;
 pub mod report;
@@ -47,6 +48,7 @@ pub fn quiet_failures() {
 pub fn run(command: &DevCommand, profile: &Profile) -> io::Result<()> {
     match command {
         DevCommand::Render(dir) => gallery::save_all(dir).map(drop),
+        DevCommand::Compare { from, to } => logo::compare::save(from, to).map(drop),
         DevCommand::Report(file) => Report::gather(profile)?.write(file),
         DevCommand::Idle => {
             thread::sleep(IDLE);
