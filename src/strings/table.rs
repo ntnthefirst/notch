@@ -51,6 +51,13 @@ texts! {
     /// Button on the offer for a finished download: put it in the tray.
     DownloadKeep => "Bewaren", "Keep";
 
+    /// Heading on the Privacy page, above the pages each app opens.
+    CountersPages => "Pagina's per app", "Pages per app";
+    /// Heading on the Privacy page, above the formats each app converts to.
+    CountersFormats => "Formaten per app", "Formats per app";
+    /// Shown on the Privacy page while no habit has been learned.
+    CountersEmpty => "Nog niets geleerd.", "Nothing learned yet.";
+
     /// Stored data that is something else than expected.
     ImportWrongKind => "Dit zijn geen gegevens van Notch.", "This is not Notch data.";
     /// Stored data that a newer version of the app wrote.

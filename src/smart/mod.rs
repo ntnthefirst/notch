@@ -6,6 +6,7 @@
 
 pub mod app;
 pub mod context;
+pub mod counters;
 pub mod rank;
 mod records;
 pub mod restraint;

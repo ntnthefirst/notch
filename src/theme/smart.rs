@@ -71,5 +71,18 @@ pub const DISMISS_LIMIT: u8 = 3;
 /// Most offers whose dismissals are remembered.
 pub const DISMISSALS_MAX: usize = 256;
 
+/// A use counts half as much after this many days.
+pub const COUNTER_HALF_LIFE_DAYS: u32 = 30;
+/// A habit weaker than this many thousandths of a use is forgotten.
+pub const COUNTER_FORGET_BELOW_MILLI: u32 = 100;
+/// A habit counts as learned from this many uses.
+pub const COUNTER_LEARNED_USES: u32 = 3;
+/// A learned habit has at least this percentage of the runner-up's uses.
+pub const COUNTER_LEAD_PERCENT: u32 = 150;
+/// No habit grows beyond this many uses.
+pub const COUNTER_MAX_USES: u32 = 10_000;
+/// Most habits remembered. The weakest one makes room for a new one.
+pub const COUNTER_MAX_ENTRIES: usize = 512;
+
 /// Longest app, page or format name that is remembered, in characters.
 pub const NAME_MAX_CHARS: usize = 64;
