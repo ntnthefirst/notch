@@ -36,3 +36,18 @@ pub const ADDRESS_MAX_PARTS: usize = 7;
 /// Lines of a text that are read to tell code from prose. The start of a
 /// text says enough, and a long text must not cost long.
 pub const CODE_SCAN_LINES: usize = 200;
+
+/// Bytes of a text that are read for the same purpose, so that one endless
+/// line costs no more than many short ones.
+pub const CODE_SCAN_BYTES: usize = 16 * 1024;
+
+/// Items the history keeps at most.
+pub const HISTORY_MAX_ITEMS: usize = 500;
+
+/// Bytes all items of the history together may take. The history lives in
+/// memory, and the whole app has to stay small there.
+pub const HISTORY_MAX_BYTES: usize = 16 * 1024 * 1024;
+
+/// Bytes one item may take. A larger copy is not kept, so that it cannot
+/// push out everything else.
+pub const HISTORY_MAX_ITEM_BYTES: usize = 4 * 1024 * 1024;

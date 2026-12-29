@@ -12,7 +12,7 @@ mod words;
 #[cfg(test)]
 mod tests;
 
-use crate::theme::clipboard::CODE_SCAN_LINES;
+use crate::theme::clipboard::{CODE_SCAN_BYTES, CODE_SCAN_LINES};
 
 /// Points a single line needs to be code by itself.
 const SINGLE_LINE_POINTS: u32 = 3;
@@ -29,6 +29,7 @@ const SENTENCE_SHARE: usize = 75;
 
 /// Whether a text is source code rather than something written for people.
 pub fn is_code(text: &str) -> bool {
+    let text = crate::clipboard::head(text, CODE_SCAN_BYTES);
     let lines: Vec<&str> = text
         .lines()
         .filter(|line| !line.trim().is_empty())

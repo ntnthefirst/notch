@@ -11,4 +11,33 @@
 
 pub mod calc;
 pub mod classify;
+pub mod history;
+pub mod item;
 pub mod privacy;
+
+/// The start of a text, at most `max_bytes` long and cut between two
+/// characters.
+fn head(text: &str, max_bytes: usize) -> &str {
+    let mut end = max_bytes.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::head;
+
+    #[test]
+    fn the_head_of_a_text_never_splits_a_character() {
+        assert_eq!(head("abc", 2), "ab");
+        assert_eq!(head("abc", 3), "abc");
+        assert_eq!(head("abc", 99), "abc");
+        assert_eq!(head("", 4), "");
+        assert_eq!(head("a\u{e9}b", 2), "a");
+        assert_eq!(head("a\u{e9}b", 3), "a\u{e9}");
+        assert_eq!(head("\u{1f600}", 3), "");
+        assert_eq!(head("\u{1f600}", 4), "\u{1f600}");
+    }
+}
