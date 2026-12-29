@@ -24,3 +24,11 @@ pub const SETTLE_DISTANCE: f32 = 0.05;
 /// The same for values that run from 0 to 1, such as a progress or an
 /// opacity.
 pub const SETTLE_FRACTION: f32 = 0.0005;
+
+/// How much of the finger's movement a page still follows once it is dragged
+/// past the first or last page. The further out, the less.
+pub const RUBBER_BAND: f32 = 0.55;
+
+/// A swipe released faster than this, in DIPs per second, goes on to the next
+/// page however short it was.
+pub const FLICK_VELOCITY: f32 = 400.0;
