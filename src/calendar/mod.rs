@@ -2,6 +2,9 @@
 //! Windows calls. Time zone data comes in through [`zone::Zones`].
 
 pub mod date;
+pub mod event;
+pub mod limits;
+pub mod rrule;
 pub mod zone;
 
 #[cfg(test)]

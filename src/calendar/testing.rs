@@ -82,3 +82,14 @@ pub fn zones() -> NamedZones {
     zones.insert(NEW_YORK.to_owned(), new_york());
     zones
 }
+
+/// Days written as `2024-02-29`, to keep long lists of expected dates short.
+pub fn days(moments: &[DateTime]) -> Vec<String> {
+    moments
+        .iter()
+        .map(|moment| {
+            let day = moment.date();
+            format!("{:04}-{:02}-{:02}", day.year(), day.month(), day.day())
+        })
+        .collect()
+}
