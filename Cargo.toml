@@ -25,9 +25,7 @@ dev = [
     "windows/Win32_System_Com_StructuredStorage",
     "windows/Win32_System_Diagnostics_Debug",
     "windows/Win32_System_JobObjects",
-    "windows/Win32_System_LibraryLoader",
     "windows/Win32_System_StationsAndDesktops",
-    "windows/Win32_UI_WindowsAndMessaging",
 ]
 
 # The integration tests drive the dev tooling, so they need its feature.

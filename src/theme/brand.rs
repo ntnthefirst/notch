@@ -12,3 +12,8 @@ pub const INK_ON_LIGHT: Color = Color::rgb(26, 26, 26);
 pub const DARK_SURFACE: Color = Color::rgb(32, 32, 32);
 /// Stands in for a light taskbar or a light Explorer window.
 pub const LIGHT_SURFACE: Color = Color::rgb(243, 243, 243);
+
+/// Side of a small icon (tray, title bar) at 100%, in pixels.
+pub const SMALL_ICON: u32 = 16;
+/// Side of a large icon (Alt+Tab, dialogs) at 100%, in pixels.
+pub const LARGE_ICON: u32 = 32;

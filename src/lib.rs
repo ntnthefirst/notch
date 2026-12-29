@@ -4,6 +4,7 @@
 //! in [`platform`], so it can be tested without a window.
 
 pub mod app;
+pub mod brand;
 pub mod calendar;
 pub mod calls;
 pub mod cli;
