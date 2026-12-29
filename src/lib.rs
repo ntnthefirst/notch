@@ -5,6 +5,8 @@
 
 pub mod app;
 pub mod cli;
+#[cfg(feature = "dev")]
+pub mod dev;
 pub mod focus;
 pub mod geometry;
 pub mod json;

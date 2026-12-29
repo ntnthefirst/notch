@@ -17,8 +17,12 @@ path = "src/main.rs"
 
 [features]
 # Development and test tooling, such as the isolated test profile. Never
-# part of a release build.
-dev = []
+# part of a release build. The Windows APIs listed here are the ones only
+# that tooling needs.
+dev = [
+    "windows/Win32_Graphics_Imaging",
+    "windows/Win32_System_Com_StructuredStorage",
+]
 
 [dependencies.windows]
 version = "0.58"
