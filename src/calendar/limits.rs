@@ -48,3 +48,16 @@ pub const MAX_AGENDA_DAYS: u32 = 800;
 
 /// Calendars the user can subscribe to.
 pub const MAX_CALENDARS: usize = 32;
+
+/// The longest line that is read as an event typed by hand. A longer one
+/// is kept as a title and nothing else.
+pub const MAX_ENTRY_BYTES: usize = 512;
+/// How long a typed event lasts when the line gives a start and no end.
+pub const ENTRY_DEFAULT_MINUTES: i64 = 60;
+/// The hour from which a reading on a 12-hour clock that names no half of
+/// the day counts as morning: `half 8` is 07:30, `half 3` is 14:30.
+pub const ENTRY_DAY_STARTS_HOUR: u8 = 7;
+/// The longest length a typed event can be given, in days.
+pub const MAX_ENTRY_DAYS: u32 = 366;
+/// The largest "every so many" a typed repeat can have.
+pub const MAX_ENTRY_INTERVAL: u32 = 99;
