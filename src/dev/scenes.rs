@@ -32,6 +32,8 @@ pub struct Scene {
     pub size: Size,
     /// What changes how the scene looks, besides the scale.
     pub axes: Axes,
+    /// The display scales the scene is drawn at.
+    pub scales: &'static [Scale],
     pub draw: DrawFn,
 }
 
@@ -41,8 +43,15 @@ impl Scene {
             name,
             size,
             axes,
+            scales: &Scale::ALL,
             draw,
         }
+    }
+
+    /// The same scene, drawn at `scales` instead of the usual ones.
+    pub const fn at_scales(mut self, scales: &'static [Scale]) -> Self {
+        self.scales = scales;
+        self
     }
 
     /// Every variant that gives this scene a different image.
@@ -50,7 +59,7 @@ impl Scene {
         let langs = pick(self.axes.lang, &Lang::ALL);
         let surfaces = pick(self.axes.surface, &Surface::ALL);
         let mut variants = Vec::new();
-        for &scale in &Scale::ALL {
+        for &scale in self.scales {
             for &lang in langs {
                 for &surface in surfaces {
                     variants.push(Variant {
@@ -134,16 +143,25 @@ pub struct Variant {
     pub surface: Surface,
 }
 
-/// The display scales every scene is checked at.
+/// A display scale a scene can be drawn at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scale {
     Percent100,
     Percent150,
     Percent200,
+    Percent300,
 }
 
 impl Scale {
+    /// The display scales every scene is checked at.
     pub const ALL: [Self; 3] = [Self::Percent100, Self::Percent150, Self::Percent200];
+    /// For scenes whose subject has to stay sharp on the densest displays.
+    pub const UP_TO_300: [Self; 4] = [
+        Self::Percent100,
+        Self::Percent150,
+        Self::Percent200,
+        Self::Percent300,
+    ];
 
     /// Pixels per DIP.
     pub const fn factor(self) -> f32 {
@@ -151,6 +169,7 @@ impl Scale {
             Self::Percent100 => 1.0,
             Self::Percent150 => 1.5,
             Self::Percent200 => 2.0,
+            Self::Percent300 => 3.0,
         }
     }
 
@@ -159,6 +178,7 @@ impl Scale {
             Self::Percent100 => 100,
             Self::Percent150 => 150,
             Self::Percent200 => 200,
+            Self::Percent300 => 300,
         }
     }
 }
@@ -220,6 +240,20 @@ mod tests {
         assert_eq!(
             file_names(&scene(Axes::NONE)),
             ["sample@100.png", "sample@150.png", "sample@200.png"]
+        );
+    }
+
+    #[test]
+    fn a_scene_can_ask_for_other_scales() {
+        let sharp = scene(Axes::NONE).at_scales(&Scale::UP_TO_300);
+        assert_eq!(
+            file_names(&sharp),
+            [
+                "sample@100.png",
+                "sample@150.png",
+                "sample@200.png",
+                "sample@300.png"
+            ]
         );
     }
 
