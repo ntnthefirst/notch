@@ -54,3 +54,14 @@ pub const PDF_HEADER_WINDOW: usize = 1_024;
 pub const PDF_MAX_BYTES: u64 = 1 << 30;
 /// The most pages one PDF may have.
 pub const PDF_MAX_PAGES: usize = 100_000;
+
+/// A PDF measures in points, of which this many make an inch.
+pub const PDF_POINTS_PER_INCH: f64 = 72.0;
+/// The resolution of a picture that does not say its own, in dots per
+/// inch, and what counts as a sound value when it does.
+pub const PICTURE_DPI: f64 = 96.0;
+pub const PICTURE_DPI_MIN: f64 = 30.0;
+pub const PICTURE_DPI_MAX: f64 = 2_400.0;
+/// The largest and smallest side a page of a PDF may have, in points.
+pub const PDF_PAGE_MAX: f64 = 14_400.0;
+pub const PDF_PAGE_MIN: f64 = 3.0;

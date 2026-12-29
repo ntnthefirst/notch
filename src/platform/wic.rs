@@ -27,8 +27,9 @@ use windows::Win32::Graphics::Imaging::{
     IWICImagingFactory, IWICPixelFormatInfo2, WICBitmapCacheOnLoad,
     WICBitmapInterpolationModeHighQualityCubic, WICBitmapTransformFlipHorizontal,
     WICBitmapTransformOptions, WICBitmapTransformRotate0, WICBitmapTransformRotate90,
-    WICBitmapTransformRotate180, WICBitmapTransformRotate270, WICConvertBitmapSource,
-    WICDecodeMetadataCacheOnDemand, WICPixelFormatNumericRepresentationIndexed,
+    WICBitmapTransformRotate180, WICBitmapTransformRotate270, WICColorContextProfile,
+    WICConvertBitmapSource, WICDecodeMetadataCacheOnDemand,
+    WICPixelFormatNumericRepresentationIndexed,
 };
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::core::{Error, GUID, HSTRING, Interface, PROPVARIANT, Result, w};
@@ -243,6 +244,28 @@ impl Picture {
     /// plain colour, so its bytes can be used as they are.
     pub fn is_plain_jpeg(&self) -> bool {
         self.plain_jpeg
+    }
+
+    /// The colour profile the picture came with, when it has one that
+    /// still describes the pixels as they will be written.
+    pub fn profile(&self) -> Option<Vec<u8>> {
+        let context = self.profiles.iter().flatten().next()?;
+        if !self.look.same_model {
+            return None;
+        }
+        // SAFETY: the buffers and the counter are valid for their calls.
+        // The first call has no room and only says how many bytes there
+        // are; whether it also complains about that differs per codec.
+        unsafe {
+            if context.GetType().ok()? != WICColorContextProfile {
+                return None;
+            }
+            let mut length = 0;
+            let _ = context.GetProfileBytes(&mut [], &mut length);
+            let mut bytes = vec![0_u8; length as usize];
+            context.GetProfileBytes(&mut bytes, &mut length).ok()?;
+            Some(bytes)
+        }
     }
 
     /// Shrinks the picture to fit inside this width and height, keeping

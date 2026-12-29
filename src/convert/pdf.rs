@@ -2,12 +2,17 @@
 //! pages out of files and put them into new ones, without ever drawing
 //! or changing a page.
 
+mod book;
 mod copy;
 #[cfg(test)]
 mod copy_tests;
 mod document;
 mod filter;
+pub mod images;
+#[cfg(test)]
+mod images_tests;
 mod inflate;
+mod jpeg;
 mod lexer;
 pub mod merge;
 mod object;

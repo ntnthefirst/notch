@@ -97,7 +97,7 @@ impl Engine for Pictures {
     }
 }
 
-pub(super) fn container(format: ImageFormat) -> Container {
+fn container(format: ImageFormat) -> Container {
     match format {
         ImageFormat::Jpeg => Container::Jpeg,
         ImageFormat::Png => Container::Png,
