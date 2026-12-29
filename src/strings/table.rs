@@ -118,4 +118,17 @@ texts! {
         "Ctrl+Alt is the same as AltGr. With this shortcut you can no longer type";
     LayoutBelgian => "Belgisch AZERTY", "Belgian AZERTY";
     LayoutUsInternational => "VS internationaal", "US International";
+
+    /// Suggestion for a copied link.
+    ClipOpenLink => "Link openen", "Open link";
+    /// Suggestion for a copied colour that is written as rgb or hsl.
+    ClipCopyAsHex => "Kopiëren als hex", "Copy as hex";
+    /// Suggestion for a copied colour that is written as hex.
+    ClipCopyAsRgb => "Kopiëren als rgb", "Copy as rgb";
+    /// Suggestion for a copied sum, shown beside its answer.
+    ClipCopyResult => "Uitkomst kopiëren", "Copy result";
+    /// Suggestion for a copied date or time.
+    ClipAddToCalendar => "In agenda zetten", "Add to calendar";
+    /// Suggestion for a copied postal address.
+    ClipShowOnMap => "Tonen op kaart", "Show on map";
 }
