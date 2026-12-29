@@ -631,3 +631,110 @@ delete them yourself once you are sure.
   two blocks, starts the program on `notify` with what the hook process
   expects, and waits as long as `tool_timeout_sec` says, only shows with
   the real program.
+## Convert
+
+These checks need the Convert page, which is where files are dropped and a
+target is chosen. Until that page exists they stay `unverified`. Use copies
+of your own files in a folder made for the check, for example
+`Documents\notch-check`.
+
+### Photos from a phone stay upright and keep their colours
+
+- Status: unverified
+- Appears: the panel with the Convert page, and afterwards the Photos app
+  that you open yourself.
+- Steps:
+  1. Copy three photos from a phone into the folder: one taken upright
+     (portrait) as JPG, one taken upright as HEIC, and one screenshot as
+     PNG.
+  2. Drop the HEIC photo on the Convert page and choose `JPG`.
+  3. Drop all three on the page and choose `PDF`.
+  4. Open the new JPG in Photos, and the new PDF in your PDF reader.
+- Pass:
+  - Step 2: a JPG appears beside the HEIC with the same name. If Windows
+    has no HEIC codec, the page says `Windows kan deze afbeelding niet
+    openen.` and no file appears.
+  - Step 4: the JPG and all three pages stand upright, not on their side.
+    Colours look the same as in the originals shown next to them. Each
+    page has the shape of its picture, without white borders.
+  - The three originals are unchanged.
+- Why by hand: the tests make their own small pictures with the codecs of
+  Windows. They cannot make a HEIC file, and they cannot judge whether
+  colours look right on a screen.
+
+### PDFs from other programs survive merging and splitting
+
+- Status: unverified
+- Appears: the panel with the Convert page, and your PDF reader when you
+  open the results.
+- Steps:
+  1. Put three PDFs in the folder: one saved from Word or another office
+     program, one printed to PDF from a browser, and one from a scanner or
+     a bank. Use ones with links, a table of contents or form fields if
+     you have them.
+  2. Drop all three on the page and choose `Samenvoegen`.
+  3. Open `Samengevoegd.pdf` in Edge and, if you have it, in Adobe Reader.
+     Leaf through all pages.
+  4. Drop `Samengevoegd.pdf` on the page and choose `Splitsen`.
+  5. Open the first and the last file in the new folder `Samengevoegd`.
+  6. Drop a PDF that asks for a password on the page and choose
+     `Splitsen`, then `Pagina's als JPG`.
+- Pass:
+  - Step 3: every page of the three files is there, in order, and looks
+    as in the original: text, fonts, pictures, page size and direction.
+    The reader shows no message about repairing or damage.
+  - Step 5: each file holds exactly one page and looks as in the
+    original. The files are named `Samengevoegd-01.pdf` and so on, with
+    as many digits as the last page needs.
+  - Step 6: both times the page says `Deze PDF is beveiligd en kan niet
+    bewerkt worden.` and no file or folder appears.
+  - Known and accepted: bookmarks, the table of contents and fillable
+    form fields are not carried over; links to pages that are not in the
+    same result do nothing.
+- Why by hand: the tests merge and split PDFs they write themselves and
+  check the results with the PDF reader of Windows. Files from real
+  programs use far more of the format, and the tests cannot make a PDF
+  with a real password.
+
+### Pages of a PDF become sharp pictures at any display scaling
+
+- Status: unverified
+- Appears: the panel with the Convert page, and the Photos app that you
+  open yourself.
+- Steps:
+  1. Note the scaling under Settings, System, Display (for example 150%).
+  2. Drop a PDF of several A4 pages on the page and choose
+     `Pagina's als PNG`.
+  3. Open the first picture in the new folder, and look at its size under
+     File info.
+- Pass: there is one picture per page, named after the PDF with the page
+  number. Text is sharp when zoomed to 100%. Each picture is about 1240 by
+  1754 pixels, give or take two, whatever the scaling in step 1.
+- Why by hand: Windows multiplies the size of a drawn page by the display
+  scaling. The program measures that factor and takes it out, but the
+  tests only ever run at the scaling this PC had.
+
+### A ZIP opens in Explorer and nothing flashes
+
+- Status: unverified
+- Appears: the panel with the Convert page, and an Explorer window that
+  you open yourself. No console window may appear at any time.
+- Steps:
+  1. Put these in the folder: a file named `-draft.txt`, a file named
+     `@home.txt`, a file with accents such as `café été.txt`, and a
+     subfolder with a few files, at least one of them larger than 500 MB.
+  2. Select everything, drop it on the page and choose `ZIP`. Watch the
+     screen while it runs.
+  3. Open the new ZIP in Explorer and extract it to a new folder.
+  4. Drop the large file on the page again, choose `ZIP`, and cancel
+     halfway.
+- Pass:
+  - Step 2: progress moves, and no black console window flashes, not even
+    for a moment.
+  - Step 3: every file is there with its exact name, accents included,
+    and the same size as the original.
+  - Step 4: the progress stops at once, and the folder holds no new ZIP
+    and no file ending in `.part`.
+- Why by hand: the tests run the same `tar.exe` hidden and read the ZIP
+  back with it. They cannot see the screen, and they do not open the
+  result with Explorer.
