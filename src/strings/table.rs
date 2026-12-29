@@ -66,4 +66,7 @@ texts! {
         "This data comes from a newer version of Notch.";
     /// Followed by the number of the line that cannot be read.
     ImportBadLine => "Deze gegevens zijn beschadigd op regel", "This data is damaged at line";
+
+    /// The gentle nudge when a distracting app stays in front during focus.
+    FocusNudge => "Terug naar je focus?", "Back to your focus?";
 }
