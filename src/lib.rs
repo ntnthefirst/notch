@@ -17,6 +17,7 @@ pub mod geometry;
 pub mod json;
 pub mod media;
 pub mod motion;
+pub mod notes;
 pub mod notifications;
 pub mod phone;
 pub mod platform;

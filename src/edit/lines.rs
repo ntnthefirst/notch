@@ -38,6 +38,11 @@ pub(super) fn end(text: &str, at: usize) -> usize {
         .map_or(text.len(), |found| at + found)
 }
 
+/// The line that holds the place `at`, without its line break.
+pub fn containing(text: &str, at: usize) -> Range<usize> {
+    start(text, at)..end(text, at)
+}
+
 /// Every line of a text, without its line break. A text always has at
 /// least one line, and a text that ends in a break ends in an empty line.
 pub fn ranges(text: &str) -> impl Iterator<Item = Range<usize>> + '_ {
@@ -131,6 +136,17 @@ mod tests {
         }
         // Inside the line break counts as before it.
         assert_eq!((start(text, 4), end(text, 4)), (0, 3));
+    }
+
+    #[test]
+    fn the_line_around_a_place_leaves_out_its_break() {
+        let text = "een\r\ntwee\n";
+        assert_eq!(containing(text, 1), 0..3);
+        assert_eq!(containing(text, 3), 0..3);
+        assert_eq!(containing(text, 5), 5..9);
+        assert_eq!(containing(text, 10), 10..10);
+        assert_eq!(containing(text, 99), 10..10);
+        assert_eq!(containing("", 0), 0..0);
     }
 
     #[test]
