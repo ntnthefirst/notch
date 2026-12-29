@@ -330,4 +330,12 @@ texts! {
     ConvertZipFailed =>
         "Het ZIP-bestand kon niet gemaakt worden.",
         "The ZIP file could not be made.";
+    /// The original is gone, locked or not ours to read.
+    ConvertCannotRead =>
+        "Dit bestand kan niet gelezen worden.",
+        "This file cannot be read.";
+    /// No codec on this PC knows the picture.
+    ConvertPictureUnknown =>
+        "Windows kan deze afbeelding niet openen.",
+        "Windows cannot open this picture.";
 }

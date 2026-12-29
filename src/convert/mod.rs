@@ -11,5 +11,27 @@
 pub mod format;
 pub mod job;
 pub mod output;
+pub mod picture;
 pub mod plan;
 pub mod zip;
+
+use std::ffi::OsStr;
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+
+use self::format::{HEADER_BYTES, Kind};
+
+/// What the file at this path is to the converter, from its extension
+/// and its first bytes. A folder is [`Kind::Other`].
+pub fn kind_of(path: &Path) -> Kind {
+    if path.is_dir() {
+        return Kind::Other;
+    }
+    let mut header = Vec::with_capacity(HEADER_BYTES);
+    // A file that cannot be read is judged by its extension alone.
+    let _ =
+        File::open(path).and_then(|file| file.take(HEADER_BYTES as u64).read_to_end(&mut header));
+    let extension = path.extension().and_then(OsStr::to_str);
+    Kind::of(extension, &header)
+}

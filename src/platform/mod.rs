@@ -30,3 +30,4 @@ pub mod pipe;
 #[cfg(test)]
 pub mod scratch;
 pub mod timezone;
+pub mod wic;

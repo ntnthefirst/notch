@@ -30,3 +30,13 @@ pub const ZIP_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 /// A ZIP in the making shows at most this much progress until it is done,
 /// because its final size is only a guess.
 pub const ZIP_PROGRESS_MAX: f32 = 0.95;
+
+/// JPEG quality, in percent, when nothing else is asked.
+pub const JPEG_QUALITY: u8 = 90;
+/// Pixels are handed to an encoder in strips of about this many bytes, so
+/// a large picture never sits in memory twice.
+pub const STRIP_BYTES: usize = 1 << 20;
+/// Colours a GIF can hold.
+pub const GIF_COLOURS: u32 = 256;
+/// A pixel in a GIF is see-through below this much opacity, in percent.
+pub const GIF_ALPHA_THRESHOLD: f64 = 50.0;
