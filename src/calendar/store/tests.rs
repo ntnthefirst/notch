@@ -157,35 +157,36 @@ fn what_the_user_enters_is_kept_within_bounds() {
     );
 }
 
-#[test]
-fn deleting_removes_the_event_or_one_occurrence() {
+/// A store with a stand-up every day from Monday 4 March 2024 and a lunch
+/// on the Tuesday, and the identifier of the stand-up.
+fn with_a_daily() -> (Store, String) {
     let mut store = Store::new();
     let mut daily = hour("Stand-up", 4, 9);
     daily.rule = Some(Rule::new(Frequency::Daily));
     let uid = store.create(daily).unwrap().uid.clone();
-    let other = store.create(hour("Lunch", 5, 12)).unwrap().uid.clone();
+    store.create(hour("Lunch", 5, 12)).unwrap();
+    (store, uid)
+}
 
+#[test]
+fn one_occurrence_can_be_skipped() {
+    let (mut store, uid) = with_a_daily();
     let tuesday = When::Time(in_brussels(5, 9, 0));
     store.skip(&uid, tuesday.clone()).unwrap();
     store.skip(&uid, tuesday.clone()).unwrap();
-    assert_eq!(
-        store.event(&uid).unwrap().recurrence.excluded,
-        std::slice::from_ref(&tuesday)
-    );
-    assert_eq!(store.event(&uid).unwrap().sequence, 1);
+    let event = store.event(&uid).unwrap();
+    assert_eq!(event.recurrence.excluded, std::slice::from_ref(&tuesday));
+    assert_eq!(event.sequence, 1);
     assert_eq!(
         store.skip("nobody", tuesday).unwrap_err(),
         StoreError::UnknownEvent
     );
 
-    let zones = zones();
-    let starts = |store: &Store| -> Vec<Timestamp> {
-        let sources = store.sources();
-        let agenda = Agenda::build(&sources, &zones, BRUSSELS, date(2024, 3, 4), 3);
-        agenda.entries().iter().map(|entry| entry.start).collect()
-    };
+    let sources = store.sources();
+    let agenda = Agenda::build(&sources, &zones(), BRUSSELS, date(2024, 3, 4), 3);
+    let starts: Vec<Timestamp> = agenda.entries().iter().map(|entry| entry.start).collect();
     assert_eq!(
-        starts(&store),
+        starts,
         [
             utc(2024, 3, 4, 8, 0),
             utc(2024, 3, 5, 11, 0),
@@ -215,11 +216,47 @@ fn deleting_removes_the_event_or_one_occurrence() {
             .excluded
             .is_empty()
     );
+}
 
-    assert_eq!(store.delete(&uid).unwrap().summary, "Dagstart");
+#[test]
+fn deleting_removes_the_whole_event() {
+    let (mut store, uid) = with_a_daily();
+    assert_eq!(store.delete(&uid).unwrap().summary, "Stand-up");
     assert_eq!(store.delete(&uid).unwrap_err(), StoreError::UnknownEvent);
     assert_eq!(titles(&store), ["Lunch"]);
-    assert!(store.event(&other).is_some());
+    assert!(store.event(&uid).is_none());
+}
+
+#[test]
+fn what_people_wrote_stays_out_of_debug_output() {
+    let mut store = Store::new();
+    let mut draft = hour("Geheim overleg", 5, 9);
+    draft.location = "Achterkamer".to_owned();
+    draft.description = "Niemand mag dit weten".to_owned();
+    let drafted = format!("{draft:?}");
+    store.create(draft).unwrap();
+    let work = store.subscribe("Priveagenda", 2).unwrap();
+    let feed = ical::parse(FEED.as_bytes()).unwrap();
+    let parsed = format!("{feed:?}");
+    store.refresh(work, feed).unwrap();
+    let sources = store.sources();
+    let agenda = Agenda::build(&sources, &zones(), BRUSSELS, date(2024, 3, 4), 7);
+    let shown = format!("{store:?} {:?} {drafted} {parsed}", agenda.entries());
+    for written in [
+        "Geheim",
+        "Achterkamer",
+        "Niemand",
+        "Priveagenda",
+        "Werk",
+        "Stand-up",
+        "Retro",
+        "notch-",
+    ] {
+        assert!(!shown.contains(written), "{written}");
+    }
+    // What is left is still worth reading.
+    assert!(shown.contains("Timed"));
+    assert!(shown.contains("Subscribed"));
 }
 
 const FEED: &str = "BEGIN:VCALENDAR\nX-WR-CALNAME:Werk\n\

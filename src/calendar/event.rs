@@ -1,6 +1,8 @@
 //! What the calendar knows about an event, wherever it came from: a feed or
 //! the user's own entry.
 
+use std::fmt;
+
 use super::date::{Date, DateTime, Span, Timestamp};
 use super::rrule::Rule;
 
@@ -83,7 +85,7 @@ impl Reminder {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Event {
     /// What ties the parts of one event together: a repeating event and
     /// the occurrences that were moved share it.
@@ -103,6 +105,20 @@ pub struct Event {
     /// Counts the revisions of the event.
     pub sequence: u32,
     pub reminders: Vec<Reminder>,
+}
+
+/// Leaves out everything somebody wrote: the title, the place, the
+/// description, the link and the identifier. An event that ends up in a log
+/// by accident then gives nothing away.
+impl fmt::Debug for Event {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Event")
+            .field("time", &self.time)
+            .field("repeats", &!self.recurrence.is_empty())
+            .field("status", &self.status)
+            .field("reminders", &self.reminders.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Event {

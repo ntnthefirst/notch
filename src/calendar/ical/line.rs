@@ -64,7 +64,7 @@ fn split_line(bytes: &[u8]) -> (&[u8], &[u8]) {
 }
 
 /// One line of a feed: `NAME;PARAMETER=value;...:VALUE`.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub(super) struct ContentLine<'a> {
     pub name: &'a str,
     /// Everything between the name and the value, starting with `;` when

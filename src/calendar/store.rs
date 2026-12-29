@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::fmt;
+
 use super::agenda::{CalendarId, Source};
 use super::event::{Event, EventTime, Reminder, When};
 use super::ical::Feed;
@@ -22,7 +24,7 @@ pub const OWN_COLOUR: u8 = 0;
 const UID_PREFIX: &str = "notch-";
 
 /// A calendar the user subscribed to.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Subscription {
     /// Stays the same for as long as the subscription exists. The link of
     /// the calendar is kept elsewhere under this number.
@@ -35,8 +37,19 @@ pub struct Subscription {
     pub zones: NamedZones,
 }
 
+/// Without its name, which is not for logs.
+impl fmt::Debug for Subscription {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Subscription")
+            .field("id", &self.id)
+            .field("colour", &self.colour)
+            .field("events", &self.events.len())
+            .finish_non_exhaustive()
+    }
+}
+
 /// An event as the user enters it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Draft {
     pub summary: String,
     pub location: String,
@@ -44,6 +57,17 @@ pub struct Draft {
     pub time: EventTime,
     pub rule: Option<Rule>,
     pub reminders: Vec<Reminder>,
+}
+
+/// Without what the user wrote, which is not for logs.
+impl fmt::Debug for Draft {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Draft")
+            .field("time", &self.time)
+            .field("repeats", &self.rule.is_some())
+            .field("reminders", &self.reminders.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Draft {

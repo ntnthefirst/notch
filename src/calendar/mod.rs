@@ -1,5 +1,14 @@
 //! The calendar engine. Everything in here is pure: no clock, no files, no
-//! Windows calls. Time zone data comes in through [`zone::Zones`].
+//! network and no Windows calls. The time comes in as an argument and time
+//! zone data through [`zone::Zones`].
+//!
+//! From the bottom up: [`date`] has the days and times, [`zone`] the time
+//! zones, [`event`] what an event is and [`ical`] reads events from a feed.
+//! [`rrule`] works out when events take place, [`store`] keeps the
+//! calendars and [`agenda`] turns them into what a viewer sees on a day.
+//!
+//! Nothing in here logs, and the `Debug` output of events and calendars
+//! leaves out what people wrote in them.
 
 pub mod agenda;
 pub mod clock;

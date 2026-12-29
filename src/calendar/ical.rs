@@ -19,6 +19,8 @@ mod tests_feeds;
 #[cfg(test)]
 mod tests_values;
 
+use std::fmt;
+
 use self::event::{AlarmBuilder, EventBuilder};
 use self::line::{ContentLine, Unfolder};
 use self::timezone::{ObservanceBuilder, ZoneBuilder};
@@ -28,7 +30,7 @@ use super::zone::NamedZones;
 use crate::strings::{Lang, Text};
 
 /// What a feed holds.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct Feed {
     /// The name the feed gives itself, if it does.
     pub name: Option<String>,
@@ -41,6 +43,18 @@ pub struct Feed {
     /// Events kept as a single occurrence because their repeat rule could
     /// not be followed.
     pub rules_left_out: usize,
+}
+
+/// Counts only; the name of a calendar is not for logs.
+impl fmt::Debug for Feed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Feed")
+            .field("events", &self.events.len())
+            .field("zones", &self.zones.len())
+            .field("skipped", &self.skipped)
+            .field("rules_left_out", &self.rules_left_out)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Why a feed was not read at all.
