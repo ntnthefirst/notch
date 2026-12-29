@@ -29,6 +29,7 @@ pub mod media;
 pub mod motion;
 pub mod notes;
 pub mod notifications;
+pub mod panel;
 pub mod phone;
 pub mod platform;
 pub mod ports;

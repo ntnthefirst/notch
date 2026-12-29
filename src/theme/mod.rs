@@ -22,6 +22,7 @@ pub mod motion;
 pub mod notes;
 pub mod notifications;
 pub mod palette;
+pub mod panel;
 pub mod phone;
 pub mod reveal;
 #[cfg(feature = "dev")]
