@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="%LANG%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>%TITLE%</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:%BACKGROUND%;color:%TEXT%;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:%MAX_WIDTH%px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;font-weight:600;margin:8px 0 16px}
+h2{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:%MUTED%;margin:28px 0 10px}
+.notice{margin:0 0 12px;padding:12px 14px;border:1px solid %WARNING%;border-radius:%RADIUS%px;color:%WARNING%;font-size:14px}
+.stopped{border-color:%ERROR%;color:%ERROR%}
+.card{background:%SURFACE%;border:1px solid %BORDER%;border-radius:%RADIUS%px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid %BORDER%}
+.row:first-child{border-top:0}
+.name{flex:1;min-width:0;overflow-wrap:anywhere}
+.meta{display:block;color:%MUTED%;font-size:13px}
+.empty{margin:0;padding:14px;color:%MUTED%}
+.get,.pick{display:inline-block;padding:9px 16px;border-radius:%RADIUS%px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.get{flex:none;border:1px solid %BORDER%;color:%ACCENT%}
+.pick{display:block;margin-bottom:12px;padding:14px 16px;background:%ACCENT%;color:%BACKGROUND%;text-align:center}
+.pick:focus-within{outline:2px solid %TEXT%;outline-offset:2px}
+.pick input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.bar{display:block;height:4px;margin-top:8px;background:%BORDER%;border-radius:2px;overflow:hidden}
+.bar i{display:block;width:0;height:100%;background:%ACCENT%;transition:width .15s}
+.done .bar i{background:%DONE%}
+.failed .bar i{background:%ERROR%}
+.failed .meta{color:%ERROR%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>%TITLE%</h1>
+<p class="notice" role="note">%NOT_ENCRYPTED%</p>
+<noscript><p class="notice">%NEEDS_SCRIPT%</p></noscript>
+<p id="stopped" class="notice stopped" role="alert" hidden>%STOPPED%</p>
+<section>
+<h2>%FROM_PC%</h2>
+<div class="card" id="files"><p class="empty">%NOTHING%</p></div>
+</section>
+<section>
+<h2>%TO_PC%</h2>
+<label class="pick"><input id="pick" type="file" multiple>%CHOOSE%</label>
+<div class="card" id="sent" hidden></div>
+</section>
+</main>
+<script>
+"use strict";
+const TEXT = %TEXTS%;
+const MAX_BYTES = %MAX_BYTES%;
+const REFRESH_MS = %REFRESH_MS%;
+const files = document.getElementById("files");
+const sent = document.getElementById("sent");
+const stopped = document.getElementById("stopped");
+const pick = document.getElementById("pick");
+const queue = [];
+let listed = "";
+let sending = false;
+
+function element(tag, name, text) {
+  const made = document.createElement(tag);
+  if (name) made.className = name;
+  if (text !== undefined) made.textContent = text;
+  return made;
+}
+
+function size(bytes) {
+  const units = ["B", "kB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  const shown = unit > 0 && value < 10 ? value.toFixed(1) : String(Math.round(value));
+  return shown + " " + units[unit];
+}
+
+function show(list) {
+  files.textContent = "";
+  if (list.length === 0) {
+    files.append(element("p", "empty", TEXT.nothing));
+    return;
+  }
+  for (const file of list) {
+    const row = element("div", "row");
+    const name = element("span", "name", file.name);
+    name.append(element("span", "meta", size(file.size)));
+    const link = element("a", "get", TEXT.download);
+    link.href = "file/" + file.id;
+    link.download = file.name;
+    row.append(name, link);
+    files.append(row);
+  }
+}
+
+async function refresh() {
+  if (document.hidden) return;
+  try {
+    const response = await fetch("files", { cache: "no-store" });
+    if (!response.ok) throw new Error("gone");
+    const text = await response.text();
+    stopped.hidden = true;
+    if (text !== listed) {
+      show(JSON.parse(text).files);
+      listed = text;
+    }
+  } catch (error) {
+    stopped.hidden = false;
+  }
+}
+
+function sendNext() {
+  if (sending) return;
+  const job = queue.shift();
+  if (!job) return;
+  sending = true;
+  job.state.textContent = TEXT.sending;
+  const request = new XMLHttpRequest();
+  const finish = (ok) => {
+    job.row.className = ok ? "row done" : "row failed";
+    job.state.textContent = ok ? TEXT.sent : TEXT.failed;
+    if (ok) job.bar.style.width = "100%";
+    sending = false;
+    sendNext();
+  };
+  request.open("POST", "upload?name=" + encodeURIComponent(job.file.name));
+  request.upload.onprogress = (event) => {
+    if (event.lengthComputable && event.total > 0) {
+      job.bar.style.width = (100 * event.loaded / event.total) + "%";
+    }
+  };
+  request.onload = () => finish(request.status === 201);
+  request.onerror = () => finish(false);
+  request.onabort = () => finish(false);
+  request.send(job.file);
+}
+
+pick.addEventListener("change", () => {
+  for (const file of pick.files) {
+    const row = element("div", "row");
+    const name = element("span", "name", file.name);
+    const state = element("span", "meta", TEXT.waiting);
+    const track = element("span", "bar");
+    const bar = element("i");
+    track.append(bar);
+    name.append(state, track);
+    row.append(name);
+    sent.append(row);
+    if (file.size > MAX_BYTES) {
+      row.className = "row failed";
+      state.textContent = TEXT.tooLarge;
+    } else {
+      queue.push({ file, row, state, bar });
+    }
+  }
+  sent.hidden = false;
+  pick.value = "";
+  sendNext();
+});
+
+document.addEventListener("visibilitychange", refresh);
+setInterval(refresh, REFRESH_MS);
+refresh();
+</script>
+</body>
+</html>

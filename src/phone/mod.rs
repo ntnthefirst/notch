@@ -3,9 +3,11 @@
 //!
 //! The parts that decide anything are pure and tested without a socket.
 
+pub mod address;
 pub mod http;
 pub mod json;
 pub mod names;
+pub mod page;
 pub mod routes;
 pub mod session;
 pub mod token;
