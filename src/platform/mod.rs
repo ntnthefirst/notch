@@ -7,6 +7,7 @@ pub mod app_bar;
 pub mod app_launch;
 pub mod audio;
 pub mod bitmap;
+pub mod brightness;
 pub mod codepage;
 pub mod com;
 pub mod consent_store;
