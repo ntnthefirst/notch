@@ -5,4 +5,5 @@
 //! only show text, numbers, bars, rings, lists and charts, open an `https`
 //! link, or report a named action.
 
+pub mod source;
 pub mod template;
