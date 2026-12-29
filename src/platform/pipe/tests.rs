@@ -172,3 +172,19 @@ fn a_client_that_wrote_and_left_before_it_was_accepted_is_still_heard() {
     let read = connected.pipe().read(&mut buffer, AMPLE).unwrap();
     assert_eq!(&buffer[..read], b"note");
 }
+
+#[test]
+fn a_pipe_exists_while_it_is_served_even_when_the_server_is_busy() {
+    let name = unique_name("exists");
+    assert!(!exists(&name));
+    let listener = listen(&name).unwrap();
+    assert!(exists(&name));
+    let client = connect(&name, AMPLE).unwrap();
+    let connected = listener.accept().unwrap();
+    assert!(exists(&name));
+    drop(connected);
+    drop(client);
+    assert!(exists(&name));
+    drop(listener);
+    assert!(!exists(&name));
+}

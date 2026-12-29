@@ -2,8 +2,10 @@
 //! they ask.
 //!
 //! [`hub`] is the state the AI page shows. [`service`] is how a request
-//! from a helper process changes it.
+//! from a helper process changes it, and [`hook`] is the helper process
+//! through which a tool reports where a session stands.
 
+pub mod hook;
 pub mod hub;
 pub mod service;
 pub mod text;

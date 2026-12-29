@@ -93,3 +93,7 @@ pub const ASK_MISSES_MAX: u32 = 5;
 /// How many lines from the client may wait to be dealt with before the
 /// MCP server stops reading for a moment.
 pub const MCP_LINES_QUEUED: usize = 16;
+/// Longest text a hook takes from one field of its payload.
+pub const HOOK_FIELD_MAX_CHARS: usize = 1_024;
+/// The part of a hook's time budget that is kept for telling the panel.
+pub const HOOK_SEND_MS: u64 = 10;

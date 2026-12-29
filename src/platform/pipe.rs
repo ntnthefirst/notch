@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{
     ERROR_ACCESS_DENIED, ERROR_BROKEN_PIPE, ERROR_FILE_NOT_FOUND, ERROR_IO_PENDING, ERROR_NO_DATA,
     ERROR_OPERATION_ABORTED, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED,
-    GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_OBJECT_0, WIN32_ERROR,
+    ERROR_SEM_TIMEOUT, GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_OBJECT_0, WIN32_ERROR,
 };
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, FILE_SHARE_NONE,
@@ -320,6 +320,18 @@ pub fn connect(name: &str, timeout: Duration) -> Result<Pipe, PipeError> {
             Err(error) => return Err(error.into()),
         }
     }
+}
+
+/// Whether anyone serves a pipe by this name right now. Answers at once,
+/// also when the server is busy, and takes up none of the server's time.
+pub fn exists(name: &str) -> bool {
+    let wide = HSTRING::from(name);
+    // SAFETY: `wide` is a valid null-terminated string.
+    if unsafe { WaitNamedPipeW(&wide, 1) }.as_bool() {
+        return true;
+    }
+    // No free end within the wait still means that there is a server.
+    is(&Error::from_win32(), ERROR_SEM_TIMEOUT)
 }
 
 /// An event that stays signalled until it is used again.
