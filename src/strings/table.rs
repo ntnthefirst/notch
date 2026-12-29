@@ -356,6 +356,12 @@ texts! {
         "Windows kan deze PDF niet openen.",
         "Windows cannot open this PDF.";
 
+    /// Drop target for dragged files: put them on the shelf.
+    ShelfKeep => "Bewaren", "Keep";
+    /// Drop target for dragged files: turn them into another format.
+    ShelfConvert => "Omzetten", "Convert";
+    /// Drop target for dragged files: offer them to a phone.
+    ShelfToPhone => "Naar je telefoon", "To your phone";
     /// Shown on the shelf while nothing is kept.
     ShelfEmpty =>
         "Sleep bestanden naar de bovenrand om ze hier te bewaren.",
