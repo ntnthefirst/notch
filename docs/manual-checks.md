@@ -867,3 +867,28 @@ screen, because a real drag takes hold of the mouse.
   kinds of file other programs handle, only shows on screen. The preview
   is an enlarged thumbnail because Windows has no public way for a program
   to show a file the way a quick look would.
+
+### The icons look right on a real display
+
+- Status: unverified
+- Needs: a dev build.
+- Appears: only the image viewer you open yourself, for as long as you keep
+  it open. The render command itself shows nothing.
+- Steps:
+  1. Run
+     `powershell -NoProfile -File scripts/low.ps1 run --features dev -- --render target/scenes`.
+  2. In `target\scenes`, open `icons-16`, `icons-20`, `icons-24`,
+     `icons-32` and `icons-motion` in the file that matches the scaling of
+     your display (`@100`, `@150`, `@200` or `@300`), in an image viewer
+     set to actual size, not fitted to the window.
+- Pass: on every sheet each icon stands twice, as an outline and filled,
+  and both can be told for what they are at a glance. Lines are equally
+  heavy across the sheet. Upright and level lines are sharp, not grey, also
+  on the sheet of 16. No icon looks smaller, larger or off centre next to
+  its neighbours. On the motion sheet every row goes in even steps from the
+  first shape to the last: play to pause, the slash across the microphone,
+  the check mark drawing itself; in the bottom rows, which are half
+  transparent, no part of an icon is brighter than the rest.
+- Why by hand: the same images are judged in the background, but not on
+  your display at your scaling, by your eyes. Icons on the glass of the
+  real panel can only be judged once a page draws them.
