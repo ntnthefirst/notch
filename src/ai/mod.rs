@@ -1,9 +1,11 @@
 //! The AI side of the panel: what the user's AI tools are doing and what
 //! they ask.
 //!
-//! [`hub`] is the state the AI page shows.
+//! [`hub`] is the state the AI page shows. [`service`] is how a request
+//! from a helper process changes it.
 
 pub mod hub;
+pub mod service;
 pub mod text;
 
 /// An AI tool that Notch can be linked to.
