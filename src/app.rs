@@ -1,11 +1,14 @@
 //! Process entry: reads the command line, picks the profile and runs.
 
+use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
 
+use crate::ai::hook;
 use crate::cli::{self, Command, Invocation};
 #[cfg(feature = "dev")]
 use crate::dev;
+use crate::mcp;
 use crate::platform::{folders, instance, locale};
 #[cfg(feature = "dev")]
 use crate::profile::Kind;
@@ -69,16 +72,22 @@ pub fn main() -> ExitCode {
     #[cfg(feature = "dev")]
     dev::quiet_failures();
 
-    let lang = Lang::from_tags(&locale::preferred_ui_languages());
-    let outcome = cli::parse(std::env::args_os().skip(1))
-        .map_err(Failure::Usage)
-        .and_then(run);
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    // A hook runs in the middle of another program's work, which may read
+    // its output and its exit code. Whatever goes wrong, it says nothing.
+    let hook = cli::is_hook(&args);
+    if hook {
+        std::panic::set_hook(Box::new(|_| std::process::exit(0)));
+    }
+    let outcome = cli::parse(args).map_err(Failure::Usage).and_then(run);
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
+        Err(_) if hook => ExitCode::SUCCESS,
         Err(failure) => {
             // The app has no console of its own. This reaches whoever
             // started it with the output redirected, and nobody otherwise:
             // a wrong command line must never open a dialog.
+            let lang = Lang::from_tags(&locale::preferred_ui_languages());
             let _ = writeln!(std::io::stderr(), "{}", failure.sentence(lang));
             failure.exit_code()
         }
@@ -94,6 +103,14 @@ fn run(invocation: Invocation) -> Result<(), Failure> {
                 dev::guard::check(invocation.allow_visible).map_err(|_| Failure::Refused)?;
             }
             run_panel(&profile)
+        }
+        Command::Mcp => {
+            mcp::run::run(&profile);
+            Ok(())
+        }
+        Command::Hook { event, payload } => {
+            hook::run(&profile, event, payload);
+            Ok(())
         }
         #[cfg(feature = "dev")]
         Command::Dev(command) => dev::run(&command, &profile).map_err(Failure::Dev),

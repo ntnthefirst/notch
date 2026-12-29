@@ -4,13 +4,27 @@ use std::ffi::OsString;
 #[cfg(feature = "dev")]
 use std::path::PathBuf;
 
+use crate::ai::hook::HookEvent;
 use crate::strings::{Lang, Text};
+
+const MCP: &str = "--mcp";
+const HOOK: &str = "--hook";
 
 /// What the process was started to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     /// Run the panel.
     Run,
+    /// Serve one of the user's AI tools as an MCP server on stdin and
+    /// stdout.
+    Mcp,
+    /// Tell the panel about one moment in a session of an AI tool.
+    Hook {
+        event: HookEvent,
+        /// What the tool had to say about it, when that came as an
+        /// argument and not on stdin.
+        payload: Option<String>,
+    },
     /// Do one job of the dev tooling and exit. None of them shows a window.
     #[cfg(feature = "dev")]
     Dev(DevCommand),
@@ -79,11 +93,49 @@ where
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let option = arg.to_string_lossy().into_owned();
-        if !apply(&option, &mut args, &mut invocation)? {
+        let known = apply_helper(&option, &mut args, &mut invocation)?
+            || apply(&option, &mut args, &mut invocation)?;
+        if !known {
             return Err(CliError::UnknownOption(option));
         }
     }
     Ok(invocation)
+}
+
+/// Whether these arguments start a hook. A hook runs in the middle of
+/// another program's work, so whatever is wrong with it has to stay
+/// silent; the caller needs to know that before anything is parsed.
+pub fn is_hook(args: &[OsString]) -> bool {
+    args.iter().any(|arg| arg.as_os_str() == HOOK)
+}
+
+/// Applies an option that starts a helper process for an AI tool. Returns
+/// `false` when the option is not one of those.
+fn apply_helper(
+    option: &str,
+    rest: &mut impl Iterator<Item = OsString>,
+    invocation: &mut Invocation,
+) -> Result<bool, CliError> {
+    match option {
+        MCP => invocation.command = Command::Mcp,
+        HOOK => {
+            let word = rest
+                .next()
+                .ok_or_else(|| CliError::MissingValue(option.to_owned()))?;
+            let word = word.to_string_lossy();
+            let event = HookEvent::from_code(&word)
+                .ok_or_else(|| CliError::UnknownOption(format!("{option} {word}")))?;
+            // Only Codex hands its payload over as one more argument.
+            let payload = if event.payload_is_argument() {
+                rest.next().map(|text| text.to_string_lossy().into_owned())
+            } else {
+                None
+            };
+            invocation.command = Command::Hook { event, payload };
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
 }
 
 /// Applies one option. Returns `false` when the option is not known. When
@@ -115,7 +167,7 @@ fn apply(
     Ok(true)
 }
 
-/// Applies one option. A release build has no options yet.
+/// Applies one option. A release build has none besides the helpers.
 #[cfg(not(feature = "dev"))]
 fn apply(
     _option: &str,
@@ -145,6 +197,58 @@ mod tests {
         assert_eq!(error, CliError::UnknownOption("--nope".into()));
         assert_eq!(error.sentence(Lang::Nl), "Onbekende optie: --nope");
         assert_eq!(error.sentence(Lang::En), "Unknown option: --nope");
+    }
+
+    #[test]
+    fn mcp_starts_the_server_for_ai_tools() {
+        assert_eq!(parse_strs(&["--mcp"]).unwrap().command, Command::Mcp);
+        assert!(!is_hook(&[OsString::from("--mcp")]));
+    }
+
+    #[test]
+    fn hook_takes_the_event_it_reports() {
+        for event in HookEvent::ALL {
+            let invocation = parse_strs(&["--hook", event.code()]).unwrap();
+            let expected = Command::Hook {
+                event,
+                payload: None,
+            };
+            assert_eq!(invocation.command, expected);
+        }
+        assert_eq!(
+            parse_strs(&["--hook"]).unwrap_err(),
+            CliError::MissingValue("--hook".into())
+        );
+        assert_eq!(
+            parse_strs(&["--hook", "coffee-break"]).unwrap_err(),
+            CliError::UnknownOption("--hook coffee-break".into())
+        );
+    }
+
+    #[test]
+    fn only_the_hook_of_codex_takes_its_payload_as_an_argument() {
+        let payload = r#"{"type":"agent-turn-complete"}"#;
+        let invocation = parse_strs(&["--hook", "codex-notify", payload]).unwrap();
+        assert_eq!(
+            invocation.command,
+            Command::Hook {
+                event: HookEvent::CodexNotify,
+                payload: Some(payload.to_owned()),
+            }
+        );
+        assert_eq!(
+            parse_strs(&["--hook", "stop", payload]).unwrap_err(),
+            CliError::UnknownOption(payload.into())
+        );
+    }
+
+    #[test]
+    fn a_hook_is_recognised_before_anything_is_parsed() {
+        let args = |words: &[&str]| words.iter().map(OsString::from).collect::<Vec<_>>();
+        assert!(is_hook(&args(&["--hook", "stop"])));
+        assert!(is_hook(&args(&["--nonsense", "--hook"])));
+        assert!(!is_hook(&args(&[])));
+        assert!(!is_hook(&args(&["--hooks", "hook", "-hook"])));
     }
 
     #[cfg(not(feature = "dev"))]
