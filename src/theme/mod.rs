@@ -27,5 +27,6 @@ pub mod shelf;
 pub mod shell;
 pub mod smart;
 pub mod tray;
+pub mod widgets;
 
 pub use color::Color;
