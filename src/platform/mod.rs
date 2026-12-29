@@ -16,6 +16,7 @@ pub mod files;
 pub mod folders;
 pub mod health;
 pub mod hotkey;
+pub mod http;
 pub mod icon;
 pub mod identity;
 pub mod instance;
