@@ -5,6 +5,7 @@
 
 pub mod app;
 pub mod cli;
+pub mod clipboard;
 #[cfg(feature = "dev")]
 pub mod dev;
 pub mod focus;
