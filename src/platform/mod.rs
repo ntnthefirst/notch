@@ -14,6 +14,7 @@ pub mod random;
 pub mod registry;
 pub mod sockets;
 pub mod time;
+pub mod windows_list;
 
 #[cfg(test)]
 pub mod scratch;
