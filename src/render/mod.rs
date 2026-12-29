@@ -1,0 +1,13 @@
+//! Drawing with Direct2D.
+//!
+//! Features draw through a [`Canvas`], in device-independent pixels, and
+//! never touch Direct2D themselves. A window and the off-screen images of
+//! the dev tooling share that canvas: each only brings its own render target.
+
+mod canvas;
+mod convert;
+mod factory;
+
+pub use canvas::{Canvas, draw};
+pub use factory::Factory;
+pub use windows::core::Result;

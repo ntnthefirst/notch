@@ -10,6 +10,7 @@ pub mod geometry;
 pub mod json;
 pub mod platform;
 pub mod profile;
+pub mod render;
 pub mod settings;
 pub mod shell;
 pub mod smart;
