@@ -286,3 +286,62 @@ seconds. The checks below are written with that in mind.
   - Step 7: no file holds the word.
 - Why by hand: no test reads a real notification, and opening an app is
   never done in a test.
+## Logo and icons
+
+### The program file shows the logo in Explorer
+
+- Status: unverified
+- Appears: only the Explorer window you open yourself, for as long as you
+  keep it open. The program is not started.
+- Steps:
+  1. Run `powershell -NoProfile -File scripts/low.ps1 build --release`.
+  2. Open the folder `target\release` in Explorer and find `notch.exe`.
+  3. Look at it in the views Details, Medium icons and Extra large icons.
+  4. Switch Windows between the light and the dark mode for apps
+     (Settings, Personalisation, Colours) and look again.
+  5. Right-click `notch.exe`, choose Properties, and open the tab Details.
+- Pass: in every view the file shows the logo: a dark rounded tile with a
+  white line, a small white notch hanging from it and a blue panel behind
+  the notch. In Details view the line and the notch are sharp, not grey
+  or smeared, and the notch is still told apart from the panel. The tile
+  stays visible on the dark background. The tab Details names the product
+  Notch with the version from `Cargo.toml` and the copyright of the
+  licence, and names no company.
+- Why by hand: the tests read the icons and the details back out of the
+  program file, but not how Explorer draws them at your scaling.
+
+### The tray shows the mark in the ink of the taskbar
+
+- Status: unverified
+- Needs: a build in which the panel puts its icon in the tray. Until then
+  this check cannot be done.
+- Appears: the panel at the top centre of the screen and its icon in the
+  tray, until you close the panel from the menu of that icon.
+- Steps:
+  1. Start `target\release\notch.exe`.
+  2. Find the icon in the tray. If it is under the arrow, drag it out onto
+     the taskbar.
+  3. In Settings, Personalisation, Colours, set the Windows mode to Light,
+     and then back to Dark.
+  4. If you have a display at another scaling, move the taskbar to it, or
+     change the scaling of this one, and look again.
+- Pass: on the dark taskbar the mark is white, on the light one nearly
+  black, and it changes within a moment of the switch, without a restart.
+  It is one sharp line with the small notch below it and the panel as a
+  lighter tone behind. It has the weight of the Windows icons next to it,
+  and it is sharp at every scaling, never a blown up small picture.
+- Why by hand: there is no tray on the hidden desktop the tests use.
+
+### The panel never gets a taskbar button
+
+- Status: unverified
+- Needs: a build in which the panel has its window.
+- Appears: the panel at the top centre of the screen, until you close it.
+- Steps:
+  1. Start `target\release\notch.exe`.
+  2. Look at the taskbar, press Alt+Tab, and press Win+Tab.
+  3. Open the panel and look again.
+- Pass: the logo is nowhere on the taskbar as a button, and the panel is
+  not among the windows of Alt+Tab or Win+Tab, open or closed. The logo
+  only shows in the tray.
+- Why by hand: the taskbar belongs to the visible desktop.
