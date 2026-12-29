@@ -6,10 +6,14 @@
 //! path, and a file that has gone is shown as missing until the user
 //! takes it off.
 //!
-//! Everything here is pure and tested without a disk or a window.
+//! [`model`], [`select`], [`targets`], [`kind`] and [`payload`] are pure
+//! and tested without a disk or a window. [`disk`] looks at files and
+//! [`store`] keeps the list in the data folder.
 
+pub mod disk;
 pub mod kind;
 pub mod model;
 pub mod payload;
 pub mod select;
+pub mod store;
 pub mod targets;

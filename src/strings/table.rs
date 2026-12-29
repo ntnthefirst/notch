@@ -376,4 +376,17 @@ texts! {
     ShelfFull =>
         "Er is geen plaats meer. Haal eerst iets weg.",
         "There is no room left. Take something off first.";
+    /// The saved list of kept files made no sense. The files it named are
+    /// where they always were.
+    ShelfListDamaged =>
+        "De lijst met bewaarde bestanden was beschadigd en begint leeg. Je bestanden zelf zijn niet aangeraakt.",
+        "The list of kept files was damaged and starts empty. Your files themselves were not touched.";
+    /// The saved list is there but cannot be opened.
+    ShelfListUnreadable =>
+        "De lijst met bewaarde bestanden kon niet gelezen worden.",
+        "The list of kept files could not be read.";
+    /// Writing the list of kept files failed.
+    ShelfListNotSaved =>
+        "De lijst met bewaarde bestanden kon niet opgeslagen worden.",
+        "The list of kept files could not be saved.";
 }
