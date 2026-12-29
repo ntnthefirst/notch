@@ -12,6 +12,7 @@ pub mod color;
 pub mod convert;
 pub mod edit;
 pub mod focus;
+pub mod icons;
 pub mod media;
 pub mod motion;
 pub mod notes;

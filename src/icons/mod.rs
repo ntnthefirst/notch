@@ -1,0 +1,55 @@
+//! The icon family: outline icons drawn by one hand, with a filled drawing
+//! for selected states.
+//!
+//! The drawings are SVG files in `assets/icons`, one per icon, on a grid of
+//! 24 units with lines of 1.75. A file `name-fill.svg` is the filled
+//! drawing of `name.svg`. The build turns them into the data behind
+//! [`Icon`], so nothing reads SVG at run time.
+//!
+//! [`paint`] draws an icon in a rectangle. The three icons that change
+//! shape have a painter of their own that takes a progress from 0 to 1:
+//! [`paint_play_pause`], [`paint_check`], and [`paint_struck`] for a slash
+//! that is drawn on, as on a microphone that gets muted.
+
+mod data;
+mod fit;
+pub mod motion;
+mod paint;
+mod path;
+mod snap;
+
+// The converter of the build, here as well so that its tests run with all
+// the others.
+#[cfg(test)]
+#[path = "../../build/icons/family.rs"]
+mod source;
+#[cfg(test)]
+mod tests;
+
+pub use data::{Glyph, Icon, Stem};
+pub use fit::stroke_width;
+pub use paint::{paint, paint_check, paint_play_pause, paint_struck};
+pub use path::Path;
+
+/// Which drawing of an icon to use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    Outline,
+    /// For selected states. An icon without a filled drawing of its own
+    /// shows its outline.
+    Filled,
+}
+
+impl Style {
+    pub const ALL: [Self; 2] = [Self::Outline, Self::Filled];
+}
+
+impl Icon {
+    /// The drawing of the icon in `style`.
+    pub const fn glyph(self, style: Style) -> &'static Glyph {
+        match style {
+            Style::Outline => self.outline(),
+            Style::Filled => self.filled(),
+        }
+    }
+}
