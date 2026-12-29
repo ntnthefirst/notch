@@ -26,6 +26,9 @@ mod motion;
 pub mod units;
 mod word;
 
+#[cfg(test)]
+mod tests;
+
 pub use editor::Editor;
 pub use motion::Motion;
 
