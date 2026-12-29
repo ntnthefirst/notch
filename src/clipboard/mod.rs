@@ -10,4 +10,5 @@
 //! content cannot reach a log or an error message by accident.
 
 pub mod calc;
+pub mod classify;
 pub mod privacy;

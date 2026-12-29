@@ -16,3 +16,6 @@ pub const CALC_MAX_DIGITS: usize = 12;
 
 /// Decimal places a result shows at most.
 pub const CALC_MAX_DECIMALS: usize = 10;
+
+/// Longest text that is tried as a colour, in bytes.
+pub const COLOUR_MAX_LENGTH: usize = 64;
