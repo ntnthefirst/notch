@@ -141,7 +141,7 @@ fn ring(fields: &mut Fields<'_>, context: &Context<'_>) -> Result<Ring, Problem>
         value: amount(fields, context)?,
         max: scale(fields)?,
         label: context.template(fields, "label", LABEL_MAX_CHARS)?,
-        text: context.template(fields, "text", UNIT_MAX_CHARS)?,
+        text: context.template(fields, "text", LABEL_MAX_CHARS)?,
     })
 }
 
