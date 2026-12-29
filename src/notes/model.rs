@@ -12,6 +12,7 @@
 //! changes that are not written yet, and the store acts on that.
 
 mod checklist;
+mod disk;
 mod note;
 
 #[cfg(test)]
@@ -20,6 +21,7 @@ mod tests;
 use std::cmp::Reverse;
 
 pub use checklist::CheckLine;
+pub(super) use disk::Stored;
 pub use note::{Note, NoteId, Unsaved};
 
 use crate::strings::Text;
