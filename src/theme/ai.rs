@@ -87,3 +87,9 @@ pub const ASK_POLL_MS: u64 = 400;
 /// How long past its deadline the MCP server still waits for the panel to
 /// close a question, before it reports no answer by itself.
 pub const ASK_GRACE_MS: u64 = 3 * SECOND_MS;
+/// How many polls in a row may go without a word from the panel before the
+/// MCP server takes the question for lost.
+pub const ASK_MISSES_MAX: u32 = 5;
+/// How many lines from the client may wait to be dealt with before the
+/// MCP server stops reading for a moment.
+pub const MCP_LINES_QUEUED: usize = 16;

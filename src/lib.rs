@@ -17,6 +17,7 @@ pub mod focus;
 pub mod geometry;
 pub mod ipc;
 pub mod json;
+pub mod mcp;
 pub mod media;
 pub mod motion;
 pub mod notes;
