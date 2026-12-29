@@ -1,0 +1,46 @@
+[package]
+name = "notch"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A light panel at the top edge of the screen, for Windows"
+repository = "https://github.com/ntnthefirst/notch"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "notch"
+path = "src/main.rs"
+
+[features]
+# Development and test tooling, such as the isolated test profile. Never
+# part of a release build.
+dev = []
+
+[dependencies.windows]
+version = "0.58"
+features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

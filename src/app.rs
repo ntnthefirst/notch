@@ -1,0 +1,108 @@
+//! Process entry: reads the command line, picks the profile and runs.
+
+use std::io::Write;
+use std::process::ExitCode;
+
+use crate::cli::{self, Command, Invocation};
+use crate::platform::{folders, instance, locale};
+use crate::profile::Profile;
+use crate::strings::{Lang, Text};
+
+/// Exit code for a command line that could not be understood.
+const EXIT_USAGE: u8 = 2;
+
+/// Why the app could not do what it was started for.
+#[derive(Debug)]
+pub enum Failure {
+    Usage(cli::CliError),
+    /// A Windows call the app cannot run without has failed.
+    Start(windows::core::Error),
+}
+
+impl Failure {
+    /// A short sentence for the user.
+    pub fn sentence(&self, lang: Lang) -> String {
+        match self {
+            Self::Usage(error) => error.sentence(lang),
+            Self::Start(error) => {
+                format!("{} ({:#010x})", Text::StartFailed.get(lang), error.code().0)
+            }
+        }
+    }
+
+    fn exit_code(&self) -> ExitCode {
+        match self {
+            Self::Usage(_) => ExitCode::from(EXIT_USAGE),
+            Self::Start(_) => ExitCode::FAILURE,
+        }
+    }
+}
+
+impl From<windows::core::Error> for Failure {
+    fn from(error: windows::core::Error) -> Self {
+        Self::Start(error)
+    }
+}
+
+pub fn main() -> ExitCode {
+    let lang = Lang::from_tags(&locale::preferred_ui_languages());
+    let outcome = cli::parse(std::env::args_os().skip(1))
+        .map_err(Failure::Usage)
+        .and_then(run);
+    match outcome {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(failure) => {
+            // The app has no console of its own. This reaches whoever
+            // started it with the output redirected, and nobody otherwise:
+            // a wrong command line must never open a dialog.
+            let _ = writeln!(std::io::stderr(), "{}", failure.sentence(lang));
+            failure.exit_code()
+        }
+    }
+}
+
+fn run(invocation: Invocation) -> Result<(), Failure> {
+    let profile = profile_for(&invocation)?;
+    match invocation.command {
+        Command::Run => run_panel(&profile),
+    }
+}
+
+fn profile_for(invocation: &Invocation) -> Result<Profile, Failure> {
+    #[cfg(feature = "dev")]
+    if let Some(dir) = &invocation.test_profile {
+        return Ok(Profile::test(dir));
+    }
+    #[cfg(not(feature = "dev"))]
+    let _ = invocation;
+    Ok(Profile::user(&folders::local_app_data()?))
+}
+
+fn run_panel(profile: &Profile) -> Result<(), Failure> {
+    let instance::Claim::Held(_instance) = instance::claim(profile.mutex_name())? else {
+        // The running instance already serves this user.
+        return Ok(());
+    };
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_usage_failure_names_the_option() {
+        let failure = Failure::Usage(cli::CliError::UnknownOption("--x".into()));
+        assert_eq!(failure.sentence(Lang::En), "Unknown option: --x");
+    }
+
+    #[test]
+    fn a_start_failure_carries_the_error_code() {
+        let error = windows::core::Error::from_hresult(windows::core::HRESULT(-2147024891));
+        let failure = Failure::Start(error);
+        assert_eq!(
+            failure.sentence(Lang::Nl),
+            "Notch kon niet starten. (0x80070005)"
+        );
+    }
+}

@@ -1,0 +1,3 @@
+[build]
+# Leave most cores to whoever is using the machine while this builds.
+jobs = 6

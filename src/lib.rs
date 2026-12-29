@@ -1,0 +1,10 @@
+//! Notch: a light panel at the top edge of the screen, for Windows.
+//!
+//! Pure logic (parsing, layout, geometry) lives apart from the Windows calls
+//! in [`platform`], so it can be tested without a window.
+
+pub mod app;
+pub mod cli;
+pub mod platform;
+pub mod profile;
+pub mod strings;

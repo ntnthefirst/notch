@@ -1,0 +1,34 @@
+//! Well-known folders of the signed-in user.
+
+use std::ffi::OsString;
+use std::os::windows::ffi::OsStringExt;
+use std::path::PathBuf;
+
+use windows::Win32::System::Com::CoTaskMemFree;
+use windows::Win32::UI::Shell::{FOLDERID_LocalAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+use windows::core::Result;
+
+/// The per-user, per-machine application data folder.
+pub fn local_app_data() -> Result<PathBuf> {
+    // SAFETY: the folder id is a valid GUID and no token means "this user".
+    let raw = unsafe { SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT, None) }?;
+    // SAFETY: on success `raw` points to a null-terminated string that we
+    // own. It is copied here and freed just below, and not used after.
+    let path = PathBuf::from(OsString::from_wide(unsafe { raw.as_wide() }));
+    // SAFETY: the shell allocated `raw` with the COM task allocator and
+    // hands ownership to the caller.
+    unsafe { CoTaskMemFree(Some(raw.as_ptr().cast())) };
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_app_data_is_an_absolute_existing_folder() {
+        let folder = local_app_data().unwrap();
+        assert!(folder.is_absolute());
+        assert!(folder.is_dir());
+    }
+}

@@ -1,0 +1,141 @@
+//! Command line parsing. Pure: it only looks at the arguments it is given.
+
+use std::ffi::OsString;
+#[cfg(feature = "dev")]
+use std::path::PathBuf;
+
+use crate::strings::{Lang, Text};
+
+/// What the process was started to do.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Command {
+    /// Run the panel.
+    Run,
+}
+
+/// The parsed command line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Invocation {
+    pub command: Command,
+    /// Use this folder as an isolated profile instead of the user's own.
+    #[cfg(feature = "dev")]
+    pub test_profile: Option<PathBuf>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CliError {
+    UnknownOption(String),
+    MissingValue(String),
+}
+
+impl CliError {
+    /// A short sentence for the person who typed the command.
+    pub fn sentence(&self, lang: Lang) -> String {
+        let (text, option) = match self {
+            Self::UnknownOption(option) => (Text::UnknownOption, option),
+            Self::MissingValue(option) => (Text::MissingValue, option),
+        };
+        format!("{}: {option}", text.get(lang))
+    }
+}
+
+/// Parses the arguments after the program name.
+pub fn parse<I>(args: I) -> Result<Invocation, CliError>
+where
+    I: IntoIterator<Item = OsString>,
+{
+    let mut invocation = Invocation {
+        command: Command::Run,
+        #[cfg(feature = "dev")]
+        test_profile: None,
+    };
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        let option = arg.to_string_lossy().into_owned();
+        if !apply(&option, &mut args, &mut invocation)? {
+            return Err(CliError::UnknownOption(option));
+        }
+    }
+    Ok(invocation)
+}
+
+/// Applies one option. Returns `false` when the option is not known.
+#[cfg(feature = "dev")]
+fn apply(
+    option: &str,
+    rest: &mut impl Iterator<Item = OsString>,
+    invocation: &mut Invocation,
+) -> Result<bool, CliError> {
+    let mut value = || {
+        rest.next()
+            .map(PathBuf::from)
+            .ok_or_else(|| CliError::MissingValue(option.to_owned()))
+    };
+    match option {
+        "--test-profile" => invocation.test_profile = Some(value()?),
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+/// Applies one option. A release build has no options yet.
+#[cfg(not(feature = "dev"))]
+fn apply(
+    _option: &str,
+    _rest: &mut impl Iterator<Item = OsString>,
+    _invocation: &mut Invocation,
+) -> Result<bool, CliError> {
+    Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_strs(args: &[&str]) -> Result<Invocation, CliError> {
+        parse(args.iter().map(OsString::from))
+    }
+
+    #[test]
+    fn no_arguments_runs_the_panel() {
+        let invocation = parse_strs(&[]).unwrap();
+        assert_eq!(invocation.command, Command::Run);
+    }
+
+    #[test]
+    fn unknown_options_are_reported_by_name() {
+        let error = parse_strs(&["--nope"]).unwrap_err();
+        assert_eq!(error, CliError::UnknownOption("--nope".into()));
+        assert_eq!(error.sentence(Lang::Nl), "Onbekende optie: --nope");
+        assert_eq!(error.sentence(Lang::En), "Unknown option: --nope");
+    }
+
+    #[cfg(not(feature = "dev"))]
+    #[test]
+    fn release_builds_do_not_know_the_test_profile() {
+        let error = parse_strs(&["--test-profile", "x"]).unwrap_err();
+        assert_eq!(error, CliError::UnknownOption("--test-profile".into()));
+    }
+
+    #[cfg(feature = "dev")]
+    mod dev {
+        use super::*;
+
+        #[test]
+        fn test_profile_takes_a_folder() {
+            let invocation = parse_strs(&["--test-profile", "some dir"]).unwrap();
+            assert_eq!(invocation.command, Command::Run);
+            assert_eq!(invocation.test_profile, Some(PathBuf::from("some dir")));
+        }
+
+        #[test]
+        fn an_option_without_its_value_is_an_error() {
+            let error = parse_strs(&["--test-profile"]).unwrap_err();
+            assert_eq!(error, CliError::MissingValue("--test-profile".into()));
+            assert_eq!(
+                error.sentence(Lang::Nl),
+                "Deze optie mist een waarde: --test-profile"
+            );
+        }
+    }
+}
