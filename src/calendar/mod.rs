@@ -8,6 +8,7 @@ pub mod event;
 pub mod ical;
 pub mod limits;
 pub mod rrule;
+pub mod store;
 pub mod zone;
 
 #[cfg(test)]

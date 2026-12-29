@@ -172,4 +172,16 @@ texts! {
     /// A calendar link gave something that is not a calendar.
     CalendarNotACalendar => "Op deze link staat geen agenda.",
         "There is no calendar behind this link.";
+    /// The event to change or remove is not there.
+    CalendarEventGone => "Deze afspraak bestaat niet meer.", "This event no longer exists.";
+    /// The subscribed calendar to change or remove is not there.
+    CalendarGone => "Deze agenda bestaat niet meer.", "This calendar no longer exists.";
+    /// An event was entered with its end before its start.
+    CalendarEndBeforeStart => "Het einde ligt voor het begin.",
+        "The end is before the start.";
+    /// The user's own calendar holds as many events as it can.
+    CalendarFull => "Je agenda zit vol.", "Your calendar is full.";
+    /// No more calendars can be subscribed to.
+    CalendarTooMany => "Je kunt geen agenda's meer toevoegen.",
+        "You cannot add more calendars.";
 }

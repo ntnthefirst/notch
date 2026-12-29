@@ -45,3 +45,6 @@ pub const MAX_TOTAL_PERIODS: i64 = 8_000_000;
 pub const MAX_CALENDAR_OCCURRENCES: usize = 100_000;
 /// The longest stretch of days an agenda is built for.
 pub const MAX_AGENDA_DAYS: u32 = 800;
+
+/// Calendars the user can subscribe to.
+pub const MAX_CALENDARS: usize = 32;
