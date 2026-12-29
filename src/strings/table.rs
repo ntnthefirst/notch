@@ -118,6 +118,18 @@ texts! {
         "Ctrl+Alt is the same as AltGr. With this shortcut you can no longer type";
     LayoutBelgian => "Belgisch AZERTY", "Belgian AZERTY";
     LayoutUsInternational => "VS internationaal", "US International";
+    /// Followed by the shortcut that could not be claimed.
+    ShortcutTaken =>
+        "Een ander programma gebruikt deze sneltoets al",
+        "Another program already uses this shortcut";
+    /// Followed by the shortcut that two actions of the app share.
+    ShortcutDuplicate =>
+        "Deze sneltoets gebruik je al voor iets anders",
+        "You already use this shortcut for something else";
+    /// Followed by the shortcut and the error code of Windows.
+    ShortcutRefused =>
+        "Windows kon deze sneltoets niet instellen",
+        "Windows could not set this shortcut";
 
     /// Suggestion for a copied link.
     ClipOpenLink => "Link openen", "Open link";

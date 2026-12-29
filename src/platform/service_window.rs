@@ -25,10 +25,15 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{Error, HSTRING, PCWSTR, Result};
 
-/// The app's own messages to the service window. Each has one meaning, so
+/// The messages features subscribe to: those of Windows under the names
+/// used here, and the app's own. Each of the app's own has one meaning, so
 /// two features can never mistake each other's messages.
 pub mod message {
     use windows::Win32::UI::WindowsAndMessaging::WM_APP;
+
+    /// A global shortcut was pressed. The first value is the number it
+    /// was registered under.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY as HOTKEY;
 
     /// The shell reports a click or a key press on the tray icon.
     pub const TRAY: u32 = WM_APP + 1;

@@ -7,6 +7,8 @@
 // in these files belong to them. A helper that fails should fail the test.
 #![allow(clippy::unwrap_used)]
 
+#[path = "system/hotkeys.rs"]
+mod hotkeys;
 #[path = "system/service_window.rs"]
 mod service_window;
 #[path = "system/support.rs"]

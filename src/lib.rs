@@ -17,6 +17,7 @@ pub mod dev;
 pub mod edit;
 pub mod focus;
 pub mod geometry;
+pub mod hotkeys;
 pub mod icons;
 pub mod ipc;
 pub mod json;

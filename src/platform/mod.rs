@@ -13,6 +13,7 @@ pub mod dragdrop;
 pub mod event;
 pub mod files;
 pub mod folders;
+pub mod hotkey;
 pub mod icon;
 pub mod identity;
 pub mod instance;
