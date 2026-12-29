@@ -3,6 +3,9 @@
 use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
+use std::rc::Rc;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::ai::hook;
 use crate::cli::{self, Command, Invocation};
@@ -10,11 +13,18 @@ use crate::cli::{self, Command, Invocation};
 use crate::dev;
 use crate::handover;
 use crate::mcp;
-use crate::platform::{folders, instance, locale};
+use crate::panel::clock::SystemClock;
+use crate::panel::desk::SystemDesk;
+use crate::panel::presenter::LayeredPresenter;
+use crate::panel::{self, Panel};
+use crate::platform::{display, folders, instance, locale, window};
 #[cfg(feature = "dev")]
 use crate::profile::Kind;
 use crate::profile::Profile;
+use crate::settings::store;
+use crate::storage::DataDir;
 use crate::strings::{Lang, Text};
+use crate::theme::panel::{SECOND_START_RETRY_MS, SECOND_START_WAIT_MS};
 
 /// Exit code for a command line that could not be understood.
 const EXIT_USAGE: u8 = 2;
@@ -76,6 +86,8 @@ pub fn main() -> ExitCode {
     // wrong in it, also before the command line is read, stays silent.
     #[cfg(feature = "dev")]
     dev::quiet_failures();
+    // Before anything asks Windows about a monitor or makes a window.
+    display::use_real_pixels();
 
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     // A hook runs in the middle of another program's work, which may read
@@ -139,12 +151,41 @@ fn profile_for(invocation: &Invocation) -> Result<Profile, Failure> {
     Ok(Profile::user(&folders::local_app_data()?))
 }
 
+/// Runs the panel until its window is closed. Everything it holds is let
+/// go of on the way out, in the reverse order of how it came to be: the
+/// window and what draws it, then the claim on the profile.
 fn run_panel(profile: &Profile) -> Result<(), Failure> {
     let instance::Claim::Held(_instance) = instance::claim(profile.mutex_name())? else {
-        // The running instance already serves this user.
+        ask_the_running_instance(profile);
         return Ok(());
     };
+    let loaded = store::load(&DataDir::new(profile.data_dir()));
+    if let Some(note) = &loaded.note {
+        // Nobody reads this unless the output is redirected, like every
+        // other message of the app so far. The panel runs on the defaults.
+        let lang = Lang::from_tags(&locale::preferred_ui_languages());
+        let _ = writeln!(std::io::stderr(), "{}", store::note_sentence(note, lang));
+    }
+    let panel = Panel::create(
+        profile.window_class(),
+        panel::mode_of(loaded.value.settings()),
+        Rc::new(SystemDesk),
+        Rc::new(SystemClock::start()),
+        Box::new(LayeredPresenter::new()?),
+    )?;
+    window::run_loop()?;
+    drop(panel);
     Ok(())
+}
+
+/// A second start does not open a second panel: it has the first one show
+/// itself. That one may still be starting and have no window yet, so this
+/// tries for a moment before it gives up.
+fn ask_the_running_instance(profile: &Profile) {
+    let deadline = Instant::now() + Duration::from_millis(SECOND_START_WAIT_MS);
+    while !panel::reveal_running(profile.window_class()) && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(SECOND_START_RETRY_MS));
+    }
 }
 
 #[cfg(test)]

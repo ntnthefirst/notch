@@ -6,6 +6,7 @@ pub mod controller;
 pub mod desk;
 pub mod focus;
 pub mod gesture;
+pub mod handler;
 pub mod hit;
 pub mod host;
 pub mod intents;
@@ -16,5 +17,5 @@ pub mod presenter;
 pub mod rig;
 pub mod watch;
 
-pub use host::{Panel, reveal_running};
+pub use host::{Panel, mode_of, reveal_running};
 pub use intents::{Intents, MediaIntent, PageIntent};

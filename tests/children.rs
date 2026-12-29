@@ -8,6 +8,7 @@
 use std::fs;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::thread;
 use std::time::{Duration, Instant};
 
 use notch::dev::desktop::{self, IsolatedDesktop};
@@ -15,7 +16,13 @@ use notch::dev::guard::{EXIT_REFUSED, REFUSAL};
 use notch::dev::process::{Child, Launch, Outcome};
 use notch::dev::report::Report;
 use notch::dev::scenes;
+use notch::panel::handler::PROBE;
+use notch::platform::window::{self, Message, WindowId};
 use notch::profile::Profile;
+use notch::settings::Document;
+use notch::settings::general::Mode;
+use notch::settings::store;
+use notch::storage::DataDir;
 
 /// The dev build of the app that cargo made for these tests.
 const NOTCH: &str = env!("CARGO_BIN_EXE_notch");
@@ -26,6 +33,13 @@ const PATIENCE: Duration = Duration::from_secs(30);
 
 /// How long the tests let a child hang before they stop it.
 const SHORT: Duration = Duration::from_millis(600);
+
+/// Time between two looks at something that is about to happen.
+const POLL: Duration = Duration::from_millis(20);
+
+/// What the panel answers when the tooling asks what it shows.
+const SHOWS_NOTHING: isize = 1;
+const SHOWS_THE_NOTCH: isize = 2;
 
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -112,17 +126,100 @@ fn a_child_without_a_desktop_of_its_own_shares_the_desktop_of_the_test() {
     assert!(!desktop::is_harness_name(&report.desktop));
 }
 
+/// Starts the panel itself, on a profile of its own in `dir`.
+fn start_panel(desktop: &IsolatedDesktop, dir: &Path) -> Child {
+    notch()
+        .arg("--test-profile")
+        .arg(dir)
+        .on_desktop(desktop)
+        .start()
+        .unwrap()
+}
+
+/// The window of the panel that runs on this profile, once it is there.
+fn panel_window(desktop: &IsolatedDesktop, dir: &Path) -> WindowId {
+    let profile = Profile::test(dir);
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        let found = desktop
+            .run(|| window::find(profile.window_class()))
+            .unwrap();
+        if let Some(found) = found {
+            return found;
+        }
+        assert!(Instant::now() < deadline, "the panel made no window");
+        thread::sleep(POLL);
+    }
+}
+
+/// What the panel behind this window shows, as it tells the tooling.
+fn panel_state(desktop: &IsolatedDesktop, panel: WindowId) -> Option<isize> {
+    desktop
+        .run(|| window::send(panel, Message::App(PROBE, 0, 0)))
+        .unwrap()
+}
+
+/// Closes the panel the way Windows does when the session ends.
+fn close_panel(desktop: &IsolatedDesktop, panel: WindowId) {
+    desktop
+        .run(|| window::ask_to_close(panel))
+        .unwrap()
+        .unwrap();
+}
+
 #[test]
-fn a_test_profile_runs_on_a_harness_desktop() {
+fn a_test_profile_runs_on_a_harness_desktop_until_its_window_is_closed() {
     let scratch = Scratch::new("accepted");
     let isolated = IsolatedDesktop::create().unwrap();
+    let profile = scratch.path("profile");
 
-    let child = notch()
-        .arg("--test-profile")
-        .arg(scratch.path("profile"))
-        .on_desktop(&isolated)
-        .start()
-        .unwrap();
+    let child = start_panel(&isolated, &profile);
+    let panel = panel_window(&isolated, &profile);
+    assert_eq!(panel_state(&isolated, panel), Some(SHOWS_NOTHING));
+    // It does not leave by itself: a while later it still answers.
+    thread::sleep(SHORT);
+    assert_eq!(panel_state(&isolated, panel), Some(SHOWS_NOTHING));
+    close_panel(&isolated, panel);
+    assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));
+}
+
+#[test]
+fn a_second_start_has_the_first_show_itself_and_leaves() {
+    let scratch = Scratch::new("second");
+    let isolated = IsolatedDesktop::create().unwrap();
+    let profile = scratch.path("profile");
+
+    let first = start_panel(&isolated, &profile);
+    let panel = panel_window(&isolated, &profile);
+    assert_eq!(panel_state(&isolated, panel), Some(SHOWS_NOTHING));
+
+    let second = start_panel(&isolated, &profile);
+    assert_eq!(second.wait(PATIENCE).unwrap(), Outcome::Exited(0));
+    let deadline = Instant::now() + PATIENCE;
+    while panel_state(&isolated, panel) != Some(SHOWS_THE_NOTCH) {
+        assert!(Instant::now() < deadline, "the first panel stayed hidden");
+        thread::sleep(POLL);
+    }
+
+    close_panel(&isolated, panel);
+    assert_eq!(first.wait(PATIENCE).unwrap(), Outcome::Exited(0));
+}
+
+#[test]
+fn the_mode_in_the_settings_file_applies_from_the_start() {
+    let scratch = Scratch::new("settings");
+    let isolated = IsolatedDesktop::create().unwrap();
+    let profile = scratch.path("profile");
+    let mut document = Document::default();
+    let mut settings = document.settings().clone();
+    settings.general.mode = Mode::AlwaysVisible;
+    document.set(settings);
+    store::save(&DataDir::new(&profile), &document).unwrap();
+
+    let child = start_panel(&isolated, &profile);
+    let panel = panel_window(&isolated, &profile);
+    assert_eq!(panel_state(&isolated, panel), Some(SHOWS_THE_NOTCH));
+    close_panel(&isolated, panel);
     assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));
 }
 
@@ -154,13 +251,18 @@ fn allowing_visibility_lifts_the_refusal() {
     let scratch = Scratch::new("allowed");
     let unmarked = IsolatedDesktop::create_unmarked().unwrap();
 
+    let profile = scratch.path("profile");
+
     let child = notch()
         .arg("--test-profile")
-        .arg(scratch.path("profile"))
+        .arg(&profile)
         .arg("--allow-visible")
         .on_desktop(&unmarked)
         .start()
         .unwrap();
+    // Not refused: the panel is up, and runs until its window is closed.
+    let panel = panel_window(&unmarked, &profile);
+    close_panel(&unmarked, panel);
     assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));
 }
 

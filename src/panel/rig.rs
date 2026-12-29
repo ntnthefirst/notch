@@ -6,7 +6,8 @@ use std::rc::Rc;
 
 use super::clock::ManualClock;
 use super::desk::ScriptedDesk;
-use super::host::{Panel, TIMERS, timer_number};
+use super::handler::{TIMERS, timer_number};
+use super::host::Panel;
 use super::presenter::LayeredPresenter;
 use crate::platform::display::Monitor;
 use crate::platform::px::PxPoint;

@@ -57,3 +57,10 @@ pub const SWIPE_DISTANCE: i32 = 120;
 /// A sideways slide keeps reporting while the fingers coast. Only after a
 /// pause this long does the next report start a new swipe.
 pub const SWIPE_PAUSE_MS: u32 = 180;
+
+/// How long a second start of the app keeps looking for the window of the
+/// first, which may still be starting itself.
+pub const SECOND_START_WAIT_MS: u64 = 1000;
+
+/// Time between two of those looks.
+pub const SECOND_START_RETRY_MS: u64 = 50;
