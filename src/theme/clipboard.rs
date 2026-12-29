@@ -22,3 +22,6 @@ pub const COLOUR_MAX_LENGTH: usize = 64;
 
 /// Longest text that is tried as a link, in bytes.
 pub const LINK_MAX_LENGTH: usize = 2048;
+
+/// Longest text that is tried as a date or time, in bytes.
+pub const DATE_MAX_LENGTH: usize = 64;
