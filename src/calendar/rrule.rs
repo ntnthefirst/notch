@@ -3,9 +3,11 @@
 //! A [`Rule`] is the `RRULE` of RFC 5545 with the parts calendars use in
 //! practice: daily, weekly, monthly and yearly repeats, narrowed or widened
 //! by weekday, day of the month, month and position. [`expand`] walks one
-//! rule on a single clock.
+//! rule on a single clock; [`occurrences`] works out when the events of a
+//! calendar take place, with their zones, exceptions and replacements.
 
 mod expand;
+mod occurrences;
 mod period;
 
 #[cfg(test)]
@@ -13,9 +15,14 @@ mod tests_expand;
 #[cfg(test)]
 mod tests_monthly;
 #[cfg(test)]
+mod tests_occurrences;
+#[cfg(test)]
 mod tests_yearly;
+#[cfg(test)]
+mod tests_zones;
 
 pub use expand::expand;
+pub use occurrences::{Occurrence, OccurrenceTime, occurrences};
 
 use super::date::{Date, DateTime, Timestamp, Weekday};
 

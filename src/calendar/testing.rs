@@ -1,7 +1,11 @@
 //! Shared helpers for the calendar tests: short constructors and two real
 //! zones with daylight saving, one on each side of the Atlantic.
 
+use super::clock::Clock;
 use super::date::{Date, DateTime, Time, Timestamp, Weekday};
+use super::event::Event;
+use super::ical;
+use super::rrule::{Occurrence, OccurrenceTime};
 use super::zone::{DayRule, NamedZones, Observance, Repeat, RuleZone, UtcOffset};
 
 pub const BRUSSELS: &str = "Europe/Brussels";
@@ -83,13 +87,53 @@ pub fn zones() -> NamedZones {
     zones
 }
 
+/// A day written as `2024-02-29`.
+pub fn day_text(day: Date) -> String {
+    format!("{:04}-{:02}-{:02}", day.year(), day.month(), day.day())
+}
+
 /// Days written as `2024-02-29`, to keep long lists of expected dates short.
 pub fn days(moments: &[DateTime]) -> Vec<String> {
     moments
         .iter()
-        .map(|moment| {
-            let day = moment.date();
-            format!("{:04}-{:02}-{:02}", day.year(), day.month(), day.day())
+        .map(|moment| day_text(moment.date()))
+        .collect()
+}
+
+/// The events of a feed, given the lines inside its calendar.
+pub fn events(lines: &str) -> Vec<Event> {
+    let text = format!("BEGIN:VCALENDAR\n{lines}\nEND:VCALENDAR\n");
+    ical::parse(text.as_bytes()).unwrap().events
+}
+
+/// One event, given its lines.
+pub fn event(lines: &str) -> Event {
+    let mut events = events(&format!("BEGIN:VEVENT\n{lines}\nEND:VEVENT"));
+    assert_eq!(events.len(), 1);
+    events.remove(0)
+}
+
+/// Occurrences as the viewer reads them: `2024-03-04 09:00 +60` for one
+/// that starts then and lasts 60 minutes, `2024-05-10 x3` for three whole
+/// days.
+pub fn shown(found: &[Occurrence], clock: &Clock) -> Vec<String> {
+    found
+        .iter()
+        .map(|occurrence| match occurrence.time {
+            OccurrenceTime::AllDay { start, end } => {
+                format!("{} x{}", day_text(start), end.days_since(start))
+            }
+            OccurrenceTime::Timed { start, end } => {
+                let reading = clock.local(start);
+                let time = reading.time();
+                format!(
+                    "{} {:02}:{:02} +{}",
+                    day_text(reading.date()),
+                    time.hour(),
+                    time.minute(),
+                    end.since(start).as_seconds() / 60
+                )
+            }
         })
         .collect()
 }

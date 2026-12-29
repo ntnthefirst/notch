@@ -1,6 +1,7 @@
 //! The calendar engine. Everything in here is pure: no clock, no files, no
 //! Windows calls. Time zone data comes in through [`zone::Zones`].
 
+pub mod clock;
 pub mod date;
 pub mod event;
 pub mod ical;

@@ -23,6 +23,18 @@ pub fn expand(
     until: Option<DateTime>,
     window: Range<DateTime>,
 ) -> Vec<DateTime> {
+    expand_within(rule, start, until, window, &mut { MAX_PERIODS })
+}
+
+/// As [`expand`], taking the periods it walks through out of `budget`, so
+/// that many rules together stay within one bound.
+pub(super) fn expand_within(
+    rule: &Rule,
+    start: DateTime,
+    until: Option<DateTime>,
+    window: Range<DateTime>,
+    budget: &mut i64,
+) -> Vec<DateTime> {
     let mut found = Vec::new();
     let mut left = match rule.end {
         End::Count(count) => Some(count),
@@ -48,9 +60,10 @@ pub fn expand(
         let Some(period) = periods.nth(index) else {
             break;
         };
-        if period.first_day_number() > last_day.day_number() {
+        if period.first_day_number() > last_day.day_number() || *budget <= 0 {
             break;
         }
+        *budget -= 1;
         period.days(rule, start.date(), &mut days);
         for day in &days {
             let at = day.at(start.time());

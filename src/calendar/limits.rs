@@ -38,5 +38,10 @@ pub const MAX_OBSERVANCES: usize = 512;
 pub const MAX_PERIODS: i64 = 200_000;
 /// Occurrences one event yields in one expansion.
 pub const MAX_OCCURRENCES: usize = 4_096;
+/// Periods all the repeat rules of one calendar are followed through
+/// together when its occurrences are worked out.
+pub const MAX_TOTAL_PERIODS: i64 = 8_000_000;
+/// Occurrences one calendar yields for one stretch of days.
+pub const MAX_CALENDAR_OCCURRENCES: usize = 100_000;
 /// The longest stretch of days an agenda is built for.
 pub const MAX_AGENDA_DAYS: u32 = 800;
