@@ -52,6 +52,22 @@ impl Direction {
     }
 }
 
+/// One step of a path.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Step {
+    Line(Point),
+    /// A cubic Bezier curve: two control points, then the end point.
+    Curve(Point, Point, Point),
+}
+
+impl Step {
+    pub fn end(&self) -> Point {
+        match *self {
+            Self::Line(end) | Self::Curve(_, _, end) => end,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

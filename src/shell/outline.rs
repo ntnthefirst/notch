@@ -6,7 +6,7 @@
 //! corner: it reaches further along the edges than a circular arc would, so
 //! the curvature eases in instead of starting abruptly.
 
-use crate::geometry::{Direction, Point};
+use crate::geometry::{Direction, Point, Step};
 use crate::theme;
 
 /// Distance from each edge at which a circular arc of radius 1 crosses the
@@ -61,22 +61,6 @@ impl ShellGeometry {
         let wanted = self.corner.max(0.0) * theme::shell::CORNER_REACH;
         let below_shoulder = (self.height - self.shoulder_reach()).max(0.0);
         wanted.min(self.width.max(0.0) / 2.0).min(below_shoulder)
-    }
-}
-
-/// One step of a closed path.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Step {
-    Line(Point),
-    /// A cubic Bezier curve: two control points, then the end point.
-    Curve(Point, Point, Point),
-}
-
-impl Step {
-    pub fn end(&self) -> Point {
-        match *self {
-            Self::Line(end) | Self::Curve(_, _, end) => end,
-        }
     }
 }
 

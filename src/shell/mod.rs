@@ -2,4 +2,4 @@
 
 pub mod outline;
 
-pub use outline::{Outline, ShellGeometry, Step, outline};
+pub use outline::{Outline, ShellGeometry, outline};
