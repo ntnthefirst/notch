@@ -7,6 +7,7 @@ pub mod app;
 pub mod cli;
 pub mod focus;
 pub mod geometry;
+pub mod json;
 pub mod platform;
 pub mod profile;
 pub mod shell;
