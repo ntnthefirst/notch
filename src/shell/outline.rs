@@ -34,7 +34,7 @@ impl ShellGeometry {
             left,
             width: theme::shell::SMALL_WIDTH,
             height: theme::shell::SMALL_HEIGHT,
-            shoulder: theme::shell::SHOULDER,
+            shoulder: theme::shell::SMALL_SHOULDER,
             corner: theme::shell::SMALL_CORNER,
         }
     }
@@ -45,7 +45,7 @@ impl ShellGeometry {
             left,
             width: theme::shell::OPEN_WIDTH,
             height: theme::shell::OPEN_HEIGHT,
-            shoulder: theme::shell::SHOULDER,
+            shoulder: theme::shell::OPEN_SHOULDER,
             corner: theme::shell::OPEN_CORNER,
         }
     }
