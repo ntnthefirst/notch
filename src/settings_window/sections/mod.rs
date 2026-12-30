@@ -67,8 +67,8 @@ impl Section {
     pub(super) const fn icon(self) -> Icon {
         match self {
             Self::General => Icon::Settings,
-            Self::Appearance => Icon::Home,
-            Self::Pages => Icon::DragHandle,
+            Self::Appearance => Icon::Color,
+            Self::Pages => Icon::Widgets,
             Self::Calendar => Icon::Calendar,
             Self::Notifications => Icon::Bell,
             Self::Focus => Icon::Focus,

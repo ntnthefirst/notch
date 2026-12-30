@@ -33,7 +33,9 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             .note(cx.model.data_folder.clone())
             .buttons(vec![Press::new(COPY, cx.say(Text::PrefsCopy))])
             .into(),
-        Line::new(KEPT, list).into(),
+        Line::new(KEPT, cx.say(Text::PrefsKeptHere))
+            .note(list)
+            .into(),
         Line::new(KEPT.child("memory"), cx.say(Text::PrefsKeptMemory))
             .note(cx.say(Text::PrefsKeptClipboard))
             .into(),

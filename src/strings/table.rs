@@ -1428,6 +1428,7 @@ texts! {
 
     PrefsKept => "Wat Notch bewaart", "What Notch keeps";
     PrefsDataFolder => "Map", "Folder";
+    PrefsKeptHere => "In die map", "In that folder";
     PrefsCopy => "Kopiëren", "Copy";
     PrefsKeptSettings => "Instellingen", "Settings";
     PrefsKeptNotes => "Notities, ook verwijderde", "Notes, deleted ones too";

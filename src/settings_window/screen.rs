@@ -30,7 +30,7 @@ const NOTICE: Id = Id::new("settings.notice");
 /// settings: each call is lent them.
 pub struct Screen {
     kit: Kit,
-    state: State,
+    pub(super) state: State,
     /// Where the content of the last frame lay.
     view: Rect,
     /// The width of the last frame, to tell the sides apart.

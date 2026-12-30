@@ -67,7 +67,11 @@ fn room(ui: &Ui<'_>, line: &Line, width: f32) -> Result<Room> {
         said.max(control.1)
     };
     top = top.max(ROW_MIN - 2.0 * ROW_PAD);
-    let below: f32 = line.below.iter().map(|below| SPACE + high_of(below)).sum();
+    let below: f32 = line
+        .below
+        .iter()
+        .map(|below| SPACE + high_of(ui, below))
+        .sum();
     Ok(Room {
         lead,
         words,
@@ -79,9 +83,9 @@ fn room(ui: &Ui<'_>, line: &Line, width: f32) -> Result<Room> {
     })
 }
 
-fn high_of(below: &Below) -> f32 {
+fn high_of(ui: &Ui<'_>, below: &Below) -> f32 {
     match below {
-        Below::Field { .. } => FIELD_HEIGHT,
+        Below::Field { .. } => FIELD_HEIGHT.max(text::line(ui, BODY) + SPACE),
         Below::Swatches { .. } => SWATCH,
     }
 }
@@ -201,7 +205,11 @@ fn row(ui: &mut Ui<'_>, line: &Line, place: Rect, fields: &Fields) -> Result<()>
         place.width() - 2.0 * CARD_PAD,
         place.height() - 2.0 * ROW_PAD,
     );
-    let below: f32 = line.below.iter().map(|below| SPACE + high_of(below)).sum();
+    let below: f32 = line
+        .below
+        .iter()
+        .map(|below| SPACE + high_of(ui, below))
+        .sum();
     let top = Rect::new(
         inner.left(),
         inner.top(),
@@ -220,11 +228,15 @@ fn row(ui: &mut Ui<'_>, line: &Line, place: Rect, fields: &Fields) -> Result<()>
     } else {
         top.top() + (top.height() - said) / 2.0
     };
-    lead(
-        ui,
-        &line.lead,
-        Rect::new(top.left(), top.top(), room.lead, top.height()),
-    )?;
+    // A dot or a handle stands beside the title, unless the row is one
+    // line high.
+    let beside = if room.stacked || room.note > 0.0 {
+        let high = text::line(ui, BODY);
+        Rect::new(top.left(), words_top, room.lead, high)
+    } else {
+        Rect::new(top.left(), top.top(), room.lead, top.height())
+    };
+    lead(ui, &line.lead, beside)?;
     if room.title > 0.0 {
         let rect = Rect::new(left, words_top, room.words, room.title);
         let label = Label::new(&line.title)
@@ -254,9 +266,10 @@ fn row(ui: &mut Ui<'_>, line: &Line, place: Rect, fields: &Fields) -> Result<()>
     }
     let mut under = top.bottom() + SPACE;
     for below in &line.below {
-        let rect = Rect::new(left, under, inner.right() - left, high_of(below));
+        let high = high_of(ui, below);
+        let rect = Rect::new(left, under, inner.right() - left, high);
         controls::below(ui, below, rect, fields)?;
-        under += high_of(below) + SPACE;
+        under += high + SPACE;
     }
     Ok(())
 }

@@ -11,6 +11,8 @@ mod effect;
 mod fields;
 mod first_run;
 mod model;
+#[cfg(feature = "dev")]
+pub mod scenes;
 mod screen;
 mod sections;
 mod state;
