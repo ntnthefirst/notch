@@ -17,6 +17,7 @@ pub mod listening;
 pub mod model;
 pub mod players;
 pub mod report;
+pub mod source;
 pub mod timeline;
 pub mod waveform;
 
