@@ -44,6 +44,9 @@ pub struct Ports {
     pub data: DataDir,
     pub autostart: Autostart,
     pub menu: ExplorerMenu,
+    /// What Windows calls the app with this program name, such as
+    /// [`app_name::of`](crate::platform::app_name::of).
+    pub app_name: fn(&str) -> Option<String>,
     /// The profile folder, to shorten the paths shown.
     pub home: Option<std::path::PathBuf>,
     pub keys: Box<dyn Keys>,
@@ -135,9 +138,17 @@ impl Backend {
                 .iter()
                 .filter_map(|link| tool(link, self.ports.home.as_deref()))
                 .collect(),
-            habits,
+            habits: habits.into_iter().map(|usage| self.named(usage)).collect(),
             data_folder: self.ports.data.root().display().to_string(),
         }
+    }
+
+    /// `usage` under the name people know the app by, or its program name
+    /// with a capital.
+    fn named(&self, mut usage: AppUsage) -> AppUsage {
+        let known = (self.ports.app_name)(&usage.app);
+        usage.app = known.unwrap_or_else(|| capital(&usage.app));
+        usage
     }
 
     pub fn carry(&mut self, effect: SettingsEffect, book: &mut dyn Book) -> Outcome {
@@ -229,6 +240,12 @@ fn told(result: Result<(), crate::calendar::store::StoreError>, lang: Lang) -> O
     }
 }
 
+fn capital(name: &str) -> String {
+    let mut letters = name.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(letters).collect()
+}
+
 /// How one tool stands, once it has been looked up.
 fn tool(link: &ToolLink, home: Option<&Path>) -> Option<ToolState> {
     let state = link.state?;
@@ -245,10 +262,11 @@ fn tool(link: &ToolLink, home: Option<&Path>) -> Option<ToolState> {
 /// The path as the user knows it: from the profile folder where it is
 /// under it.
 fn short(path: &Path, home: Option<&Path>) -> String {
-    match home.and_then(|home| path.strip_prefix(home).ok()) {
+    let said = match home.and_then(|home| path.strip_prefix(home).ok()) {
         Some(below) => format!("~\\{}", below.display()),
         None => path.display().to_string(),
-    }
+    };
+    said.replace('/', "\\")
 }
 
 #[cfg(test)]

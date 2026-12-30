@@ -10,6 +10,7 @@ use crate::explorer_menu::fake::FakeClasses;
 use crate::pages::ai::{Change, LinkState, ToolLink};
 use crate::platform::protect::SecretLink;
 use crate::settings_window::CalendarEntry;
+use crate::smart::counters::AppUsage;
 use crate::storage::testing::TestDir;
 use crate::strings::Text;
 
@@ -94,6 +95,7 @@ fn world() -> World {
         autostart: Autostart::new(Box::new(run.clone()), &exe),
         menu: ExplorerMenu::new(Box::new(FakeClasses::default()), data, &exe),
         home: Some(folder.path().join("home")),
+        app_name: |stem| (stem == "code").then(|| "Visual Studio Code".to_owned()),
         keys: Box::new(keys),
     };
     let backend = Backend::new(ports, Document::default(), Lang::Nl, Vec::new());
@@ -184,6 +186,20 @@ fn a_taken_shortcut_keeps_the_old_one_and_says_why() {
 }
 
 #[test]
+fn habits_go_by_the_names_people_know() {
+    let world = world();
+    let usage = |app: &str| AppUsage {
+        app: app.to_owned(),
+        pages: Vec::new(),
+        formats: Vec::new(),
+    };
+    let habits = vec![usage("code"), usage("winword")];
+    let model = world.backend.model(&world.book, habits, &[]);
+    let names: Vec<_> = model.habits.iter().map(|u| u.app.as_str()).collect();
+    assert_eq!(names, ["Visual Studio Code", "Winword"]);
+}
+
+#[test]
 fn linking_is_left_to_the_app() {
     let mut world = world();
     let link = world.carry(SettingsEffect::Link(Tool::Codex));
@@ -213,7 +229,7 @@ fn a_tool_shows_once_it_was_looked_up() {
     let tools = world.backend.model(&world.book, Vec::new(), &links).tools;
     let seen: Vec<_> = tools.iter().map(|t| (t.installed, t.linked)).collect();
     assert_eq!(seen, [(false, false), (true, true)]);
-    assert!(tools[1].files[0].starts_with("~\\"));
+    assert_eq!(tools[1].files, ["~\\.codex\\config.toml"]);
 }
 
 #[test]

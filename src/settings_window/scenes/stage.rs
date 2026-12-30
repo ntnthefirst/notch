@@ -141,11 +141,11 @@ pub(super) fn model(lang: Lang) -> Model {
                 installed: tool != Tool::Codex,
                 linked: tool == Tool::ClaudeCode,
                 busy: false,
-                files: vec!["~/.claude.json".to_owned(), "settings.json".to_owned()],
+                files: sample_files(tool),
             })
             .collect(),
         habits: vec![AppUsage {
-            app: "code".to_owned(),
+            app: "Visual Studio Code".to_owned(),
             pages: vec![Used {
                 name: "clipboard".to_owned(),
                 uses: 12,
@@ -291,4 +291,14 @@ impl Stage {
     pub(super) fn press(&mut self, key: crate::ui::Key) -> Vec<SettingsEffect> {
         self.act(Input::Key(Stroke::new(key)))
     }
+}
+
+/// The files linking each tool changes, written as the app writes them.
+fn sample_files(tool: Tool) -> Vec<String> {
+    let files: &[&str] = match tool {
+        Tool::ClaudeCode => &[r"~\.claude.json", r"~\.claude\settings.json"],
+        Tool::ClaudeDesktop => &[r"~\AppData\Roaming\Claude\claude_desktop_config.json"],
+        Tool::Codex => &[r"~\.codex\config.toml"],
+    };
+    files.iter().map(|&file| file.to_owned()).collect()
 }

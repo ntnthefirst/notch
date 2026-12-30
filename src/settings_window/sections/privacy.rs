@@ -4,6 +4,8 @@ use super::super::block::{Block, Line, Press};
 use super::super::effect::SettingsEffect;
 use super::super::state::Pending;
 use super::{Act, Cx};
+use crate::pages::page;
+use crate::settings::pages::Page;
 use crate::smart::counters::{AppUsage, Used};
 use crate::strings::Text;
 use crate::ui::{Emphasis, Id, Tone};
@@ -26,7 +28,8 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         Text::PrefsKeptWidgets,
         Text::PrefsKeptAi,
     ];
-    let list = kept.map(|text| cx.say(text)).join(", ");
+    // One to a line: some of them have a comma of their own.
+    let list = kept.map(|text| cx.say(text)).join("\n");
     let mut blocks = vec![
         cx.head(Text::PrefsKept),
         Line::new(FOLDER, cx.say(Text::PrefsDataFolder))
@@ -48,11 +51,12 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             false,
         )
         .into(),
+        cx.head(Text::PrefsCounters),
         clearing(
             cx,
             HABITS,
             Pending::ResetHabits,
-            (Text::PrefsCounters, Text::PrefsCountersNote),
+            (Text::PrefsCountersRow, Text::PrefsCountersNote),
             cx.model.habits.is_empty(),
         )
         .into(),
@@ -90,21 +94,17 @@ fn clearing(
 }
 
 fn habit(cx: &Cx<'_>, n: usize, usage: &AppUsage) -> Line {
-    let list = |title: Text, used: &[Used]| {
-        let each: Vec<String> = used
-            .iter()
-            .map(|u| format!("{} ({} {})", u.name, u.uses, cx.say(Text::PrefsUses)))
-            .collect();
-        (!each.is_empty()).then(|| format!("{}: {}", cx.say(title), each.join(", ")))
-    };
-    let said: Vec<String> = [
-        list(Text::CountersPages, &usage.pages),
-        list(Text::CountersFormats, &usage.formats),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
-    Line::new(APP.item(n as u64), usage.app.clone()).note(said.join(". "))
+    let said =
+        |name: String, used: &Used| format!("{name}, {} {}", used.uses, cx.say(Text::PrefsUses));
+    let pages = usage.pages.iter().map(|used| {
+        let page = Page::ALL.iter().find(|page| page.code() == used.name);
+        let name = page.map_or_else(|| used.name.clone(), |&page| cx.say(page::title(page)));
+        said(name, used)
+    });
+    let formats = usage.formats.iter();
+    let formats = formats.map(|used| said(used.name.to_uppercase(), used));
+    let each: Vec<String> = pages.chain(formats).collect();
+    Line::new(APP.item(n as u64), usage.app.clone()).note(each.join("\n"))
 }
 
 pub(super) fn activate(id: Id, act: &mut Act<'_>) {

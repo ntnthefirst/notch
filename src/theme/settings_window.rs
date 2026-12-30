@@ -28,7 +28,7 @@ pub const GROUP_GAP: f32 = SPACE_ZONE;
 pub const HEAD_GAP: f32 = SPACE;
 /// The most lines a title or an explanation runs to.
 pub const TITLE_LINES: u32 = 2;
-pub const NOTE_LINES: u32 = 5;
+pub const NOTE_LINES: u32 = 12;
 
 /// Words beside a control need at least this room; with less the control
 /// goes below them.
@@ -48,5 +48,15 @@ pub const SWATCH_RING: f32 = 2.0;
 
 /// The first run: its column, and the room of its mark and buttons.
 pub const FIRST_COLUMN: f32 = 520.0;
+/// The drawing of how the notch opens: its largest size, the least it is
+/// still worth drawing at, the outline of the screen, the notch and the
+/// pointer, the last two as parts of the screen's height.
+pub const ART_WIDTH: f32 = 260.0;
+pub const ART_HEIGHT: f32 = 160.0;
+pub const ART_LEAST: f32 = 64.0;
+pub const ART_LINE: f32 = 2.0;
+pub const ART_RADIUS: f32 = 10.0;
+pub const ART_NOTCH: (f32, f32) = (0.36, 0.16);
+pub const ART_POINTER: f32 = 0.30;
 pub const FIRST_PAD: f32 = 32.0;
 pub const FIRST_ICON: f32 = 40.0;

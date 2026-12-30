@@ -9,6 +9,7 @@ pub mod alone;
 pub mod app_bar;
 pub mod app_icon;
 pub mod app_launch;
+pub mod app_name;
 pub mod app_packages;
 pub mod app_window;
 pub mod apps;
