@@ -105,7 +105,8 @@ impl<'t> Label<'t> {
 
 impl Ui<'_> {
     /// Draws a text in `rect` and returns the rectangle its lines cover.
-    /// What does not fit ends in an ellipsis.
+    /// What does not fit across ends in an ellipsis; lines that are higher
+    /// than `rect` stick out of it, and the element says so.
     pub fn label(&mut self, rect: Rect, label: Label<'_>) -> Result<Rect> {
         let color = label.tone.color(self.palette());
         let covered = self.words(
@@ -117,7 +118,8 @@ impl Ui<'_> {
             label.align,
         )?;
         let id = label.id.unwrap_or(Id::new(label.text));
-        self.frame.add(id, Role::Text, rect).name(label.text);
+        let place = rect.union(&covered);
+        self.frame.add(id, Role::Text, place).name(label.text);
         Ok(covered)
     }
 }

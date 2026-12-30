@@ -72,6 +72,15 @@ impl Rect {
         }
     }
 
+    /// The smallest rectangle around both.
+    pub fn union(&self, other: &Self) -> Self {
+        let left = self.left().min(other.left());
+        let top = self.top().min(other.top());
+        let right = self.right().max(other.right());
+        let bottom = self.bottom().max(other.bottom());
+        Self::new(left, top, right - left, bottom - top)
+    }
+
     /// The rectangle grown by `by` on every side; shrunk when `by` is
     /// negative, never to less than nothing.
     pub fn grown(&self, by: f32) -> Self {
@@ -134,6 +143,14 @@ mod tests {
         let other = Rect::new(30.0, 10.0, 30.0, 30.0);
         assert_eq!(RECT.intersection(&other), Rect::new(30.0, 20.0, 10.0, 20.0));
         assert_eq!(other.intersection(&RECT), RECT.intersection(&other));
+    }
+
+    #[test]
+    fn the_union_holds_both() {
+        let other = Rect::new(30.0, 10.0, 30.0, 30.0);
+        assert_eq!(RECT.union(&other), Rect::new(10.0, 10.0, 50.0, 50.0));
+        assert_eq!(other.union(&RECT), RECT.union(&other));
+        assert_eq!(RECT.union(&RECT), RECT);
     }
 
     #[test]
