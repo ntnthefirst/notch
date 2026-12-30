@@ -97,6 +97,24 @@ Windows leaves a video that is protected against copying out of every
 picture it makes of a window. Notch cannot see that it happens, so the
 media page says it beside every live picture.
 
+## Glass blurs what lies behind it, but does not bend it
+
+Windows draws the blur behind the panel itself and gives a program no
+picture of what lies there. So Notch cannot bend the backdrop at the edges
+of the glass, as real glass does. The only other way is to record the
+screen all the time, which Notch does not do.
+
+Instead the glass has a dark tint, a little grain, and light along its
+edges that does not depend on the backdrop. The tint is dark on purpose:
+text has to stay readable over a white window too.
+
+## There is no glass before Windows 11
+
+Windows 10 has no documented way for a program like this to get the blur.
+There the panel is always solid. It is also solid on Windows 11 while
+transparency effects are off, in battery saver, under a contrast theme, and
+in a session that is shown on another PC, also when you chose glass.
+
 ## A minimised window has no live picture
 
 Windows keeps no picture of a window that is minimised. Notch says so in

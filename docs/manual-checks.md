@@ -299,6 +299,100 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Why by hand: which window has the keyboard on the real desktop may not
   be touched by a test.
 
+## Glass
+
+These need a build in which the panel is presented as glass. The tests run
+on a desktop that Windows does not draw, so they show that the window with
+the blur is there, lies right below the panel and lets the mouse through.
+They cannot show that a blur is seen at all.
+
+### The blur is there and stays inside the panel
+
+- Status: unverified
+- Needs: Windows 11 with transparency effects on, the PC on mains power,
+  and a light, a dark and a busy wallpaper.
+- Appears: the panel at the top centre of the screen, opening and closing.
+- Steps:
+  1. Close or minimise everything, so the wallpaper shows. Open the panel
+     over the light wallpaper, then over the dark and the busy one.
+  2. Over the busy wallpaper, look at the lower corners and the sides.
+  3. Open and close the panel ten times and watch its lower edge.
+  4. Leave the panel open and drag a window with text along behind it.
+  5. Do steps 2 and 3 on a screen at 100 percent and on one at 150 percent.
+- Pass:
+  - Step 1: the wallpaper shimmers through the lower part, blurred and dark.
+    The top of the panel is as black as the edge of the screen, and the
+    black runs out without a line or steps.
+  - Step 2: nothing blurred or light sticks out beside the round corners, and
+    the wallpaper next to the panel is sharp.
+  - Step 3: the blur never shows below or beside the panel, not for a single
+    frame. Nothing flashes, and nothing stays behind when the panel is gone.
+  - Step 4: the blurred picture follows the window at once.
+- Why by hand: only Windows makes the blur, and only on a screen.
+- If the lower part is dark but sharp, or plain dark, there is no blur. Note
+  the version of Windows with it.
+
+### Text reads over any wallpaper
+
+- Status: unverified
+- Needs: as above, and a white window such as an empty page in a browser.
+- Appears: the panel, over the white window.
+- Steps:
+  1. Open the panel over the white window and go through all pages.
+  2. Look at the grey second lines, placeholders and the red weekend days.
+  3. Hold down a button.
+- Pass: every text is easy to read. Cards and buttons stand out from the
+  panel by a light upper edge. A button that is held down gets lighter and a
+  little smaller.
+- Why by hand: the tests work out the contrast for the lightest backdrop
+  there is, but not how it feels.
+
+### Glass is smooth
+
+- Status: unverified
+- Needs: as above. A screen of 120 Hz or more when there is one.
+- Appears: the panel, opening and closing.
+- Steps:
+  1. Open and close the panel twenty times, at 100 and at 150 percent, over
+     the busy wallpaper.
+  2. Play a video in a window behind the panel and open it.
+  3. Do step 1 again with the appearance set to solid.
+- Pass: the movement is as even as with the solid look, and the video does
+  not stutter.
+- Why by hand: what the blur costs is spent by Windows, outside Notch.
+
+### Glass gives way and comes back
+
+- Status: unverified
+- Needs: as above, a laptop for step 2, and a second PC for step 4.
+- Appears: the panel changes from glass to solid and back.
+- Steps:
+  1. Open the panel. Turn transparency effects off and on again: Windows
+     Settings, Personalisation, Colours.
+  2. Turn battery saver on and off.
+  3. Turn on a contrast theme and turn it off.
+  4. Sign in to this PC from another one with Remote Desktop, open the
+     panel there, and go back to this PC.
+- Pass: every time the panel is solid within a second, without a flash or a
+  message, and glass again within a second after.
+- Why by hand: tests may not change a setting of Windows.
+
+### Clicks beside a glass panel reach what lies below
+
+- Status: unverified
+- Needs: as above, with a browser window at the top of the screen.
+- Appears: the panel.
+- Steps:
+  1. Open the panel over the browser. Click a link right beside the panel
+     and one right below it, less than a finger away.
+  2. Drag a file from Explorer to the panel, and another one past it to a
+     window below.
+- Pass: both links work, the panel takes the file, and the window below takes
+  the other one. The panel never gets the keyboard or a button in the
+  taskbar.
+- Why by hand: the tests only ask Windows for its own windows, not for one
+  of another program.
+
 ## To your phone
 
 ### Files go to and from a real phone
@@ -1878,8 +1972,8 @@ drawn without a window.
 - Pass: every text is easy to read on both, also the grey second lines.
   Hairlines and the edges of controls are one sharp pixel, text is sharp
   and has no coloured fringes, and nothing is blurred at 100 percent.
-- Why by hand: the pictures show the kit on the black shell and on a solid
-  card. Glass over a wallpaper cannot be drawn off screen.
+- Why by hand: the `glass-*` pictures show the kit over wallpapers made in
+  code, with a blur that only resembles that of Windows.
 
 ### Pointer, keyboard and touchpad drive the kit
 
