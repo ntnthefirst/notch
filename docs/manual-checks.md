@@ -1461,3 +1461,138 @@ drawn without a window.
   - Step 3: states change at once, nothing slides or fades, and the
     loading ring stands still.
 - Why by hand: a test never changes a real setting of Windows.
+## Clipboard
+
+There is one clipboard for the whole PC, and the hidden desktop the tests
+use shares it. So no test reads it, writes to it, listens to it or presses
+a key for a paste, not even once. The tests cover everything around it
+with a clipboard that exists inside the test: what is kept and what is
+refused, the byte layouts, the pictures, the keys of a paste. The part
+that talks to Windows was written and read with care and has never run.
+Every check below is the first time it does.
+
+All of them need the clipboard page in Notch. It does not exist yet: so
+far there is the history and the connection to Windows, with nothing on
+screen to show them. When the page is built, the steps must name the exact
+clicks, and where a step says "the history" it means that page.
+
+### Copied text, formatted text, files and pictures are kept
+
+- Status: unverified
+- Needs: the clipboard page. Notepad, a browser, Explorer and the Snipping
+  Tool.
+- Appears: Notch with its clipboard page, and those four programs, for a
+  few minutes.
+- Steps:
+  1. Start Notch. In Notepad, type a line, select it and press Ctrl+C.
+  2. In a browser, select a few words of a page that hold a link and some
+     bold text, and press Ctrl+C.
+  3. In Explorer, select one file and press Ctrl+C. Then select three
+     files and press Ctrl+C.
+  4. Press Win+Shift+S and drag a rectangle of about a quarter of the
+     screen. Then press Print Screen for the whole screen.
+  5. Open a picture in Paint, press Ctrl+A and Ctrl+C. Click somewhere
+     else, then press Ctrl+A and Ctrl+C again.
+  6. In Notepad, copy the line of step 1 once more.
+  7. Open the history after each step.
+- Pass:
+  - Step 1: the line is the newest item, with Notepad as the program it
+    came from.
+  - Step 2: the words are the newest item, with the browser as source.
+  - Step 3: one item for the single file and one for the three, each with
+    the names of the files.
+  - Step 4: one item for each picture, shown as a picture of the right
+    shape.
+  - Step 5: one item for the picture from Paint, not two.
+  - Step 6: the line is not there twice. The item of step 1 moved to the
+    front.
+  - Nothing is slow: a copy in another program finishes at once, also the
+    whole screen of step 4.
+- Why by hand: needs the real clipboard, which no test may touch.
+
+### What a password manager copies is never kept
+
+- Status: unverified
+- Needs: the clipboard page. A password manager that runs as a program of
+  its own, such as KeePassXC, Bitwarden or 1Password, with a made-up entry
+  in it. Use no real password for this check.
+- Appears: Notch with its clipboard page and the password manager.
+- Steps:
+  1. Copy a line in Notepad, so that the history has a newest item you
+     know.
+  2. In the password manager, copy the password of the made-up entry with
+     its copy button.
+  3. Open the history.
+  4. Paste into Notepad with Ctrl+V.
+  5. Wait until the password manager clears the clipboard, if it does,
+     and open the history again.
+- Pass:
+  - Step 3: the newest item is still the line of step 1. The password is
+    nowhere in the history, not as an item, not in the search.
+  - Step 4: the password is pasted. Notch did not take it off the
+    clipboard or change it.
+  - Step 5: nothing was added.
+- Known limit, not a fault: a password manager marks its copies so that
+  programs such as Notch leave them alone, and Notch obeys every such
+  mark. A password copied by hand from a web page, or by a browser
+  extension that sets no mark, looks like any other text and is kept.
+  Delete such an item from the history yourself.
+- Why by hand: needs the real clipboard and a real password manager.
+
+### What is copied in a private browser window is not kept
+
+- Status: unverified
+- Needs: the clipboard page. Edge or Chrome, and Firefox if you use it.
+- Appears: Notch with its clipboard page and a private browser window.
+- Steps:
+  1. Copy a line in Notepad, so that the history has a newest item you
+     know.
+  2. Open an InPrivate or Incognito window. Select a few words on a page
+     and press Ctrl+C.
+  3. In the same window, copy the address from the address bar.
+  4. Open the history.
+  5. Repeat steps 2 to 4 in a private window of Firefox.
+- Pass: the newest item is still the line of step 1 after every copy.
+- If it fails: write down the browser and its version. A browser decides
+  for itself whether it marks what is copied in a private window. Notch
+  can only obey a mark that is there, and a browser that sets none cannot
+  be told apart from a normal window. In that case this is recorded in the
+  README as a limit of that browser.
+- Why by hand: needs the real clipboard and a real browser.
+
+### An item from the history is pasted into Notepad and into Word
+
+- Status: unverified
+- Needs: the clipboard page, with the items of the first check in it.
+  Notepad and Word.
+- Appears: Notch with its clipboard page, Notepad and Word. Notch presses
+  Ctrl+V for you in the window you were typing in: this is the only place
+  where it presses keys, and only after your click or key on an item.
+- Steps:
+  1. Click in an empty Notepad window, so that it has the cursor. Open
+     the history and choose the plain line.
+  2. Do the same with the formatted words from the browser.
+  3. Click in an empty Word document. Open the history and choose the
+     formatted words.
+  4. Choose the same item again with Shift held, which pastes plain text.
+  5. Choose a picture, with the cursor in Word.
+  6. Choose the item of three files, with an Explorer folder in front.
+  7. Choose an older text item, then press Ctrl+V yourself in Notepad.
+  8. Open the history once more.
+- Pass:
+  - Step 1 and 2: the text appears in Notepad, once, at the cursor.
+    Notepad has the keyboard again afterwards: typing goes on there.
+  - Step 3: the words appear in Word with their link and bold text.
+  - Step 4: the same words appear without any formatting.
+  - Step 5: the picture appears in Word as it was copied.
+  - Step 6: the three files are copied into the folder.
+  - Step 7: Ctrl+V pastes that older item: choosing an item also puts it
+    on the clipboard.
+  - Step 8: pasting added no new items. No item is there twice.
+  - No key stays stuck: after each paste, typing a letter gives that
+    letter and not a shortcut.
+- Known limit, not a fault: Windows does not let a normal program press
+  keys in a window that runs as administrator. Pasting into such a window
+  puts the item on the clipboard and then needs your own Ctrl+V.
+- Why by hand: pressing keys in another window and replacing what is on
+  the clipboard are never done in a test.
