@@ -1,14 +1,14 @@
 //! Ties the clipboard history to the service window, where Windows
 //! reports every change of the clipboard.
 
-use std::cell::RefCell;
+use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 use std::time::SystemTime;
 
 use super::history::Limits;
 use super::item::ItemId;
 use super::paste::PasteMode;
-use super::port::{PasteError, PasteTarget, Port, ReadError, Subscription as Listening};
+use super::port::{Form, PasteError, PasteTarget, Port, ReadError, Subscription as Listening};
 use super::watch::{Outcome, Watch};
 use crate::platform::service_window::{
     Handle, Message, ServiceWindow, Subscription, message, timer,
@@ -87,6 +87,40 @@ impl LiveHistory {
             state.listening = Some(state.port.subscribe()?);
         }
         Ok(())
+    }
+
+    /// Stops the reports of Windows until [`LiveHistory::listen`] is
+    /// called again. What is copied meanwhile is never looked at.
+    pub fn stop_listening(&self) -> Result<(), ReadError> {
+        let mut state = self
+            .core
+            .state
+            .try_borrow_mut()
+            .map_err(|_| ReadError::Busy)?;
+        state.listening = None;
+        state.retries = None;
+        self.core.window.stop_timer(timer::CLIPBOARD_RETRY);
+        Ok(())
+    }
+
+    /// The history and its pictures, lent for as long as a frame draws
+    /// them. A change that is reported meanwhile is missed, so let go
+    /// before the thread handles its messages again. `None` while a
+    /// change is being looked at.
+    pub fn borrow(&self) -> Option<Ref<'_, Watch>> {
+        let state = self.core.state.try_borrow().ok()?;
+        Some(Ref::map(state, |state| &state.watch))
+    }
+
+    /// Puts a text on the clipboard that is not an item of the history,
+    /// such as the answer to a sum.
+    pub fn write_text(&self, text: &str) -> Result<(), PasteError> {
+        let mut state = self
+            .core
+            .state
+            .try_borrow_mut()
+            .map_err(|_| PasteError::Busy)?;
+        state.port.write(&[Form::Text(text)])
     }
 
     /// Reads the history and its pictures, for showing them. `None` while

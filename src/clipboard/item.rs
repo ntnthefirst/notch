@@ -17,6 +17,13 @@ const NAME_SEPARATOR: &str = ", ";
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ItemId(pub(super) u64);
 
+impl ItemId {
+    /// The number, to name the element of a list that shows the item.
+    pub const fn number(self) -> u64 {
+        self.0
+    }
+}
+
 /// What an item is. Decides its icon, its filter and its suggestion.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
