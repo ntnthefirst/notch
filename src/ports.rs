@@ -3,17 +3,17 @@
 //! Everything through which the app reaches outside itself sits behind a
 //! small trait, a port: the notification area, the global shortcuts, the
 //! windows of other programs, the list of programs that start with
-//! Windows, the menu of Explorer. Each port has two implementations, the
-//! real one and a fake that lives in memory.
+//! Windows, the menu of Explorer, the clipboard. Each port has two
+//! implementations, the real one and a fake that lives in memory.
 //!
 //! [`Ports::for_profile`] is the one place that picks, and it picks by the
 //! kind of profile alone. The profile of the user gets Windows. A test
 //! profile always gets the fakes, so a test run cannot put an icon in the
-//! taskbar, claim a shortcut or write the registry, whatever the code
-//! under test does.
+//! taskbar, claim a shortcut, write the registry or touch the clipboard,
+//! whatever the code under test does.
 //!
-//! A new port, such as the clipboard, the sound volume, notifications or
-//! the network, follows the same pattern:
+//! A new port, such as the sound volume, notifications or the network,
+//! follows the same pattern:
 //!
 //! 1. The feature module declares the trait, with a real implementation
 //!    in `system.rs` and a fake in `fake.rs`. The fake module is compiled
@@ -27,6 +27,7 @@
 //!    each of the two functions below that fill them.
 
 use crate::autostart::{RunKey, SystemRunKey};
+use crate::clipboard::port::{Port as Clipboard, SystemClipboard};
 use crate::explorer_menu::{Classes, SystemClasses};
 use crate::fullscreen::{Screen, SystemScreen};
 use crate::hotkeys::{Hotkeys, SystemHotkeys};
@@ -41,6 +42,7 @@ pub struct Ports {
     pub screen: Box<dyn Screen>,
     pub run_key: Box<dyn RunKey>,
     pub classes: Box<dyn Classes>,
+    pub clipboard: Box<dyn Clipboard>,
     /// The other ends of the fakes, when the ports are fakes.
     #[cfg(feature = "dev")]
     pub fakes: Option<Fakes>,
@@ -64,6 +66,7 @@ impl Ports {
             screen: Box::new(SystemScreen::new(window)),
             run_key: Box::new(SystemRunKey),
             classes: Box::new(SystemClasses),
+            clipboard: Box::new(SystemClipboard::new(window)),
             #[cfg(feature = "dev")]
             fakes: None,
         }
@@ -78,6 +81,7 @@ impl Ports {
             screen: Box::new(fakes.screen.clone()),
             run_key: Box::new(fakes.run_key.clone()),
             classes: Box::new(fakes.classes.clone()),
+            clipboard: Box::new(fakes.clipboard.clone()),
             fakes: Some(fakes),
         }
     }
@@ -93,4 +97,5 @@ pub struct Fakes {
     pub screen: crate::fullscreen::fake::FakeScreen,
     pub run_key: crate::autostart::fake::FakeRunKey,
     pub classes: crate::explorer_menu::fake::FakeClasses,
+    pub clipboard: crate::clipboard::port::fake::FakePort,
 }
