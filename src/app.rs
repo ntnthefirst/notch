@@ -3,6 +3,7 @@
 pub mod ai;
 pub mod calendar;
 pub mod calls;
+pub mod clipboard;
 pub mod focus;
 pub mod media;
 pub mod notifications;
