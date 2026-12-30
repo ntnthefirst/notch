@@ -77,7 +77,7 @@ unsafe extern "system" fn collect(window: HWND, list: LPARAM) -> BOOL {
     BOOL::from(handles.len() < limits::WINDOWS_MAX)
 }
 
-fn process_id(window: HWND) -> u32 {
+pub(super) fn process_id(window: HWND) -> u32 {
     let mut process_id = 0_u32;
     // SAFETY: the call accepts any window value and `process_id` is valid
     // for the write. For a window that is gone it stays zero.

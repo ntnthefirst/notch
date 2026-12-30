@@ -18,6 +18,9 @@ use crate::strings::{Lang, Text};
 
 #[cfg(any(test, feature = "dev"))]
 pub mod fake;
+mod system;
+
+pub use system::SystemClipboard;
 
 /// Why a look at the clipboard gave nothing. A copy that is not kept is
 /// not the user's concern, so this is never shown. It never holds content.

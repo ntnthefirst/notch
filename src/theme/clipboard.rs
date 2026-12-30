@@ -59,6 +59,14 @@ pub const DIRECT_PASTE_SLOTS: usize = 9;
 /// stands at its start, and a keystroke must stay cheap.
 pub const SEARCH_WINDOW_BYTES: usize = 4 * 1024;
 
+/// Times the clipboard is tried when another program holds it open.
+pub const OPEN_ATTEMPTS: u32 = 5;
+
+/// Wait between two of those tries, in milliseconds. All tries together
+/// stay well under a tenth of a second, because the thread that waits is
+/// the one that owns the window.
+pub const OPEN_RETRY_MS: u32 = 10;
+
 /// Pixels a copied picture has at most: two 4K screens side by side. A
 /// larger one is not kept, so that looking at it cannot exhaust memory.
 pub const PICTURE_MAX_PIXELS: usize = 7680 * 2160;
@@ -73,3 +81,10 @@ pub const FILES_MAX: usize = 2_000;
 /// Formats one clipboard change is expected to offer at most. Listing them
 /// stops there, and a change with more is not kept.
 pub const FORMATS_MAX: usize = 512;
+
+/// Times the window to paste into is looked at while it comes to the
+/// front.
+pub const PASTE_FOCUS_ATTEMPTS: u32 = 10;
+
+/// Wait between two of those looks, in milliseconds.
+pub const PASTE_FOCUS_WAIT_MS: u32 = 10;

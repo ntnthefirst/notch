@@ -10,6 +10,7 @@ pub mod apps;
 pub mod audio;
 pub mod bitmap;
 pub mod brightness;
+pub mod clipboard;
 pub mod codepage;
 pub mod com;
 pub mod consent_store;
