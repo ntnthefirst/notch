@@ -9,6 +9,10 @@
 //! window has it draw the small notch or the open panel and hands it the
 //! input. `docs/pages.md` is the guide to building a page.
 
+pub mod context;
 pub mod format;
 pub mod layout;
+pub mod smart;
 pub mod text;
+
+pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
