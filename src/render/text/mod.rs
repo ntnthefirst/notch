@@ -15,7 +15,6 @@ mod cache;
 mod fonts;
 mod layout;
 mod typesetter;
-mod units;
 
 #[cfg(test)]
 mod tests;

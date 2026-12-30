@@ -10,7 +10,7 @@ use windows::Win32::Graphics::DirectWrite::{
 };
 use windows::core::Result;
 
-use super::units;
+use crate::edit::units;
 use crate::geometry::{Point, Rect, Size};
 
 /// Rectangles of a selection that are read without asking for memory. A
