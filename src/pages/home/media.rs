@@ -13,8 +13,8 @@ use crate::media::{Command, Media, Session, Status as Playing};
 use crate::render::Result;
 use crate::strings::Text;
 use crate::theme::home::{
-    ARTWORK, ARTWORK_COMPACT, ARTWORK_GAP, ARTWORK_RADIUS, COMPACT_TEXT_FROM, HINT_GAP, HINT_LINES,
-    PLAY as PLAY_SIDE, SKIP, TITLE_LINES, TRANSPORT_GAP, TRANSPORT_SPACE,
+    ARTWORK, ARTWORK_COMPACT, ARTWORK_GAP, ARTWORK_RADIUS, COMPACT_TEXT_FROM, GLOW_RADIUS,
+    HINT_GAP, HINT_LINES, PLAY as PLAY_SIDE, SKIP, TITLE_LINES, TRANSPORT_GAP, TRANSPORT_SPACE,
 };
 use crate::theme::typography::{BODY, CAPTION, TITLE};
 use crate::ui::{Button, Id, Image, Label, Picture, Symbol, Tone, Ui};
@@ -56,7 +56,7 @@ pub(super) fn draw(ui: &mut Ui<'_>, place: &mut Place<'_>, cx: &Context<'_>) -> 
     let shines = session.is_playing() && !place.is_travelling();
     let lit = ui.levels(GLOW, shines).on;
     if let Picture::Ready(pixels) = cx.models.artwork {
-        glow::draw(ui, place.body(), art, pixels, lit)?;
+        glow::draw(ui, place.body(), art, pixels, GLOW_RADIUS, lit)?;
     }
     let image = Image::new(title, cx.models.artwork)
         .radius(ARTWORK_RADIUS)

@@ -5,7 +5,7 @@ use crate::geometry::Rect;
 use crate::platform::bitmap::Pixels;
 use crate::render::Result;
 use crate::theme::Color;
-use crate::theme::home::{GLOW_RADIUS, GLOW_SAMPLES};
+use crate::theme::home::GLOW_SAMPLES;
 use crate::ui::Ui;
 
 const BYTES_PER_PIXEL: usize = 4;
@@ -47,16 +47,24 @@ fn color_of(picture: &Pixels) -> Color {
 /// What a grey place counts for beside a colourful one.
 const GREY_WEIGHT: f32 = 0.1;
 
-/// Lays the glow of `picture`, which stands in `art`, on the shell, as
-/// strong as `level` says from 0 to 1. The edges of `body` cut it off.
-pub(super) fn draw(ui: &Ui<'_>, body: Rect, art: Rect, picture: &Pixels, level: f32) -> Result<()> {
+/// Lays the glow of `picture`, which stands in `art`, on the shell. It
+/// reaches `radius` from the middle and is as strong as `level` says from
+/// 0 to 1. The edges of `body` cut it off.
+pub(in crate::pages) fn draw(
+    ui: &Ui<'_>,
+    body: Rect,
+    art: Rect,
+    picture: &Pixels,
+    radius: f32,
+    level: f32,
+) -> Result<()> {
     let strength = ui.palette().glow * level.clamp(0.0, 1.0);
     if strength <= 0.0 {
         return Ok(());
     }
     let color = color_of(picture).alpha(strength);
     let painter = ui.painter();
-    painter.clip(body, || painter.glow(art.center(), GLOW_RADIUS, color))
+    painter.clip(body, || painter.glow(art.center(), radius, color))
 }
 
 #[cfg(test)]

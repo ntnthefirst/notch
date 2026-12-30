@@ -2,7 +2,7 @@
 //! left, this week in the middle, and on the right one tile about what
 //! matters most right now.
 
-mod glow;
+pub(super) mod glow;
 mod media;
 mod next;
 mod tile;
