@@ -36,6 +36,8 @@ fn the_defaults_are_the_documented_ones() {
     assert_eq!(defaults.general.language, Language::System);
     assert!(!defaults.general.start_with_windows);
     assert!(!defaults.general.explorer_menu);
+    assert!(!defaults.general.first_run_done);
+    assert_eq!(defaults.pages.opening(), Page::Home);
     assert_eq!(defaults.shortcuts.toggle, shortcut("Ctrl+Alt+N"));
     assert_eq!(defaults.shortcuts.clipboard, shortcut("Ctrl+Alt+V"));
     assert_eq!(defaults.appearance.surface, Surface::Automatic);
@@ -50,7 +52,7 @@ fn a_new_settings_file_spells_out_every_setting() {
         saved(&fresh, "general"),
         concat!(
             r#"{"mode":"auto_hide","language":"system","#,
-            r#""start_with_windows":false,"explorer_menu":false}"#
+            r#""start_with_windows":false,"explorer_menu":false,"first_run_done":false}"#
         )
     );
     assert_eq!(
@@ -62,7 +64,7 @@ fn a_new_settings_file_spells_out_every_setting() {
         saved(&fresh, "pages"),
         concat!(
             r#"{"order":["home","calendar","media","tray","clipboard","notes","calls","#,
-            r#""notifications","ai","widgets","focus"],"disabled":[]}"#
+            r#""notifications","ai","widgets","focus"],"disabled":[],"opens":"first"}"#
         )
     );
     let text = fresh.to_text();
@@ -211,7 +213,7 @@ fn unknown_keys_survive_a_save_in_their_place() {
         saved(&document, "general"),
         concat!(
             r#"{"note":[1,{"deep":null}],"mode":"always_visible","later":1.50,"#,
-            r#""language":"nl","start_with_windows":false,"explorer_menu":false}"#
+            r#""language":"nl","start_with_windows":false,"explorer_menu":false,"first_run_done":false}"#
         )
     );
     assert_eq!(
@@ -233,7 +235,7 @@ fn a_save_writes_usable_values_over_unusable_ones() {
         saved(&document, "general"),
         concat!(
             r#"{"mode":"auto_hide","keep":1,"language":"system","#,
-            r#""start_with_windows":false,"explorer_menu":false}"#
+            r#""start_with_windows":false,"explorer_menu":false,"first_run_done":false}"#
         )
     );
     assert_eq!(saved(&document, "appearance"), r#"{"surface":"automatic"}"#);

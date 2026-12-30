@@ -20,6 +20,9 @@ pub const NUDGE_INTERVAL_MS: u64 = 10 * MINUTE_MS;
 pub const DISTRACTING_APPS: &[&str] =
     &["discord", "steam", "steamwebhelper", "telegram", "whatsapp"];
 
+/// The longest list of distracting apps.
+pub const DISTRACTING_MAX: usize = 32;
+
 /// Most held notifications that are handed back after a session. Beyond
 /// this the oldest are let go; they are still counted.
 pub const HELD_MAX: usize = 500;

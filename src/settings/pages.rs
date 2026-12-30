@@ -123,6 +123,27 @@ impl Stored for PageSet {
     }
 }
 
+/// The page the panel opens on: the first one that shows, or one the user
+/// picked.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Opens(pub Option<Page>);
+
+/// The word in the settings file for the first page that shows.
+const FIRST: &str = "first";
+
+impl Stored for Opens {
+    fn from_json(value: &Value) -> Option<Self> {
+        match value.as_str()? {
+            FIRST => Some(Self(None)),
+            code => Page::from_code(code).map(|page| Self(Some(page))),
+        }
+    }
+
+    fn to_json(&self) -> Value {
+        Value::from(self.0.map_or(FIRST, Page::code))
+    }
+}
+
 section! {
     /// Which pages the panel has, and in which order.
     Pages, "pages";
@@ -130,6 +151,8 @@ section! {
     Order => order: PageOrder = PageOrder::default();
     /// The pages that are switched off.
     Disabled => disabled: PageSet = PageSet::default();
+    /// The page the panel opens on.
+    Opens => opens: Opens = Opens::default();
 }
 
 impl Pages {
@@ -139,6 +162,16 @@ impl Pages {
 
     pub fn set_enabled(&mut self, page: Page, enabled: bool) {
         self.disabled.set(page, !enabled);
+    }
+
+    /// The page the panel opens on: the one the user picked while it
+    /// shows, the first one otherwise.
+    pub fn opening(&self) -> Page {
+        let visible = self.visible();
+        match self.opens.0 {
+            Some(page) if visible.contains(&page) => page,
+            _ => visible.first().copied().unwrap_or(Page::Home),
+        }
     }
 
     /// The pages to show, in order. When every page is switched off this

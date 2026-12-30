@@ -207,7 +207,7 @@ fn pages_are_written_as_lists_of_codes() {
         crate::json::to_compact(&Value::Object(raw.clone())),
         concat!(
             r#"{"order":["ai","home","calendar","media","tray","clipboard","notes","calls","#,
-            r#""notifications","widgets","focus"],"disabled":["calls"]}"#
+            r#""notifications","widgets","focus"],"disabled":["calls"],"opens":"first"}"#
         )
     );
     assert_eq!(Pages::read(&raw), chosen);
@@ -222,4 +222,24 @@ fn changes_name_the_field_that_differs() {
     assert_eq!(usual.changed(&other), [Field::Disabled]);
     other.order = PageOrder::new([Page::Focus]);
     assert_eq!(usual.changed(&other), [Field::Order, Field::Disabled]);
+}
+
+#[test]
+fn the_panel_opens_on_the_picked_page_while_it_shows() {
+    let mut pages = Pages::default();
+    assert_eq!(pages.opening(), Page::Home);
+    pages.order = PageOrder::new([Page::Media]);
+    assert_eq!(pages.opening(), Page::Media);
+    pages.opens = Opens(Some(Page::Notes));
+    assert_eq!(pages.opening(), Page::Notes);
+    pages.set_enabled(Page::Notes, false);
+    assert_eq!(pages.opening(), Page::Media);
+}
+
+#[test]
+fn the_picked_page_is_stored_by_its_code() {
+    for opens in [Opens(None), Opens(Some(Page::Ai))] {
+        assert_eq!(Opens::from_json(&opens.to_json()), Some(opens));
+    }
+    assert_eq!(Opens::from_json(&Value::from("nowhere")), None);
 }

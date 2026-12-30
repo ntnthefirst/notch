@@ -19,6 +19,7 @@ mod section;
 
 pub mod appearance;
 mod document;
+pub mod focus;
 pub mod general;
 mod migrate;
 pub mod notifications;
@@ -84,6 +85,7 @@ sections! {
     appearance: Appearance,
     pages: Pages,
     notifications: Notifications,
+    focus: Focus,
 }
 
 #[cfg(test)]

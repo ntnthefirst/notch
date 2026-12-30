@@ -47,6 +47,9 @@ section! {
     /// Off until the user asks for it: it changes a setting of Windows
     /// itself. The label of the switch is `Text::SettingExplorerMenu`.
     ExplorerMenu => explorer_menu: bool = false;
+    /// Whether the screens of the first run were seen, or skipped. They
+    /// show once.
+    FirstRunDone => first_run_done: bool = false;
 }
 
 #[cfg(test)]
