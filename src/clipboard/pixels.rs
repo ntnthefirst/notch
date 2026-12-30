@@ -115,15 +115,7 @@ mod tests {
     }
 
     fn noise(len: usize) -> Vec<u8> {
-        let mut seed = 0x2545_f491_u32;
-        (0..len)
-            .map(|_| {
-                seed ^= seed << 13;
-                seed ^= seed >> 17;
-                seed ^= seed << 5;
-                seed as u8
-            })
-            .collect()
+        crate::testing::noise(len, 1)
     }
 
     #[test]
