@@ -1,0 +1,154 @@
+# Notch
+
+Notch is a free panel for Windows that lives at the top edge of the screen and keeps music, calendar, clipboard, files, notes, calls, notifications, focus and your AI tools within one push of the mouse.
+
+![The open panel on the home page: the playing song with its controls, this week with two appointments, and the time.](docs/images/home.png)
+
+The pictures on this page are drawn by Notch itself from made-up sample data, in its solid dark look, over a plain background. Where Windows can draw it, the panel can also be made of glass that blurs what lies behind it.
+
+No account, no telemetry, no ads. The app speaks Dutch and English and follows the display language of Windows.
+
+<!-- measured: memory, cpu, start -->
+
+## The pages
+
+- **Home**: what plays, the week strip with today's agenda, and one tile with whatever matters most right now.
+- **Calendar**: a week strip that unfolds into a month, your own events typed as you would say them ("tomorrow 2:30pm dentist", "elke maandag 9u stand-up"), calendars added by an iCal link, reminders, and a Join button for Teams, Meet and Zoom.
+
+![The calendar page as a month, with coloured dots on days with events, the agenda of today and a field to type a new event.](docs/images/calendar.png)
+
+- **Media**: artwork, scrubbing, the controls the player offers, volume, several players side by side, a waveform of the real sound and a small live picture of a video window.
+
+![The media page: artwork, title, waveform, progress bar, playback buttons, a list of players and the volume.](docs/images/media.png)
+
+- **Tray**: a shelf for files. Drag a file to the top edge to keep it, convert it or send it to your phone, and drag it out again into any program.
+  - Convert makes a new file beside the original: pictures, sound, video, PDF (merge, split, to pictures), office documents to PDF, PDF to Word, and ZIP.
+  - To your phone shows a QR code. The phone downloads the files over your own network and can send files back, which arrive in Downloads.
+
+![The tray page: files with thumbnails, two of them selected, with buttons to convert them or send them to a phone.](docs/images/tray.png)
+
+- **Clipboard**: what you copied (text, links, code, colours, pictures, files), searchable, with pinning and pasting as plain text.
+
+![The clipboard page: a search field, three copied items with numbers, and a preview of the first with a button to show it on a map.](docs/images/clipboard.png)
+
+- **Notes**: type at once, saved as you go, with checklists, search and pinning. Dropped text becomes a note.
+- **Calls**: which app is in a call and for how long, a mute button for the microphone, and a camera mirror that only starts when you ask.
+- **Notifications**: what Windows receives, grouped by app, with muting per app and a mode that hides the content.
+- **AI**: the sessions of your AI tools, the ones waiting for you first, and their questions with equally weighted answers.
+
+![The AI page with a question from a Claude Code session and three answer buttons of the same size.](docs/images/ai-question.png)
+
+- **Widgets**: small cards made by you or your AI. Weather, countdown, checklist, GitHub stars and system health come with Notch.
+- **Focus and system**: focus sessions with a progress ring, held notifications and a gentle nudge for distracting apps; a timer, volume, brightness, battery and an app launcher.
+
+Which pages show, and in which order, is set in the settings window, as is everything else.
+
+## Opening and using it
+
+The panel stays out of sight until you want it. Full-screen programs suppress it. You can also choose to have the small notch always on screen.
+
+**Pointer**
+
+- Push the mouse against the top centre of the screen. Only touching the edge does nothing; resting there for about a second also works, and much shorter while you drag a file.
+- A small notch appears. Rest on it or click it to open the panel. Move away and it closes.
+- Drag the notch upwards to tuck it away.
+- On the small notch: swipe sideways to change track, scroll to change the volume, middle-click to mute.
+- On the open panel: swipe sideways to change page.
+- The tray icon opens the panel, hides or shows it, opens the settings and quits.
+
+**Shortcuts**, both of which you can change:
+
+| Keys | Does |
+| --- | --- |
+| `Ctrl+Alt+N` | Hides the panel, or brings it back |
+| `Ctrl+Alt+V` | Opens the clipboard |
+
+To Windows, `Ctrl+Alt` is the same as AltGr. A shortcut can therefore take a character away from your keyboard; the settings warn you when it does.
+
+**Keyboard**, in the open panel: `Tab` moves between controls, `Left` and `Right` change page, `Ctrl+Tab` does so from anywhere, `Escape` closes. On the clipboard page, type to search, `Enter` pastes the chosen result, `1` to `9` paste directly while the search is empty, `Shift` pastes plain text and `Delete` removes. Controls are described to screen readers.
+
+**Touch**: Notch has no touch gestures of its own. A two-finger swipe on a touchpad counts as a swipe or scroll.
+
+## Privacy
+
+What is kept is in `%LOCALAPPDATA%\Notch`:
+
+- your settings;
+- notes as text files, and deleted notes until you remove them for good;
+- your own events, and calendar links encrypted for your Windows account;
+- the list of files on the shelf (their places, not copies);
+- widgets, and a record of what was added to other programs;
+- if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy.
+
+Clipboard history and notifications live in memory only and are gone when Notch closes. What a program marks as not to be recorded stays out of the history.
+
+Nothing about you is sent anywhere. There is no update check. Notch makes these connections:
+
+- **Calendar links** that you added, over HTTPS.
+- **Widget sources** that you or your AI added, over HTTPS to public addresses, without cookies or credentials. The weather and GitHub widgets ask [Open-Meteo](https://open-meteo.com/) and the GitHub API once you switch them on.
+- **To your phone**, only while its code is on screen: a small server on your own network that asks for a long random secret in the address. **This connection is not encrypted**, so others on the same network can look in.
+
+Links and buttons you click open in your browser. The connection your AI tools use to reach Notch stays on the PC and gives them no access to your clipboard, notes, calendar, notifications, files or keystrokes.
+
+## Requirements
+
+- Windows 10 22H2 or Windows 11, 64-bit.
+- No administrator rights and no installer.
+- Optional: Microsoft Office or LibreOffice to turn office documents into PDF, and Microsoft Word to turn PDF into Word.
+
+## Building from source
+
+There are no downloads; you build it yourself. You need [rustup](https://rustup.rs/). The project pins the GNU toolchain (`stable-x86_64-pc-windows-gnu`, in `rust-toolchain.toml`), so neither Visual Studio nor the Windows SDK is needed.
+
+```powershell
+powershell -NoProfile -File scripts/low.ps1 build --release
+```
+
+The program is then `target\release\notch.exe`. The scripts run cargo at low priority and put the linker tools of the toolchain on the path.
+
+`scripts/check.ps1` runs everything a change has to pass: formatting, lints, tests and the release build.
+
+The `dev` feature holds the test and drawing tools and is never part of a release build. It runs the app against stand-ins in a folder of its own, and draws every page to PNG files without a window:
+
+```powershell
+powershell -NoProfile -File scripts/low.ps1 run --features dev -- --render target/scenes
+powershell -NoProfile -File scripts/pictures.ps1
+```
+
+The second command makes the pictures on this page again. Checks that only mean something on a real screen are listed in [docs/manual-checks.md](docs/manual-checks.md).
+
+## What Windows does not allow
+
+- Notifications can arrive up to 15 seconds late while the panel is hidden.
+- The Explorer entries sit under "Show more options" on Windows 11.
+- A screen shared from an ordinary window is not noticed, so the panel can still appear.
+- Glass does not bend what lies behind it, and Windows 10 has no glass.
+- Notch cannot switch the sound output; it opens the Windows setting instead.
+- It cannot see whether you muted yourself inside Teams, Zoom or Meet.
+- Calendars added by a link can only be read.
+
+More, with the reasons: [docs/limits.md](docs/limits.md).
+
+## Linking AI tools
+
+Notch can be linked to Claude Code, the Claude desktop app and Codex, each with its own switch in the settings. Nothing changes until you flip it.
+
+| Tool | What is added | Where |
+| --- | --- | --- |
+| Claude Code | An MCP server, and hooks that report the state of a session | `.claude.json` and `.claude\settings.json` in your user folder |
+| Claude desktop app | An MCP server | `Claude\claude_desktop_config.json` in `%APPDATA%` |
+| Codex | An MCP server and a notify line | `.codex\config.toml` in your user folder |
+
+The file is copied aside first. Everything Notch did not add stays as it is, and unlinking removes what was added, unless you changed it yourself.
+
+Through the MCP server a tool can send a notice, set its status, ask you a question, and add or remove its own widgets. No answer is never treated as consent. Usage limits of these tools are not shown, because they offer no documented way to read them.
+
+Two other switches change something outside Notch, and are also off until you flip them: starting with Windows, and the entries in the Explorer menu.
+
+## Widgets
+
+A widget is one JSON file: data, never code. Its buttons can only open an `https` link or report an action. See [docs/widgets.md](docs/widgets.md) and the [schema](docs/widget.schema.json).
+
+## Licence and third parties
+
+MIT, see [LICENSE](LICENSE). Services, marks and their terms are listed in [THIRD_PARTY.md](THIRD_PARTY.md). Product names belong to their owners; Notch is not affiliated with or endorsed by them.
