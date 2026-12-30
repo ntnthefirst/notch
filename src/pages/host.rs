@@ -13,6 +13,10 @@ mod strip;
 mod switcher;
 mod wheel;
 
+#[cfg(test)]
+#[cfg(feature = "dev")]
+mod tests;
+
 use super::context::Context;
 use super::page::{PageId, Want, Wants};
 use super::shared::Placements;

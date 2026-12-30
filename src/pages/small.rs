@@ -2,6 +2,9 @@
 //! gestures ask for. One thing at each end, on true black.
 
 mod draw;
+#[cfg(test)]
+#[cfg(feature = "dev")]
+mod tests;
 
 use super::context::{Context, Sound};
 use super::effect::Effect;

@@ -8,6 +8,10 @@ mod next;
 mod tile;
 mod week;
 
+#[cfg(test)]
+#[cfg(feature = "dev")]
+mod tests;
+
 use super::context::Context;
 use super::effect::Reply;
 use super::layout::{hairline_between, three_zones};
