@@ -47,6 +47,7 @@ impl Interaction {
             // viewport for what it shows.
             (Role::TextField | Role::Viewport, _) => Action::Unused,
             (Role::Slider, _) => slider_key(element, key),
+            (_, Key::Enter | Key::Space) if element.guarded && !self.ring => Action::Unused,
             (_, Key::Enter) => Action::Activate(element.id),
             (_, Key::Space) => {
                 // Held like a mouse button: it acts when it comes up, and

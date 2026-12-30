@@ -8,6 +8,7 @@
 //! described in `docs/ui-kit.md`.
 
 mod button;
+mod choice;
 mod context;
 mod field;
 mod frame;

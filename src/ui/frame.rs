@@ -119,6 +119,9 @@ pub struct Element {
     pub parent: Option<Id>,
     /// Its place among its siblings, from zero, and how many there are.
     pub position: Option<(u32, u32)>,
+    /// Enter and Space use it only once the user has moved to it with the
+    /// keyboard: see [`Adding::guarded`].
+    pub guarded: bool,
     name: Span,
     detail: Span,
     also: Span,
@@ -169,6 +172,7 @@ impl Frame {
             value: Value::None,
             parent: self.parents.last().copied(),
             position: None,
+            guarded: false,
             name: Span::default(),
             detail: Span::default(),
             also: Span::default(),
@@ -322,6 +326,13 @@ impl Adding<'_> {
 
     pub fn selected(self, selected: bool) -> Self {
         self.set(|element| element.selected = selected)
+    }
+
+    /// For an element that gives permission to something: a key uses it
+    /// only while its focus ring shows. Focus that a press left behind,
+    /// also one that was dragged off, does not count.
+    pub fn guarded(self) -> Self {
+        self.set(|element| element.guarded = true)
     }
 
     /// Its place among its siblings, counted from zero, out of `count`.
