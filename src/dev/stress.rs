@@ -6,6 +6,11 @@
 //! clock that moves when told. The tray, the shortcuts and the watch for
 //! full-screen talk to stand-ins.
 //!
+//! All of it is done twice: with the solid panel, and with the glass one and
+//! the window that holds its blur. Nothing composes a desktop nobody sees,
+//! so what the glass costs the window manager is not in the numbers. The
+//! glass comes second, on top of what the first runs left behind.
+//!
 //! The run is cut into rounds, with a reading after each. Memory grows in
 //! the first round, while Windows fills the stores it keeps for drawing.
 //! A leak is what still grows in the last.
@@ -17,9 +22,11 @@ use std::rc::Rc;
 use super::desktop::IsolatedDesktop;
 use super::usage::{self, Usage};
 use crate::app::running::{Parts, Running};
+use crate::look::{Chooser, Facts, Look};
 use crate::panel::Panel;
 use crate::panel::clock::ManualClock;
 use crate::panel::desk::ScriptedDesk;
+use crate::panel::glass::GlassPresenter;
 use crate::panel::handler::FrameStats;
 use crate::panel::rig;
 use crate::platform::display::Monitor;
@@ -27,6 +34,7 @@ use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::window;
 use crate::reveal::State;
 use crate::settings::Settings;
+use crate::settings::appearance::Surface;
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
 /// How often the panel opens and closes between two readings.
@@ -42,11 +50,14 @@ const SCREEN: PxRect = PxRect::new(0, 0, 1920, 1080);
 
 /// What one run measured.
 struct Run {
+    look: Look,
     dpi: u32,
     /// Cycles in a round.
     cycles: u32,
     /// The meters before the first round and after every round.
     readings: Vec<Usage>,
+    /// The meters with the panel open at rest, after the last round.
+    open: Usage,
     frames: FrameStats,
 }
 
@@ -55,29 +66,35 @@ struct Stage {
     running: Running,
     desk: Rc<ScriptedDesk>,
     clock: Rc<ManualClock>,
+    chooser: Rc<Chooser>,
 }
 
 impl Stage {
     /// Only ever call this on a desktop of the test harness: the windows
     /// are real ones.
-    fn set(dpi: u32) -> io::Result<Self> {
+    fn set(look: Look, dpi: u32) -> io::Result<Self> {
         let desk = Rc::new(ScriptedDesk::with(Monitor {
             bounds: SCREEN,
             work: SCREEN,
             dpi,
         }));
         let clock = Rc::new(ManualClock::default());
-        let parts = Parts {
+        let mut parts = Parts {
             desk: desk.clone(),
             clock: clock.clone(),
             ..Parts::system()?
         };
-        let profile = super::profile_for(&format!("stress-{dpi}"));
+        let chooser = Rc::new(Chooser::new(Surface::Glass, Facts::IDEAL));
+        if look == Look::Glass {
+            parts.presenter = Box::new(GlassPresenter::new(Rc::clone(&chooser))?);
+        }
+        let profile = super::profile_for(&format!("stress-{}-{dpi}", name_of(look)));
         let running = Running::start(&profile, &Settings::default(), parts)?;
         Ok(Self {
             running,
             desk,
             clock,
+            chooser,
         })
     }
 
@@ -87,6 +104,8 @@ impl Stage {
 
     fn pass(&self, ms: u64) {
         rig::pass(self.panel(), &self.clock, ms);
+        // The compositor does its work on the queue of this thread.
+        window::pump();
     }
 
     fn point_at(&self, cursor: PxPoint) {
@@ -99,15 +118,24 @@ pub fn run() -> io::Result<String> {
     let desktop = IsolatedDesktop::create()?;
     let rate = usage::cycles_per_second()?;
     let mut report = String::from(super::WHOLE_APP);
-    for dpi in SCALINGS {
-        let run = desktop.run(|| run_at(dpi, ROUNDS, CYCLES))??;
-        describe(&run, rate, &mut report);
+    for look in [Look::Solid, Look::Glass] {
+        for dpi in SCALINGS {
+            let run = desktop.run(|| run_at(look, dpi, ROUNDS, CYCLES))??;
+            describe(&run, rate, &mut report);
+        }
     }
     Ok(report)
 }
 
-fn run_at(dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
-    let stage = Stage::set(dpi)?;
+const fn name_of(look: Look) -> &'static str {
+    match look {
+        Look::Glass => "glass",
+        Look::Solid => "solid",
+    }
+}
+
+fn run_at(look: Look, dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
+    let stage = Stage::set(look, dpi)?;
     // Room for every reading now, so that keeping them costs no memory
     // while the meters run.
     let mut readings = Vec::with_capacity(rounds as usize + 1);
@@ -118,34 +146,25 @@ fn run_at(dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
         }
         readings.push(Usage::now()?);
     }
+    come_out(&stage)?;
+    let open = Usage::now()?;
+    if look == Look::Glass && stage.chooser.look() != Look::Glass {
+        return Err(stuck("the glass failed, so these are not its numbers"));
+    }
     Ok(Run {
+        look,
         dpi,
         cycles,
         readings,
+        open,
         frames: stage.panel().take_frame_stats(),
     })
 }
 
 /// One cycle: out, open under the pointer, closed after it left, hidden.
 fn cycle(stage: &Stage) -> io::Result<()> {
-    let placement = stage
-        .panel()
-        .placement()
-        .ok_or_else(|| stuck("no monitor"))?;
-    let notch = placement.notch;
-    let on_notch = PxPoint::new(
-        notch.left + notch.width() / 2,
-        notch.top + notch.height() / 2,
-    );
-    let away = PxPoint::new(SCREEN.left, SCREEN.bottom - 1);
-
-    stage.panel().toggle();
-    stage.pass(SETTLE_MS);
-    expect(stage, State::Small)?;
-    stage.point_at(on_notch);
-    stage.pass(u64::from(REST_MS) + SETTLE_MS);
-    expect(stage, State::Open)?;
-    stage.point_at(away);
+    come_out(stage)?;
+    stage.point_at(PxPoint::new(SCREEN.left, SCREEN.bottom - 1));
     // The notch only stays for a moment once the panel has closed.
     stage.pass(u64::from(CLOSE_MS) + u64::from(HIDE_MS) / 2);
     expect(stage, State::Small)?;
@@ -155,6 +174,25 @@ fn cycle(stage: &Stage) -> io::Result<()> {
         return Err(stuck("the window stayed on screen"));
     }
     Ok(())
+}
+
+/// Brings the panel out and opens it under the pointer.
+fn come_out(stage: &Stage) -> io::Result<()> {
+    let placement = stage
+        .panel()
+        .placement()
+        .ok_or_else(|| stuck("no monitor"))?;
+    let notch = placement.notch;
+    let on_notch = PxPoint::new(
+        notch.left + notch.width() / 2,
+        notch.top + notch.height() / 2,
+    );
+    stage.panel().toggle();
+    stage.pass(SETTLE_MS);
+    expect(stage, State::Small)?;
+    stage.point_at(on_notch);
+    stage.pass(u64::from(REST_MS) + SETTLE_MS);
+    expect(stage, State::Open)
 }
 
 fn expect(stage: &Stage, state: State) -> io::Result<()> {
@@ -186,14 +224,15 @@ fn describe(run: &Run, rate: f64, report: &mut String) {
     // Writing into a string cannot fail.
     let _ = writeln!(
         report,
-        "scaling {}%: {} rounds of {} cycles, {} frames\n\
+        "{}, scaling {}%: {} rounds of {} cycles, {} frames\n\
          \x20 draw time per frame: {average:.3} ms on average, {longest:.3} ms at most\n\
          \x20 processor time per frame: at most {worked:.3} ms\n\
-         \x20 at the start and after every round:\n\
+         \x20 hidden, at the start and after every round, and open:\n\
          \x20   private memory in MB: {}\n\
          \x20   handles: {}\n\
          \x20   drawing objects: {}\n\
          \x20   desktop objects: {}",
+        name_of(run.look),
         run.dpi * 100 / 96,
         run.readings.len().saturating_sub(1),
         run.cycles,
@@ -207,8 +246,8 @@ fn describe(run: &Run, rate: f64, report: &mut String) {
 
 /// One meter of every reading of a run, in order.
 fn series(run: &Run, meter: impl Fn(&Usage) -> String) -> String {
-    let values: Vec<String> = run.readings.iter().map(meter).collect();
-    values.join(", ")
+    let values: Vec<String> = run.readings.iter().map(&meter).collect();
+    format!("{}; open {}", values.join(", "), meter(&run.open))
 }
 
 #[cfg(test)]
@@ -218,13 +257,16 @@ mod tests {
     #[test]
     fn a_few_cycles_run_clean_and_leave_numbers() {
         let desktop = IsolatedDesktop::create().unwrap();
-        let run = desktop.run(|| run_at(144, 2, 1)).unwrap().unwrap();
+        let run = desktop
+            .run(|| run_at(Look::Solid, 144, 2, 1))
+            .unwrap()
+            .unwrap();
         assert_eq!(run.readings.len(), 3);
         assert!(run.frames.frames > 20);
         assert!(run.frames.longest >= run.frames.total / run.frames.frames);
         let mut report = String::new();
         describe(&run, usage::cycles_per_second().unwrap(), &mut report);
-        assert!(report.starts_with("scaling 150%: 2 rounds of 1 cycles, "));
+        assert!(report.starts_with("solid, scaling 150%: 2 rounds of 1 cycles, "));
         assert_eq!(report.lines().count(), 8);
     }
 }
