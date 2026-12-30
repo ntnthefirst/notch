@@ -27,6 +27,7 @@ mod tests {
         );
         assert_eq!(until_null(&units("one\0two\0")), "one");
         assert_eq!(until_null(&units("\0rest")), "");
+        assert_eq!(until_null(&[0, 65]), "");
     }
 
     #[test]

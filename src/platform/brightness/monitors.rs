@@ -18,7 +18,7 @@ use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
 };
 
-use super::text;
+use crate::platform::wide::until_null;
 use crate::system::brightness::{Found, Output, Percent, Range, Refusal, Role, roles};
 
 /// The display configuration can change between asking its size and
@@ -196,7 +196,7 @@ fn area_name(area: HMONITOR) -> String {
     // so in its size field; the call writes no more than that.
     let known = unsafe { GetMonitorInfoW(area, (&raw mut info).cast::<MONITORINFO>()) };
     if known.as_bool() {
-        text(&info.szDevice)
+        until_null(&info.szDevice)
     } else {
         String::new()
     }
@@ -278,12 +278,12 @@ fn output_of(path: &DISPLAYCONFIG_PATH_INFO) -> Option<Output> {
     let named = unsafe { DisplayConfigGetDeviceInfo((&raw mut target).cast()) };
     // A monitor that will not give its name is still an output.
     let name = if named == 0 {
-        text(&target.monitorFriendlyDeviceName)
+        until_null(&target.monitorFriendlyDeviceName)
     } else {
         String::new()
     };
     Some(Output {
-        source: text(&source.viewGdiDeviceName),
+        source: until_null(&source.viewGdiDeviceName),
         name,
         built_in: is_built_in(path.targetInfo.outputTechnology),
     })

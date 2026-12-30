@@ -91,15 +91,6 @@ impl Screens {
     }
 }
 
-/// The text of a fixed-size, null-terminated field Windows filled.
-fn text(wide: &[u16]) -> String {
-    let end = wide
-        .iter()
-        .position(|unit| *unit == 0)
-        .unwrap_or(wide.len());
-    String::from_utf16_lossy(&wide[..end])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,15 +120,5 @@ mod tests {
             assert_eq!(before.name, after.name);
             assert_eq!(before.brightness.is_ok(), after.brightness.is_ok());
         }
-    }
-
-    #[test]
-    fn a_wide_field_ends_at_its_first_null() {
-        let field: Vec<u16> = "DELL\0junk".encode_utf16().collect();
-        assert_eq!(text(&field), "DELL");
-        let full: Vec<u16> = "full".encode_utf16().collect();
-        assert_eq!(text(&full), "full");
-        assert_eq!(text(&[]), "");
-        assert_eq!(text(&[0, 65]), "");
     }
 }
