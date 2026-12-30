@@ -2507,3 +2507,25 @@ show its own start window the first time.
   minimised; after leaving, the page says there is no call.
 - Why by hand: it takes a real call. The small live video in the middle of
   the page is checked with the video of the media page.
+## The widgets page
+
+### Widgets with real data
+
+- Status: unverified
+- Appears: the panel on the widgets page. Needs the page joined to the app.
+- Steps:
+  1. Open the widgets page on a new data folder and choose "Widget kiezen".
+  2. Add the weather for your own town, the GitHub stars and the checklist.
+  3. Turn the network off, wait for the next refresh and open the page again.
+  4. Turn the network on. Press the button on the stars card.
+  5. Tick an item, close the app and start it again.
+  6. Edit a widget file so it is no longer JSON, with the page closed and
+     then open.
+- Pass:
+  - Step 2: the form names the server before anything is asked, and each
+    card fills within a few seconds.
+  - Step 3: the cards keep their figures, say how old they are and why.
+  - Step 4: the warning goes away by itself; the browser opens the project.
+  - Step 5: the tick is still there.
+  - Step 6: the card keeps its last content and says what is wrong.
+- Why by hand: tests use a server, a browser and a computer that are fakes.
