@@ -76,3 +76,11 @@ pub const SYNC_RETRY_MAX_MINUTES: i64 = 240;
 pub const SYNC_TIMEOUT_SECONDS: u64 = 30;
 /// Bytes kept of what a server calls a version of its feed.
 pub const MAX_VALIDATOR_BYTES: usize = 256;
+
+/// How long a reminder that was missed is still shown after it came due,
+/// when its event is over already.
+pub const REMINDER_GRACE_MINUTES: i64 = 15;
+/// Reminders that came due longer ago than this are never shown.
+pub const REMINDER_LOOKBACK_HOURS: i64 = 24;
+/// Reminders remembered as shown, and as snoozed.
+pub const MAX_REMINDER_MARKS: usize = 4_096;
