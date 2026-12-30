@@ -1,5 +1,7 @@
 //! App tiles: the small squares that show which app something comes from.
 
+use std::time::Duration;
+
 use super::Color;
 
 /// Side of the tile on the corner of a picture or beside a line of text,
@@ -40,6 +42,12 @@ pub const ICON_SHARE: f32 = 0.625;
 /// Largest side an icon is asked for, in pixels: the largest size Windows
 /// keeps icons in.
 pub const ICON_SIDE_MAX: u32 = 256;
+
+/// The shell draws some icons later than it is asked for them, and says
+/// so. This is how long to wait before asking again, and how long to
+/// keep asking before the app goes without its icon for now.
+pub const ICON_PENDING_PAUSE: Duration = Duration::from_millis(15);
+pub const ICON_PENDING_LIMIT: Duration = Duration::from_millis(500);
 
 /// The gray that the darkest part of an icon gets, from 0.0, black, to
 /// 1.0. Well above the plate, so that a dark icon still shows on it.

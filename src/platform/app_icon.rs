@@ -6,12 +6,15 @@
 //! file is opened for writing and no program is started. For a package
 //! that is known by its family name only, its apps are looked up first.
 
+use std::thread;
+use std::time::Instant;
+
 use windows::Win32::Foundation::{E_FAIL, E_INVALIDARG, SIZE};
 use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::{
     IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY,
 };
-use windows::core::{Error, HSTRING, Result};
+use windows::core::{Error, HRESULT, HSTRING, Result};
 
 use super::app_packages;
 use super::bitmap::Bitmap;
@@ -19,7 +22,10 @@ use super::com::{Apartment, Threading};
 use crate::appicons::gray::Picture;
 use crate::appicons::system::{Fetch, Source, Wanted};
 use crate::notifications::launch;
-use crate::theme::appicons::ICON_SIDE_MAX;
+use crate::theme::appicons::{ICON_PENDING_LIMIT, ICON_PENDING_PAUSE, ICON_SIDE_MAX};
+
+/// "The data is not there yet", which the crate does not name.
+const E_PENDING: HRESULT = HRESULT(0x8000_000A_u32 as i32);
 
 /// Gets icons from the shell. It belongs to the thread that made it.
 pub struct ShellIcons {
@@ -56,7 +62,7 @@ impl ShellIcons {
         // SAFETY: `item` is a live COM object. Asking for the icon only
         // keeps the shell from reading the content of a file to draw a
         // preview of it.
-        let handle = unsafe { item.GetImage(size, SIIGBF_ICONONLY) }?;
+        let handle = once_it_is_there(|| unsafe { item.GetImage(size, SIIGBF_ICONONLY) })?;
         // SAFETY: the shell hands the bitmap over to the caller, who has
         // to delete it. It is selected into no device context.
         let bitmap = unsafe { Bitmap::owning(handle) };
@@ -88,6 +94,61 @@ impl Fetch for ShellIcons {
     }
 }
 
+/// Asks again for as long as the answer is that it is still to come, and
+/// gives up after a short while. It sleeps in between, so it belongs on a
+/// worker thread.
+fn once_it_is_there<T>(mut ask: impl FnMut() -> Result<T>) -> Result<T> {
+    let deadline = Instant::now() + ICON_PENDING_LIMIT;
+    loop {
+        match ask() {
+            Err(error) if error.code() == E_PENDING && Instant::now() < deadline => {
+                thread::sleep(ICON_PENDING_PAUSE);
+            }
+            answer => return answer,
+        }
+    }
+}
+
 fn invalid() -> Error {
     Error::from(E_INVALIDARG)
+}
+
+// The shell itself is not asked here: tests stay away from what this PC
+// has installed.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_that_is_still_to_come_is_asked_for_again() {
+        let mut asked = 0;
+        let answer = once_it_is_there(|| {
+            asked += 1;
+            if asked < 3 {
+                Err(Error::from(E_PENDING))
+            } else {
+                Ok(asked)
+            }
+        });
+        assert_eq!(answer, Ok(3));
+    }
+
+    #[test]
+    fn an_answer_that_never_comes_is_given_up_on() {
+        let started = Instant::now();
+        let answer = once_it_is_there::<()>(|| Err(E_PENDING.into()));
+        assert_eq!(answer.map_err(|error| error.code()), Err(E_PENDING));
+        assert!(started.elapsed() >= ICON_PENDING_LIMIT);
+    }
+
+    #[test]
+    fn another_failure_is_not_asked_about_twice() {
+        let mut asked = 0;
+        let answer = once_it_is_there::<()>(|| {
+            asked += 1;
+            Err(E_FAIL.into())
+        });
+        assert!(answer.is_err());
+        assert_eq!(asked, 1);
+    }
 }
