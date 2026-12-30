@@ -85,7 +85,12 @@ keeps belong to the render target they were handed to.
   scale large artwork on a worker and hand the kit a picture of about
   the size it shows.
 - **Own drawing.** Use `ui.painter()`, and `ui.record(id, role, rect)` so
-  pointer, keyboard and screen reader know what was drawn.
+  pointer, keyboard and screen reader know what was drawn. `ui.levels(id,
+  on)` says how far such an element is into hover, press, focus and on,
+  moving as the kit's own controls do; `ui.focus_ring` draws its ring.
+- **Cutting off.** `ui.clipped(rect, fade, |ui| ...)` shows what is drawn
+  inside it through `rect` alone, with sharp sides or fading ones. What is
+  cut off takes no pointer.
 
 ## Text fields
 

@@ -188,6 +188,20 @@ impl<'a> Ui<'a> {
         self.needs.wake(time);
     }
 
+    /// How far an element that a page draws itself is into its states in
+    /// this frame: under the pointer, held down, showing the focus ring,
+    /// and `on` for switched on or selected. They travel as those of the
+    /// kit's own controls do, and ask for the next frame while they move.
+    pub fn levels(&mut self, id: Id, on: bool) -> Levels {
+        self.look(
+            id,
+            Shown {
+                on,
+                ..Shown::default()
+            },
+        )
+    }
+
     /// How far `id` is into each of its states in this frame.
     pub(super) fn look(&mut self, id: Id, shown: Shown) -> Levels {
         let pointing = self.input.pointing(id);
@@ -265,8 +279,8 @@ impl<'a> Ui<'a> {
 
     /// Draws the ring that shows which control has the keyboard: around
     /// the control with some air, or just inside it where controls lie
-    /// against each other.
-    pub(super) fn focus_ring(&self, rect: Rect, radius: f32, level: f32, inside: bool) {
+    /// against each other. `level` is the focus of [`Ui::levels`].
+    pub fn focus_ring(&self, rect: Rect, radius: f32, level: f32, inside: bool) {
         if level <= 0.0 {
             return;
         }
