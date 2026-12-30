@@ -108,3 +108,13 @@ Windows has no documented way for a program to choose which device plays.
 
 Instead the media page shows the device that plays, and a click on it
 opens the page of Windows Settings where you choose another one.
+
+## A calendar that was added by its link can only be read
+
+A link to a calendar gives a copy to read. It has no way to change an
+event, and no way to say that something changed.
+
+So Notch shows those events without a pencil or a bin, and fetches the
+calendar again every so often. Something that was just added elsewhere
+shows after the next time, or at once with the round arrow on the calendar
+page. Your own events live in Notch and can be changed there.

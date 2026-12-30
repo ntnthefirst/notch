@@ -2397,3 +2397,86 @@ show its own start window the first time.
   - Step 4: Notch is gone within a second.
 - Why by hand: no test may start a screen reader, and only a person can
   hear whether what is said makes sense.
+
+### The calendar feels like one thing that moves
+
+- Status: unverified
+- Needs: a calendar with events this week and next, among them one of your
+  own that repeats.
+- Appears: the panel, on the calendar page.
+- Steps:
+  1. Pull the strip of days with the mouse and let go while you move. Do
+     the same with two fingers on a touchpad, slowly and fast.
+  2. Turn the wheel of a mouse over the days, one notch at a time.
+  3. Go past the end of a month and watch the name of the month.
+  4. Click the arrow under the month. While it unfolds, click it again,
+     and once more.
+  5. With the month open, turn the wheel over it, and walk through it with
+     the arrow keys.
+  6. Click an event, then Escape. Press Escape until the panel is gone.
+- Pass:
+  - Step 1: the strip follows the pointer one to one, runs on when it is
+    thrown, slows down evenly and comes to rest with a day in the middle.
+    The page does not turn.
+  - Step 2: one notch is one day.
+  - Step 3: the new month pushes the old one away once, without flicker.
+  - Step 4: the week on the strip becomes the week in the month. It turns
+    around at once from where it is, without a jump, at the full frame
+    rate of the screen.
+  - Step 5: the months slide up or down, and the ring of the keyboard is
+    always on a day you can see.
+  - Step 6: each Escape puts away one thing: the event, the month, the
+    panel.
+- Why by hand: the tests look at places and moments. Whether it feels like
+  one movement, and the inertia of a real touchpad, are for a person.
+
+### Typing an event saves what the preview shows
+
+- Status: unverified
+- Appears: the panel, on the calendar page.
+- Steps:
+  1. Click the line under the days and type `morgen 14u30 tandarts`, one
+     letter at a time.
+  2. Press Enter.
+  3. Type `elke maandag 9u stand-up` and click the plus.
+  4. Open the event of tomorrow, click the pencil, change the time and
+     press Enter.
+  5. Delete it with the bin, and click Herstellen (Undo) under the agenda.
+  6. Quit Notch, start it again and look at the same days.
+- Pass:
+  - Step 1: under the line the event appears as it will be, and changes
+    while you type. Nothing is in the agenda yet.
+  - Step 2: the page goes to tomorrow, and the event is there at 14:30.
+  - Step 3: it is on every Monday, with a dot.
+  - Step 4: it moves. A reminder that was set stays.
+  - Step 5: it is gone at once, and back after the click. The way back
+    stays for about ten seconds.
+  - Step 6: everything is as you left it.
+- Why by hand: the tests do this with a made-up folder. This is the first
+  time it is the real one, with a real keyboard.
+
+### A calendar link is fetched, and comes back after being offline
+
+- Status: unverified
+- Needs: the settings of the calendars, which are not built yet, and the
+  secret iCal link of a calendar of your own.
+- Appears: the settings window and the panel. Notch contacts the server of
+  that calendar.
+- Steps:
+  1. Add the link in the settings and open the calendar page.
+  2. Compare today and the coming week with the calendar itself, with an
+     event in another time zone, one that lasts all day and one time of a
+     series that was moved.
+  3. Turn on airplane mode and click the round arrow under the line to
+     type in. Turn airplane mode off and click it again.
+  4. Open the `calendar` folder in the data folder of Notch and search the
+     files for a part of the link.
+- Pass:
+  - Step 1: the events appear within a few seconds. The page shows the name
+    of the calendar and never its link.
+  - Step 2: every title, time and day is the same.
+  - Step 3: offline, the events stay and one sentence says why they may be
+    old. After the second click it is gone.
+  - Step 4: the link is nowhere to be found.
+- Why by hand: the tests contact nobody. A real calendar has things in it
+  that no test thought of.
