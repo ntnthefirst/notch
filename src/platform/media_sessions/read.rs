@@ -1,8 +1,6 @@
 //! Reads what a media session reports into the words of the model, and
 //! passes commands on to it.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use windows::Foundation::IReference;
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession as Session,
@@ -16,13 +14,11 @@ use windows::core::{Error, HRESULT, Result, RuntimeType};
 use crate::media::{
     Command, Control, Controls, Kind, Playback, Repeat, Status, TimelineReading, Track,
 };
+use crate::platform::time::now_filetime;
 use crate::theme::media::ARTWORK_MAX_BYTES;
 
 /// Windows counts time in steps of 100 nanoseconds.
 const TICKS_PER_MS: i64 = 10_000;
-/// Milliseconds from the start of the Windows calendar, in 1601, to the
-/// start of the Unix one.
-const WINDOWS_TO_UNIX_MS: i64 = 11_644_473_600_000;
 /// `E_BOUNDS`: the value asked for is out of range.
 const TOO_LARGE: HRESULT = HRESULT(0x8000_000B_u32 as i32);
 
@@ -217,14 +213,7 @@ fn age_ms(updated_ticks: i64, now_ticks: i64) -> u64 {
 
 /// The time of day as Windows stamps it: ticks since 1601, in UTC.
 fn now_ticks() -> i64 {
-    let unix_ms = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| {
-            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
-        });
-    unix_ms
-        .saturating_add(WINDOWS_TO_UNIX_MS)
-        .saturating_mul(TICKS_PER_MS)
+    i64::try_from(now_filetime()).unwrap_or(i64::MAX)
 }
 
 #[cfg(test)]
