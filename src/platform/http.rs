@@ -12,39 +12,51 @@
 //! redirect is handed back as the answer, so the caller can check where it
 //! leads first. Nothing is cached either: a request that names the version
 //! the caller has gets the server's own "not modified" back as the answer.
+//!
+//! An answer is only taken from a server on the public internet. The name
+//! in an address is looked up before anything is sent, and the address the
+//! connection really went to is checked before anything of the answer is
+//! read; [`peer`] says why it takes both.
 
-use std::ffi::c_void;
+mod answer;
+mod handle;
+mod peer;
+
+#[cfg(test)]
+mod online_tests;
+#[cfg(test)]
+mod peer_tests;
+#[cfg(test)]
+mod tests;
+
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Networking::WinHttp::{
-    ERROR_WINHTTP_CANNOT_CONNECT, ERROR_WINHTTP_CONNECTION_ERROR, ERROR_WINHTTP_NAME_NOT_RESOLVED,
-    ERROR_WINHTTP_SECURE_CHANNEL_ERROR, ERROR_WINHTTP_SECURE_FAILURE, ERROR_WINHTTP_TIMEOUT,
-    WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY,
-    WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH, WINHTTP_DISABLE_AUTHENTICATION, WINHTTP_DISABLE_COOKIES,
-    WINHTTP_DISABLE_REDIRECTS, WINHTTP_FLAG_SECURE, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2,
-    WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3, WINHTTP_OPEN_REQUEST_FLAGS,
-    WINHTTP_OPTION_AUTOLOGON_POLICY, WINHTTP_OPTION_DISABLE_FEATURE,
-    WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_QUERY_ETAG, WINHTTP_QUERY_FLAG_NUMBER,
-    WINHTTP_QUERY_LAST_MODIFIED, WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_STATUS_CODE,
-    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
-    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption,
-    WinHttpSetTimeouts,
+    WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH,
+    WINHTTP_DISABLE_AUTHENTICATION, WINHTTP_DISABLE_COOKIES, WINHTTP_DISABLE_REDIRECTS,
+    WINHTTP_FLAG_SECURE, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3,
+    WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_AUTOLOGON_POLICY, WINHTTP_OPTION_DISABLE_FEATURE,
+    WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_QUERY_ETAG, WINHTTP_QUERY_LAST_MODIFIED,
+    WINHTTP_QUERY_LOCATION, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpReadData,
+    WinHttpReceiveResponse, WinHttpSetTimeouts,
 };
-use windows::core::{Error, HRESULT, PCWSTR};
+#[cfg(test)]
+use windows::Win32::Networking::WinHttp::{
+    WINHTTP_ACCESS_TYPE_NAMED_PROXY, WINHTTP_ACCESS_TYPE_NO_PROXY,
+};
+use windows::core::PCWSTR;
 
+use self::answer::{header, status};
+use self::handle::{Handle, reason, set_option, wide};
+use self::peer::{Peers, Watched};
 use crate::net::{FetchError, Fetcher, Request, Response, is_public};
-use crate::theme::net::URL_MAX_CHARS;
 
 const USER_AGENT: &str = concat!("Notch/", env!("CARGO_PKG_VERSION"));
 /// The status that comes with a body worth reading.
 const OK: u16 = 200;
 /// How much of the answer is read in one go.
 const CHUNK_BYTES: usize = 8 * 1024;
-/// Room for the longest header that is handed back, in UTF-16 units with
-/// the closing null. A longer `Location` is no address the app would use
-/// anyway, and a longer name for a version is not worth keeping.
-const HEADER_MAX_UNITS: usize = URL_MAX_CHARS + 1;
 
 /// The fetcher that really goes out on the network.
 #[derive(Clone, Copy, Debug, Default)]
@@ -61,7 +73,8 @@ impl Fetcher for WinHttpFetcher {
             port: url.port(),
             path: url.target(),
             secure: true,
-            proxy: true,
+            way: Way::System,
+            peers: Peers::Public,
         };
         exchange(&target, request)
     }
@@ -69,11 +82,12 @@ impl Fetcher for WinHttpFetcher {
 
 /// Whether a server name leads to this computer or the user's own network.
 /// An address was already checked when it was written down; this catches a
-/// public name that points inwards. A name that cannot be looked up here
-/// is left to WinHTTP, which may know a proxy that can.
+/// public name that points inwards, before anything is sent to it. A name
+/// that cannot be looked up here is left to WinHTTP, which may know a proxy
+/// that can.
 ///
-/// WinHTTP looks the name up again for itself, so a name that changes its
-/// answer in between is not caught here.
+/// WinHTTP looks the name up again for itself, so this is the early check
+/// and not the last one: [`Watched::reached`] looks at the connection.
 fn leads_inside(host: &str, port: u16) -> bool {
     let name = host.trim_start_matches('[').trim_end_matches(']');
     (name, port)
@@ -81,37 +95,28 @@ fn leads_inside(host: &str, port: u16) -> bool {
         .is_ok_and(|mut found| found.any(|address: SocketAddr| !is_public(address.ip())))
 }
 
-/// Where a request goes. Outside tests it is always secure and uses the
-/// user's proxy settings.
+/// How a request gets out.
+enum Way {
+    /// As the user's settings say: straight to the server, or through
+    /// their proxy. The only way outside tests.
+    System,
+    /// Straight to the server, whatever the settings say.
+    #[cfg(test)]
+    Direct,
+    /// Through the proxy at this `name:port`.
+    #[cfg(test)]
+    Through(String),
+}
+
+/// Where a request goes. Outside tests it is always secure, uses the
+/// user's proxy settings and ends on the public internet.
 struct Target<'a> {
     host: &'a str,
     port: u16,
     path: &'a str,
     secure: bool,
-    proxy: bool,
-}
-
-/// A WinHTTP handle that is closed when it goes out of scope.
-struct Handle(*mut c_void);
-
-impl Handle {
-    /// Takes over a handle a WinHTTP call just returned. Null means the
-    /// call failed and the reason is the thread's last error.
-    fn new(raw: *mut c_void) -> Result<Self, FetchError> {
-        if raw.is_null() {
-            Err(reason(&Error::from_win32()))
-        } else {
-            Ok(Self(raw))
-        }
-    }
-}
-
-impl Drop for Handle {
-    fn drop(&mut self) {
-        // SAFETY: the handle came from WinHTTP, is not null, and is closed
-        // here and nowhere else.
-        let _ = unsafe { WinHttpCloseHandle(self.0) };
-    }
+    way: Way,
+    peers: Peers,
 }
 
 fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, FetchError> {
@@ -122,48 +127,54 @@ fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, Fetc
     // the call.
     let connection =
         Handle::new(unsafe { WinHttpConnect(session.0, PCWSTR(host.as_ptr()), target.port, 0) })?;
-    let request_handle = open_request(&connection, target)?;
-
-    let headers: Vec<u16> = request.headers().encode_utf16().collect();
-    // SAFETY: the request is open; the headers are passed with their
-    // length and there is no body.
-    unsafe { WinHttpSendRequest(request_handle.0, Some(&headers), None, 0, 0, 0) }
-        .map_err(|error| reason(&error))?;
+    let watched = Watched::new(open_request(&connection, target)?);
+    watched.send(&request.headers())?;
+    let handle = watched.handle();
     // SAFETY: the request is open and was sent; the reserved pointer must
     // be null.
-    unsafe { WinHttpReceiveResponse(request_handle.0, std::ptr::null_mut()) }
+    unsafe { WinHttpReceiveResponse(handle.0, std::ptr::null_mut()) }
         .map_err(|error| reason(&error))?;
     if Instant::now() > deadline {
         return Err(FetchError::Timeout);
     }
+    // The connection stands and nothing of the answer was looked at yet.
+    if !watched.reached(target.host, target.peers) {
+        return Err(FetchError::Local);
+    }
 
     let mut response = Response {
-        status: status(&request_handle)?,
-        location: header(&request_handle, WINHTTP_QUERY_LOCATION),
+        status: status(handle)?,
+        location: header(handle, WINHTTP_QUERY_LOCATION),
         ..Response::default()
     };
     if response.status == OK {
-        response.etag = header(&request_handle, WINHTTP_QUERY_ETAG);
-        response.modified = header(&request_handle, WINHTTP_QUERY_LAST_MODIFIED);
-        response.body = read_body(&request_handle, request.max_bytes, deadline)?;
+        response.etag = header(handle, WINHTTP_QUERY_ETAG);
+        response.modified = header(handle, WINHTTP_QUERY_LAST_MODIFIED);
+        response.body = read_body(handle, request.max_bytes, deadline)?;
     }
     Ok(response)
 }
 
 fn open_session(target: &Target<'_>, timeout_ms: u32) -> Result<Handle, FetchError> {
     let agent = wide(USER_AGENT);
-    let access = if target.proxy {
-        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY
-    } else {
-        WINHTTP_ACCESS_TYPE_NO_PROXY
+    let (access, proxy): (_, Option<Vec<u16>>) = match &target.way {
+        Way::System => (WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, None),
+        #[cfg(test)]
+        Way::Direct => (WINHTTP_ACCESS_TYPE_NO_PROXY, None),
+        #[cfg(test)]
+        Way::Through(proxy) => (WINHTTP_ACCESS_TYPE_NAMED_PROXY, Some(wide(proxy))),
     };
-    // SAFETY: `agent` ends in a null and outlives the call; the two proxy
-    // names may be null for these access types.
+    let proxy_name = proxy
+        .as_ref()
+        .map_or(PCWSTR::null(), |name| PCWSTR(name.as_ptr()));
+    // SAFETY: `agent` and a proxy name end in a null and outlive the call.
+    // The proxy name is null where the access type names none, and the
+    // list of servers to reach without the proxy may always be null.
     let session = Handle::new(unsafe {
         WinHttpOpen(
             PCWSTR(agent.as_ptr()),
             access,
-            PCWSTR::null(),
+            proxy_name,
             PCWSTR::null(),
             0,
         )
@@ -215,55 +226,6 @@ fn open_request(connection: &Handle, target: &Target<'_>) -> Result<Handle, Fetc
     Ok(request)
 }
 
-fn set_option(handle: &Handle, option: u32, value: u32) -> Result<(), FetchError> {
-    // SAFETY: the handle is open, and these options take a 32-bit number,
-    // passed as its four bytes.
-    unsafe { WinHttpSetOption(Some(handle.0), option, Some(&value.to_ne_bytes())) }
-        .map_err(|error| reason(&error))
-}
-
-fn status(request: &Handle) -> Result<u16, FetchError> {
-    let mut status = 0_u32;
-    let mut size = size_of::<u32>() as u32;
-    // SAFETY: the answer was received; with the number flag the call
-    // writes one 32-bit number into `status`, whose size `size` holds.
-    unsafe {
-        WinHttpQueryHeaders(
-            request.0,
-            WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-            PCWSTR::null(),
-            Some((&raw mut status).cast()),
-            &mut size,
-            std::ptr::null_mut(),
-        )
-    }
-    .map_err(|error| reason(&error))?;
-    u16::try_from(status).map_err(|_| FetchError::Failed)
-}
-
-/// One header of the answer, such as `WINHTTP_QUERY_LOCATION`, when the
-/// answer has it and it is of a sane length.
-fn header(request: &Handle, which: u32) -> Option<String> {
-    let mut buffer = [0_u16; HEADER_MAX_UNITS];
-    let mut size = size_of_val(&buffer) as u32;
-    // SAFETY: the answer was received; the call writes at most `size`
-    // bytes into `buffer`, which is that large, and sets `size` to the
-    // bytes written, not counting the closing null.
-    unsafe {
-        WinHttpQueryHeaders(
-            request.0,
-            which,
-            PCWSTR::null(),
-            Some(buffer.as_mut_ptr().cast()),
-            &mut size,
-            std::ptr::null_mut(),
-        )
-    }
-    .ok()?;
-    let units = (size as usize / size_of::<u16>()).min(buffer.len());
-    String::from_utf16(&buffer[..units]).ok()
-}
-
 fn read_body(request: &Handle, max_bytes: usize, deadline: Instant) -> Result<Vec<u8>, FetchError> {
     let mut body = Vec::new();
     let mut chunk = [0_u8; CHUNK_BYTES];
@@ -289,39 +251,3 @@ fn read_body(request: &Handle, max_bytes: usize, deadline: Instant) -> Result<Ve
         }
     }
 }
-
-/// Text as WinHTTP wants it: UTF-16 with a closing null.
-fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(Some(0)).collect()
-}
-
-/// What a failed WinHTTP call means for the caller.
-fn reason(error: &Error) -> FetchError {
-    let code = error.code();
-    let is = |codes: &[u32]| {
-        codes
-            .iter()
-            .any(|win32| code == HRESULT::from_win32(*win32))
-    };
-    if is(&[ERROR_WINHTTP_TIMEOUT]) {
-        FetchError::Timeout
-    } else if is(&[
-        ERROR_WINHTTP_NAME_NOT_RESOLVED,
-        ERROR_WINHTTP_CANNOT_CONNECT,
-        ERROR_WINHTTP_CONNECTION_ERROR,
-    ]) {
-        FetchError::Unreachable
-    } else if is(&[
-        ERROR_WINHTTP_SECURE_FAILURE,
-        ERROR_WINHTTP_SECURE_CHANNEL_ERROR,
-    ]) {
-        FetchError::Insecure
-    } else {
-        FetchError::Failed
-    }
-}
-
-#[cfg(test)]
-mod online_tests;
-#[cfg(test)]
-mod tests;

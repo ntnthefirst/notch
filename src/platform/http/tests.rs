@@ -1,5 +1,5 @@
-//! These tests talk to a listener on 127.0.0.1 over plain HTTP, without a
-//! proxy. Nothing leaves this computer.
+//! These tests talk to a listener on 127.0.0.1 over plain HTTP. Nothing
+//! leaves this computer: where a proxy is named, it is that same listener.
 //!
 //! No test depends on how fast the computer is. Where an answer must
 //! come, the limits only end a test that would hang. Where no second
@@ -20,7 +20,7 @@ const PATIENT_TOTAL_MS: u64 = 120_000;
 
 /// A server that answers each connection with the next of `answers` and
 /// reports the request it got. It stops after the last answer.
-fn serve(answers: Vec<Vec<u8>>) -> (u16, Receiver<String>) {
+pub(super) fn serve(answers: Vec<Vec<u8>>) -> (u16, Receiver<String>) {
     serve_with(|_| answers)
 }
 
@@ -52,7 +52,7 @@ fn read_request(stream: &mut TcpStream) -> String {
     String::from_utf8_lossy(&request).into_owned()
 }
 
-fn answer(head: &str, body: &[u8]) -> Vec<u8> {
+pub(super) fn answer(head: &str, body: &[u8]) -> Vec<u8> {
     let mut answer = format!(
         "HTTP/1.1 {head}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
@@ -83,7 +83,7 @@ fn get_within(
 }
 
 /// What a test asks for besides the address.
-struct Ask<'a> {
+pub(super) struct Ask<'a> {
     accept: &'a str,
     etag: Option<&'a str>,
     modified: Option<&'a str>,
@@ -104,6 +104,18 @@ impl Default for Ask<'_> {
 }
 
 fn get_asking(port: u16, path: &str, ask: &Ask<'_>) -> Result<Response, FetchError> {
+    let target = Target {
+        host: "127.0.0.1",
+        port,
+        path,
+        secure: false,
+        way: Way::Direct,
+        peers: Peers::Loopback,
+    };
+    get_from(&target, ask)
+}
+
+pub(super) fn get_from(target: &Target<'_>, ask: &Ask<'_>) -> Result<Response, FetchError> {
     // The address in the request is not used by `exchange`; it only has
     // to be a valid one.
     let url = HttpsUrl::parse("https://example.com/", Purpose::Source).unwrap();
@@ -116,14 +128,7 @@ fn get_asking(port: u16, path: &str, ask: &Ask<'_>) -> Result<Response, FetchErr
         total_ms: PATIENT_TOTAL_MS,
         max_bytes: ask.max_bytes,
     };
-    let target = Target {
-        host: "127.0.0.1",
-        port,
-        path,
-        secure: false,
-        proxy: false,
-    };
-    exchange(&target, &request)
+    exchange(target, &request)
 }
 
 #[test]
@@ -319,31 +324,4 @@ fn a_name_that_leads_inside_is_refused_before_anything_is_sent() {
     // an address, so this sends nothing.
     assert!(!leads_inside("93.184.216.34", 443));
     assert!(!leads_inside("[2606:2800:220:1:248:1893:25c8:1946]", 443));
-}
-
-#[test]
-fn errors_from_windows_become_reasons() {
-    let from = |code: u32| reason(&Error::from_hresult(HRESULT::from_win32(code)));
-    assert_eq!(from(ERROR_WINHTTP_TIMEOUT), FetchError::Timeout);
-    assert_eq!(
-        from(ERROR_WINHTTP_NAME_NOT_RESOLVED),
-        FetchError::Unreachable
-    );
-    assert_eq!(from(ERROR_WINHTTP_CANNOT_CONNECT), FetchError::Unreachable);
-    assert_eq!(
-        from(ERROR_WINHTTP_CONNECTION_ERROR),
-        FetchError::Unreachable
-    );
-    assert_eq!(from(ERROR_WINHTTP_SECURE_FAILURE), FetchError::Insecure);
-    assert_eq!(
-        from(ERROR_WINHTTP_SECURE_CHANNEL_ERROR),
-        FetchError::Insecure
-    );
-    assert_eq!(from(5), FetchError::Failed);
-}
-
-#[test]
-fn text_for_windows_ends_in_a_null() {
-    assert_eq!(wide("GET"), [71, 69, 84, 0]);
-    assert_eq!(wide(""), [0]);
 }

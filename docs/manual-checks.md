@@ -1247,7 +1247,10 @@ windows behind them.
      `powershell -NoProfile -File scripts/low.ps1 test the_shipped_sources_answer -- --ignored`.
 - Pass: the run ends with `test result: ok. 1 passed`. That shows a
   request over HTTPS works on this computer, with its proxy settings, and
-  that both services still answer with the values the widgets show.
+  that both services still answer with the values the widgets show. It
+  also shows that the check of the address a request really reached lets
+  a server on the internet through over HTTPS, directly or through your
+  proxy; the tests only show that over plain HTTP on this computer.
 - Why by hand: no test sends anything to the internet.
 ## System
 
