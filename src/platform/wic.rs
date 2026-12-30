@@ -52,8 +52,8 @@ impl From<Error> for Failure {
 }
 
 /// The imaging component itself, for the code of this folder and for
-/// [`super::png`]. Needs COM on the calling thread.
-pub(super) fn factory() -> Result<IWICImagingFactory> {
+/// whatever else packs pictures. Needs COM on the calling thread.
+pub(crate) fn factory() -> Result<IWICImagingFactory> {
     // SAFETY: creating a COM object has no preconditions beyond COM
     // being initialised, without which the call fails cleanly.
     unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }

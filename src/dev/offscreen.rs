@@ -14,16 +14,15 @@ use windows::Win32::Graphics::Direct2D::{
 };
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::Win32::Graphics::Imaging::{
-    CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
-    GUID_WICPixelFormat32bppPBGRA, IWICBitmap, IWICImagingFactory, WICBitmapCacheOnLoad,
-    WICBitmapEncoderNoCache,
+    GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, GUID_WICPixelFormat32bppPBGRA,
+    IWICBitmap, IWICImagingFactory, WICBitmapCacheOnLoad, WICBitmapEncoderNoCache,
 };
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IStream};
+use windows::Win32::System::Com::IStream;
 use windows::core::{Error, Result};
 
 use crate::geometry::Size;
 use crate::platform::com::{Apartment, Threading};
-use crate::platform::stream;
+use crate::platform::{stream, wic};
 use crate::render::{self, Canvas, Factory};
 
 /// Resolution at which one DIP is one pixel.
@@ -43,14 +42,11 @@ pub struct Offscreen {
 
 impl Offscreen {
     pub fn new() -> Result<Self> {
+        // First, because the imaging component needs COM on this thread.
         let com = Apartment::enter(Threading::Multi)?;
-        // SAFETY: COM is initialised on this thread, by `com` above, and the
-        // class id is a valid GUID.
-        let wic =
-            unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }?;
         Ok(Self {
             factory: Factory::new()?,
-            wic,
+            wic: wic::factory()?,
             _com: com,
         })
     }
