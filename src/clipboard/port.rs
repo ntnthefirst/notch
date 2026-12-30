@@ -18,6 +18,8 @@ use crate::strings::{Lang, Text};
 
 #[cfg(any(test, feature = "dev"))]
 pub mod fake;
+#[cfg(test)]
+mod guard;
 mod system;
 
 pub use system::SystemClipboard;
