@@ -657,4 +657,55 @@ texts! {
     /// Under the keep and convert actions while nothing is selected in
     /// Explorer.
     QuickNeedsFiles => "Selecteer eerst bestanden.", "Select files first.";
+    /// In the menu of Explorer on a file: put it on the shelf.
+    MenuKeep => "Vastmaken in Notch", "Keep in Notch";
+    /// In the menu of Explorer on a file: turn it into another format.
+    MenuConvert => "Omzetten met Notch", "Convert with Notch";
+    /// In the menu of Explorer on a file: offer it to a phone.
+    MenuToPhone => "Naar je telefoon met Notch", "Send to phone with Notch";
+    /// The switch in the settings that puts those three in the menu.
+    SettingExplorerMenu => "Notch in het menu van Verkenner", "Notch in the Explorer menu";
+    /// Under that switch: where Windows 11 shows the entries.
+    SettingExplorerMenuHint =>
+        "In Windows 11 staat het onder Meer opties weergeven.",
+        "On Windows 11 it sits under Show more options.";
+    /// The menu of Explorer could not be read or changed. Followed by the
+    /// error code of Windows.
+    ExplorerMenuFailed =>
+        "Het menu van Verkenner kon niet worden aangepast.",
+        "The Explorer menu could not be changed.";
+    /// The switch stays off: an entry under one of the app's names is not
+    /// ours.
+    ExplorerMenuNameTaken =>
+        "Een ander programma gebruikt de namen van Notch al in het menu van Verkenner.",
+        "Another program already uses the names of Notch in the Explorer menu.";
+    /// The note of what the app added to the menu could not be read or
+    /// written, so nothing in the menu was changed.
+    ExplorerMenuNoRecord =>
+        "Notch kon niet bijhouden wat het aan het menu toevoegt. Er is niets veranderd.",
+        "Notch could not keep track of what it adds to the menu. Nothing was changed.";
+    /// The app sits in a folder that a command in the menu cannot name.
+    ExplorerMenuBadPlace =>
+        "Notch staat in een map met een % in de naam. Zet het ergens anders en probeer opnieuw.",
+        "Notch sits in a folder with a % in its name. Move it and try again.";
+
+    /// Said by a helper that was given files while no panel is running.
+    HandoverNoPanel => "Notch draait niet, start het eerst.",
+        "Notch is not running, start it first.";
+    /// The files went out, but the panel did not get them or did not say so.
+    HandoverFailed => "Je bestanden zijn niet bij Notch aangekomen.",
+        "Your files did not reach Notch.";
+    /// The panel got the files and would not have them.
+    HandoverRefused => "Notch nam je bestanden niet aan.",
+        "Notch did not take your files.";
+    HandoverNoFiles => "Geef minstens één bestand op.", "Name at least one file.";
+    HandoverMissing => "Een van de bestanden bestaat niet.",
+        "One of the files does not exist.";
+    HandoverTooMany => "Dat zijn te veel bestanden in één keer.",
+        "That is too many files at once.";
+    HandoverTooLong => "De naam van een van de bestanden is te lang.",
+        "The name of one of the files is too long.";
+    /// A name that is not text cannot be passed on.
+    HandoverBadName => "De naam van een van de bestanden is niet leesbaar.",
+        "The name of one of the files cannot be read.";
 }
