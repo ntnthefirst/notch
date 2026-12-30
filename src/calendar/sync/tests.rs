@@ -130,7 +130,7 @@ fn titles(store: &Store) -> Vec<&str> {
     let events = store
         .subscriptions()
         .iter()
-        .flat_map(|calendar| &calendar.events);
+        .flat_map(|calendar| calendar.events.iter());
     events.map(|event| event.summary.as_str()).collect()
 }
 

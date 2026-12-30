@@ -73,7 +73,9 @@ impl Sample {
 impl Content for Sample {
     fn texts(&self) -> Vec<String> {
         let subscribed = self.store.subscriptions();
-        let events = subscribed.iter().flat_map(|calendar| &calendar.events);
+        let events = subscribed
+            .iter()
+            .flat_map(|calendar| calendar.events.iter());
         let mut texts: Vec<String> = events
             .chain(self.store.own_events())
             .flat_map(|event| {

@@ -228,6 +228,25 @@ fn deleting_removes_the_whole_event() {
 }
 
 #[test]
+fn what_was_deleted_or_skipped_can_be_put_back() {
+    let (mut store, uid) = with_a_daily();
+    let deleted = store.delete(&uid).unwrap();
+    store.restore(deleted.clone()).unwrap();
+    assert_eq!(store.event(&uid), Some(&deleted));
+    let start = When::Time(in_brussels(5, 9, 0));
+    store.skip(&uid, start).unwrap();
+    assert_ne!(store.event(&uid), Some(&deleted));
+    store.restore(deleted.clone()).unwrap();
+    let event = store.event(&uid).unwrap();
+    assert_eq!(event.recurrence, deleted.recurrence);
+    // Every change is a newer version, also the way back.
+    assert!(event.sequence > deleted.sequence + 1);
+    // The event that is put back never shares its name with a new one.
+    let new = store.create(hour("Nieuw", 6, 9)).unwrap().uid.clone();
+    assert_ne!(new, uid);
+}
+
+#[test]
 fn what_people_wrote_stays_out_of_debug_output() {
     let mut store = Store::new();
     let mut draft = hour("Geheim overleg", 5, 9);

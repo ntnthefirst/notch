@@ -19,6 +19,7 @@ mod list;
 mod tests;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::{fs, io};
 
 use self::list::Listed;
@@ -146,7 +147,7 @@ pub fn load(dir: &DataDir) -> Saved {
             id,
             name,
             colour,
-            events: Vec::new(),
+            events: Arc::default(),
             zones: NamedZones::new(),
         });
     }

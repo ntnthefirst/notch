@@ -6,6 +6,7 @@
 //! what comes next and which reminders are due.
 
 mod day;
+mod plan;
 
 #[cfg(test)]
 mod tests;
@@ -13,6 +14,7 @@ mod tests;
 mod tests_day;
 
 pub use day::{DayPart, Dots, Due, Item, Phase};
+pub use plan::Plan;
 
 use std::ops::Range;
 

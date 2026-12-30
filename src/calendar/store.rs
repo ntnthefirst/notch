@@ -6,6 +6,7 @@
 mod tests;
 
 use std::fmt;
+use std::sync::Arc;
 
 use super::agenda::{CalendarId, Source};
 use super::event::{Event, EventTime, Reminder, When};
@@ -32,7 +33,9 @@ pub struct Subscription {
     pub name: String,
     /// Which colour of the palette the calendar has.
     pub colour: u8,
-    pub events: Vec<Event>,
+    /// Shared, so a copy of the store for another thread costs little
+    /// however much a feed holds.
+    pub events: Arc<Vec<Event>>,
     /// The time zones its feed defines.
     pub zones: NamedZones,
 }
@@ -202,6 +205,20 @@ impl Store {
         Ok(self.own.remove(index.ok_or(StoreError::UnknownEvent)?))
     }
 
+    /// Puts back one of the user's own events as it was before it was
+    /// deleted, or before one of its occurrences was skipped.
+    pub fn restore(&mut self, event: Event) -> Result<(), StoreError> {
+        if let Ok(now) = self.own_mut(&event.uid) {
+            let sequence = now.sequence.saturating_add(1);
+            *now = Event { sequence, ..event };
+        } else if self.own.len() < MAX_EVENTS {
+            self.own.push(event);
+        } else {
+            return Err(StoreError::TooManyEvents);
+        }
+        Ok(())
+    }
+
     /// Takes one occurrence out of a repeating event of the user's own:
     /// the one that starts at `start`.
     pub fn skip(&mut self, uid: &str, start: When) -> Result<(), StoreError> {
@@ -232,7 +249,7 @@ impl Store {
             id,
             name: one_line(name, MAX_TITLE_CHARS),
             colour,
-            events: Vec::new(),
+            events: Arc::default(),
             zones: NamedZones::new(),
         });
         Ok(id)
@@ -268,7 +285,7 @@ impl Store {
         {
             calendar.name = one_line(name, MAX_TITLE_CHARS);
         }
-        calendar.events = feed.events;
+        calendar.events = Arc::new(feed.events);
         calendar.zones = feed.zones;
         Ok(())
     }

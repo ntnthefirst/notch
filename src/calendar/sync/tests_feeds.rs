@@ -88,7 +88,7 @@ impl Fixture {
         let calendars = self.store.subscriptions().iter();
         let events = calendars
             .filter(|subscribed| subscribed.id == calendar)
-            .flat_map(|subscribed| &subscribed.events);
+            .flat_map(|subscribed| subscribed.events.iter());
         events.map(|event| event.summary.as_str()).collect()
     }
 }
