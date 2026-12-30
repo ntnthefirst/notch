@@ -28,7 +28,7 @@ impl Calls {
 
 impl Calls {
     /// Whether the user shares a screen, during which nothing shows that
-    /// nobody asked for.
+    /// nobody asked for. Windows does not say so: see `docs/limits.md`.
     pub fn shares_screen(&self) -> bool {
         false
     }

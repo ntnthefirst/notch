@@ -4,7 +4,9 @@
 //!
 //! The app runs whole, with a test profile, on a made-up monitor and a
 //! clock that moves when told. The tray, the shortcuts and the watch for
-//! full-screen talk to stand-ins.
+//! full-screen talk to stand-ins, and a player that is one plays a song.
+//! Every time the panel is open, each page whose part is connected is
+//! opened on it.
 //!
 //! All of it is done twice: with the solid panel, and with the glass one and
 //! the window that holds its blur. Nothing composes a desktop nobody sees,
@@ -23,6 +25,8 @@ use super::desktop::IsolatedDesktop;
 use super::usage::{self, Usage};
 use crate::app::running::{Parts, Running};
 use crate::look::{Chooser, Facts, Look};
+use crate::media::players::MediaEvent;
+use crate::media::{Playback, SessionId, Snapshot, Status, Track, Update};
 use crate::panel::Panel;
 use crate::panel::clock::ManualClock;
 use crate::panel::desk::ScriptedDesk;
@@ -35,8 +39,11 @@ use crate::platform::window;
 use crate::reveal::State;
 use crate::settings::Settings;
 use crate::settings::appearance::Surface;
+use crate::settings::pages::Page;
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
+/// The pages whose parts are connected: see `src/app/parts`.
+const PAGES: [Page; 3] = [Page::Home, Page::Calendar, Page::Media];
 /// How often the panel opens and closes between two readings.
 const CYCLES: u32 = 100;
 /// How many times that is done.
@@ -90,6 +97,10 @@ impl Stage {
         }
         let profile = super::profile_for(&format!("stress-{}-{dpi}", name_of(look)));
         let running = Running::start(&profile, &Settings::default(), parts)?;
+        if let Some(fakes) = running.fakes() {
+            fakes.players.tell(song());
+        }
+        window::pump();
         Ok(Self {
             running,
             desk,
@@ -161,9 +172,33 @@ fn run_at(look: Look, dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
     })
 }
 
-/// One cycle: out, open under the pointer, closed after it left, hidden.
+/// Something that plays, so that the pages have something to show.
+fn song() -> MediaEvent {
+    MediaEvent::Update(Update::Added(Box::new(Snapshot {
+        id: SessionId(1),
+        app_id: "Player.exe".to_owned(),
+        track: Track {
+            title: "Song".to_owned(),
+            ..Track::default()
+        },
+        playback: Playback {
+            status: Status::Playing,
+            rate: 1.0,
+            ..Playback::default()
+        },
+        timeline: None,
+    })))
+}
+
+/// One cycle: out, open under the pointer, every page, closed after it
+/// left, hidden.
 fn cycle(stage: &Stage) -> io::Result<()> {
     come_out(stage)?;
+    for page in PAGES {
+        stage.panel().open_page(page);
+        stage.pass(SETTLE_MS);
+    }
+    expect(stage, State::Open)?;
     stage.point_at(PxPoint::new(SCREEN.left, SCREEN.bottom - 1));
     // The notch only stays for a moment once the panel has closed.
     stage.pass(u64::from(CLOSE_MS) + u64::from(HIDE_MS) / 2);
