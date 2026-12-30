@@ -53,6 +53,13 @@ pub type DropHandler = Box<dyn FnMut(DropEvent) -> Feedback>;
 /// Drop it before the window is destroyed. Windows keeps the handler
 /// alive through the window, and only a window that still exists can let
 /// go of it.
+///
+/// Destroy the window before its thread leaves OLE. Windows remembers a
+/// window that once took drops, also after it stopped, and goes through
+/// COM once more when that window is destroyed. Seen on Windows 11, build
+/// 26300: on a thread that is not in COM by then it borrows the apartment
+/// of the other threads, and crashes in `combase` when the last of those
+/// leaves at that moment.
 pub struct DropRegistration {
     window: HWND,
     // Declared last, so OLE stays usable until the window is released.
@@ -62,8 +69,9 @@ pub struct DropRegistration {
 impl DropRegistration {
     /// Lets `window` take drops and sends what happens to `handler`. Call
     /// this on the thread that owns the window. A window can be
-    /// registered only once.
-    pub fn register(window: HWND, handler: DropHandler) -> Result<Self> {
+    /// registered only once. `_until_destroyed` is what keeps the thread
+    /// in OLE: whoever owns the window lets go of it after the window.
+    pub fn register(window: HWND, handler: DropHandler, _until_destroyed: &Ole) -> Result<Self> {
         let ole = Ole::initialise()?;
         let target = Target::create(handler, Some(window));
         // SAFETY: OLE is initialised on this thread, by `ole` above. An

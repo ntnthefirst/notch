@@ -130,18 +130,18 @@ fn pixels(width: u32, height: u32) -> Pixels {
 #[test]
 fn a_window_takes_drops_until_its_registration_is_dropped() {
     hidden(|| {
-        // Keeps OLE usable for the check at the end.
         let ole = Ole::initialise().unwrap();
         let window = Window::create();
         let recorder = Recorder::new(Feedback::Copy);
-        let registration = DropRegistration::register(window.handle, recorder.handler()).unwrap();
+        let registration =
+            DropRegistration::register(window.handle, recorder.handler(), &ole).unwrap();
         assert!(recorder.is_held());
         assert!(!window.is_visible());
 
         // A window takes one registration, and a refused one changes
         // nothing about the first.
         let late = Recorder::new(Feedback::Copy);
-        let refused = DropRegistration::register(window.handle, late.handler());
+        let refused = DropRegistration::register(window.handle, late.handler(), &ole);
         assert_eq!(
             refused.map(drop).unwrap_err().code(),
             DRAGDROP_E_ALREADYREGISTERED
@@ -165,16 +165,18 @@ fn a_window_takes_drops_until_its_registration_is_dropped() {
 #[test]
 fn a_window_can_be_registered_again_after_it_was_let_go() {
     hidden(|| {
+        let ole = Ole::initialise().unwrap();
         let window = Window::create();
         for _ in 0..3 {
             let recorder = Recorder::new(Feedback::Copy);
-            let registration = DropRegistration::register(window.handle, recorder.handler());
+            let registration = DropRegistration::register(window.handle, recorder.handler(), &ole);
             assert!(registration.is_ok());
             assert!(recorder.is_held());
             drop(registration);
             assert!(!recorder.is_held());
         }
         drop(window);
+        drop(ole);
         assert!(!thread_is_in_com());
     });
 }

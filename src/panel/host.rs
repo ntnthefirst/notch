@@ -1,7 +1,7 @@
 //! The panel as the rest of the app sees it: a window on a desktop, and
 //! the requests it takes.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use super::backlog::Backlog;
@@ -14,7 +14,7 @@ use super::handler::{Core, REVEAL};
 use super::intents::Intents;
 use super::observer::Observer;
 use super::presenter::Presenter;
-use crate::platform::dragdrop::DropRegistration;
+use crate::platform::dragdrop::{DropRegistration, Ole};
 use crate::platform::rawinput;
 use crate::platform::window::{self, Class, Window, WindowId};
 use crate::render::Result;
@@ -42,6 +42,9 @@ pub fn mode_of(settings: &Settings) -> Mode {
 pub struct Panel {
     core: Rc<Core>,
     window: Window,
+    /// There once the window took drops. Declared after the window, which
+    /// has to be destroyed before its thread leaves OLE.
+    ole: OnceCell<Ole>,
 }
 
 impl Panel {
@@ -72,7 +75,11 @@ impl Panel {
             stats: Cell::default(),
         });
         let window = Window::overlay(Class::register(class_name)?, core.clone())?;
-        let panel = Self { core, window };
+        let panel = Self {
+            core,
+            window,
+            ole: OnceCell::new(),
+        };
         panel.drive(|controller, now, desk| controller.start(now, desk));
         Ok(panel)
     }
@@ -97,11 +104,13 @@ impl Panel {
     /// them to `taker`. Until this is called a drag does not find the
     /// panel at all.
     pub fn accept_drops(&self, taker: Rc<dyn Drops>) -> Result<()> {
+        let ole = Ole::initialise()?;
+        let ole = self.ole.get_or_init(|| ole);
         // A window takes one registration: an earlier one goes first.
         self.core.refuse_drops();
         self.core.taker.replace(Some(taker));
         let handler = drops::handler(Rc::downgrade(&self.core), self.id());
-        let registration = DropRegistration::register(self.id().hwnd(), handler)?;
+        let registration = DropRegistration::register(self.id().hwnd(), handler, ole)?;
         self.core.registration.replace(Some(registration));
         Ok(())
     }

@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use notch::geometry::Point;
-use notch::platform::dragdrop::{DropEvent, DropRegistration, ScreenPoint};
+use notch::platform::dragdrop::{DropEvent, DropRegistration, Ole, ScreenPoint};
 use notch::platform::px::PxPoint;
 use notch::platform::window::{self, WindowId};
 use notch::reveal::State;
@@ -132,7 +132,8 @@ fn the_window_takes_drags_until_it_closes() {
         let app = App::start("registered");
         let panel = app.panel_window();
         // A window takes one registration, and the app holds it.
-        let second = DropRegistration::register(panel.hwnd(), Box::new(|_| Feedback::None));
+        let ole = Ole::initialise().unwrap();
+        let second = DropRegistration::register(panel.hwnd(), Box::new(|_| Feedback::None), &ole);
         assert!(second.is_err());
         window::ask_to_close(panel).unwrap();
         assert_eq!(window::pump(), Some(0));

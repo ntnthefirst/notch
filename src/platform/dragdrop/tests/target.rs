@@ -12,6 +12,7 @@ use windows::Win32::System::Ole::{
 use windows::Win32::System::SystemServices::MK_LBUTTON;
 
 use super::super::data::FileData;
+use super::super::ole::Ole;
 use super::super::target::{DropEvent, DropRegistration, Target};
 use super::{
     EVERYTHING, PRIVATE_FORMAT, Recorder, at, enter, files, leave, let_go, over, put, put_text,
@@ -345,7 +346,8 @@ fn registering_something_that_is_no_window_fails_and_lets_go_of_the_handler() {
     let recorder = Recorder::new(Feedback::Copy);
     let handler = recorder.handler();
     assert!(recorder.is_held());
-    let refused = DropRegistration::register(HWND::default(), handler);
+    let ole = Ole::initialise().unwrap();
+    let refused = DropRegistration::register(HWND::default(), handler, &ole);
     assert_eq!(
         refused.map(drop).unwrap_err().code(),
         DRAGDROP_E_INVALIDHWND
