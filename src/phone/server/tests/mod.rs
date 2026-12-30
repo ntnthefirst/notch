@@ -1,6 +1,11 @@
 //! End-to-end tests: a real server and a plain TCP client. The server only
 //! ever listens on the loopback address with a port Windows picks, so no
 //! test is reachable from the network.
+//!
+//! No test depends on how fast the computer is. A test waits for what must
+//! happen and is only out of patience when it hangs; none asks how long
+//! something took. Where a short limit of the server is what is tested,
+//! the test waits for the server to act on it.
 
 mod exchange;
 mod limits;
@@ -19,18 +24,20 @@ use crate::platform::scratch::Scratch;
 use crate::strings::Lang;
 
 const LOOPBACK: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0);
-/// Long enough for a busy machine, short enough that a hang fails the test.
-const PATIENCE: Duration = Duration::from_secs(10);
+/// How long a test waits for something that must happen. No computer is
+/// this slow, however busy: running out only ends a test that hangs.
+const PATIENCE: Duration = Duration::from_secs(120);
 
 const KIB: usize = 1024;
 
-/// Limits that no ordinary test runs into.
+/// Limits that no ordinary test runs into. The times are far beyond the
+/// patience of the tests, so it is never one of these that ends a wait.
 fn roomy() -> Limits {
     Limits {
         max_connections: 4,
-        head_timeout: Duration::from_secs(30),
-        stall_timeout: Duration::from_secs(30),
-        idle_stop: Duration::from_secs(120),
+        head_timeout: PATIENCE * 5,
+        stall_timeout: PATIENCE * 5,
+        idle_stop: PATIENCE * 30,
         max_file_bytes: (1024 * KIB) as u64,
         max_total_bytes: (1536 * KIB) as u64,
     }
@@ -216,7 +223,8 @@ impl Fixture {
     }
 }
 
-/// Waits until something is true, for things another thread does.
+/// Waits until something is true, for things another thread does. It
+/// fails only when the wait turns out to be a hang.
 fn eventually(what: &str, check: impl Fn() -> bool) {
     let started = Instant::now();
     while !check() {

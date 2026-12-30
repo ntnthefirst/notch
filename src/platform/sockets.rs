@@ -54,7 +54,9 @@ mod tests {
     use super::*;
 
     const SHORT: Duration = Duration::from_millis(30);
-    const LONG: Duration = Duration::from_secs(10);
+    /// For what must happen. No computer is this slow, however busy:
+    /// running out only ends a test that hangs.
+    const LONG: Duration = Duration::from_secs(120);
 
     /// A listener on the loopback address, and a connection to it.
     fn pair() -> (TcpListener, TcpStream, TcpStream) {
@@ -78,9 +80,9 @@ mod tests {
     #[test]
     fn a_fresh_socket_is_writable_at_once() {
         let (_listener, client, _served) = pair();
-        let started = Instant::now();
+        // At once is without waiting at all.
+        assert!(wait_writable(&client, Duration::ZERO).unwrap());
         assert!(wait_writable(&client, LONG).unwrap());
-        assert!(started.elapsed() < LONG / 2);
     }
 
     #[test]

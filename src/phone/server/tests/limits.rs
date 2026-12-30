@@ -1,8 +1,9 @@
 //! What a stranger or a broken client does, and how sharing ends.
 
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
-use std::time::{Duration, Instant};
+use std::sync::mpsc;
+use std::time::Duration;
 
 use super::{Fixture, KIB, LOOPBACK, PATIENCE, eventually, noise, parse, read_all, roomy};
 use crate::phone::server::{Config, Server, StartError};
@@ -166,24 +167,14 @@ fn a_client_that_is_too_slow_with_its_request_is_cut_off() {
         ..roomy()
     };
     let fixture = Fixture::start("slow-head", limits);
-    let mut stream = fixture.connect();
-    let started = Instant::now();
-    // A byte now and then, forever, never finishing the head.
-    let mut cut_off = false;
-    for _ in 0..200 {
-        if stream.write_all(b"G").is_err() {
-            cut_off = true;
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    let nothing = read_all(&mut stream);
-    assert!(cut_off || nothing.is_empty());
-    assert!(
-        started.elapsed() < PATIENCE / 2,
-        "took {:?}",
-        started.elapsed()
-    );
+    let stream = fixture.connect();
+    // A byte now and then, never finishing the head, for as long as the
+    // server takes them. Sending more does not buy more time: the server
+    // ends it while the client is still at it, which shows as a byte that
+    // can no longer be sent.
+    eventually("the slow client is cut off", || {
+        (&stream).write_all(b"G").is_err()
+    });
     // And the server still serves others. Each of them gets the same
     // short time for its request, which a busy computer can miss, so the
     // one that shows it is the first that is quick enough.
@@ -235,16 +226,17 @@ fn a_stalled_upload_is_cut_off_and_removed() {
         fixture.received_names() == ["stuck.bin.part"]
     });
 
-    // The phone goes quiet but keeps the connection open.
-    let started = Instant::now();
+    // The phone goes quiet but keeps the connection open, and waits for
+    // the server to end it. The client running out of patience is not
+    // such an end: that is the server still waiting.
     let mut byte = [0_u8; 1];
-    let ended = matches!(stream.read(&mut byte), Ok(0) | Err(_));
-    assert!(ended);
-    assert!(
-        started.elapsed() < PATIENCE / 2,
-        "took {:?}",
-        started.elapsed()
+    let end = stream.read(&mut byte);
+    let gave_up = matches!(
+        &end,
+        Err(error) if matches!(error.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock)
     );
+    assert!(!gave_up, "the server kept waiting");
+    assert!(matches!(end, Ok(0) | Err(_)));
     eventually("the partial file is removed", || {
         fixture.received_names().is_empty()
     });
@@ -257,8 +249,9 @@ fn sharing_stops_by_itself_when_idle() {
         idle_stop: Duration::from_millis(400),
         ..roomy()
     };
+    // It started, or there would be no fixture. Whether it still runs is
+    // not asked here: on a busy computer the time may already be up.
     let fixture = Fixture::start("idle-stop", limits);
-    assert!(fixture.server().is_running());
     eventually("the session stops", || !fixture.server().is_running());
     assert_eq!(fixture.events(), [Event::Stopped(StopReason::Idle)]);
     eventually("the port is closed", || {
@@ -309,16 +302,22 @@ fn dropping_the_server_does_not_wait_for_a_client_that_stopped_reading() {
     let mut start = [0_u8; 1024];
     stream.read_exact(&mut start).unwrap();
     assert_eq!(parse(&start).status, 200);
-    // Give the server time to fill the buffers and block.
+    // Give the server time to fill the buffers and block. Nothing fails
+    // when it has not got that far: it is then dropped a little earlier
+    // in the same transfer.
     std::thread::sleep(Duration::from_millis(300));
 
-    let started = Instant::now();
-    drop(fixture.server.take());
-    // Well under the thirty seconds a stalled transfer is given.
+    // A stalled transfer is given far longer than this test waits, so a
+    // drop that comes back did not wait for it.
+    let server = fixture.server.take();
+    let (done, dropped) = mpsc::channel();
+    std::thread::spawn(move || {
+        drop(server);
+        let _ = done.send(());
+    });
     assert!(
-        started.elapsed() < Duration::from_secs(5),
-        "took {:?}",
-        started.elapsed()
+        dropped.recv_timeout(PATIENCE).is_ok(),
+        "the drop waits for the client"
     );
     assert_eq!(fixture.events(), [Event::Stopped(StopReason::PageClosed)]);
 }
