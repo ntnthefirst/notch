@@ -8,6 +8,10 @@
 //! The drawing code asks the chooser at every frame. Whoever changes a fact
 //! gets back whether the look changed, and then has the panel drawn anew.
 
+#[cfg(feature = "dev")]
+pub mod scenes;
+#[cfg(feature = "dev")]
+mod wall;
 mod watch;
 
 use std::cell::Cell;
