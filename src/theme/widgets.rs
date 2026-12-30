@@ -7,9 +7,9 @@ use super::clock::{DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS};
 /// Every box in a card starts and ends on this grid.
 pub const GRID: f32 = 4.0;
 
-/// Cards share one height, so they line up in a strip inside the open
-/// panel. A larger size is a wider card.
-pub const CARD_HEIGHT: f32 = 160.0;
+/// Cards share one height, that of a page, so they line up in a strip
+/// inside the open panel. A larger size is a wider card.
+pub const CARD_HEIGHT: f32 = 152.0;
 pub const CARD_WIDTH_SMALL: f32 = 160.0;
 pub const CARD_WIDTH_MEDIUM: f32 = 328.0;
 pub const CARD_WIDTH_LARGE: f32 = 496.0;
@@ -17,7 +17,10 @@ pub const CARD_WIDTH_LARGE: f32 = 496.0;
 pub const CARD_GAP: f32 = 8.0;
 /// Concentric with the open panel: its corner minus the space around a card.
 pub const CARD_CORNER: f32 = 20.0;
+/// Free space between the edge of a card and what is on it: left and
+/// right, and above and below.
 pub const CARD_PADDING: f32 = 12.0;
+pub const CARD_PADDING_BLOCK: f32 = 8.0;
 
 /// Space between two elements, and between the title and the first one.
 pub const ELEMENT_GAP: f32 = 8.0;
@@ -40,7 +43,9 @@ pub const RING_STROKE: f32 = 6.0;
 /// How far the text inside a ring stays from its outer edge.
 pub const RING_TEXT_INSET: f32 = 8.0;
 pub const LIST_ROW: f32 = 20.0;
-pub const CHECK_SIZE: f32 = 12.0;
+/// A row that can be ticked is a control, so it is high enough to hit.
+pub const CHECK_ROW: f32 = 24.0;
+pub const CHECK_SIZE: f32 = 16.0;
 /// Share of a list row that the value on the right may take, in percent.
 pub const LIST_VALUE_PERCENT: f32 = 40.0;
 /// Share of the line above a bar that its label may take, in percent.
@@ -60,6 +65,26 @@ pub const BUTTON_PADDING: f32 = 8.0;
 pub const BUTTON_CORNER: f32 = 8.0;
 /// Narrowest cell of a row. Cells that would get narrower are left out.
 pub const CELL_MIN_WIDTH: f32 = 48.0;
+
+/// The widgets page: the room beside the cards for the buttons that turn
+/// to more of them and add one, and the side of those buttons.
+pub const NAV: f32 = 24.0;
+/// The icon before the title of a card, and the free space after it.
+pub const TITLE_ICON: f32 = 16.0;
+pub const TITLE_ICON_GAP: f32 = 4.0;
+/// Width of the line of a chart, and the corners of its bars and of a
+/// box that can be ticked.
+pub const LINE_WIDTH: f32 = 2.0;
+pub const CHART_BAR_CORNER: f32 = 2.0;
+pub const CHECK_CORNER: f32 = 4.0;
+/// The most lines the sentence about a problem takes on a card.
+pub const TROUBLE_LINES: u32 = 2;
+/// A tile of the gallery: its icon, and the most lines its name and the
+/// note under it run to.
+pub const GALLERY_ICON: f32 = 24.0;
+pub const GALLERY_NAME_LINES: u32 = 2;
+pub const GALLERY_NOTE_LINES: u32 = 3;
+pub const GALLERY_COLUMNS: usize = 5;
 
 /// The card in the solid look. Accent colours are checked against it.
 pub const CARD_SOLID: Color = Color::rgb(28, 28, 30);

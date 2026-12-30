@@ -17,8 +17,8 @@ use crate::geometry::{Point, Size};
 use crate::json::Value;
 use crate::strings::Lang;
 use crate::theme::widgets::{
-    CARD_PADDING, ELEMENT_GAP, FONT_BODY, FONT_CAPTION, FONT_HEADING, FONT_VALUE, LINE_BODY,
-    LINE_CAPTION, LINE_HEADING, LINE_VALUE,
+    CARD_PADDING, CARD_PADDING_BLOCK, ELEMENT_GAP, FONT_BODY, FONT_CAPTION, FONT_HEADING,
+    FONT_VALUE, GRID, LINE_BODY, LINE_CAPTION, LINE_HEADING, LINE_VALUE,
 };
 
 use super::local::checklist::Ticks;
@@ -203,6 +203,40 @@ pub struct View<'a> {
     pub lang: Lang,
 }
 
+/// What the place a card is shown in asks of its layout. The default is
+/// the card at the usual text size with nothing below it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Room {
+    /// How much larger the lines of the title, the captions and the large
+    /// figures are.
+    pub frame: f32,
+    /// How much larger the lines of everything else are.
+    pub name: f32,
+    /// Height kept free at the bottom of the card.
+    pub reserved: f32,
+}
+
+impl Default for Room {
+    fn default() -> Self {
+        Self {
+            frame: 1.0,
+            name: 1.0,
+            reserved: 0.0,
+        }
+    }
+}
+
+impl Room {
+    /// The height of a line of `role`, on the grid.
+    pub fn line(&self, role: Role) -> f32 {
+        let factor = match role {
+            Role::Title | Role::Caption | Role::Value => self.frame,
+            Role::Body | Role::Heading | Role::Button => self.name,
+        };
+        (role.line_height() * factor / GRID).ceil() * GRID
+    }
+}
+
 /// A card, ready to paint.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
@@ -218,14 +252,21 @@ pub struct Layout {
 
 /// Lays out `widget` on a card of its size.
 pub fn layout(widget: &Widget, view: &View<'_>) -> Layout {
+    layout_in(widget, view, Room::default())
+}
+
+/// Lays out `widget` in a place that asks for larger lines or keeps some
+/// of the card for itself. What no longer fits is left out, from the end.
+pub fn layout_in(widget: &Widget, view: &View<'_>, room: Room) -> Layout {
     let size = widget.size.card();
     let width = size.width - 2.0 * CARD_PADDING;
     let title = widget.title.render(view.data, view.lang);
+    let title_line = room.line(Role::Title);
     let mut layout = Layout {
         size,
         accent: widget.accent,
         items: vec![Item::Text(TextRun {
-            rect: Rect::new(CARD_PADDING, CARD_PADDING, width, LINE_CAPTION),
+            rect: Rect::new(CARD_PADDING, CARD_PADDING_BLOCK, width, title_line),
             text: title.text,
             unit: None,
             role: Role::Title,
@@ -236,9 +277,10 @@ pub fn layout(widget: &Widget, view: &View<'_>) -> Layout {
         hits: Vec::new(),
         hidden: 0,
     };
-    let top = CARD_PADDING + LINE_CAPTION + ELEMENT_GAP;
-    let area = Rect::new(CARD_PADDING, top, width, size.height - CARD_PADDING - top);
-    place::column(&widget.elements, area, view, &mut layout);
+    let top = CARD_PADDING_BLOCK + title_line + ELEMENT_GAP;
+    let height = size.height - CARD_PADDING_BLOCK - room.reserved - top;
+    let area = Rect::new(CARD_PADDING, top, width, height.max(0.0));
+    place::column(&widget.elements, area, view, room, &mut layout);
     layout
 }
 

@@ -4,7 +4,7 @@
 use super::*;
 use crate::json;
 use crate::testing::Dice;
-use crate::theme::widgets::{CARD_PADDING, GRID, ROW_DEPTH_MAX};
+use crate::theme::widgets::{CARD_PADDING, CARD_PADDING_BLOCK, GRID, ROW_DEPTH_MAX};
 use crate::widgets::local::checklist;
 use crate::widgets::model::Widget;
 use crate::widgets::parse::testing::read;
@@ -98,9 +98,9 @@ fn holds(outer: &Item, inner: &Item) -> bool {
 fn inside(layout: &Layout) -> Rect {
     Rect::new(
         CARD_PADDING,
-        CARD_PADDING,
+        CARD_PADDING_BLOCK,
         layout.size.width - 2.0 * CARD_PADDING,
-        layout.size.height - 2.0 * CARD_PADDING,
+        layout.size.height - 2.0 * CARD_PADDING_BLOCK,
     )
 }
 

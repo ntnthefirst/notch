@@ -47,7 +47,7 @@ There can be 32 widgets, and a file can be 32 KiB.
 | `id` | yes | The name of the widget and of its file. Lowercase letters, digits, `-` and `_`, starting with a letter or a digit, at most 40 characters. |
 | `title` | yes | The text at the top of the card, at most 40 characters. |
 | `elements` | yes | 1 to 12 elements, shown from top to bottom. |
-| `size` | no | `small` (160 px wide, the default), `medium` (328) or `large` (496). Every card is 160 px high. |
+| `size` | no | `small` (160 px wide, the default), `medium` (328) or `large` (496). Every card is 152 px high. |
 | `accent` | no | `blue` (the default), `teal`, `green`, `amber`, `orange`, `red`, `pink` or `purple`. There are no other colours. |
 | `params` | no | Up to 8 named values of at most 64 characters, used as `{{param.name}}`. |
 | `source` | no | Where the data comes from. See [Data](#data). |
