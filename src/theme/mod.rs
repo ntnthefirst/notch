@@ -23,6 +23,7 @@ pub mod icons;
 pub mod kit;
 pub mod live_view;
 pub mod media;
+pub mod media_page;
 pub mod motion;
 pub mod net;
 pub mod notes;

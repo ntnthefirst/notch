@@ -3,6 +3,7 @@
 
 use super::super::context::Context;
 use super::super::home::Home;
+use super::super::media::MediaPage;
 use super::super::page::{Page, PageId, Wants};
 use crate::settings::pages::Pages as PageSettings;
 
@@ -15,7 +16,10 @@ fn make<P: Page + Default + 'static>() -> Box<dyn Page> {
 
 /// Every page there is. A page adds one line here; until it does, the
 /// switcher leaves it out, whatever the settings say.
-pub const SHELF: &[(PageId, Factory)] = &[(PageId::Home, make::<Home>)];
+pub const SHELF: &[(PageId, Factory)] = &[
+    (PageId::Home, make::<Home>),
+    (PageId::Media, make::<MediaPage>),
+];
 
 pub(super) struct Book {
     shelf: Vec<(PageId, Factory)>,

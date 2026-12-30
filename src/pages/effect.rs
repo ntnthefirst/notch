@@ -8,6 +8,7 @@
 
 use std::fmt;
 
+use super::media::MediaEffect;
 use super::page::PageId;
 use crate::calendar::join::JoinLink;
 use crate::calls::WindowId;
@@ -43,6 +44,8 @@ pub enum Effect {
     Open,
     /// Close the panel.
     Close,
+    /// What only the media page asks for.
+    MediaPage(MediaEffect),
 }
 
 /// Text on its way to the clipboard.

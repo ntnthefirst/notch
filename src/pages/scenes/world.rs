@@ -11,14 +11,18 @@ use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::dev::sample::{Moment, State, calendar, calls, focus, media};
 use crate::focus::{Countdown, Session as FocusSession};
-use crate::media::{Controls, Playback, SessionId, Status, Update};
+use crate::live_view::View;
+use crate::media::{Controls, Playback, SessionId, Status, Update, source};
 use crate::motion::Pace;
+use crate::pages::media::{Around, Live, Player};
 use crate::pages::{AppMark, CalendarState, Context, Models, Sound, Wall};
 use crate::platform::bitmap::Pixels;
+use crate::platform::px::PxSize;
 use crate::strings::Lang;
 use crate::theme::Palette;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
 use crate::theme::kit::CARET_BLINK;
+use crate::theme::media_page::{PLAYER_TILE, WAVE_BANDS as SPECTRUM};
 use crate::theme::pages::APP_MARK;
 use crate::theme::palette::DARK;
 use crate::ui::{Env, Picture};
@@ -40,6 +44,32 @@ pub enum Calendars {
     Ready(Option<Failure>),
 }
 
+/// The live picture of a window.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LiveSample {
+    None,
+    Offered,
+    Shown(View),
+    Failed(String),
+}
+
+impl LiveSample {
+    /// The size of the window that shows.
+    pub const SOURCE: PxSize = PxSize::new(1_600, 1_000);
+
+    fn lend(&self) -> Live<'_> {
+        match self {
+            Self::None => Live::None,
+            Self::Offered => Live::Offered,
+            Self::Shown(view) => Live::Shown {
+                view: *view,
+                source: Self::SOURCE,
+            },
+            Self::Failed(sentence) => Live::Failed(sentence),
+        }
+    }
+}
+
 pub struct World {
     pub lang: Lang,
     pub palette: Palette,
@@ -56,6 +86,12 @@ pub struct World {
     pub call: Option<Call>,
     pub focus: Option<FocusSession>,
     pub timer: Option<Countdown>,
+    /// What the output is called, when there is one.
+    pub output: Option<String>,
+    /// What went wrong just now, and whether that hides the players.
+    pub trouble: Option<String>,
+    pub blind: bool,
+    pub live: LiveSample,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -95,6 +131,10 @@ impl World {
             call: None,
             focus: None,
             timer: None,
+            output: Some("Boekenplank (Realtek Audio)".to_owned()),
+            trouble: None,
+            blind: false,
+            live: LiveSample::None,
             covers: Vec::new(),
         }
     }
@@ -169,6 +209,15 @@ impl World {
         self
     }
 
+    /// The bars of the sound as finely as the media page asks for them.
+    #[must_use]
+    pub fn with_spectrum(mut self) -> Self {
+        if let Some(sample) = self.media.as_mut() {
+            sample.levels = media::levels(SPECTRUM);
+        }
+        self
+    }
+
     /// The music as `status` has it, allowing only `controls`.
     #[must_use]
     pub fn with_playback(self, status: Status, controls: Controls) -> Self {
@@ -237,6 +286,19 @@ impl World {
         }
     }
 
+    /// The app behind every session, with the stand-in for its icon.
+    fn players(&self, scale: f32) -> Vec<Player> {
+        let sessions = self.media.iter().flat_map(|sample| sample.media.sessions());
+        let tile = Tile::Icon(player::icon(icon_pixels(PLAYER_TILE, scale)));
+        sessions
+            .map(|session| Player {
+                session: session.id(),
+                name: source::name(session.app_id()),
+                tile: tile.clone(),
+            })
+            .collect()
+    }
+
     /// Lends the world to `draw` as the context of one frame.
     pub fn lend<T>(&self, scale: f32, draw: impl FnOnce(&Context<'_>) -> T) -> T {
         let agenda = self.calendar.agenda();
@@ -250,6 +312,7 @@ impl World {
         };
         let tile = Tile::Icon(player::icon(icon_pixels(APP_MARK, scale)));
         let levels = self.media.as_ref().map(|sample| sample.levels.as_slice());
+        let players = self.players(scale);
         let cx = Context {
             env: Env {
                 scale,
@@ -273,6 +336,13 @@ impl World {
                 call: self.call.as_ref(),
                 focus: self.focus.as_ref(),
                 timer: self.timer.as_ref(),
+                around: Around {
+                    players: &players,
+                    output: self.output.as_deref(),
+                    trouble: self.trouble.as_deref(),
+                    blind: self.blind,
+                    live: self.live.lend(),
+                },
             },
         };
         draw(&cx)

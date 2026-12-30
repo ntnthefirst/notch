@@ -925,4 +925,34 @@ texts! {
     LiveMinimized => "Dit venster is geminimaliseerd.", "This window is minimised.";
     /// Followed by the code Windows gave.
     LiveFailed => "Meekijken met dit venster lukt niet.", "This window cannot be shown live.";
+
+    /// The media page. Buttons that steer what plays; the two after
+    /// repeat say what it does now.
+    MediaStop => "Stoppen", "Stop";
+    MediaRewind => "Terugspoelen", "Rewind";
+    MediaForward => "Vooruitspoelen", "Fast forward";
+    MediaShuffle => "Willekeurig", "Shuffle";
+    MediaRepeat => "Herhalen", "Repeat";
+    MediaRepeatAll => "Herhaalt alles", "Repeating all";
+    MediaRepeatOne => "Herhaalt dit nummer", "Repeating this track";
+    MediaSpeed => "Snelheid", "Speed";
+    /// What a screen reader calls the slider that moves through a track.
+    MediaTimeline => "Tijdlijn", "Timeline";
+    /// The list of apps that play something.
+    MediaPlayers => "Spelers", "Players";
+    /// The output, when Windows gives it no name, and its tooltip.
+    MediaOutput => "Uitvoer", "Output";
+    MediaChooseOutput => "Kies een uitvoer in Windows", "Choose an output in Windows";
+    MediaVolume => "Volume", "Volume";
+    MediaMute => "Dempen", "Mute";
+    MediaUnmute => "Geluid aan", "Unmute";
+    /// What a screen reader calls the live picture of a window. Followed
+    /// by the title of what plays.
+    LivePicture => "Live beeld", "Live picture";
+    LiveCloser => "Inzoomen", "Zoom in";
+    LiveFurther => "Uitzoomen", "Zoom out";
+    /// Beside the live picture: Windows shows no protected video in it.
+    LiveProtected => "Beveiligde video blijft zwart.", "Protected video stays black.";
+    /// Button after something failed.
+    TryAgain => "Opnieuw proberen", "Try again";
 }

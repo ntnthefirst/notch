@@ -207,7 +207,7 @@ pub fn sample(state: State, lang: Lang) -> Option<Sample> {
         .current()
         .is_some_and(|session| session.is_playing())
     {
-        sample.levels = levels();
+        sample.levels = levels(WAVE_BANDS);
     }
     Some(sample)
 }
@@ -276,8 +276,8 @@ fn loading() -> Update {
 
 /// The bars of a moment of sound, from the same code that draws them for
 /// real sound.
-fn levels() -> Vec<f32> {
-    let mut wave = Waveform::new(SOUND, WAVE_BANDS);
+pub fn levels(bands: usize) -> Vec<f32> {
+    let mut wave = Waveform::new(SOUND, bands);
     let rate = SOUND.sample_rate as f32;
     let sound: Vec<u8> = (0..SOUND_FRAMES)
         .flat_map(|frame| {

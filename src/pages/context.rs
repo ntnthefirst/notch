@@ -8,6 +8,7 @@ use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::media::Media;
+use crate::pages::media::Around;
 use crate::strings::Lang;
 use crate::theme::clock::SECOND_MS;
 use crate::ui::{Env, Picture};
@@ -100,6 +101,8 @@ pub struct Models<'a> {
     pub focus: Option<&'a FocusSession>,
     /// The countdown timer that runs.
     pub timer: Option<&'a Countdown>,
+    /// What only the media page shows.
+    pub around: Around<'a>,
 }
 
 impl Default for Models<'_> {
@@ -114,6 +117,7 @@ impl Default for Models<'_> {
             call: None,
             focus: None,
             timer: None,
+            around: Around::default(),
         }
     }
 }

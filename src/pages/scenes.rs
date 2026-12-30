@@ -6,6 +6,7 @@
 #[cfg(test)]
 pub mod bench;
 mod home;
+pub mod media;
 mod panel;
 mod player;
 #[cfg(test)]
@@ -59,5 +60,24 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         home::contrast_light,
+    ),
+    Scene::new("media", OPEN, Axes::LANG, media::usual),
+    Scene::new("media-all-controls", OPEN, Axes::LANG, media::all_controls),
+    Scene::new("media-browser", OPEN, Axes::LANG, media::in_browser),
+    Scene::new("media-live", OPEN, Axes::LANG, media::watching),
+    Scene::new("media-trouble", OPEN, Axes::LANG, media::failing),
+    Scene::new("media-unseen", OPEN, Axes::LANG, media::unseen),
+    Scene::new("media-little", OPEN, Axes::LANG, media::sparse),
+    Scene::new("media-nothing", OPEN, Axes::LANG, media::nothing),
+    Scene::new("media-waiting", OPEN, Axes::LANG, media::waiting),
+    Scene::new("media-long", OPEN, Axes::LANG, media::long),
+    Scene::new("media-text-150", OPEN, Axes::LANG, media::text_150),
+    Scene::new("media-text-225", OPEN, Axes::LANG, media::text_225),
+    Scene::new("media-contrast", OPEN, Axes::LANG, media::contrast),
+    Scene::new(
+        "media-contrast-light",
+        OPEN,
+        Axes::LANG,
+        media::contrast_light,
     ),
 ];

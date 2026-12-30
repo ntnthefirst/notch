@@ -16,6 +16,7 @@ pub mod home;
 pub mod host;
 pub mod input;
 pub mod layout;
+pub mod media;
 pub mod page;
 #[cfg(feature = "dev")]
 pub mod scenes;

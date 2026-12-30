@@ -70,6 +70,12 @@ pub enum Want {
     Waveform,
     /// The calendars over the days around today, as an agenda.
     Agenda,
+    /// Everything about the players: where each is on its timeline, the
+    /// tile of its app, the output, and which window plays a video.
+    Players,
+    /// The bars of the waveform of the media page, of which there are
+    /// more than on the small notch.
+    Spectrum,
 }
 
 impl Want {
