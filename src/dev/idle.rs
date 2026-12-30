@@ -1,0 +1,154 @@
+//! What the panel costs while it is hidden and nothing happens: the real
+//! window with its real message loop on a desktop nobody sees, and the
+//! meters of the process read a minute apart.
+//!
+//! Twice: once with the mouse at rest, and once with a cursor that never
+//! stops moving, which keeps the panel looking at it.
+
+use std::cell::Cell;
+use std::fmt::Write;
+use std::io;
+use std::rc::Rc;
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
+
+use super::desktop::IsolatedDesktop;
+use super::usage::{self, Usage};
+use crate::panel::Panel;
+use crate::panel::clock::SystemClock;
+use crate::panel::desk::{Desk, SystemDesk};
+use crate::panel::presenter::LayeredPresenter;
+use crate::platform::display::Monitor;
+use crate::platform::px::PxPoint;
+use crate::platform::window::{self, WindowId};
+use crate::reveal::Mode;
+
+/// Time for the panel to start and for the cursor watcher to go to rest.
+const WARM_UP: Duration = Duration::from_secs(5);
+/// How long the meters run.
+const SPAN: Duration = Duration::from_secs(60);
+/// How long the window may take to appear.
+const START: Duration = Duration::from_secs(30);
+/// A row of the screen far below anything the panel reacts to.
+const FAR_BELOW: i32 = 100_000;
+
+/// The real desktop, except that the cursor is somewhere else at every
+/// look, far from the panel. The real cursor is read as well, so the look
+/// costs what it costs in use.
+struct Wandering {
+    real: SystemDesk,
+    /// How far the cursor can wander, in pixels.
+    room: i32,
+    step: Cell<i32>,
+}
+
+impl Wandering {
+    fn new() -> Self {
+        let real = SystemDesk;
+        let room = real.monitor().map_or(1, |monitor| monitor.bounds.width());
+        Self {
+            real,
+            room: room.max(1),
+            step: Cell::new(0),
+        }
+    }
+}
+
+impl Desk for Wandering {
+    fn monitor(&self) -> Option<Monitor> {
+        self.real.monitor()
+    }
+
+    fn cursor(&self) -> Option<PxPoint> {
+        let _ = self.real.cursor();
+        let step = (self.step.get() + 1) % self.room;
+        self.step.set(step);
+        // Along the bottom of a screen that starts where screens usually
+        // start: anywhere will do, as long as it is not near the panel.
+        Some(PxPoint::new(step, FAR_BELOW))
+    }
+
+    fn animations(&self) -> bool {
+        self.real.animations()
+    }
+
+    fn foreground(&self) -> Option<WindowId> {
+        self.real.foreground()
+    }
+
+    fn give_keyboard_to(&self, _: WindowId) -> bool {
+        false
+    }
+}
+
+/// Measures both cases and returns the report as text.
+pub fn measure() -> io::Result<String> {
+    let desktop = IsolatedDesktop::create()?;
+    let rate = usage::cycles_per_second()?;
+    let mut report = String::new();
+    for (name, moving) in [("mouse at rest", false), ("cursor moving", true)] {
+        let (before, after) = watch(&desktop, moving)?;
+        let used = after.time_since(&before, rate);
+        let share = used.as_secs_f64() / SPAN.as_secs_f64() * 100.0;
+        // Writing into a string cannot fail.
+        let _ = writeln!(
+            report,
+            "hidden and idle, {name}, over {} s:\n\
+             \x20 processor: {share:.4}% of one core ({:.2} ms)\n\
+             \x20 private memory: {:.2} MB\n\
+             \x20 handles: {}",
+            SPAN.as_secs(),
+            used.as_secs_f64() * 1000.0,
+            after.private_bytes as f64 / (1024.0 * 1024.0),
+            after.handles,
+        );
+    }
+    Ok(report)
+}
+
+/// Runs the panel on `desktop` and reads the meters at both ends of the
+/// span. The thread that calls this sleeps in between and uses nothing.
+fn watch(desktop: &IsolatedDesktop, moving: bool) -> io::Result<(Usage, Usage)> {
+    let (window_made, made) = mpsc::channel();
+    thread::scope(|scope| {
+        let panel = scope.spawn(move || desktop.run(|| run_panel(moving, &window_made)));
+        let readings = made
+            .recv_timeout(START)
+            .map_err(|_| io::Error::other("the panel made no window"))
+            .and_then(|window| {
+                thread::sleep(WARM_UP);
+                let before = Usage::now();
+                thread::sleep(SPAN);
+                let after = Usage::now();
+                desktop.run(|| window::ask_to_close(window))??;
+                Ok((before?, after?))
+            });
+        match panel.join() {
+            Ok(outcome) => outcome??,
+            Err(panic) => std::panic::resume_unwind(panic),
+        }
+        readings
+    })
+}
+
+/// The panel as the app runs it, until its window is closed.
+fn run_panel(moving: bool, window_made: &mpsc::Sender<WindowId>) -> io::Result<()> {
+    let class = format!("Notch.Test.Idle.{}.{moving}", std::process::id());
+    let desk: Rc<dyn Desk> = if moving {
+        Rc::new(Wandering::new())
+    } else {
+        Rc::new(SystemDesk)
+    };
+    let panel = Panel::create(
+        &class,
+        Mode::AutoHide,
+        desk,
+        Rc::new(SystemClock::start()),
+        Box::new(LayeredPresenter::new()?),
+    )?;
+    // The receiver only goes away when the measuring has failed already.
+    let _ = window_made.send(panel.id());
+    window::run_loop()?;
+    Ok(())
+}

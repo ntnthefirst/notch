@@ -8,11 +8,13 @@ pub mod cmdline;
 pub mod desktop;
 pub mod gallery;
 pub mod guard;
+pub mod idle;
 pub mod logo;
 pub mod offscreen;
 pub mod process;
 pub mod report;
 pub mod scenes;
+pub mod stress;
 pub mod svg;
 pub mod usage;
 
@@ -56,5 +58,7 @@ pub fn run(command: &DevCommand, profile: &Profile) -> io::Result<()> {
             thread::sleep(IDLE);
             Ok(())
         }
+        DevCommand::Stress(file) => std::fs::write(file, stress::run()?),
+        DevCommand::IdleCost(file) => std::fs::write(file, idle::measure()?),
     }
 }

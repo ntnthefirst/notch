@@ -149,6 +149,11 @@ impl Panel {
         self.core.stats.get()
     }
 
+    /// The same, and the count starts again from nothing.
+    pub fn take_frame_stats(&self) -> super::handler::FrameStats {
+        self.core.stats.take()
+    }
+
     /// Whether the shell is still moving.
     pub fn is_animating(&self) -> bool {
         self.core

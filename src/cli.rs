@@ -58,6 +58,12 @@ pub enum DevCommand {
     /// Stay alive for a while and do nothing: a stand-in for a process
     /// that hangs, for the test harness to time out on.
     Idle,
+    /// Open and close the panel many times on a hidden desktop and write
+    /// to this file what that cost in memory, handles and drawing time.
+    Stress(PathBuf),
+    /// Run the panel hidden and idle on a hidden desktop for a minute and
+    /// write to this file what that cost in processor time and memory.
+    IdleCost(PathBuf),
 }
 
 /// The parsed command line.
@@ -174,6 +180,8 @@ fn apply(
         "--logo" => invocation.command = Command::Dev(DevCommand::Logo(value()?)),
         "--report" => invocation.command = Command::Dev(DevCommand::Report(value()?)),
         "--idle" => invocation.command = Command::Dev(DevCommand::Idle),
+        "--stress" => invocation.command = Command::Dev(DevCommand::Stress(value()?)),
+        "--idle-cost" => invocation.command = Command::Dev(DevCommand::IdleCost(value()?)),
         _ => return Ok(false),
     }
     Ok(true)
@@ -331,6 +339,26 @@ mod tests {
                 Command::Dev(DevCommand::Report(PathBuf::from("r.txt")))
             );
             assert_eq!(invocation.test_profile, Some(PathBuf::from("p")));
+        }
+
+        #[test]
+        fn the_measuring_commands_take_the_file_for_their_numbers() {
+            let stress = parse_strs(&["--stress", "target/stress.txt"]).unwrap();
+            assert_eq!(
+                stress.command,
+                Command::Dev(DevCommand::Stress(PathBuf::from("target/stress.txt")))
+            );
+            let idle = parse_strs(&["--idle-cost", "target/idle.txt"]).unwrap();
+            assert_eq!(
+                idle.command,
+                Command::Dev(DevCommand::IdleCost(PathBuf::from("target/idle.txt")))
+            );
+            for option in ["--stress", "--idle-cost"] {
+                assert_eq!(
+                    parse_strs(&[option]).unwrap_err(),
+                    CliError::MissingValue(option.into())
+                );
+            }
         }
 
         #[test]
