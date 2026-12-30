@@ -2,32 +2,30 @@
 //! data. A scene or a test starts from the usual moment and switches on
 //! what it is about.
 
+mod focus_page;
 mod lend;
 
 use std::sync::Arc;
 
 use super::tray_world::TrayWorld;
-use crate::appicons::{AppIdentity, Tile, brand};
 use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
 use crate::calendar::event::ZoneRef;
 use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::calls::mirror::CameraError;
-use crate::dev::sample::{Moment, State, calendar, calls, focus, media, system, widgets};
+use crate::dev::sample::{Moment, State, calendar, calls, media, widgets};
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
-use crate::media::{Controls, Playback, SessionId, Status, Update, source};
+use crate::media::{Controls, Playback, SessionId, Status, Update};
 use crate::motion::Pace;
 use crate::pages::calendar::{Listed, Notice, Standing};
-use crate::pages::focus::{Apps, FocusBoard, Named, SystemBoard};
+use crate::pages::focus::{FocusBoard, SystemBoard};
 use crate::pages::media::Live;
 use crate::pages::{Sound, Wall};
 use crate::platform::bitmap::Pixels;
 use crate::platform::px::PxSize;
 use crate::strings::Lang;
-use crate::system::brightness::Refusal;
-use crate::system::launcher;
 use crate::theme::Palette;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
 use crate::theme::media_page::WAVE_BANDS as SPECTRUM;
@@ -239,24 +237,6 @@ impl World {
         self
     }
 
-    /// A focus session without its timer, going on or paused.
-    #[must_use]
-    pub fn with_focus(mut self, state: State) -> Self {
-        self.focus = known(focus::sample(state, self.lang)).session;
-        self
-    }
-
-    /// The timer for the tea, at the moment the samples are made for.
-    #[must_use]
-    pub fn with_timer(mut self, paused: bool) -> Self {
-        self.timer = known(focus::sample(State::Full, self.lang)).timer;
-        let now = Moment::unix_ms();
-        if let Some(timer) = self.timer.as_mut().filter(|_| paused) {
-            timer.pause(now);
-        }
-        self
-    }
-
     /// The bars of the sound as finely as the media page asks for them.
     #[must_use]
     pub fn with_spectrum(mut self) -> Self {
@@ -272,71 +252,6 @@ impl World {
     pub fn with_widgets(mut self, state: State) -> Self {
         let now = self.now_ms();
         self.widgets = Some(board(state, self.lang, now));
-        self
-    }
-
-    /// How a long session went, and the last hint it gave.
-    #[must_use]
-    pub fn with_summary(mut self) -> Self {
-        let sample = known(focus::sample(State::Busy, self.lang));
-        self.focus_board = Some(FocusBoard {
-            summary: sample.ended,
-            ..FocusBoard::default()
-        });
-        self
-    }
-
-    /// The hint that an app has been in front for a while.
-    #[must_use]
-    pub fn with_nudge(mut self) -> Self {
-        let sample = known(focus::sample(State::Busy, self.lang));
-        let tile = sample.nudge.as_ref().map(|nudge| mark_of(&nudge.app));
-        self.focus_board = Some(FocusBoard {
-            nudge: sample.nudge,
-            nudge_tile: tile,
-            back: Some(crate::calls::WindowId(1)),
-            ..FocusBoard::default()
-        });
-        self
-    }
-
-    /// The screens, battery, apps and window in front of a sample, with a
-    /// microphone and the volume of the world.
-    #[must_use]
-    pub fn with_system(mut self, state: State) -> Self {
-        let sample = known(system::sample(state, self.lang));
-        let failed = sample.screens.iter().find_map(|screen| {
-            let refusal = screen.brightness.err()?;
-            (refusal == Refusal::Failed).then(|| refusal.text().get(self.lang).to_owned())
-        });
-        let apps = match sample.catalog.clone() {
-            Some(catalog) => Apps::Ready(catalog),
-            None => Apps::Failed(launcher::LIST_FAILED.get(self.lang).to_owned()),
-        };
-        let tiles = match &apps {
-            Apps::Ready(catalog) => catalog
-                .apps()
-                .iter()
-                .map(|app| (app.id.clone(), Tile::Generic))
-                .collect(),
-            Apps::Loading | Apps::Failed(_) => Vec::new(),
-        };
-        let process = sample.front.process;
-        self.system = Some(SystemBoard {
-            tiles,
-            front: Some(Named {
-                name: source::name(process),
-                tile: mark_of(process),
-            }),
-            battery: sample.power.battery,
-            saver: sample.power.saver,
-            screens: sample.screens.clone(),
-            microphone_muted: Some(false),
-            apps,
-            quick: sample.quick(),
-            level_note: failed,
-            ..SystemBoard::default()
-        });
         self
     }
 
@@ -461,10 +376,4 @@ fn board(state: State, lang: Lang, now_ms: u64) -> Board {
 /// Minutes as the milliseconds [`World::at`] takes.
 pub const fn minutes(count: i64) -> i64 {
     count * MINUTE_MS as i64
-}
-
-/// The tile a program has before Windows was asked for its icon.
-fn mark_of(process: &str) -> Tile {
-    let app = AppIdentity::Program(process.to_owned());
-    brand::find(&app).map_or(Tile::Generic, Tile::Brand)
 }
