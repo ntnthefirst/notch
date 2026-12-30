@@ -1,4 +1,5 @@
-//! The monitors, their scaling, the cursor, and the animation setting.
+//! The monitors, their scaling, the cursor, the main button of the mouse,
+//! and the animation setting.
 
 use std::ffi::c_void;
 
@@ -10,9 +11,10 @@ use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, MDT_EFFECTIVE_DPI,
     SetProcessDpiAwarenessContext,
 };
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-    SystemParametersInfoW,
+    GetCursorPos, GetSystemMetrics, SM_SWAPBUTTON, SPI_GETCLIENTAREAANIMATION,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
 };
 
 use super::px::{PxPoint, PxRect};
@@ -82,6 +84,23 @@ pub fn cursor() -> Option<PxPoint> {
     Some(PxPoint::new(point.x, point.y))
 }
 
+/// Whether the main button of the mouse is held down right now: the left
+/// one, or the right one for someone who swapped them. Windows says "no" on
+/// a desktop that is not shown.
+pub fn primary_button_down() -> bool {
+    // SAFETY: both calls take plain values and have no preconditions.
+    unsafe {
+        let button = if GetSystemMetrics(SM_SWAPBUTTON) == 0 {
+            VK_LBUTTON
+        } else {
+            VK_RBUTTON
+        };
+        // The highest bit is set while the button is down, which makes the
+        // number negative.
+        GetAsyncKeyState(i32::from(button.0)) < 0
+    }
+}
+
 /// Whether Windows is set to animate what happens inside windows. When the
 /// setting cannot be read, it is taken to be on, as it is by default.
 pub fn animations_enabled() -> bool {
@@ -113,6 +132,12 @@ mod tests {
         assert!(monitor.work.right <= monitor.bounds.right);
         assert!(monitor.work.bottom <= monitor.bounds.bottom);
         assert!(monitor.dpi >= BASE_DPI);
+    }
+
+    #[test]
+    fn the_button_of_the_mouse_can_be_read() {
+        // Either answer is fine: someone may be using the mouse.
+        let _ = primary_button_down();
     }
 
     #[test]

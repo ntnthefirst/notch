@@ -13,6 +13,8 @@ pub trait Desk {
     fn monitor(&self) -> Option<Monitor>;
     /// Where the cursor is, if Windows will say.
     fn cursor(&self) -> Option<PxPoint>;
+    /// Whether the main button of the mouse is held down.
+    fn primary_down(&self) -> bool;
     /// Whether the user lets Windows animate.
     fn animations(&self) -> bool;
     /// The window that has the keyboard.
@@ -32,6 +34,10 @@ impl Desk for SystemDesk {
 
     fn cursor(&self) -> Option<PxPoint> {
         display::cursor()
+    }
+
+    fn primary_down(&self) -> bool {
+        display::primary_button_down()
     }
 
     fn animations(&self) -> bool {
@@ -54,6 +60,7 @@ impl Desk for SystemDesk {
 pub struct ScriptedDesk {
     pub monitor: std::cell::Cell<Option<Monitor>>,
     pub cursor: std::cell::Cell<Option<PxPoint>>,
+    pub primary_down: std::cell::Cell<bool>,
     pub animations: std::cell::Cell<bool>,
     pub foreground: std::cell::Cell<Option<WindowId>>,
     /// Whether asking for the keyboard works, as it does right after input.
@@ -62,13 +69,14 @@ pub struct ScriptedDesk {
 
 #[cfg(any(test, feature = "dev"))]
 impl ScriptedDesk {
-    /// A desktop with this monitor, the cursor nowhere, animations on and
-    /// no window holding the keyboard.
+    /// A desktop with this monitor, the cursor nowhere, no button held,
+    /// animations on and no window holding the keyboard.
     pub fn with(monitor: Monitor) -> Self {
         use std::cell::Cell;
         Self {
             monitor: Cell::new(Some(monitor)),
             cursor: Cell::new(None),
+            primary_down: Cell::new(false),
             animations: Cell::new(true),
             foreground: Cell::new(None),
             keyboard_allowed: Cell::new(true),
@@ -84,6 +92,10 @@ impl Desk for ScriptedDesk {
 
     fn cursor(&self) -> Option<PxPoint> {
         self.cursor.get()
+    }
+
+    fn primary_down(&self) -> bool {
+        self.primary_down.get()
     }
 
     fn animations(&self) -> bool {

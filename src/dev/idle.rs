@@ -69,6 +69,10 @@ impl Desk for Wandering {
         Some(PxPoint::new(step, FAR_BELOW))
     }
 
+    fn primary_down(&self) -> bool {
+        self.real.primary_down()
+    }
+
     fn animations(&self) -> bool {
         self.real.animations()
     }
