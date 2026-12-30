@@ -72,3 +72,6 @@ pub const PDF_RENDER_DPI: f64 = 150.0;
 pub const PDF_RENDER_MAX_SIDE: f64 = 8_192.0;
 /// The reader of Windows measures pages in these units per inch.
 pub const PDF_UNITS_PER_INCH: f64 = 96.0;
+
+/// How often a running conversion of sound or video is looked at.
+pub const MEDIA_POLL: Duration = Duration::from_millis(50);

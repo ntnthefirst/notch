@@ -66,4 +66,5 @@ pub mod pipe;
 #[cfg(test)]
 pub mod scratch;
 pub mod timezone;
+pub mod transcode;
 pub mod wic;
