@@ -21,9 +21,12 @@ pub mod pictures;
 pub mod calendar;
 pub mod calls;
 pub mod clipboard;
+pub mod convert;
 pub mod media;
 pub mod notes;
 pub mod notifications;
+pub mod phone;
+pub mod shelf;
 
 #[cfg(test)]
 mod tests;
@@ -169,6 +172,9 @@ features! {
     Clipboard => clipboard,
     Notes => notes,
     Notifications => notifications,
+    Shelf => shelf,
+    Convert => convert,
+    Phone => phone,
 }
 
 impl Content for Sample {
