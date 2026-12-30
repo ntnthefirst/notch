@@ -65,7 +65,7 @@ fn saving_keeps_what_the_file_held_beyond_the_settings() {
         "{\n  \"mine\": {\n    \"keep\": [\n      1,\n      2,\n      3\n    ]\n  },\n"
     ));
     assert!(text.contains("    \"mode\": \"always_visible\",\n    \"mine too\": true,\n"));
-    assert!(text.contains("    \"start_with_windows\": true\n"));
+    assert!(text.contains("    \"start_with_windows\": true,\n    \"explorer_menu\": false\n"));
     assert!(text.ends_with("}\n"));
     assert_eq!(load(&data).value, document);
 }

@@ -35,6 +35,7 @@ fn the_defaults_are_the_documented_ones() {
     assert_eq!(defaults.general.mode, Mode::AutoHide);
     assert_eq!(defaults.general.language, Language::System);
     assert!(!defaults.general.start_with_windows);
+    assert!(!defaults.general.explorer_menu);
     assert_eq!(defaults.shortcuts.toggle, shortcut("Ctrl+Alt+N"));
     assert_eq!(defaults.shortcuts.clipboard, shortcut("Ctrl+Alt+V"));
     assert_eq!(defaults.appearance.surface, Surface::Automatic);
@@ -47,7 +48,10 @@ fn a_new_settings_file_spells_out_every_setting() {
     let fresh = Document::default();
     assert_eq!(
         saved(&fresh, "general"),
-        r#"{"mode":"auto_hide","language":"system","start_with_windows":false}"#
+        concat!(
+            r#"{"mode":"auto_hide","language":"system","#,
+            r#""start_with_windows":false,"explorer_menu":false}"#
+        )
     );
     assert_eq!(
         saved(&fresh, "shortcuts"),
@@ -83,7 +87,8 @@ fn every_setting_reads_from_the_file() {
     let read = settings(
         r#"{
             "version": 1,
-            "general": {"mode": "always_visible", "language": "en", "start_with_windows": true},
+            "general": {"mode": "always_visible", "language": "en", "start_with_windows": true,
+                        "explorer_menu": true},
             "shortcuts": {"toggle": "Ctrl+Shift+F9", "clipboard": "Win+Alt+V"},
             "appearance": {"surface": "solid"},
             "pages": {"order": ["media", "home"], "disabled": ["ai", "calls"]}
@@ -92,6 +97,7 @@ fn every_setting_reads_from_the_file() {
     assert_eq!(read.general.mode, Mode::AlwaysVisible);
     assert_eq!(read.general.language, Language::English);
     assert!(read.general.start_with_windows);
+    assert!(read.general.explorer_menu);
     assert_eq!(read.shortcuts.toggle, shortcut("Ctrl+Shift+F9"));
     assert_eq!(read.shortcuts.clipboard, shortcut("Alt+Win+V"));
     assert_eq!(read.appearance.surface, Surface::Solid);
@@ -123,7 +129,8 @@ fn missing_keys_keep_their_defaults() {
 fn a_value_of_the_wrong_type_costs_only_its_own_field() {
     let read = settings(
         r#"{
-            "general": {"mode": 5, "language": "nl", "start_with_windows": "yes"},
+            "general": {"mode": 5, "language": "nl", "start_with_windows": "yes",
+                        "explorer_menu": 1},
             "shortcuts": {"toggle": ["Ctrl", "Alt", "N"], "clipboard": "Ctrl+Shift+V"},
             "appearance": {"surface": {"kind": "glass"}}
         }"#,
@@ -131,6 +138,7 @@ fn a_value_of_the_wrong_type_costs_only_its_own_field() {
     assert_eq!(read.general.mode, Mode::AutoHide);
     assert_eq!(read.general.language, Language::Dutch);
     assert!(!read.general.start_with_windows);
+    assert!(!read.general.explorer_menu);
     assert_eq!(read.shortcuts.toggle, Shortcut::TOGGLE);
     assert_eq!(read.shortcuts.clipboard, shortcut("Ctrl+Shift+V"));
     assert_eq!(read.appearance.surface, Surface::Automatic);
@@ -203,7 +211,7 @@ fn unknown_keys_survive_a_save_in_their_place() {
         saved(&document, "general"),
         concat!(
             r#"{"note":[1,{"deep":null}],"mode":"always_visible","later":1.50,"#,
-            r#""language":"nl","start_with_windows":false}"#
+            r#""language":"nl","start_with_windows":false,"explorer_menu":false}"#
         )
     );
     assert_eq!(
@@ -223,7 +231,10 @@ fn a_save_writes_usable_values_over_unusable_ones() {
     let document = document(r#"{"general": {"mode": "sometimes", "keep": 1}, "appearance": 5}"#);
     assert_eq!(
         saved(&document, "general"),
-        r#"{"mode":"auto_hide","keep":1,"language":"system","start_with_windows":false}"#
+        concat!(
+            r#"{"mode":"auto_hide","keep":1,"language":"system","#,
+            r#""start_with_windows":false,"explorer_menu":false}"#
+        )
     );
     assert_eq!(saved(&document, "appearance"), r#"{"surface":"automatic"}"#);
 }
@@ -235,6 +246,7 @@ fn what_is_saved_reads_back_the_same() {
     chosen.general.mode = Mode::AlwaysVisible;
     chosen.general.language = Language::English;
     chosen.general.start_with_windows = true;
+    chosen.general.explorer_menu = true;
     chosen.shortcuts.toggle = shortcut("Ctrl+Shift+Win+F12");
     chosen.shortcuts.clipboard = shortcut("Alt+Insert");
     chosen.appearance.surface = Surface::Glass;

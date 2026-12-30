@@ -21,7 +21,7 @@ fn equal_settings_have_no_changes() {
 #[test]
 fn each_changed_setting_is_named_on_its_own() {
     let old = Settings::default();
-    let cases: [(Edit, Change); 8] = [
+    let cases: [(Edit, Change); 9] = [
         (
             |s| s.general.mode = Mode::AlwaysVisible,
             Change::General(general::Field::Mode),
@@ -33,6 +33,10 @@ fn each_changed_setting_is_named_on_its_own() {
         (
             |s| s.general.start_with_windows = true,
             Change::General(general::Field::StartWithWindows),
+        ),
+        (
+            |s| s.general.explorer_menu = true,
+            Change::General(general::Field::ExplorerMenu),
         ),
         (
             |s| s.shortcuts.toggle = Shortcut::CLIPBOARD,

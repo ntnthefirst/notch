@@ -1,5 +1,6 @@
-//! General behaviour: when the panel shows, which language it speaks, and
-//! whether it starts with Windows.
+//! General behaviour: when the panel shows, which language it speaks,
+//! whether it starts with Windows and whether it is in the menu of
+//! Explorer.
 
 use crate::strings::Lang;
 
@@ -42,6 +43,10 @@ section! {
     /// Whether the app starts when the user signs in to Windows. Off until
     /// the user asks for it: it changes a setting of Windows itself.
     StartWithWindows => start_with_windows: bool = false;
+    /// Whether files in Explorer have the app's entries in their menu.
+    /// Off until the user asks for it: it changes a setting of Windows
+    /// itself. The label of the switch is `Text::SettingExplorerMenu`.
+    ExplorerMenu => explorer_menu: bool = false;
 }
 
 #[cfg(test)]
