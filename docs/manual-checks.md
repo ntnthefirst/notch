@@ -942,6 +942,206 @@ of your own files in a folder made for the check, for example
 - Why by hand: the tests run the same `tar.exe` hidden and read the ZIP
   back with it. They cannot see the screen, and they do not open the
   result with Explorer.
+### A Word document becomes a PDF and Word never shows
+
+- Status: unverified
+- Appears: the panel with the Convert page. Word must never appear: no
+  window, no taskbar button, no splash screen, no question.
+- Needs: Microsoft Word installed. Close Word first.
+- Steps:
+  1. Put a `.docx` of a few pages with a picture and a table in a folder.
+     Drop it on the page and choose `PDF`. Watch the screen and the
+     taskbar while it runs.
+  2. Open the new PDF. Then open Task Manager, tab Details, and look for
+     `WINWORD.EXE`.
+  3. Open another document in Word yourself, type a few words without
+     saving, and leave Word open. Drop the first `.docx` on the page
+     again and choose `PDF`.
+  4. Repeat step 1 with a `.docx` that was downloaded from a website or
+     saved from an e-mail, and with one that contains macros (`.docm`).
+  5. Drop a `.docx` that has a password to open it, and choose `PDF`.
+- Pass:
+  - Step 1: nothing of Word is ever visible, and the PDF appears beside
+    the original, named after it.
+  - Step 2: the PDF has every page, picture and table. `WINWORD.EXE` is
+    gone from the list within a few seconds.
+  - Step 3: a second PDF appears, named with `(2)`. Your own Word window
+    stays as it was, with your unsaved words, and is still open after.
+  - Step 4: the PDFs are made without any bar or question about
+    protected view or macros, and no macro runs.
+  - Step 5: at once the sentence `Dit bestand is beveiligd met een
+    wachtwoord.`, no PDF, no file ending in `.part`, no `WINWORD.EXE`.
+- Why by hand: no test may start Office. The tests drive the same code
+  against a scripted stand-in, so that Word really stays hidden, opens
+  what it is given and quits has only ever been reasoned, never seen.
+
+### An Excel workbook and a PowerPoint deck become PDFs
+
+- Status: unverified
+- Appears: the panel with the Convert page. Excel and PowerPoint must
+  never appear.
+- Needs: Microsoft Excel and PowerPoint installed. Close both first.
+- Steps:
+  1. Drop an `.xlsx` with two filled sheets on the page and choose `PDF`.
+  2. Drop a `.pptx` of a few slides on the page and choose `PDF`.
+  3. Check Task Manager, tab Details, for `EXCEL.EXE` and `POWERPNT.EXE`.
+  4. Open a presentation in PowerPoint yourself and leave it open, with
+     an unsaved change. Drop the `.pptx` of step 2 on the page again and
+     choose `PDF`.
+  5. Select a `.docx`, an `.xlsx` and a `.pptx` together, drop them and
+     choose `PDF`.
+- Pass:
+  - Step 1 and 2: a PDF beside each original, both sheets and every
+    slide in it, and nothing of Excel or PowerPoint on screen.
+  - Step 3: neither program is still running.
+  - Step 4: the PDF is made. Your own PowerPoint window is still open
+    with your unsaved change, shows no extra presentation, and was not
+    closed.
+  - Step 5: three PDFs, one beside each original, and afterwards none of
+    the three programs is running.
+- Why by hand: as above. PowerPoint only ever runs once on a PC, so a
+  conversion joins the one you have open; that it leaves your own
+  presentation alone can only be seen with a real PowerPoint.
+
+### A PDF becomes a Word document
+
+- Status: unverified
+- Appears: the panel with the Convert page. Word must never appear.
+- Needs: Microsoft Word 2013 or later. Close Word first.
+- Steps:
+  1. Drop a PDF of a few pages of text on the page and choose `Word`.
+  2. Open the new `.docx` in Word.
+- Pass: a `.docx` beside the PDF with its text as text that can be
+  edited. While it ran, no message of Word about converting a PDF was
+  shown. If the conversion ends after three minutes with `Office is
+  bezig of vroeg iets. Probeer het nog eens.`, Word asked that question
+  unseen: note it here as a failure.
+- Why by hand: no test may start Word, and whether Word keeps its
+  question about PDFs to itself differs between versions.
+
+### Office that asks a question is given up and ended
+
+- Status: unverified
+- Appears: the panel with the Convert page. Nothing of Office.
+- Needs: Microsoft Word installed. Close Word first.
+- Steps:
+  1. Take an old `.doc` (the format of Word 97 to 2003) with a password
+     to open it. Drop it on the page and choose `PDF`.
+  2. Wait, at most three minutes, and watch Task Manager, tab Details.
+- Pass: either the sentence `Dit bestand is beveiligd met een
+  wachtwoord.` comes at once, or after at most three minutes the
+  sentence `Office is bezig of vroeg iets. Probeer het nog eens.`. In
+  both cases there is no PDF, no file ending in `.part`, and
+  `WINWORD.EXE` is gone from Task Manager. The next time you start Word
+  yourself it opens normally.
+- Why by hand: the watch that ends a hanging Office is tested against a
+  stand-in that hangs on purpose. Only a real Word shows whether ending
+  it leaves anything behind.
+
+### Documents become PDFs through LibreOffice on a PC without Office
+
+- Status: unverified
+- Appears: the panel with the Convert page. No LibreOffice window, no
+  start screen, no console window.
+- Needs: a PC without Microsoft Office and with LibreOffice installed.
+  If LibreOffice is open, leave it open with a document of your own.
+- Steps:
+  1. Drop a `.docx`, an `.xlsx` and a `.pptx` on the page, one at a
+     time, and choose `PDF` for each.
+  2. Drop a PDF of text on the page and choose `Word`.
+  3. Look in `%TEMP%` for folders whose name starts with `notch-`.
+  4. Uninstall LibreOffice, or try on a PC with neither program: drop a
+     `.docx` on the page.
+- Pass:
+  - Step 1: a PDF beside each original. The first one may take ten
+    seconds longer. Your own LibreOffice window, if open, is untouched.
+  - Step 2: a `.docx` beside the PDF that opens with its text.
+  - Step 3: no such folder is left.
+  - Step 4: `PDF` is not offered, and the page says `Hiervoor heb je
+    Office of LibreOffice nodig.`
+- Why by hand: no test may start LibreOffice. The tests check the exact
+  command it is given and play its answer; that the real program accepts
+  that command and stays hidden has not been seen.
+
+### A video becomes an MP4 that plays, upright and in sync
+
+- Status: unverified
+- Appears: the panel with the Convert page, and the player you open the
+  results with yourself.
+- Steps:
+  1. Drop a video of a minute or more on the page, for example a `.mov`
+     or `.mkv`, and choose `MP4`.
+  2. Play the result to the end, and jump to the middle once.
+  3. Drop a video that was filmed with a phone held upright and choose
+     `MP4`. Play the result.
+  4. Drop the first video again and choose `Geluid als MP3`.
+- Pass:
+  - Step 1: progress moves steadily to the end; the new `.mp4` is beside
+    the original.
+  - Step 2: picture and sound stay together, also after the jump, and
+    the length equals that of the original.
+  - Step 3: the result stands upright in the player and in the
+    thumbnail of Explorer, not on its side and not stretched.
+  - Step 4: an `.mp3` with the sound of the whole video.
+- Why by hand: the tests convert clips of one second that are written by
+  the tests themselves and read the result back with Windows. They never
+  play anything, and a video from a real phone or camera was never tried.
+
+### A song changes format and keeps its length
+
+- Status: unverified
+- Appears: the panel with the Convert page, and the player you open the
+  results with yourself.
+- Steps:
+  1. Drop a song of a few minutes on the page, for example an `.mp3`,
+     and convert it once to each of `M4A`, `WAV` and `FLAC`.
+  2. Play each result for a moment, and look at its length in the
+     player.
+- Pass: every result plays, sounds like the original and shows the same
+  length to the second, the FLAC included. `MP3` itself was not offered
+  for an `.mp3`.
+- Why by hand: the tests check format and length of half a second of
+  generated sound. They cannot hear it, and Windows does not report the
+  length of a FLAC it wrote; whether a player shows it is unseen.
+
+### Cancelling halfway leaves nothing behind
+
+- Status: unverified
+- Appears: the panel with the Convert page.
+- Steps:
+  1. Drop a long video on the page, choose `MP4`, and cancel when the
+     progress is about halfway.
+  2. Drop a large Word document or a deck of many slides on the page,
+     choose `PDF`, and cancel right away.
+  3. Check the folders, and Task Manager, tab Details.
+- Pass: both stop within a few seconds. The folders hold no new file and
+  no file ending in `.part`. After at most ten seconds no `WINWORD.EXE`
+  or `POWERPNT.EXE` that you did not start yourself is running, and
+  Word starts normally afterwards, without offering to recover anything.
+- Why by hand: cancelling is tested against generated clips and a
+  stand-in for Office. How a real Office takes being stopped halfway,
+  and whether it complains the next time it starts, was never seen.
+
+### Notch still closes after a PDF and a video were converted
+
+- Status: unverified
+- Appears: the panel with the Convert page.
+- Needs: best tried on a PC with an NVIDIA graphics card.
+- Steps:
+  1. Drop a PDF on the page and choose `PNG`, so its pages are drawn.
+  2. Drop a short video on the page and choose `MP4`.
+  3. Quit Notch from its menu. Open Task Manager, tab Details, and look
+     for `notch.exe`. Then start Notch again.
+- Pass: `notch.exe` is gone within a few seconds and Notch starts again
+  normally.
+- Why by hand: a test process that has drawn a PDF sometimes does not
+  end on a PC with an NVIDIA card: all tests pass, and then its last
+  thread keeps waiting inside the graphics driver while the process shuts
+  down. That was seen in 3 of 6 runs when videos were converted with the
+  encoder of the graphics card, and in 4 of 37 runs since they are
+  converted by the processor alone. Whether the real program can get
+  stuck the same way when it closes was never seen.
+
 ## The shelf
 
 These checks need the shelf page in the panel, with its window registered
