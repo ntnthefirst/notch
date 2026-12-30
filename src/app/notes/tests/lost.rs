@@ -186,3 +186,31 @@ fn the_sentence_stays_while_one_of_two_notes_is_not_written() {
     written.sort();
     assert_eq!(written, ["een a", "twee bc"]);
 }
+
+#[test]
+fn purging_after_the_thread_was_lost_takes_no_other_file() {
+    let dir = TestDir::new("notes-lost");
+    let switch = Arc::new(Switch::default());
+    let mut rig = rig(&dir, &switch);
+    // Both are made in the same millisecond, so both want one number:
+    // among the deleted ones the second has to take the next.
+    for words in ["een", "twee"] {
+        rig.type_in(words);
+        rig.write();
+        rig.ask(NotesEffect::Delete(rig.open()));
+        rig.until(|app| app.moving.is_empty());
+    }
+    let notes = rig.app.model().unwrap().notes;
+    let second = notes.deleted().iter().find(|note| note.text() == "twee");
+    let second = second.unwrap().id();
+    switch.set(true);
+    rig.ask(NotesEffect::Open(rig.open()));
+    rig.until(|app| app.worker.is_none());
+    switch.set(false);
+    rig.ask(NotesEffect::Purge(second));
+    rig.until(|app| app.moving.is_empty());
+    drop(rig);
+    let loaded = on_disk(&dir);
+    let left = loaded.notes.deleted().iter().map(|note| note.text());
+    assert_eq!(left.collect::<Vec<_>>(), ["een"]);
+}

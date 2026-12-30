@@ -94,8 +94,10 @@ pub(super) enum News {
         file: Option<u64>,
         done: bool,
     },
-    Deleted(NoteId, bool),
-    Restored(NoteId, bool),
+    /// With the file that holds the note now: the move may have given it
+    /// another number.
+    Deleted(NoteId, bool, Option<u64>),
+    Restored(NoteId, bool, Option<u64>),
     Purged(NoteId, bool),
 }
 
@@ -132,11 +134,11 @@ impl Disk {
                 let id = note.id();
                 self.notes.put(*note);
                 let done = self.store.delete(&mut self.notes, id, now_ms).is_ok();
-                Some(News::Deleted(id, done))
+                Some(News::Deleted(id, done, self.notes.file_of(id)))
             }
             Job::Restore(id) => {
                 let done = matches!(self.store.restore(&mut self.notes, id), Ok(true));
-                Some(News::Restored(id, done))
+                Some(News::Restored(id, done, self.notes.file_of(id)))
             }
             Job::Purge(id) => {
                 let done = matches!(self.store.purge(&mut self.notes, id), Ok(true));

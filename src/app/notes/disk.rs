@@ -23,8 +23,8 @@ impl Move {
     /// The news that it did not happen.
     const fn failed(self) -> News {
         match self {
-            Self::Delete(id) => News::Deleted(id, false),
-            Self::Restore(id) => News::Restored(id, false),
+            Self::Delete(id) => News::Deleted(id, false, None),
+            Self::Restore(id) => News::Restored(id, false, None),
             Self::Purge(id) => News::Purged(id, false),
         }
     }
@@ -144,14 +144,16 @@ impl NotesApp {
                     notes.written(id, stamp, file);
                 }
             }
-            News::Deleted(id, false) => {
+            News::Deleted(id, false, file) => {
+                self.note_is_in(id, file);
                 self.answered(Move::Delete(id));
                 if self.notes.as_mut().is_some_and(|notes| notes.restore(id)) {
                     self.open_note(id);
                 }
                 self.problem = Some(Text::NotesNotDeleted);
             }
-            News::Restored(id, false) => {
+            News::Restored(id, false, file) => {
+                self.note_is_in(id, file);
                 self.answered(Move::Restore(id));
                 self.put_back(id, now_ms);
                 self.problem = Some(Text::NotesNotRestored);
@@ -167,12 +169,24 @@ impl NotesApp {
                 self.answered(Move::Purge(id));
                 self.problem = Some(Text::NotesNotPurged);
             }
-            News::Deleted(id, true) => {
+            News::Deleted(id, true, file) => {
+                self.note_is_in(id, file);
                 // It was written on its way to the deleted ones.
                 self.answered(Move::Delete(id));
                 self.unwritten.retain(|unwritten| *unwritten != id);
             }
-            News::Restored(id, true) => self.answered(Move::Restore(id)),
+            News::Restored(id, true, file) => {
+                self.note_is_in(id, file);
+                self.answered(Move::Restore(id));
+            }
+        }
+    }
+
+    /// Keeps track of the file of a note, so that a thread started from
+    /// the notes held here never takes another note's file for it.
+    fn note_is_in(&mut self, id: NoteId, file: Option<u64>) {
+        if let Some(notes) = self.notes.as_mut() {
+            notes.held_in(id, file);
         }
     }
 

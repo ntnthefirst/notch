@@ -70,6 +70,15 @@ impl Notes {
         }
     }
 
+    /// The other set moved the file of a note, deleted or not. Without a
+    /// number there is nothing to learn.
+    pub fn held_in(&mut self, id: NoteId, file: Option<u64>) {
+        let mut notes = self.live.iter_mut().chain(&mut self.trash);
+        if let Some(note) = notes.find(|note| note.id == id) {
+            note.file = file.or(note.file);
+        }
+    }
+
     /// Writing the note failed: it is tried again after a pause.
     pub fn not_written(&mut self, id: NoteId, now_ms: u64) {
         if let Some(note) = self.get_mut(id) {
