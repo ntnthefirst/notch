@@ -80,3 +80,13 @@ do this work, which takes longer on a long video.
 
 Windows has no part of its own that makes a good moving GIF out of a
 video, so Notch offers MP4 and the sound of the video instead.
+
+## A screen reader does not follow the caret in a text field
+
+Notch draws its own text fields, so Windows knows nothing about the text in
+them. To let a screen reader read by letter, word or line and follow the
+selection, a program has to offer a second description of its text next to
+the one of its controls. Notch does not offer that one yet.
+
+Instead a screen reader gets the name of a field and all of its text, hears
+when it changes, and can replace it. It says the keys you type by itself.

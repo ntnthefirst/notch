@@ -2225,3 +2225,124 @@ and where the keyboard goes is tested in the background; the scenes
   Nothing else moves.
 - Why by hand: the test does this with a clock of its own, not with that of
   Windows.
+## Screen reader
+
+These checks need the window of the panel to answer screen readers, and
+pages with a list, a text field and a slider. Until that is built they
+cannot be done. What a screen reader is given and what comes back from it
+is tested in the background, with a client of UI Automation on a hidden
+desktop. What Narrator makes of it is only known here.
+
+The keys are those of the standard layout. "Narrator" stands for the
+Caps Lock or the Insert key. Words in quotes come from Notch and have to be
+exact. Around them Narrator says the kind of control, its state and its
+place in its own words. On a Windows in English the names are English too:
+"Notch-paneel" is "Notch panel".
+
+Every check starts with Narrator on and ends with it off: Windows+Ctrl+Enter
+does both. It talks out loud, so use headphones or warn the room. It may
+show its own start window the first time.
+
+### Narrator finds the small notch and the open panel
+
+- Status: unverified
+- Needs: something for the small notch to show, such as music.
+- Appears: Narrator and its blue frame, the small notch and the panel.
+- Steps:
+  1. Turn on mouse mode with Narrator+Alt+M and point at the small notch.
+  2. Open the panel and point at an empty part of it.
+  3. Press Alt+Narrator+Down, then Narrator+Right a few times.
+  4. Hide the panel. Press Narrator+Right and Narrator+Left ten times each,
+     and Narrator+Tab.
+  5. Turn mouse mode off again.
+- Pass:
+  - Step 1: "Notch" or the name of what you point at in it.
+  - Step 2: "Notch-paneel".
+  - Step 3: Narrator goes into the panel and names one element at a time,
+    in the order they are read on screen. The blue frame lies exactly
+    around each, also on a display with another scaling.
+  - Step 4: nothing of Notch is named and no frame stays where it was.
+  - The app you were working in keeps the keyboard in steps 1 to 4.
+
+### Narrator goes through the page switcher
+
+- Status: unverified
+- Appears: Narrator and the panel.
+- Steps:
+  1. Open the panel and go to the page switcher with Narrator+Right.
+  2. Go along the pages with Narrator+Right.
+  3. Press Narrator+Enter on a page that is not open.
+  4. Press Narrator+Enter on the page that is open now.
+- Pass:
+  - Step 2: each page is called by its name, as a tab, with its place such
+    as 2 of 6. The open one is said to be selected, and only that one.
+  - Step 3: that page opens and Narrator says that it is selected.
+  - Step 4: nothing changes.
+
+### Narrator reads a list
+
+- Status: unverified
+- Needs: a page with a list that is longer than fits, such as the
+  clipboard history.
+- Appears: Narrator and the panel.
+- Steps:
+  1. Go to the first row with Narrator+Right.
+  2. Go on with Narrator+Right until well past the last row in view.
+  3. Press Narrator+Enter on a row.
+- Pass:
+  - Step 1: all the words of the row, the grey ones too, and its place in
+    the whole list.
+  - Step 2: the list scrolls along, and every row is named once.
+  - Step 3: the same happens as after a click on that row.
+
+### Narrator reads and fills a text field
+
+- Status: unverified
+- Needs: a page with a text field.
+- Appears: Narrator and the panel.
+- Steps:
+  1. Go to the field with Narrator+Right.
+  2. Click in the field, type a short word, and press Narrator+Tab.
+  3. Move through the word with Left and Right.
+- Pass:
+  - Step 1: the name of the field, that it can be edited, and its text.
+    The grey hint in an empty field is not said.
+  - Step 2: Narrator says the keys as you type them, and then the name with
+    the new text.
+  - Step 3: the caret moves. Narrator does not say the letters it passes:
+    that is a known limit, see `docs/limits.md`.
+
+### Narrator reads and moves a slider
+
+- Status: unverified
+- Needs: a page with a slider, such as the volume. This changes your
+  volume; put it back afterwards.
+- Appears: Narrator and the panel.
+- Steps:
+  1. Go to the slider with Narrator+Right.
+  2. Give it the keyboard with Narrator+' and press Right and Left a few
+     times.
+- Pass:
+  - Step 1: the name of the slider and its value.
+  - Step 2: each press moves the knob one step, and Narrator says the new
+    value once.
+
+### Narrator says an announcement
+
+- Status: unverified
+- Needs: a page that announces something, such as copying from the history.
+- Appears: Narrator and the panel.
+- Steps:
+  1. Go to a button that copies and press Narrator+Enter.
+  2. Do it again at once, three times quickly.
+  3. Press Narrator+X.
+  4. Close Narrator with Windows+Ctrl+Enter, wait a minute, and quit Notch.
+- Pass:
+  - Step 1: the announcement is said once, and Narrator stays where it
+    was.
+  - Step 2: the announcement is said again, and never piles up for longer
+    than you were pressing.
+  - Step 3: the announcement is repeated.
+  - Step 4: Notch is gone within a second.
+- Why by hand: no test may start a screen reader, and only a person can
+  hear whether what is said makes sense.
