@@ -137,6 +137,43 @@ pub fn remaining_minutes(lang: Lang, ms: u64) -> String {
     format!("{amount} {}", unit.get(lang))
 }
 
+/// How large a file is: "188 kB" in both languages, "2,3 MB" in Dutch.
+/// As in Explorer a unit is 1024 of the one before it, and nothing is
+/// smaller than one kilobyte.
+pub fn file_size(lang: Lang, bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["kB", "MB", "GB", "TB"];
+    const STEP: f64 = 1_024.0;
+    let mut amount = bytes as f64 / STEP;
+    let mut unit = 0;
+    // What would round up to a whole next unit is that unit.
+    while amount >= STEP - 0.5 && unit + 1 < UNITS.len() {
+        amount /= STEP;
+        unit += 1;
+    }
+    let figure = if unit == 0 {
+        format!("{}", amount.ceil())
+    } else if amount < 9.95 {
+        let figure = format!("{amount:.1}");
+        match lang {
+            Lang::Nl => figure.replace('.', ","),
+            Lang::En => figure,
+        }
+    } else {
+        format!("{amount:.0}")
+    };
+    format!("{figure} {}", UNITS[unit])
+}
+
+/// How many files: "1 bestand", "7 bestanden".
+pub fn file_count(lang: Lang, count: usize) -> String {
+    let word = if count == 1 {
+        Text::TrayFile
+    } else {
+        Text::TrayFiles
+    };
+    format!("{count} {}", word.get(lang))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,6 +265,25 @@ mod tests {
         assert_eq!(remaining(1), "0:01");
         assert_eq!(remaining(1_120_000), "18:40");
         assert_eq!(remaining(0), "0:00");
+    }
+
+    #[test]
+    fn a_file_size_reads_as_in_explorer() {
+        let kb = 1_024;
+        assert_eq!(file_size(Lang::Nl, 0), "0 kB");
+        assert_eq!(file_size(Lang::Nl, 1), "1 kB");
+        assert_eq!(file_size(Lang::Nl, 188 * kb), "188 kB");
+        assert_eq!(file_size(Lang::Nl, 2_310 * kb), "2,3 MB");
+        assert_eq!(file_size(Lang::En, 2_310 * kb), "2.3 MB");
+        assert_eq!(file_size(Lang::En, 48 * kb * kb), "48 MB");
+        assert_eq!(file_size(Lang::En, kb * kb - 1), "1.0 MB");
+        assert_eq!(file_size(Lang::Nl, u64::MAX), "16777216 TB");
+    }
+
+    #[test]
+    fn one_file_is_not_called_files() {
+        assert_eq!(file_count(Lang::Nl, 1), "1 bestand");
+        assert_eq!(file_count(Lang::En, 7), "7 files");
     }
 
     #[test]

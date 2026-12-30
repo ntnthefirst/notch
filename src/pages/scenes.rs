@@ -17,6 +17,8 @@ pub mod review;
 mod small;
 mod stage;
 mod stand_in;
+mod tray;
+pub mod tray_world;
 mod widgets;
 pub mod world;
 
@@ -24,6 +26,7 @@ use crate::dev::scenes::{Axes, Scene};
 
 pub use stage::{OPEN, Stage};
 pub use stand_in::shelf;
+pub use tray_world::TrayWorld;
 pub use world::{Calendars, World};
 
 pub const SCENES: &[Scene] = &[
@@ -122,6 +125,54 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         media::contrast_light,
+    ),
+    Scene::new("tray", OPEN, Axes::LANG, tray::usual),
+    Scene::new("tray-few", OPEN, Axes::LANG, tray::few),
+    Scene::new("tray-empty", OPEN, Axes::LANG, tray::empty),
+    Scene::new("tray-failed", OPEN, Axes::LANG, tray::failed),
+    Scene::new("tray-busy", OPEN, Axes::LANG, tray::busy),
+    Scene::new("tray-preview", OPEN, Axes::LANG, tray::preview),
+    Scene::new("tray-targets", OPEN, Axes::LANG, tray::targets),
+    Scene::new("tray-target-over", OPEN, Axes::LANG, tray::target_over),
+    Scene::new("tray-convert", OPEN, Axes::LANG, tray::convert),
+    Scene::new("tray-converting", OPEN, Axes::LANG, tray::converting),
+    Scene::new("tray-converted", OPEN, Axes::LANG, tray::converted),
+    Scene::new(
+        "tray-convert-failed",
+        OPEN,
+        Axes::LANG,
+        tray::convert_failed,
+    ),
+    Scene::new(
+        "tray-convert-lacking",
+        OPEN,
+        Axes::LANG,
+        tray::convert_lacking,
+    ),
+    Scene::new("tray-phone-ended", OPEN, Axes::LANG, tray::phone_ended),
+    Scene::new("tray-phone", OPEN, Axes::LANG, tray::phone),
+    Scene::new("tray-phone-waiting", OPEN, Axes::LANG, tray::phone_waiting),
+    Scene::new("tray-phone-failed", OPEN, Axes::LANG, tray::phone_failed),
+    Scene::new("tray-text-150", OPEN, Axes::LANG, tray::text_150),
+    Scene::new("tray-text-225", OPEN, Axes::LANG, tray::text_225),
+    Scene::new(
+        "tray-convert-text-225",
+        OPEN,
+        Axes::LANG,
+        tray::convert_text_225,
+    ),
+    Scene::new(
+        "tray-phone-text-225",
+        OPEN,
+        Axes::LANG,
+        tray::phone_text_225,
+    ),
+    Scene::new("tray-contrast", OPEN, Axes::LANG, tray::contrast),
+    Scene::new(
+        "tray-contrast-light",
+        OPEN,
+        Axes::LANG,
+        tray::contrast_light,
     ),
     Scene::new("calls", OPEN, Axes::LANG, calls::usual),
     Scene::new("calls-none", OPEN, Axes::LANG, calls::none),

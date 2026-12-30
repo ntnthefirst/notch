@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use super::player;
+use super::tray_world::TrayWorld;
 use crate::appicons::{Tile, icon_pixels};
 use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
@@ -104,6 +105,7 @@ pub struct World {
     plan: Plan,
     listed: Vec<Listed>,
     zone: ZoneRef,
+    pub tray: Option<TrayWorld>,
     pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
     pub mirror: Option<Arc<Pixels>>,
@@ -159,6 +161,7 @@ impl World {
             trouble: None,
             blind: false,
             live: LiveSample::None,
+            tray: None,
             notifications: None,
             microphone: Some(false),
             mirror: None,
@@ -256,6 +259,12 @@ impl World {
         if let Some(sample) = self.media.as_mut() {
             sample.levels = media::levels(SPECTRUM);
         }
+        self
+    }
+
+    #[must_use]
+    pub fn with_tray(mut self, tray: TrayWorld) -> Self {
+        self.tray = Some(tray);
         self
     }
 
@@ -401,6 +410,7 @@ impl World {
                     calendars: &self.listed,
                     notice: self.notice,
                 }),
+                tray: self.tray.as_ref().map(TrayWorld::lend),
                 notifications: self.notifications.as_ref().map(|listed| listed.state()),
                 calls: CallsState {
                     microphone: self.microphone,

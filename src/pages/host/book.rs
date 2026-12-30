@@ -8,6 +8,7 @@ use super::super::home::Home;
 use super::super::media::MediaPage;
 use super::super::notifications::Notifications;
 use super::super::page::{Page, PageId, Wants};
+use super::super::tray::Tray;
 use super::super::widgets::Widgets;
 use crate::settings::pages::Pages as PageSettings;
 
@@ -24,6 +25,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Home, make::<Home>),
     (PageId::Media, make::<MediaPage>),
     (PageId::Calendar, make::<Calendar>),
+    (PageId::Tray, make::<Tray>),
     (PageId::Calls, make::<Calls>),
     (PageId::Notifications, make::<Notifications>),
     (PageId::Widgets, make::<Widgets>),

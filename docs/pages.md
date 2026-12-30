@@ -262,6 +262,11 @@ it (36) with the switcher. Always read the size from `place.area()`.
   24 high, at the top of its zone. A list that is the whole zone has none.
 - **Lists.** Rows of 36, or 48 with a second line, in a `scroll_area` as
   high as the zone. Four rows fit: nothing important below the fourth.
+- **Tiles.** Pictures in rows and columns stand in a group with
+  `Role::Grid`: one stop for Tab, and the arrows go to the tile they point
+  at, also one that is scrolled out of view. Draw the rows in view and one
+  more on each side, so there is always a tile to go to, and `reveal` the
+  one that has the keyboard. The tray does it (`tray/files.rs`).
 - **Distances.** On the grid of 4: 4 inside a group, 8 between things that
   belong together, 12 between groups, 16 around a hairline. Fixed sizes go
   in the page's theme file, with a name.

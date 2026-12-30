@@ -14,6 +14,7 @@ use super::drops::Carried;
 use super::media::MediaEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
+use super::tray::TrayEffect;
 use super::widgets::WidgetsEffect;
 use crate::calendar::join::JoinLink;
 use crate::calls::WindowId;
@@ -66,6 +67,8 @@ pub enum Effect {
     /// Let the user drag files out of the panel. The button is down now,
     /// and Windows follows the pointer from here.
     Carry(Carried),
+    /// Something only the tray page asks for.
+    Tray(TrayEffect),
 }
 
 /// How the user got at an element: with how many presses of the button or
@@ -164,6 +167,11 @@ impl<'a> Reply<'a> {
     /// Asks the app for `effect`.
     pub fn ask(&mut self, effect: Effect) {
         self.effects.push(effect);
+    }
+
+    /// Asks the app for `effect`, when there is one.
+    pub fn asks(&mut self, effect: Option<Effect>) {
+        self.effects.extend(effect);
     }
 }
 

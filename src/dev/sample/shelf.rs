@@ -172,7 +172,7 @@ pub fn sample(state: State, lang: Lang) -> Option<Sample> {
 
 /// The small picture of a file: pictures and PDFs have one, the rest is
 /// shown by its icon.
-fn thumbnail(kind: Kind, missing: bool, seed: u64) -> Option<Pixels> {
+pub fn thumbnail(kind: Kind, missing: bool, seed: u64) -> Option<Pixels> {
     if missing {
         return None;
     }

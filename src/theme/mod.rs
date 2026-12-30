@@ -47,6 +47,7 @@ pub mod small;
 pub mod smart;
 pub mod system;
 pub mod tray;
+pub mod tray_page;
 pub mod widgets;
 // `type` is a keyword, so the module takes the name of the trade.
 #[path = "type.rs"]

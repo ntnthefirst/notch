@@ -29,6 +29,7 @@ pub mod shared;
 pub mod small;
 pub mod smart;
 pub mod text;
+pub mod tray;
 pub mod typing;
 pub mod widgets;
 
@@ -39,4 +40,5 @@ pub use host::{Between, Host};
 pub use input::{Input, Loose, Wheel};
 pub use page::{Drag, Page, PageId, Want, Wants, icon, title};
 pub use shared::{ARTWORK, Place, SharedId};
+pub use tray::{TrayEffect, TrayModel};
 pub use typing::{TextEdit, Typing};

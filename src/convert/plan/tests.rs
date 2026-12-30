@@ -229,9 +229,9 @@ fn office_documents_become_a_pdf_when_a_program_for_them_is_there() {
     );
     assert_eq!(
         missing(&[WORD, EXCEL], &no_excel),
-        Some(Text::ConvertNoOffice)
+        Some(Text::ConvertPdfNeedsOffice)
     );
-    assert_eq!(missing(&[WORD], &PLAIN), Some(Text::ConvertNoOffice));
+    assert_eq!(missing(&[WORD], &PLAIN), Some(Text::ConvertPdfNeedsOffice));
     // The sentence is only for documents.
     assert_eq!(missing(&[], &PLAIN), None);
     assert_eq!(missing(&[MP3], &PLAIN), None);

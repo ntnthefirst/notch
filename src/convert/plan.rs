@@ -149,7 +149,7 @@ pub fn targets(inputs: &[Kind], used: &[Used], can: &Abilities) -> Vec<Target> {
 pub fn missing(inputs: &[Kind], can: &Abilities) -> Option<Text> {
     let documents = !inputs.is_empty() && inputs.iter().all(|kind| is_document(*kind));
     (documents && !likely(inputs, can).contains(&Target::DocumentPdf))
-        .then_some(Text::ConvertNoOffice)
+        .then_some(Text::ConvertPdfNeedsOffice)
 }
 
 fn is_document(kind: Kind) -> bool {

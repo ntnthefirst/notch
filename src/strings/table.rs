@@ -432,6 +432,10 @@ texts! {
     ConvertNoOffice =>
         "Hiervoor heb je Office of LibreOffice nodig.",
         "You need Office or LibreOffice for this.";
+    /// Beside the choices for an office document that lack the usual one.
+    ConvertPdfNeedsOffice =>
+        "Voor PDF heb je Office of LibreOffice nodig.",
+        "For PDF you need Office or LibreOffice.";
     /// The office program did not answer in time, most often because it
     /// waits for an answer to a question that nobody can see.
     ConvertOfficeBusy =>
@@ -1108,4 +1112,66 @@ texts! {
     WidgetsNotAWidget => "Dit bestand is geen widget.", "This file is not a widget.";
     /// On a card that waits for its server.
     WidgetsFetching => "Ophalen", "Fetching";
+
+    /// The tray page while the list of files is still being read.
+    TrayLoading => "Bestanden laden", "Loading files";
+    /// The tray page without files. Under it stands how to get some there.
+    TrayEmpty => "Nog geen bestanden", "No files yet";
+    /// Button on the empty tray page: start sharing to get files.
+    TrayReceive => "Ontvang van je telefoon", "Get from your phone";
+    /// Behind a number.
+    TrayFile => "bestand", "file";
+    TrayFiles => "bestanden", "files";
+    /// Behind the number of files that are chosen.
+    TrayChosen => "gekozen", "selected";
+    /// After the name of the first of several files.
+    TrayAndMore => "en nog {}", "and {} more";
+    /// In the place of the size of a folder.
+    TrayFolder => "Map", "Folder";
+    /// The handle that drags every file out at once, and its tooltip.
+    TrayDragAll => "Alles", "Everything";
+    TrayDragAllHint => "Sleep hieraan om alles mee te nemen.", "Drag this to take everything along.";
+    /// Shows the chosen file large.
+    TrayPreview => "Voorbeeld", "Preview";
+    TrayPreviewClose => "Voorbeeld sluiten", "Close preview";
+    /// Takes files off the list, and its tooltip.
+    TrayRemove => "Uit de lijst halen", "Take off the list";
+    TrayRemoveHint =>
+        "Haal ze uit de lijst. De bestanden zelf blijven staan.",
+        "Take them off the list. The files themselves stay.";
+    /// Goes back to the files.
+    TrayBack => "Terug", "Back";
+
+    /// Above the choices, and before the choice while it is being made.
+    ConvertTitle => "Omzetten naar", "Convert to";
+    /// Above the progress.
+    ConvertBusy => "Bezig met omzetten", "Converting";
+    ConvertLooking => "Bestanden bekijken", "Looking at the files";
+    /// Beside the choices.
+    ConvertKeepsOriginal => "Je origineel blijft staan.", "Your original stays as it is.";
+    ConvertCancel => "Annuleren", "Cancel";
+    /// The list of the files that were made.
+    ConvertDone => "Klaar", "Done";
+    /// Opens the folder with the files that were made.
+    ConvertShowFolder => "Toon in map", "Show in folder";
+
+    /// Beside the code on the PC.
+    PhoneScan => "Scan met je telefoon", "Scan with your phone";
+    PhoneSameWifi => "Je telefoon moet op hetzelfde wifi zitten.", "Your phone has to be on the same Wi-Fi.";
+    /// The code itself, for a screen reader.
+    PhoneCode => "QR-code voor je telefoon", "QR code for your phone";
+    PhoneStarting => "Delen starten", "Starting to share";
+    /// Sharing could not start. Under it stands why.
+    PhoneFailed => "Delen lukt niet", "Sharing does not work";
+    /// Sharing stopped because no phone came by.
+    PhoneEnded => "Delen is gestopt", "Sharing has stopped";
+    PhoneEndedHint => "Er was al even geen telefoon.", "There was no phone for a while.";
+    PhoneAgain => "Opnieuw delen", "Share again";
+    /// Button that stops sharing.
+    PhoneStop => "Stoppen", "Stop";
+    /// While no file went either way.
+    PhoneNothingYet => "Nog niets ontvangen", "Nothing received yet";
+    PhoneNothingYetHint => "Wat je telefoon stuurt, komt hier.", "What your phone sends shows up here.";
+    /// A file the phone has downloaded, for a screen reader.
+    PhoneFetched => "Opgehaald", "Downloaded";
 }

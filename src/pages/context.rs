@@ -4,6 +4,7 @@
 use super::calendar::Planner;
 use super::calls::CallsState;
 use super::notifications::NotificationsState;
+use super::tray::TrayModel;
 use crate::appicons::Tile;
 use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{DateTime, Timestamp};
@@ -110,6 +111,9 @@ pub struct Models<'a> {
     /// The calendars as the calendar page shows them; `None` until they
     /// have been read.
     pub planner: Option<Planner<'a>>,
+    /// The kept files, the conversion and the phone. `None` while the
+    /// list of files is still being read.
+    pub tray: Option<TrayModel<'a>>,
     /// The microphone and the camera, for the calls page.
     pub calls: CallsState<'a>,
     /// The notifications, once the app follows them.
@@ -132,6 +136,7 @@ impl Default for Models<'_> {
             timer: None,
             around: Around::default(),
             planner: None,
+            tray: None,
             calls: CallsState::default(),
             notifications: None,
             widgets: None,
