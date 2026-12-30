@@ -1,6 +1,7 @@
 //! The published schema, the guide and the validator must tell one story.
 
 mod check;
+mod kinds;
 
 use self::check::check;
 use super::layout::{View, layout};
