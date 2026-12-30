@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 
 use super::plan::numbered;
 use crate::platform::files::rename_to_free_name;
+use crate::strings::Text;
 use crate::theme::convert::{NAME_ATTEMPTS, PART_SUFFIX, RENAME_PAUSE, RENAME_TRIES};
 
 #[cfg(test)]
@@ -54,6 +55,24 @@ impl PartFile {
     /// Where to write. The file exists and is empty.
     pub fn path(&self) -> &Path {
         &self.part
+    }
+
+    /// Fills the part with a result that another program wrote somewhere
+    /// else, because it would not write under the name of a part.
+    pub fn fill_from(&self, made: &Path) -> Result<(), Text> {
+        // The Windows codes for a disk that is full.
+        const FULL: [i32; 2] = [112, 39];
+        match fs::copy(made, &self.part) {
+            Ok(_) => Ok(()),
+            Err(error)
+                if error
+                    .raw_os_error()
+                    .is_some_and(|code| FULL.contains(&code)) =>
+            {
+                Err(Text::ConvertDiskFull)
+            }
+            Err(_) => Err(Text::ConvertCannotWrite),
+        }
     }
 
     /// Gives the finished file its real name and returns it.

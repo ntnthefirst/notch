@@ -392,6 +392,19 @@ texts! {
     ConvertMediaFailed =>
         "Windows kon dit bestand niet omzetten.",
         "Windows could not convert this file.";
+    /// The office program did not answer in time, most often because it
+    /// waits for an answer to a question that nobody can see.
+    ConvertOfficeBusy =>
+        "Office is bezig of vroeg iets. Probeer het nog eens.",
+        "Office is busy or asked something. Try again.";
+    /// The document asks for a password.
+    ConvertProtected =>
+        "Dit bestand is beveiligd met een wachtwoord.",
+        "This file is protected with a password.";
+    /// The office program opened but could not make the result.
+    ConvertOfficeFailed =>
+        "Office kon dit bestand niet omzetten.",
+        "Office could not convert this file.";
     ConvertDiskFull =>
         "Er is niet genoeg schijfruimte.",
         "There is not enough disk space.";

@@ -100,3 +100,12 @@ pub const SOUND_BITS_BEST: u32 = 320_000;
 /// The smallest side a video may have, in pixels. A smaller video is
 /// made this large, because below it encoders start to refuse.
 pub const VIDEO_SIDE_MIN: u32 = 32;
+
+/// How often the watch over an office program looks at the clock and at
+/// the cancel button.
+pub const OFFICE_POLL: Duration = Duration::from_millis(100);
+/// Longest an office program may take to start before it is given up.
+pub const OFFICE_START_TIMEOUT: Duration = Duration::from_secs(60);
+/// Longest one document may take. An office program that shows a
+/// question nobody can see never finishes; this is when it is ended.
+pub const OFFICE_DOCUMENT_TIMEOUT: Duration = Duration::from_secs(180);

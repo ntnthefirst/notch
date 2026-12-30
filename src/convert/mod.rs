@@ -11,12 +11,15 @@
 pub mod format;
 pub mod job;
 pub mod media;
+pub mod office;
 pub mod output;
 pub mod pdf;
 pub mod picture;
 pub mod plan;
+mod sealed;
 #[cfg(test)]
 mod tests;
+mod workspace;
 pub mod zip;
 
 use std::ffi::OsStr;
