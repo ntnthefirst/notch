@@ -2,11 +2,12 @@
 //! that did it.
 
 use std::marker::PhantomData;
+use std::sync::OnceLock;
 
 use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
 use windows::Win32::System::Com::{
-    COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, COINIT_MULTITHREADED, CoInitializeEx,
-    CoUninitialize,
+    COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, COINIT_MULTITHREADED, CoIncrementMTAUsage,
+    CoInitializeEx, CoUninitialize,
 };
 use windows::core::Result;
 
@@ -62,6 +63,25 @@ impl Drop for Apartment {
             unsafe { CoUninitialize() };
         }
     }
+}
+
+/// Keeps the libraries behind COM objects loaded until the process ends.
+///
+/// Windows unloads them all when the last thread leaves COM. The `windows`
+/// crate remembers what makes the objects of a class for as long as the
+/// process lives, so the next thread to make one would call into a library
+/// that is gone. Call this before making one on a thread that can be the
+/// only one in COM and is not the last to be.
+pub fn stay_loaded() -> Result<()> {
+    static HELD: OnceLock<()> = OnceLock::new();
+    if HELD.get().is_none() {
+        // SAFETY: the call has no preconditions. What it returns could end
+        // the hold, which is meant to last.
+        unsafe { CoIncrementMTAUsage() }?;
+        // Another thread that came first only means it is held twice.
+        let _ = HELD.set(());
+    }
+    Ok(())
 }
 
 /// Whether the calling thread itself takes part in COM. It only asks:

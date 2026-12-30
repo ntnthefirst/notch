@@ -151,6 +151,7 @@ fn every_message_has_a_number_of_its_own() {
             ("POWER", message::POWER),
             ("SETTING_CHANGE", message::SETTING_CHANGE),
             ("TIMER", message::TIMER),
+            ("SESSION_CHANGE", message::SESSION_CHANGE),
             ("TRAY", message::TRAY),
             ("APP_BAR", message::APP_BAR),
             ("FOREGROUND", message::FOREGROUND),

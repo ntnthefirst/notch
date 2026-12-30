@@ -49,6 +49,10 @@ pub mod message {
     pub use windows::Win32::UI::WindowsAndMessaging::WM_SETTINGCHANGE as SETTING_CHANGE;
     /// A timer of the window went off. The first value is its number.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_TIMER as TIMER;
+    /// The session of the user was locked, or moved to the screen of
+    /// another PC. Arrives while there is a registration of
+    /// [`session`](crate::platform::session). The first value says which.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_WTSSESSION_CHANGE as SESSION_CHANGE;
 
     /// The shell reports a click or a key press on the tray icon.
     pub const TRAY: u32 = WM_APP + 1;

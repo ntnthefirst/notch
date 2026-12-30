@@ -28,6 +28,7 @@ pub mod icons;
 pub mod ipc;
 pub mod json;
 pub mod live_view;
+pub mod look;
 pub mod mcp;
 pub mod media;
 pub mod motion;
