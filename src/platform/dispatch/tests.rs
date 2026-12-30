@@ -82,3 +82,30 @@ fn short_failure_numbers_land_in_the_range_of_the_program() {
         HRESULT(0x800a_03ec_u32 as i32)
     );
 }
+
+#[test]
+fn a_call_that_is_turned_away_is_made_again_for_a_while() {
+    let mut calls = 0;
+    let mut busy = |times: u32, code: HRESULT, limit: Duration| {
+        calls = 0;
+        let outcome = patiently(limit, || {
+            calls += 1;
+            if calls <= times {
+                Err(Error::from_hresult(code))
+            } else {
+                Ok(calls)
+            }
+        });
+        (outcome.map_err(|error| error.code()), calls)
+    };
+    let long = Duration::from_secs(60);
+    for code in TURNED_AWAY {
+        assert_eq!(busy(2, code, long), (Ok(3), 3));
+    }
+    // One that stays busy is reported, after trying at least once.
+    let code = RPC_E_CALL_REJECTED;
+    assert_eq!(busy(u32::MAX, code, Duration::ZERO), (Err(code), 1));
+    // Any other failure is no reason to try again.
+    let code = DISP_E_EXCEPTION;
+    assert_eq!(busy(1, code, long), (Err(code), 1));
+}

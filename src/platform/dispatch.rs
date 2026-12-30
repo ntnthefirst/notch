@@ -7,14 +7,20 @@
 
 use std::iter::once;
 use std::mem::ManuallyDrop;
+use std::thread;
+use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::DISP_E_EXCEPTION;
+use windows::Win32::Foundation::{
+    DISP_E_EXCEPTION, RPC_E_CALL_REJECTED, RPC_E_SERVERCALL_RETRYLATER,
+};
 use windows::Win32::System::Com::{
     CLSCTX, CLSCTX_LOCAL_SERVER, CoCreateInstance, DISPATCH_FLAGS, DISPATCH_METHOD,
     DISPATCH_PROPERTYGET, DISPATCH_PROPERTYPUT, DISPPARAMS, EXCEPINFO, IDispatch,
 };
 use windows::Win32::System::Variant::{VAR_CHANGE_FLAGS, VT_UNKNOWN, VariantChangeType};
 use windows::core::{Error, GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR, Result, VARIANT};
+
+use crate::theme::convert::{OFFICE_CALL_PATIENCE, OFFICE_POLL};
 
 #[cfg(test)]
 mod tests;
@@ -31,6 +37,10 @@ const ENGLISH: u32 = 0x0409;
 /// The range in which a program numbers its own failures.
 const OWN_FAILURES: u32 = 0x800a_0000;
 
+/// How a program that is busy or shows a question turns a call away,
+/// without having looked at it.
+pub const TURNED_AWAY: [HRESULT; 2] = [RPC_E_CALL_REJECTED, RPC_E_SERVERCALL_RETRYLATER];
+
 /// An object of another program. It lives on the thread that got it.
 pub struct Object(IDispatch);
 
@@ -45,6 +55,12 @@ impl Object {
         // SAFETY: the class id is valid for the call, and the object that
         // comes back is owned by the value returned here.
         unsafe { CoCreateInstance(class, None, context) }.map(Self)
+    }
+
+    /// An object that is played by a test.
+    #[cfg(test)]
+    pub fn played(object: IDispatch) -> Self {
+        Self(object)
     }
 
     /// Reads a property.
@@ -90,7 +106,7 @@ impl Object {
         let mut ids = vec![0_i32; pointers.len()];
         // SAFETY: both arrays hold as many entries as the call is told,
         // and every name is a null-terminated string that outlives it.
-        unsafe {
+        patiently(OFFICE_CALL_PATIENCE, || unsafe {
             self.0.GetIDsOfNames(
                 &GUID::zeroed(),
                 pointers.as_ptr(),
@@ -98,7 +114,7 @@ impl Object {
                 ENGLISH,
                 ids.as_mut_ptr(),
             )
-        }?;
+        })?;
         Ok(ids)
     }
 
@@ -122,7 +138,7 @@ impl Object {
         // SAFETY: the arguments point into slices that outlive the call
         // and whose lengths are the counts given. The result and the
         // failure record are valid for writing.
-        let called = unsafe {
+        let called = patiently(OFFICE_CALL_PATIENCE, || unsafe {
             self.0.Invoke(
                 member,
                 &GUID::zeroed(),
@@ -133,13 +149,28 @@ impl Object {
                 Some(&mut thrown),
                 None,
             )
-        };
+        });
         match called {
             Ok(()) => Ok(result),
             Err(error) if error.code() == DISP_E_EXCEPTION => {
                 Err(Error::from_hresult(own_code(thrown)))
             }
             Err(error) => Err(error),
+        }
+    }
+}
+
+/// Makes a call until the program takes it. One that is still starting or
+/// busy for a moment turns calls away. It did nothing with them then, so
+/// the same call can be made again.
+fn patiently<T>(limit: Duration, mut call: impl FnMut() -> Result<T>) -> Result<T> {
+    let end = Instant::now() + limit;
+    loop {
+        match call() {
+            Err(error) if TURNED_AWAY.contains(&error.code()) && Instant::now() < end => {
+                thread::sleep(OFFICE_POLL);
+            }
+            outcome => return outcome,
         }
     }
 }
