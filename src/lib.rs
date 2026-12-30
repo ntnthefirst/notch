@@ -15,6 +15,7 @@ pub mod convert;
 #[cfg(feature = "dev")]
 pub mod dev;
 pub mod edit;
+pub mod explorer_menu;
 pub mod focus;
 pub mod fullscreen;
 pub mod geometry;
