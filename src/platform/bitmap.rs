@@ -1,12 +1,12 @@
-//! Pictures as plain bytes, and their way out of the bitmaps that the
-//! shell works with.
+//! Pictures as plain bytes, and their way in and out of the bitmaps that
+//! the shell works with.
 
 use std::fmt;
 
-use windows::Win32::Foundation::{E_FAIL, E_INVALIDARG, E_OUTOFMEMORY};
+use windows::Win32::Foundation::{E_FAIL, E_INVALIDARG, E_OUTOFMEMORY, HANDLE};
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC,
-    DeleteObject, GetDIBits, GetObjectW, HBITMAP, HDC,
+    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection,
+    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDIBits, GetObjectW, HBITMAP, HDC,
 };
 use windows::core::Result;
 
@@ -121,6 +121,36 @@ impl Bitmap {
         Self(handle)
     }
 
+    /// A bitmap with these pixels, in the form the shell wants for the
+    /// picture of a drag.
+    pub(super) fn from_pixels(pixels: &Pixels) -> Result<Self> {
+        let info = top_down(pixels.width, pixels.height);
+        let mut bits = std::ptr::null_mut();
+        // SAFETY: the description outlives the call and `bits` is valid
+        // for a write. No device context is needed for true colour, and
+        // without a file mapping the system allocates the memory.
+        let handle = unsafe {
+            CreateDIBSection(
+                HDC::default(),
+                &info,
+                DIB_RGB_COLORS,
+                &mut bits,
+                HANDLE::default(),
+                0,
+            )
+        }?;
+        let bitmap = Self(handle);
+        if bits.is_null() {
+            return Err(E_OUTOFMEMORY.into());
+        }
+        let bytes = pixels.bytes();
+        // SAFETY: the bitmap was created just above for exactly this
+        // width and height at four bytes a pixel, which is the length of
+        // `bytes`, and nothing else refers to its memory yet.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), bits.cast::<u8>(), bytes.len()) };
+        Ok(bitmap)
+    }
+
     /// The pixels of the bitmap.
     pub(super) fn to_pixels(&self) -> Result<Pixels> {
         let mut described = BITMAP::default();
@@ -157,6 +187,17 @@ impl Bitmap {
         opaque_if_alpha_is_unused(&mut bgra);
         Pixels::new(width, height, bgra).ok_or(E_FAIL.into())
     }
+
+    pub(super) const fn handle(&self) -> HBITMAP {
+        self.0
+    }
+
+    /// Gives the bitmap away: whoever takes the handle deletes it.
+    pub(super) fn release(self) -> HBITMAP {
+        let handle = self.0;
+        std::mem::forget(self);
+        handle
+    }
 }
 
 impl Drop for Bitmap {
@@ -192,56 +233,7 @@ impl Drop for MemoryContext {
 
 #[cfg(test)]
 mod tests {
-    use windows::Win32::Foundation::HANDLE;
-    use windows::Win32::Graphics::Gdi::CreateDIBSection;
-
     use super::*;
-
-    // Nothing outside the tests makes a bitmap out of pixels yet.
-    impl Bitmap {
-        /// A bitmap with these pixels, in the form the shell wants for the
-        /// picture of a drag.
-        fn from_pixels(pixels: &Pixels) -> Result<Self> {
-            let info = top_down(pixels.width, pixels.height);
-            let mut bits = std::ptr::null_mut();
-            // SAFETY: the description outlives the call and `bits` is valid
-            // for a write. No device context is needed for true colour, and
-            // without a file mapping the system allocates the memory.
-            let handle = unsafe {
-                CreateDIBSection(
-                    HDC::default(),
-                    &info,
-                    DIB_RGB_COLORS,
-                    &mut bits,
-                    HANDLE::default(),
-                    0,
-                )
-            }?;
-            let bitmap = Self(handle);
-            if bits.is_null() {
-                return Err(E_OUTOFMEMORY.into());
-            }
-            let bytes = pixels.bytes();
-            // SAFETY: the bitmap was created just above for exactly this
-            // width and height at four bytes a pixel, which is the length of
-            // `bytes`, and nothing else refers to its memory yet.
-            unsafe {
-                std::ptr::copy_nonoverlapping(bytes.as_ptr(), bits.cast::<u8>(), bytes.len())
-            };
-            Ok(bitmap)
-        }
-
-        const fn handle(&self) -> HBITMAP {
-            self.0
-        }
-
-        /// Gives the bitmap away: whoever takes the handle deletes it.
-        fn release(self) -> HBITMAP {
-            let handle = self.0;
-            std::mem::forget(self);
-            handle
-        }
-    }
 
     /// A picture whose pixels all differ, so a flipped or shifted copy
     /// cannot pass for the original.

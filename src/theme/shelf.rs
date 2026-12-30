@@ -10,6 +10,14 @@ pub const MAX_ITEMS: usize = 500;
 /// Space between two drop targets, in DIPs.
 pub const TARGET_GAP: f32 = 12.0;
 
+/// Files read from one drop at most. More than this is not something to
+/// keep, convert or send in one go.
+pub const DROP_MAX_FILES: usize = 2_000;
+
+/// Longest dropped text that becomes a note, in UTF-16 units. Longer text
+/// is refused whole: half a text is not what was dropped.
+pub const DROP_MAX_TEXT_UNITS: usize = 262_144;
+
 /// Longest side of a thumbnail on the shelf, in DIPs.
 pub const THUMBNAIL_EDGE: f32 = 96.0;
 
@@ -34,3 +42,8 @@ pub const THUMBNAIL_MAX_WAITING: usize = 32;
 /// How long closing waits for a thumbnail that is being made. A shell
 /// extension that hangs must not keep the app from closing.
 pub const THUMBNAIL_STOP_WAIT: Duration = Duration::from_secs(2);
+
+/// Longest side of the picture that follows the pointer while files are
+/// dragged out, in pixels. Room for a shelf thumbnail at the largest
+/// display scaling.
+pub const DRAG_IMAGE_MAX_EDGE_PX: u32 = 512;

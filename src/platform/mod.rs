@@ -9,6 +9,7 @@ pub mod bitmap;
 pub mod codepage;
 pub mod com;
 pub mod consent_store;
+pub mod dragdrop;
 pub mod event;
 pub mod files;
 pub mod folders;

@@ -9,6 +9,10 @@
 //! [`model`], [`select`], [`targets`], [`kind`] and [`payload`] are pure
 //! and tested without a disk or a window. [`disk`] looks at files and
 //! [`store`] keeps the list in the data folder.
+//!
+//! The Windows side lives in [`crate::platform::dragdrop`], which takes
+//! drops and carries files back out, and [`crate::platform::thumbnails`],
+//! which gets the pictures of the files.
 
 pub mod disk;
 pub mod kind;

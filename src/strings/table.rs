@@ -389,4 +389,6 @@ texts! {
     ShelfListNotSaved =>
         "De lijst met bewaarde bestanden kon niet opgeslagen worden.",
         "The list of kept files could not be saved.";
+    /// Files could not be dragged out of the panel.
+    ShelfDragFailed => "Slepen is niet gelukt.", "Dragging did not work.";
 }
