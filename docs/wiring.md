@@ -108,10 +108,10 @@ impl Lend for &NotificationsApp {
 ```
 
 `Start` has the hidden window, the data folder, the settings, the hub of
-the AI tools and `wake(Name)`. `With` has the time, the settings, how
-Windows is set up, what the pages want, the last frame, the port of the
-windows and calls, and `ask`. Every method of `Part` says in its own
-comment when it is called.
+the AI tools, the shortcuts and `wake(Name)`. `With` has the time, the
+settings, how Windows is set up, what the pages want, the last frame, the
+port of the windows and calls, and `ask`. Every method of `Part` says in
+its own comment when it is called.
 
 Home, media and calendar are connected, and so is the glass, which is no
 part but what draws the panel. `calendar.rs` is the one to look at: it has
@@ -138,7 +138,7 @@ What each of the other parts finds ready for it:
 | notifications, focus | `neighbours::calls_and_focus`; `Focus::is_running` keeps reminders away, `Ask::Saving` tells the calendar that Windows saves the battery, `Focus::volume` is asked before media while the system page shows |
 | ai | `Start::hub`, `Changed::Answered` after a tool was answered |
 | widgets | `widgets::host`, which answers the tools |
-| settings | `show`, `Ask::Settings` and `Changed::Settings`, `neighbours::settings` |
+| settings | `show`, `Start::shortcuts`, `Ask::Settings` and `Changed::Settings`, `neighbours::settings` |
 | smart | `With::situation` for the rule on what nobody asked for |
 | accessibility | `object` for `WM_GETOBJECT`, `drawn`, `announce`, `hidden` |
 

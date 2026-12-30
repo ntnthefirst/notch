@@ -118,6 +118,10 @@ impl Running {
             calls,
             carry,
         } = own;
+        let shortcuts = Rc::new(shortcuts(&service, hotkeys, &panel));
+        // Which shortcuts another program holds is for the settings to
+        // show. The panel runs without them.
+        let _ = shortcuts.apply(&settings.shortcuts);
         let stage = Rc::new(Stage::new(Build {
             service: &service,
             remote: panel.remote(),
@@ -129,6 +133,7 @@ impl Running {
             data: data.clone(),
             settings: settings.clone(),
             hub: Rc::clone(&hub),
+            shortcuts: &shortcuts,
             calls,
             carry,
             tools,
@@ -139,10 +144,6 @@ impl Running {
         let surface = Watch::start(&service, Rc::clone(&chooser), facts, repaint);
         let watcher = Rc::new(watch(&service, screen, &parts.desk, &panel));
         let tray = Rc::new(tray(&service, icon, &panel, &stage));
-        let shortcuts = Rc::new(shortcuts(&service, hotkeys, &panel));
-        // Which shortcuts another program holds is for the settings to
-        // show. The panel runs without them.
-        let _ = shortcuts.apply(&settings.shortcuts);
         reports::observe(&panel, &watcher, &tray, &stage);
         reports::on_settings(&stage, &panel, &shortcuts, chooser);
         let drops = parts.drops.unwrap_or_else(|| stage.clone());

@@ -13,6 +13,7 @@ use crate::calendar::clock::Clock as WallClock;
 use crate::calendar::date::Timestamp;
 use crate::calendar::zone::Zones;
 use crate::calls::port::Port as Calls;
+use crate::hotkeys::GlobalShortcuts;
 use crate::motion::Pace;
 use crate::pages::effect::Copied;
 use crate::pages::{Carried, Context, Effect, Host, Typing, Wall, Wants};
@@ -79,6 +80,9 @@ pub struct Start<'a> {
     pub zones: Arc<dyn Zones + Send + Sync>,
     pub now: Moment,
     pub hub: Rc<RefCell<Hub>>,
+    /// The global shortcuts, for the window that shows which of them
+    /// another program holds. New ones go with [`Ask::Settings`].
+    pub shortcuts: &'a Rc<GlobalShortcuts>,
     /// Who is in a call, and which windows there are. Shared: see
     /// [`With::calls`].
     pub calls: &'a mut dyn Calls,

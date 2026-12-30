@@ -24,6 +24,7 @@ use super::parts::{Ask, Moment, Name, Set, Start, With};
 use crate::ai::hub::Hub;
 use crate::calendar::zone::Zones;
 use crate::calls::port::Port as Calls;
+use crate::hotkeys::GlobalShortcuts;
 use crate::look::Chooser;
 #[cfg(feature = "dev")]
 use crate::pages::Context;
@@ -56,6 +57,7 @@ pub struct Build<'a> {
     pub data: DataDir,
     pub settings: Settings,
     pub hub: Rc<RefCell<Hub>>,
+    pub shortcuts: &'a Rc<GlobalShortcuts>,
     pub calls: Box<dyn Calls>,
     pub carry: Box<dyn Carry>,
     pub tools: Tools,
@@ -123,6 +125,7 @@ impl Stage {
             zones: Arc::clone(&build.zones),
             now: Moment::read(&*build.clock, &*build.zones, &look.zone),
             hub: build.hub,
+            shortcuts: build.shortcuts,
             calls: &mut *calls,
         };
         let set = Set::connect(build.tools, &mut start);
