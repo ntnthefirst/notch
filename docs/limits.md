@@ -155,3 +155,15 @@ its own would put a warning on the phone that teaches the wrong habit.
 Instead the link holds a long random secret, sharing runs only while its
 code is on the screen, and the page says plainly that others on the same
 network can look in.
+
+## The system page leaves a screen out if it cannot be dimmed
+
+Many beamers, televisions and docks do not let a PC set their brightness,
+and Windows offers no other way to dim them. Such a screen gets no slider;
+change it with its own buttons.
+
+## The app list shows names without icons
+
+The list on the system page is for typing a few letters and pressing Enter,
+so it shows names only. The order of apps you use often is kept while Notch
+runs and starts fresh after a restart.

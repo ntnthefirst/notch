@@ -1531,11 +1531,10 @@ windows behind them.
 - Why by hand: no test sends anything to the internet.
 ## System
 
-All checks in this section need the system page of Notch, which does not
-exist yet: so far there is the code that reads and sets things, with
-nothing on screen to call it. Until then none of them can be done. When
-that page is built, the steps that say "on the system page" must name the
-exact clicks.
+The system page is the page with the ring in the switcher: click
+`Systeem` (System) at its top left. The page is built and tested with
+made-up parts; these checks can be done once a build of Notch shows it and
+is running normally (`target\release\notch.exe`).
 
 ### Brightness of the laptop's own screen
 
@@ -1594,9 +1593,8 @@ exact clicks.
   - Step 3: the slider shows what the buttons set.
   - Step 4: each slider changes its own screen only.
   - Step 5: the monitor leaves the list and comes back with its slider.
-  - Step 6: that screen is listed with one sentence instead of a slider:
-    `Dit scherm laat zijn helderheid niet door je pc regelen.` Nothing
-    else on the page changed.
+  - Step 6: that screen is simply not listed. Nothing else on the page
+    changed, and there is no dead slider or error.
 - Why by hand: monitors differ in what they answer over their cable, and
   the tests never ask one.
 
@@ -1627,8 +1625,7 @@ exact clicks.
     says `Batterijbesparing aan`.
   - Step 5: the glass is back.
   - Step 6: the level on the page drops at the same moment.
-  - Step 7: the page says `Deze pc heeft geen batterij.` and shows no
-    level.
+  - Step 7: the page shows no battery line at all.
 - Why by hand: the tests check that each reading is understood, but they
   do not ask Windows for one or listen to its power messages, and they
   cannot pull a plug or switch battery saver.
@@ -1640,9 +1637,9 @@ exact clicks.
 - Appears: the system page of Notch, and then the apps you start, which
   stay open until you close them.
 - Steps:
-  1. Open the launcher on the system page, before typing anything.
+  1. Open the system page and look at the middle column before typing.
   2. Type `reken` (or `calc`).
-  3. Click Rekenmachine (Calculator), a packaged app.
+  3. Click Rekenmachine (Calculator), a packaged app, or press Enter.
   4. Open the launcher again, type `klad` (or `note`) and start Kladblok
      (Notepad).
   5. Start one classic desktop app that you installed yourself, such as a
@@ -1650,10 +1647,8 @@ exact clicks.
   6. Open the launcher again without typing.
   7. Type letters that fit no app, such as `qqqq`.
 - Pass:
-  - Step 1: within about two seconds the launcher shows apps, and at most
-    eight of them.
-  - Step 2: Rekenmachine is on top, with the typed letters marked in its
-    name.
+  - Step 1: within about two seconds the column shows apps.
+  - Step 2: Rekenmachine is on top and highlighted.
   - Steps 3 to 5: each app opens once, in front, as it does from the Start
     menu. No dialog of Windows or Notch appears.
   - Step 6: the apps you just started are on top.
@@ -1722,6 +1717,30 @@ exact clicks.
   notices on a hidden desktop and a made-up selection, but a real change
   of the window in front and a real selection are covered by none of
   them.
+
+### A real focus session and timer
+
+- Status: unverified
+- Needs: the page with the ring, under `Focus`; an app you named as
+  distracting; a program that sends notifications.
+- Appears: the panel, and whatever apps you open yourself.
+- Steps:
+  1. Pick 25 minutes and click Start. Note the end time under the ring.
+  2. Send yourself a notification.
+  3. Bring the distracting app to the front and keep it there for a minute.
+  4. Put the PC to sleep for two minutes and wake it.
+  5. Click Stop, then Klaar.
+  6. Start a timer of 5 minutes and wait for it to end.
+- Pass:
+  - Step 2: the page counts it under `Bewaarde meldingen` and shows nothing
+    of what it says.
+  - Step 3: `Terug naar je focus?` appears once. Nothing is closed, hidden
+    or blocked.
+  - Step 4: the time left is shorter by the time the PC slept.
+  - Step 5: a summary appears and goes away.
+  - Step 6: the page says `Tijd!` without a sound.
+- Why by hand: the tests hand in the time, the window in front and the
+  notifications; none of them is real.
 
 ## Files from Explorer
 
