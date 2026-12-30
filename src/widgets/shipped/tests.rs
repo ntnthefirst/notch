@@ -2,11 +2,12 @@ use super::*;
 use crate::json;
 use crate::net::UrlError;
 use crate::storage::testing::TestDir;
+use crate::system::battery::{Battery, Flow};
 use crate::theme::widgets::FILE_MAX_BYTES;
 use crate::widgets::layout::{HitAction, Item, View, layout};
 use crate::widgets::local::checklist::{self, Ticks};
 use crate::widgets::local::countdown::{self, Moment};
-use crate::widgets::local::system::{self, Battery, Health, Memory};
+use crate::widgets::local::system::{self, Health, Memory};
 use crate::widgets::model::Source;
 use crate::widgets::parse::{Reason, widget_text};
 
@@ -36,8 +37,8 @@ fn sample(widget: &Widget) -> Value {
             }),
             battery: Some(Battery {
                 percent: 80,
-                plugged_in: true,
-                charging: true,
+                flow: Flow::Charging,
+                minutes_left: None,
             }),
         }),
         "countdown" => {

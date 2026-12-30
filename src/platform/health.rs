@@ -8,24 +8,21 @@ use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTAT
 use windows::Win32::System::Threading::GetSystemTimes;
 
 use super::power;
-use crate::widgets::local::system::{Battery, CpuMeter, CpuTimes, Health, Memory};
-
-/// `ACLineStatus` when the computer runs on mains power.
-const AC_ONLINE: u8 = 1;
-/// The bit of `BatteryFlag` that says the battery is charging.
-const FLAG_CHARGING: u8 = 8;
-/// The bit of `BatteryFlag` that says there is no battery.
-const FLAG_NO_BATTERY: u8 = 128;
-/// What Windows fills in when it does not know a value.
-const UNKNOWN: u8 = 255;
+use crate::system::battery::Power;
+use crate::widgets::local::system::{CpuMeter, CpuTimes, Health, Memory};
 
 /// One look at the computer. `meter` remembers the reading before, which
 /// the processor load is measured against, so the first look has no load.
 pub fn read(meter: &mut CpuMeter) -> Health {
+    // Windows is asked about power in one place, and what it says is
+    // made sense of in one place, both shared with the system page.
+    let battery = power::read()
+        .ok()
+        .and_then(|reading| Power::from_reading(&reading).battery);
     Health {
         cpu_percent: cpu_times().and_then(|times| meter.load(times)),
         memory: memory(),
-        battery: battery(),
+        battery,
     }
 }
 
@@ -60,28 +57,8 @@ pub fn memory() -> Option<Memory> {
     })
 }
 
-/// The battery, or nothing on a computer without one.
-pub fn battery() -> Option<Battery> {
-    // Windows is asked about power in one place, shared with the system
-    // page.
-    let reading = power::read().ok()?;
-    battery_from(reading.ac_line, reading.battery_flag, reading.percent)
-}
-
 fn ticks(time: FILETIME) -> u64 {
     (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
-}
-
-/// Makes sense of the three bytes Windows gives about the battery.
-fn battery_from(ac_line: u8, flag: u8, percent: u8) -> Option<Battery> {
-    if flag == UNKNOWN || flag & FLAG_NO_BATTERY != 0 || percent > 100 {
-        return None;
-    }
-    Some(Battery {
-        percent,
-        plugged_in: ac_line == AC_ONLINE,
-        charging: flag & FLAG_CHARGING != 0,
-    })
 }
 
 #[cfg(test)]
@@ -96,37 +73,5 @@ mod tests {
         };
         assert_eq!(ticks(time), 0x0123_4567_89ab_cdef);
         assert_eq!(ticks(FILETIME::default()), 0);
-    }
-
-    #[test]
-    fn the_battery_bytes_are_read_as_windows_documents_them() {
-        assert_eq!(
-            battery_from(1, 8, 80),
-            Some(Battery {
-                percent: 80,
-                plugged_in: true,
-                charging: true
-            })
-        );
-        assert_eq!(
-            battery_from(0, 1, 100),
-            Some(Battery {
-                percent: 100,
-                plugged_in: false,
-                charging: false
-            })
-        );
-        // Mains unknown counts as not plugged in.
-        assert_eq!(battery_from(255, 2, 30).map(|b| b.plugged_in), Some(false));
-        assert_eq!(battery_from(0, 4 | 8, 3).map(|b| b.charging), Some(true));
-    }
-
-    #[test]
-    fn no_battery_or_no_answer_gives_nothing() {
-        assert_eq!(battery_from(1, 128, 255), None);
-        assert_eq!(battery_from(1, 128, 50), None);
-        assert_eq!(battery_from(1, 255, 50), None);
-        assert_eq!(battery_from(1, 0, 255), None);
-        assert_eq!(battery_from(1, 0, 101), None);
     }
 }

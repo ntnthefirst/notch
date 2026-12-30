@@ -66,6 +66,14 @@ fn the_flow_follows_the_plug_and_the_charging_bit() {
         (plugged(80, 1), Flow::PluggedIn),
         // The other flag bits (high, low, critical) do not matter.
         (plugged(7, FLAG_CHARGING | 4), Flow::Charging),
+        // Charging says enough, whatever is said about the plug.
+        (
+            Reading {
+                battery_flag: FLAG_CHARGING,
+                ..draining(30)
+            },
+            Flow::Charging,
+        ),
         // An unknown plug state with a battery that is not charging.
         (
             Reading {
@@ -82,6 +90,14 @@ fn the_flow_follows_the_plug_and_the_charging_bit() {
             "{reading:?}"
         );
     }
+}
+
+#[test]
+fn a_battery_that_charges_is_plugged_in() {
+    let asked = |reading| battery_of(reading).map(|b| (b.is_charging(), b.is_plugged_in()));
+    assert_eq!(asked(plugged(50, FLAG_CHARGING)), Some((true, true)));
+    assert_eq!(asked(plugged(50, 0)), Some((false, true)));
+    assert_eq!(asked(draining(50)), Some((false, false)));
 }
 
 #[test]

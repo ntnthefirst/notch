@@ -1,9 +1,11 @@
 //! System health: processor load, memory and battery as widget data.
 //!
 //! The readings come from small wrappers in `platform`; everything here is
-//! arithmetic on them, so it can be tested with made-up readings.
+//! arithmetic on them, so it can be tested with made-up readings. The
+//! battery is the one of the system page.
 
 use crate::json::{Number, Object, Value};
+use crate::system::battery::Battery;
 
 const BYTES_PER_GB: f64 = 1024.0 * 1024.0 * 1024.0;
 
@@ -21,14 +23,6 @@ pub struct CpuTimes {
 pub struct Memory {
     pub total_bytes: u64,
     pub free_bytes: u64,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Battery {
-    /// From 0 to 100.
-    pub percent: u8,
-    pub plugged_in: bool,
-    pub charging: bool,
 }
 
 /// Turns readings of processor time into a load. The load is what happened
@@ -91,8 +85,8 @@ pub fn data(health: &Health) -> Value {
     if let Some(battery) = health.battery {
         let mut object = Object::new();
         put(&mut object, "percent", f64::from(battery.percent.min(100)));
-        object.insert("charging", battery.charging);
-        object.insert("plugged_in", battery.plugged_in);
+        object.insert("charging", battery.is_charging());
+        object.insert("plugged_in", battery.is_plugged_in());
         root.insert("battery", object);
     }
     Value::Object(root)
@@ -107,6 +101,15 @@ fn put(object: &mut Object, key: &str, value: f64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::system::battery::Flow;
+
+    const fn battery(percent: u8, flow: Flow) -> Battery {
+        Battery {
+            percent,
+            flow,
+            minutes_left: None,
+        }
+    }
 
     const fn times(idle: u64, total: u64) -> CpuTimes {
         CpuTimes { idle, total }
@@ -151,11 +154,7 @@ mod tests {
                 total_bytes: 16 * gb,
                 free_bytes: 4 * gb,
             }),
-            battery: Some(Battery {
-                percent: 80,
-                plugged_in: true,
-                charging: false,
-            }),
+            battery: Some(battery(80, Flow::PluggedIn)),
         });
         assert_eq!(number(&data, "cpu.percent"), Some(12.5));
         assert_eq!(number(&data, "memory.percent"), Some(75.0));
@@ -166,6 +165,23 @@ mod tests {
         let flag = |path| data.lookup(path).and_then(Value::as_bool);
         assert_eq!(flag("battery.charging"), Some(false));
         assert_eq!(flag("battery.plugged_in"), Some(true));
+    }
+
+    #[test]
+    fn a_widget_hears_which_way_the_charge_is_going() {
+        for (flow, charging, plugged_in) in [
+            (Flow::Charging, true, true),
+            (Flow::PluggedIn, false, true),
+            (Flow::Draining, false, false),
+        ] {
+            let data = data(&Health {
+                battery: Some(battery(40, flow)),
+                ..Health::default()
+            });
+            let flag = |path| data.lookup(path).and_then(Value::as_bool);
+            assert_eq!(flag("battery.charging"), Some(charging), "{flow:?}");
+            assert_eq!(flag("battery.plugged_in"), Some(plugged_in), "{flow:?}");
+        }
     }
 
     #[test]
@@ -198,11 +214,7 @@ mod tests {
                 total_bytes: 100,
                 free_bytes: 500,
             }),
-            battery: Some(Battery {
-                percent: 250,
-                plugged_in: false,
-                charging: false,
-            }),
+            battery: Some(battery(250, Flow::Draining)),
         });
         assert_eq!(number(&data, "cpu.percent"), Some(100.0));
         assert_eq!(number(&data, "memory.percent"), Some(0.0));

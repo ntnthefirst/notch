@@ -78,6 +78,15 @@ pub struct Battery {
 }
 
 impl Battery {
+    pub fn is_charging(&self) -> bool {
+        self.flow == Flow::Charging
+    }
+
+    /// Whether the charger is connected. A battery that charges is.
+    pub fn is_plugged_in(&self) -> bool {
+        self.flow != Flow::Draining
+    }
+
     /// The words beside the level.
     pub const fn label(&self) -> Text {
         match self.flow {

@@ -10,10 +10,11 @@ use super::{Content, Moment, State};
 use crate::json::{self, Value};
 use crate::net::FetchError;
 use crate::strings::Lang;
+use crate::system::battery::{Battery, Flow};
 use crate::widgets::layout::{Item, Layout, View, layout};
 use crate::widgets::local::checklist::{self, Ticks};
 use crate::widgets::local::countdown;
-use crate::widgets::local::system::{self, Battery, Health, Memory};
+use crate::widgets::local::system::{self, Health, Memory};
 use crate::widgets::model::{Source, Widget};
 use crate::widgets::source::SourceError;
 use crate::widgets::store::{SkipReason, Skipped};
@@ -33,8 +34,8 @@ const HEALTH: Health = Health {
     }),
     battery: Some(Battery {
         percent: 78,
-        plugged_in: true,
-        charging: true,
+        flow: Flow::Charging,
+        minutes_left: None,
     }),
 };
 /// The answer of a server that has had enough questions for now.
