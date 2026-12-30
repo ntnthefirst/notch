@@ -88,3 +88,13 @@ pub const PASTE_FOCUS_ATTEMPTS: u32 = 10;
 
 /// Wait between two of those looks, in milliseconds.
 pub const PASTE_FOCUS_WAIT_MS: u32 = 10;
+
+/// Times a change of the clipboard is looked at again when another
+/// program held the clipboard open throughout the first look. Programs
+/// that watch the clipboard often do, for a moment, right after a copy.
+pub const BUSY_RETRIES: u32 = 4;
+
+/// Wait before each of those looks, in milliseconds. Long enough for the
+/// other program to be done, short enough that the copy is there before
+/// the user opens the history.
+pub const BUSY_RETRY_MS: u32 = 150;

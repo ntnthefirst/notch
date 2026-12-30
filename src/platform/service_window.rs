@@ -61,6 +61,8 @@ pub mod message {
 pub mod timer {
     /// Time to try again to put the icon in the notification area.
     pub const TRAY_RETRY: usize = 1;
+    /// Time to look again at a clipboard that another program held open.
+    pub const CLIPBOARD_RETRY: usize = 2;
 }
 
 /// What Explorer broadcasts when it has made a new taskbar, at sign-in and

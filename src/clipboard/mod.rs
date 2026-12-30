@@ -4,7 +4,8 @@
 //! Everything here is plain data and pure functions. Listening to the
 //! clipboard and writing to it belong to the Windows side, which hands in
 //! what it saw and carries out what comes back. The two meet in [`port`],
-//! whose real implementation only passes each call on.
+//! whose real implementation only passes each call on, and [`listener`]
+//! ties the history to the window where Windows reports a change.
 //!
 //! The history lives in memory only: no type here can be written to disk.
 //! Types that hold clipboard text keep it out of their `Debug` output, so
@@ -17,6 +18,7 @@ pub mod formats;
 pub mod history;
 pub mod item;
 pub mod keys;
+pub mod listener;
 pub mod outgoing;
 pub mod paste;
 pub mod pixels;
