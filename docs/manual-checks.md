@@ -249,6 +249,43 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Pass: to be written then.
 - Why by hand: real touchpad and wheel input.
 
+### A file dragged to the top edge brings the panel out
+
+- Status: unverified
+- Needs: a dev build, the test panel running as described above, an
+  Explorer window with a file in it, a browser with a few tabs maximised
+  on the main screen, and a line of text selected in Notepad.
+- Appears: the notch and then the open panel, empty, while you hold a
+  file at the top edge. Nothing takes the file yet: pages come later.
+- Steps:
+  1. Drag the file from Explorer to the middle of the top edge of the
+     screen and hold it there. Do not let go.
+  2. Still holding it, move down over the open panel, then off the panel
+     to the side, then back to the top edge.
+  3. Move over the panel again and let go.
+  4. Drag the selected line of text to the middle of the top edge and
+     hold it there, then press Esc.
+  5. Drag the browser by its title bar up to the top edge and let go, so
+     that it is maximised again.
+  6. Click a browser tab that lies under the middle of the top edge, in
+     its topmost row of pixels. Then press the button there, hold it for
+     a second and let go.
+  7. Drag a browser tab sideways along the top edge, through the middle.
+- Pass: in step 1 the notch comes out within a quarter of a second and
+  grows into the panel, much sooner than for a pointer that only rests
+  there. In step 2 the panel stays while the file is over it, shrinks and
+  leaves when the file has left it, and comes back at the edge. The
+  pointer shows the "not allowed" sign throughout. In step 3 nothing
+  happens to the file: it is still in its folder and nothing was copied.
+  In step 4 the panel comes out for the text as it did for the file, and
+  leaves after Esc. In step 5 the panel does not come out sooner than it
+  does for a pointer that rests on the edge, and the browser is maximised
+  as usual. In step 6 the tab is selected, both times. In step 7 the tab
+  moves as it does without Notch.
+- Why by hand: a real drag takes hold of the mouse. The tests make up the
+  steps of the drag and only check that Windows finds the window at the
+  edge while a button is held on the way there.
+
 ### A page that needs typing borrows the keyboard and gives it back
 
 - Status: unverified
@@ -1063,9 +1100,9 @@ The tray icon, the global shortcuts, the full-screen watch and the start
 with Windows are tested in the background against stand-ins: a test never
 puts an icon in the taskbar, claims a shortcut, looks at your windows or
 writes the registry. The checks below are the first time each of them
-meets the real thing. They need a build in which the panel starts these
-parts, and Notch running normally (`target\release\notch.exe`). Until that
-build exists they cannot be done.
+meets the real thing. They need Notch running normally
+(`target\release\notch.exe`): only then are the real tray, shortcuts and
+windows behind them.
 
 ### The tray icon and its menu
 
@@ -1078,19 +1115,21 @@ build exists they cannot be done.
   2. Rest the mouse on the icon.
   3. Click the icon.
   4. Right-click the icon, look at the menu, then click somewhere else.
-  5. Right-click the icon and choose `Verbergen`. Rest the mouse on the
-     icon, right-click it again, and choose `Weer tonen`.
+  5. Click the icon so that the panel shows, then right-click the icon
+     and choose `Verbergen`. Rest the mouse on the icon, right-click it
+     again, and choose `Weer tonen`.
   6. Press Win+B, move to the Notch icon with the arrow keys, press Enter.
      Then press the menu key or Shift+F10 and close the menu with Esc.
   7. Right-click the icon and choose `Afsluiten`.
 - Pass: the icon is the mark of the logo; how it looks is judged in `The
   tray shows the mark in the ink of the taskbar`. The tooltip says
-  `Notch`, and `Notch is verborgen` while the panel is hidden. A click
-  opens the panel. The menu opens at the icon and lists `Openen` (bold),
-  `Verbergen` or `Weer tonen`, `Instellingen`, a line, and `Afsluiten`; it
-  closes when you click elsewhere or press Esc. Enter on the icon opens
-  the panel like a click. After `Afsluiten` the icon is gone at once, not
-  only when the mouse passes over it.
+  `Notch` while the notch or the panel shows, and `Notch is verborgen`
+  while nothing of it shows. A click opens the panel. The menu opens at
+  the icon and lists `Openen` (bold), `Verbergen` while something shows
+  or `Weer tonen` while nothing does, `Instellingen`, a line, and
+  `Afsluiten`; it closes when you click elsewhere or press Esc. Enter on
+  the icon opens the panel like a click. After `Afsluiten` the icon is
+  gone at once, not only when the mouse passes over it.
 
 ### The tray icon survives a restart of Explorer
 
