@@ -5,8 +5,8 @@
 //! nobody changed the file in the meantime, and only then replace it in
 //! one step. A file is never deleted and a backup never overwritten.
 
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::storage;
@@ -49,19 +49,8 @@ pub(super) fn read(path: &Path) -> Result<Original, FileError> {
     Ok(Original { path, bytes })
 }
 
-fn read_limited(path: &Path) -> io::Result<Option<Vec<u8>>> {
-    let file = match File::open(path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
-    };
-    let mut bytes = Vec::new();
-    file.take(limits::LINK_FILE_MAX_BYTES + 1)
-        .read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > limits::LINK_FILE_MAX_BYTES {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    Ok(Some(bytes))
+fn read_limited(path: &Path) -> Result<Option<Vec<u8>>, storage::ReadProblem> {
+    storage::read_limited(path, limits::LINK_FILE_MAX_BYTES)
 }
 
 /// Puts `content` in place of what was read, after a backup. Nothing is
@@ -142,6 +131,8 @@ fn stamp(unix: u64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
+
     use super::*;
     use crate::storage::testing::TestDir;
 

@@ -197,13 +197,17 @@ fn holds(path: &Path, bytes: &[u8]) -> bool {
     same_size && fs::read(path).is_ok_and(|content| content == bytes)
 }
 
-#[derive(Debug, PartialEq, Eq)]
-enum ReadProblem {
+/// Why [`read_limited`] did not hand over a file that is there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReadProblem {
     TooLarge,
     Io(io::ErrorKind),
 }
 
-fn read_limited(path: &Path, limit: u64) -> Result<Option<Vec<u8>>, ReadProblem> {
+/// The bytes of a file anywhere on this PC, or nothing when there is no
+/// such file. A file of more than `limit` bytes is never pulled into
+/// memory, also not when it grows while it is read.
+pub fn read_limited(path: &Path, limit: u64) -> Result<Option<Vec<u8>>, ReadProblem> {
     let failed = |error: io::Error| ReadProblem::Io(error.kind());
     let file = match File::open(path) {
         Ok(file) => file,
