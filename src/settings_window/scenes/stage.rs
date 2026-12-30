@@ -3,21 +3,27 @@
 use windows::core::Result;
 
 use crate::ai::Tool;
+#[cfg(test)]
 use crate::dev::offscreen::Offscreen;
+#[cfg(test)]
 use crate::geometry::Point;
 use crate::motion::Pace;
+#[cfg(test)]
 use crate::pages::Input;
 use crate::render::Canvas;
 use crate::settings::notifications::MutedApp;
-use crate::settings_window::{
-    CalendarEntry, LangChoice, Model, Screen, Section, SettingsEffect, ToolState,
-};
+#[cfg(test)]
+use crate::settings_window::SettingsEffect;
+use crate::settings_window::{CalendarEntry, LangChoice, Model, Screen, Section, ToolState};
 use crate::smart::counters::{AppUsage, Used};
 use crate::strings::Lang;
 use crate::theme::gallery::{DESERT, NIGHT_SKY};
 use crate::theme::palette::{DARK, Palette};
+#[cfg(test)]
 use crate::theme::settings_window::{DEFAULT_SIZE, MIN_SIZE};
-use crate::ui::{Env, Id, Stroke};
+use crate::ui::Env;
+#[cfg(test)]
+use crate::ui::{Id, Stroke};
 
 /// Which state of the window to show.
 #[derive(Clone, Copy, Debug)]
@@ -234,7 +240,10 @@ impl Stage {
         };
         self.screen.draw(canvas, &env, &self.model).map(drop)
     }
+}
 
+#[cfg(test)]
+impl Stage {
     /// Draws a frame in a window of `small` or usual size.
     pub(super) fn frame(&mut self, offscreen: &Offscreen, scale: f32, small: bool) -> Result<()> {
         let size = if small { MIN_SIZE } else { DEFAULT_SIZE };
