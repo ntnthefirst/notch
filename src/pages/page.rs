@@ -88,6 +88,8 @@ pub enum Want {
     Camera,
     /// The widgets: their folder, and the sources that have data due.
     Widgets,
+    /// Volume, screens, battery, apps and the window in front.
+    System,
 }
 
 impl Want {
