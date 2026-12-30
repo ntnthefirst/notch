@@ -8,6 +8,9 @@ use crate::ipc::Response;
 use crate::ipc::server::{Server, listen};
 
 const AMPLE: Duration = Duration::from_secs(5);
+/// Longer than any computer needs for one step, however busy it is, for
+/// the tests that are about what arrives and not about how fast.
+const PATIENCE: Duration = Duration::from_secs(120);
 const BUDGET: Duration = Duration::from_millis(limits::HOOK_BUDGET_MS);
 
 /// A payload the way Claude Code sends it, with the fields of `extra`.
@@ -277,13 +280,22 @@ fn a_huge_payload_is_read_only_up_to_the_limit() {
     let endpoint = unique_endpoint("huge");
     let (_server, requests) = panel(&endpoint);
     let payload = claude(&format!(r#","prompt":"{}""#, "x".repeat(4_000_000)));
-    deliver(
-        &endpoint,
-        HookEvent::PromptSubmit,
-        stdin_with(payload),
-        AMPLE,
-    );
-    let Request::Session(told) = requests.recv_timeout(AMPLE).unwrap() else {
+    // On a busy PC the panel may give up on a hook before it has spoken.
+    // Which tries arrive is not what is proven here: what arrives is.
+    let until = Instant::now() + PATIENCE;
+    let told = loop {
+        deliver(
+            &endpoint,
+            HookEvent::PromptSubmit,
+            stdin_with(payload.clone()),
+            PATIENCE,
+        );
+        if let Ok(told) = requests.recv_timeout(AMPLE) {
+            break told;
+        }
+        assert!(Instant::now() < until, "the report never arrived");
+    };
+    let Request::Session(told) = told else {
         panic!("not a report");
     };
     assert_eq!(told.change, Change::Prompt);

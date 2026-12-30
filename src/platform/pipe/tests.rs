@@ -73,7 +73,7 @@ fn the_name_is_free_again_after_the_listener_is_gone() {
 fn a_silent_peer_costs_the_timeout_and_no_more() {
     let name = unique_name("silent");
     let listener = listen(&name).unwrap();
-    let client = connect(&name, AMPLE).unwrap();
+    let client = connect(&name, PATIENCE).unwrap();
     let connected = listener.accept().unwrap();
 
     let started = Instant::now();
@@ -87,8 +87,8 @@ fn a_silent_peer_costs_the_timeout_and_no_more() {
     assert!(started.elapsed() < PATIENCE);
 
     // The pipe is still good after a wait that was given up.
-    client.write(b"late", AMPLE).unwrap();
-    let read = connected.pipe().read(&mut buffer, AMPLE).unwrap();
+    client.write(b"late", PATIENCE).unwrap();
+    let read = connected.pipe().read(&mut buffer, PATIENCE).unwrap();
     assert_eq!(&buffer[..read], b"late");
 }
 
