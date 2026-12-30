@@ -137,3 +137,21 @@ again after the user switched it on in Windows Settings.
 ## Checklist items that do not fit
 
 Checklist items that do not fit on a card cannot be ticked from the page.
+
+## A phone does not get folders
+
+A browser on a phone downloads files one by one, and has no way to take in
+a folder.
+
+Notch leaves folders out and says so. Turned into a ZIP on the same page
+they do go along.
+
+## The connection to a phone is not encrypted
+
+A phone only trusts a secure page whose certificate comes from a known
+authority, and none gives one to a PC on a home network. A certificate of
+its own would put a warning on the phone that teaches the wrong habit.
+
+Instead the link holds a long random secret, sharing runs only while its
+code is on the screen, and the page says plainly that others on the same
+network can look in.

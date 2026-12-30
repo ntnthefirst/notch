@@ -304,18 +304,14 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 ### Files go to and from a real phone
 
 - Status: unverified
-- Needs: the page in Notch that starts sharing and shows the code. It does
-  not exist yet: so far there is the server, the page the phone opens and
-  the code itself, with nothing on the PC to start them. Until then this
-  check cannot be done. When that page is built, step 2 must name the
-  exact clicks.
+- Needs: the tray page in the running app, and a phone.
 - Appears: the first time sharing starts, a Windows Firewall prompt that
   asks whether Notch may be reached from the network. It stays until you
   answer it. After that only the sharing page of Notch, for as long as you
   keep sharing on. On the phone: the page in its browser.
 - Steps:
   1. Put the PC and the phone on the same Wi-Fi network, one you trust.
-  2. In Notch, start sharing with one small file offered to the phone.
+  2. Open the tray, choose one small file and press `Naar je telefoon`.
   3. The first time only: the firewall prompt appears. Allow access for
      private networks. If you refuse or close it, the phone cannot reach
      the PC and this check cannot pass; allow Notch afterwards under
@@ -330,7 +326,8 @@ $run = Start-Process target\debug\notch.exe -PassThru `
   8. Send the same photo once more.
   9. Start sending the video again and switch the phone's Wi-Fi off halfway.
      Switch it on again after half a minute.
-  10. Leave PC and phone alone for ten minutes, with the phone page open.
+  10. Leave PC and phone alone for ten minutes, with the phone page open and
+      the code on the PC.
   11. Start sharing again and reload the old page on the phone.
   12. Switch the Wi-Fi of the PC off and pull its network cable out. Start
       sharing once more.
@@ -904,8 +901,8 @@ delete them yourself once you are sure.
   the real program.
 ## Convert
 
-These checks need the Convert page, which is where files are dropped and a
-target is chosen. Until that page exists they stay `unverified`. Use copies
+These checks need the tray page in the running app: files dropped on
+Convert, or chosen on the tray, show what they can become there. Use copies
 of your own files in a folder made for the check, for example
 `Documents\notch-check`.
 
@@ -1222,11 +1219,11 @@ of your own files in a folder made for the check, for example
 
 ## The shelf
 
-These checks need the shelf page in the panel, with its window registered
-for drops. Until that is built they cannot be done. The parts under them
-(reading a drop, the three targets, the data that is dragged out, the
-thumbnails) are tested without a real drag and without a window on
-screen, because a real drag takes hold of the mouse.
+These checks need the tray page in the running app. The page, the app
+behind it and the parts under them (reading a drop, the three targets, the
+data that is dragged out, the thumbnails) are tested without a real drag
+and without a window on screen, because a real drag takes hold of the
+mouse.
 
 ### Files dragged from Explorer land on each target
 
@@ -2529,3 +2526,64 @@ show its own start window the first time.
   - Step 5: the tick is still there.
   - Step 6: the card keeps its last content and says what is wrong.
 - Why by hand: tests use a server, a browser and a computer that are fakes.
+
+## The tray page
+
+### Files, a conversion and a phone in one go
+
+- Status: unverified
+- Needs: the tray page in the running app, copies of three photos in a
+  folder made for the check, and a phone on the same Wi-Fi.
+- Appears: the panel; the first time also the firewall prompt described
+  under "To your phone".
+- Steps:
+  1. Drag the photos to the top edge and stop over each of the three
+     targets. Look away and back: which one would take them?
+  2. Let go on Keep. Click one photo, then another with Ctrl held, then
+     the first again with Shift held. Double-click one.
+  3. Press Convert and choose JPG or PNG. While it runs, close the panel
+     and look at the small notch.
+  4. Open the panel. Drag what was made straight into an Explorer folder,
+     then press `Toon in map`.
+  5. Press `Naar je telefoon`. Scan the code from an arm's length with the
+     lamp on, and once more with the screen dimmed.
+  6. Send a photo from the phone. Drag it from the list on the right into
+     Explorer.
+  7. Swipe to another page and back.
+- Pass:
+  - Step 1: the target under the pointer is clear at a glance; the other
+    two step back without disappearing.
+  - Step 2: choosing works as in Explorer, and the double click opens the
+    photo in its own app.
+  - Step 3: the small notch shows a check mark and `Klaar`, and gives way
+    to the music or the time after a while.
+  - Step 4: the new files are in the folder, and the originals are as they
+    were.
+  - Step 5: the camera reads the code both times. The words about the
+    connection are there to read without looking for them.
+  - Step 6: the photo arrives in the list by itself and lands in the
+    folder.
+  - Step 7: sharing has stopped: the page on the phone says so. The photo
+    from the phone is on the tray.
+- Why by hand: real drags, a camera on a real screen and the look of a
+  target under a moving pointer are for a person.
+
+### The tray with the keyboard alone
+
+- Status: unverified
+- Needs: more than ten files on the tray.
+- Appears: the panel, and one file in the app it belongs to.
+- Steps:
+  1. Press Tab until a file has the ring. Walk with the four arrows past
+     the last row in view, then press End and Home.
+  2. Press Space, look, press Space again. Press Space and Escape.
+  3. Press Ctrl+Space on two files, then Delete.
+  4. Press Enter on a file.
+- Pass:
+  - Step 1: the ring goes where the arrow points, the list follows softly,
+    and the ring never leaves the view.
+  - Step 2: the file shows large; both ways back end on the same file.
+  - Step 3: both files leave the list. In Explorer they are still there.
+  - Step 4: the file opens.
+- Why by hand: the tests press the same keys; whether the ring is easy to
+  follow only shows on a display.
