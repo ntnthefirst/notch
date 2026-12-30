@@ -1,5 +1,7 @@
 //! Process entry: reads the command line, picks the profile and runs.
 
+pub mod requests;
+
 use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
