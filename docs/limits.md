@@ -90,3 +90,21 @@ the one of its controls. Notch does not offer that one yet.
 
 Instead a screen reader gets the name of a field and all of its text, hears
 when it changes, and can replace it. It says the keys you type by itself.
+
+## Protected video stays black in the live picture
+
+Windows leaves a video that is protected against copying out of every
+picture it makes of a window. Notch cannot see that it happens, so the
+media page says it beside every live picture.
+
+## A minimised window has no live picture
+
+Windows keeps no picture of a window that is minimised. Notch says so in
+the place of the picture, and shows it again once the window is back.
+
+## Notch cannot switch the output
+
+Windows has no documented way for a program to choose which device plays.
+
+Instead the media page shows the device that plays, and a click on it
+opens the page of Windows Settings where you choose another one.
