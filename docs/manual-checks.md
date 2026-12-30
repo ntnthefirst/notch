@@ -1126,7 +1126,7 @@ of your own files in a folder made for the check, for example
 
 - Status: unverified
 - Appears: the panel with the Convert page.
-- Needs: best tried on a PC with an NVIDIA graphics card.
+- Needs: best tried on a PC with a graphics card of AMD or NVIDIA.
 - Steps:
   1. Drop a PDF on the page and choose `PNG`, so its pages are drawn.
   2. Drop a short video on the page and choose `MP4`.
@@ -1134,13 +1134,14 @@ of your own files in a folder made for the check, for example
      for `notch.exe`. Then start Notch again.
 - Pass: `notch.exe` is gone within a few seconds and Notch starts again
   normally.
-- Why by hand: a test process that has drawn a PDF sometimes does not
-  end on a PC with an NVIDIA card: all tests pass, and then its last
-  thread keeps waiting inside the graphics driver while the process shuts
-  down. That was seen in 3 of 6 runs when videos were converted with the
-  encoder of the graphics card, and in 4 of 37 runs since they are
-  converted by the processor alone. Whether the real program can get
-  stuck the same way when it closes was never seen.
+- Fail: a `notch.exe` that stays in the list and cannot be ended there.
+  Only a restart of the PC removes it. Note the graphics cards.
+- Why by hand: a test program that had drawn a PDF, and had also drawn
+  with Direct2D or converted sound or video, often crashed or hung inside
+  the graphics driver when it ended, after all its work was done. Notch
+  now ends without letting that driver clean up. In a test program that
+  had converted sound and video this helped in 12 of 12 runs, but the
+  real program was never seen to close after a conversion.
 
 ## The shelf
 

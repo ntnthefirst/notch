@@ -224,13 +224,11 @@ pub fn transcode(
 
 /// Sets the work up, to be done by the processor alone.
 ///
-/// Left to itself, Windows loads the encoders of the graphics cards into
-/// this process. They refuse a picture of a small or unusual size. And a
-/// process that has drawn a PDF sometimes does not end: while it shuts
-/// down, its last thread keeps waiting inside the graphics driver. With
-/// those encoders used that happened in half of the test runs, without
-/// them in one of ten. The encoder of Windows itself is slower on a long
-/// video and refuses nothing.
+/// Left to itself, Windows works with the encoders of the graphics cards.
+/// They refuse a picture of a small or unusual size, and their drivers
+/// kept test programs from ending more often (see
+/// [`super::process::leave`]). The encoder of Windows itself is slower on
+/// a long video and refuses nothing.
 fn prepare(
     source: &StorageFile,
     destination: &StorageFile,

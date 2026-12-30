@@ -5,7 +5,6 @@ pub mod running;
 
 use std::ffi::OsString;
 use std::io::Write;
-use std::process::ExitCode;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -26,6 +25,10 @@ use crate::strings::{Lang, Text};
 use crate::theme::panel::{SECOND_START_RETRY_MS, SECOND_START_WAIT_MS};
 use running::{Parts, Running};
 
+/// Exit code when all went well, and when something went wrong that has
+/// no code of its own.
+const EXIT_OK: u8 = 0;
+const EXIT_FAILED: u8 = 1;
 /// Exit code for a command line that could not be understood.
 const EXIT_USAGE: u8 = 2;
 
@@ -62,15 +65,15 @@ impl Failure {
         }
     }
 
-    fn exit_code(&self) -> ExitCode {
+    fn exit_code(&self) -> u8 {
         match self {
-            Self::Usage(_) => ExitCode::from(EXIT_USAGE),
-            Self::Start(_) => ExitCode::FAILURE,
-            Self::Handover(failure) => ExitCode::from(failure.exit_code()),
+            Self::Usage(_) => EXIT_USAGE,
+            Self::Start(_) => EXIT_FAILED,
+            Self::Handover(failure) => failure.exit_code(),
             #[cfg(feature = "dev")]
-            Self::Dev(_) => ExitCode::FAILURE,
+            Self::Dev(_) => EXIT_FAILED,
             #[cfg(feature = "dev")]
-            Self::Refused => ExitCode::from(dev::guard::EXIT_REFUSED),
+            Self::Refused => dev::guard::EXIT_REFUSED,
         }
     }
 }
@@ -81,7 +84,9 @@ impl From<windows::core::Error> for Failure {
     }
 }
 
-pub fn main() -> ExitCode {
+/// Runs the app and returns its exit code. By then it has let go of
+/// everything it held.
+pub fn main() -> u8 {
     // A dev build runs unattended, next to someone at work. Whatever goes
     // wrong in it, also before the command line is read, stays silent.
     #[cfg(feature = "dev")]
@@ -98,8 +103,8 @@ pub fn main() -> ExitCode {
     }
     let outcome = cli::parse(args).map_err(Failure::Usage).and_then(run);
     match outcome {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(_) if hook => ExitCode::SUCCESS,
+        Ok(()) => EXIT_OK,
+        Err(_) if hook => EXIT_OK,
         Err(failure) => {
             // The app has no console of its own. This reaches whoever
             // started it with the output redirected, and nobody otherwise:

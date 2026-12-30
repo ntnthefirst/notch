@@ -3,6 +3,6 @@
 // A panel has no console; without this Windows would open one at start.
 #![windows_subsystem = "windows"]
 
-fn main() -> std::process::ExitCode {
-    notch::app::main()
+fn main() {
+    notch::platform::process::leave(notch::app::main())
 }

@@ -8,6 +8,7 @@
 
 #[cfg(feature = "dev")]
 mod launch;
+mod leave;
 pub mod quote;
 mod running;
 mod spawn;
@@ -28,6 +29,7 @@ use windows::Win32::System::Pipes::PeekNamedPipe;
 
 #[cfg(feature = "dev")]
 pub use self::launch::{Observer, Outcome};
+pub use self::leave::leave;
 pub use self::running::{end, running};
 pub use self::spawn::Child;
 use self::spawn::raw;
