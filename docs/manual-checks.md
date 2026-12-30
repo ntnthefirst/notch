@@ -1368,8 +1368,9 @@ drawn without a window.
   4. Drag the slider, and press Escape while dragging.
   5. Scroll the list with two fingers, flick it, and pull it past its end.
      Then scroll it with a mouse wheel.
-  6. Click in the text field, type, select a word, and leave the panel
-     alone for a minute with the caret in the field.
+  6. Click in the text field, type, double-click a word, triple-click,
+     drag over some letters, and leave the panel alone for a minute with
+     the caret in the field.
 - Pass:
   - Step 1: controls lighten under the pointer and more when held; a
     button let go beside itself does nothing.
@@ -1381,10 +1382,62 @@ drawn without a window.
   - Step 5: the list follows the fingers, coasts after a flick, gives and
     comes back at its ends, fades at an edge that hides rows, and all of
     it is smooth.
-  - Step 6: the caret blinks, never disappears while typing, and Task
-    Manager shows Notch at 0% CPU while it only blinks.
+  - Step 6: one click puts the caret, two take the word, three the whole
+    line, dragging selects from where the press began. The caret blinks,
+    never disappears while typing, and Task Manager shows Notch at 0% CPU
+    while it only blinks.
 - Why by hand: tests never send real input, and smoothness and processor
   use only mean something on a visible display.
+
+### Typing in a field of the kit feels like Windows
+
+- Status: unverified
+- Needs: a page with a text field of one line and one of several lines.
+  For step 4 an input method, such as the Japanese keyboard of Windows.
+- Appears: the panel, until you close it. Step 3 changes the double-click
+  speed of Windows; put it back afterwards.
+- Steps:
+  1. In the field of several lines, type three lines of unequal length,
+     of which one is long enough to wrap. Move with the arrows, with
+     Ctrl+arrows, Home, End, Ctrl+Home and Ctrl+End, and the same with
+     Shift held.
+  2. Press Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+Y, and
+     Ctrl+Backspace and Ctrl+Delete in the middle of a sentence.
+  3. In Settings, Bluetooth and devices, Mouse, Additional mouse settings,
+     set the double-click speed to slow, restart Notch, and double-click a
+     word slowly.
+  4. Switch to the input method, type a word and pick a candidate.
+- Pass:
+  - Step 1: Up and Down keep their column across a short line and follow
+    the lines as they wrap; Home and End stay on the line the caret is
+    on; Shift stretches the selection.
+  - Step 2: each does what it does in Notepad; undo takes typing back in
+    words, not letters.
+  - Step 3: the slow double click still takes the word.
+  - Step 4: the word being composed is underlined, the candidate window
+    stands at the caret, and the chosen word replaces the underlined one.
+- Why by hand: tests hand keys to the kit as values and never send real
+  input, and an input method only works with a focused, visible window.
+
+### Pictures of the kit are sharp and arrive calmly
+
+- Status: unverified
+- Needs: a page that shows thumbnails or artwork through the kit, such as
+  the file shelf or the player.
+- Appears: the panel, until you close it.
+- Steps:
+  1. Put a photo, a PDF and a file without a thumbnail on the shelf, or
+     play a song with artwork.
+  2. Look at the corners and the edges of the pictures, also on a display
+     at 150 percent.
+  3. Close and open the panel ten times.
+- Pass: every picture has round corners without jagged edges and is not
+  gritty or blurred. While a picture is made its place is a quiet dark
+  surface, and the picture fades in once. A file without a thumbnail
+  shows an icon. Memory in Task Manager does not grow from opening and
+  closing.
+- Why by hand: tests draw pictures made in the test, off screen. Real
+  thumbnails and artwork come from the shell and from a player.
 
 ### Contrast themes, text size and animations off are followed
 

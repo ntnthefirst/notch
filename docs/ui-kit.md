@@ -9,6 +9,7 @@ per element, and the kit keeps the little that has to outlive a frame.
 ```rust
 const ADD: Id = Id::new("add");
 const LIST: Id = Id::new("list");
+const TITLE: Id = Id::new("title");
 
 // Once per panel.
 let mut kit = Kit::new()?;
@@ -24,14 +25,18 @@ let (_, needs) = kit.paint(canvas, &env, |ui| {
         }
         Ok(())
     })?;
-    ui.button(ADD, bar, Button::new(add).primary())
+    let [field, add] = row(bar, SPACE, [Track::Flex(1.0), Track::Fixed(ICON_BUTTON)]);
+    ui.text_field(TITLE, field, &Field::new(title_name, &self.title))?;
+    ui.icon_button(ADD, add, Button::new(add_name), Icon::Add)
 })?;
 
 // For every event the window gets, in DIPs.
 match kit.handle(Event::Down(point), now) {
     Action::Activate(id) if id == ADD => self.add(),
     Action::Adjust { id, value, done } => self.set(id, value, done),
-    Action::Point { id, at, phase } => self.place_caret(id, at, phase),
+    Action::Point { id, pointed } if id == TITLE => {
+        kit.point_text(id, &mut self.title, pointed, shift_is_down);
+    }
     Action::Unused => { /* the window's own meaning, such as Escape */ }
     _ => {}
 }
@@ -39,7 +44,9 @@ match kit.handle(Event::Down(point), now) {
 
 `needs` says what the frame still asks for. Draw the next frame at once
 while `needs.animating`, set one timer for `needs.wake_at`, and do nothing
-at all when `needs.is_idle()`. Call `kit.release()` when the panel hides.
+at all when `needs.is_idle()`. Call `kit.release()` when the panel hides,
+and before the window replaces its render target: the pictures the kit
+keeps belong to the render target they were handed to.
 
 ## Rules
 
@@ -60,13 +67,67 @@ at all when `needs.is_idle()`. Call `kit.release()` when the panel hides.
 - **Scrolling.** The page owns a `Scroll` per area and hands it the wheel
   (`wheel`) and the touchpad (`pan`, `release`). `kit.frame().scroll_area_at`
   finds the area under the pointer.
-- **Text fields.** A `Field` shows the text, caret, selection and
-  composition of an editor. Typing goes to the editor, not through the kit;
-  `kit.text_index_at` turns a point into a place in the text.
-- **Icons.** `icon_button` and `Status::glyph` take a function that paints
-  a mark into a square in a colour.
+- **Icons.** Always one of `icons::Icon`. `icon_button` takes an icon or
+  a `Symbol`: `Symbol::Icon` shows the outline and fills while a toggle is
+  on, `Symbol::Solid` is always filled, `Symbol::PlayPause` changes play
+  into pause, and `Symbol::Struck` draws a slash on. `Row::icon` puts one
+  before the words, `Row::accessory` one behind them, `Status::icon` one
+  over the title, and `ui.icon` draws one anywhere, in a tone.
+- **Pictures.** `ui.image(id, rect, Image::new(name, picture))` shows the
+  `platform::bitmap::Pixels` of a thumbnail or of artwork with round
+  corners. `Picture::Loading` is a quiet surface on which the picture fades
+  in when it is `Ready`; `Picture::Missing` shows the `fallback` icon.
+  A picture fills its place (`Scaling::Cover`) or shows whole inside it
+  (`.contain()`). The page keeps the `Arc<Pixels>`; the kit hands them to
+  the render target once, made smaller first when they are much larger
+  than shown, and lets go of them when the image is no longer drawn.
+  That making smaller happens while the frame is drawn, so decode and
+  scale large artwork on a worker and hand the kit a picture of about
+  the size it shows.
 - **Own drawing.** Use `ui.painter()`, and `ui.record(id, role, rect)` so
   pointer, keyboard and screen reader know what was drawn.
+
+## Text fields
+
+The page owns one `edit::Editor` for every field. The editor holds the
+text, the caret, the selection, the composition and what can be undone,
+and knows every rule about text: what a word is, what Backspace takes,
+that a field of one line has no line breaks. The field knows where the
+text stands on screen. So:
+
+| The editor | The field and the kit |
+|---|---|
+| Text, caret, anchor, composition, undo | Draw them: selection, blinking caret, underlined composition |
+| Motions by character, word and text | Keys to motions and edits: `kit.type_key` |
+| Lines as the text has them | Lines as they wrap: Up, Down, Home and End in a field of several lines |
+| `select_word_at`, `set_caret` | A point to a place in the text; one, two and three presses, dragging: `kit.point_text` |
+| `copy`, `cut`, `paste` | Never touch the clipboard: `type_key` only says which of them is due |
+
+A key goes to `kit.handle` first, which moves the keyboard on with Tab.
+With the keyboard on a text field it answers `Action::Unused` for every
+other key, and the page hands the key on:
+
+```rust
+if kit.interaction().focused() == Some(TITLE) {
+    let stroke = Stroke { key, shift, ctrl };
+    match kit.type_key(TITLE, &mut self.title, stroke) {
+        Typed::Used => {}
+        // The page owns the clipboard.
+        Typed::Copy => self.copy(self.title.copy()),
+        Typed::Cut => self.copy(self.title.cut().as_deref()),
+        Typed::Paste => self.paste_into_title(),
+        Typed::Unused => { /* Escape; Enter, Up, Down in a field of one line */ }
+    }
+}
+```
+
+Characters and the composition of an input method go straight to the
+editor (`insert`, `set_composition`, `commit_composition`);
+`kit.caret_rect(id)` is where the window of the input method belongs. Hand
+`platform::accessibility::double_click()` to
+`kit.interaction_mut().set_double_click` at start, so two presses count as
+a double click as fast as the user set it. Draw a frame after every change
+of an editor.
 
 ## Elements
 
@@ -79,6 +140,7 @@ at all when `needs.is_idle()`. Call `kit.release()` when the panel hides.
 | `row`, `section_header` | A list row with slots at both ends; a title over a hairline |
 | `scroll_area` | Longer content, with fading edges and a bar while it moves |
 | `text_field` | One or several lines of an editor |
+| `icon`, `image` | An icon of the family in a tone; a picture, or what stands in for it |
 | `status` | A zone that is empty, loading or failed |
 | `number` | A `Rolling` number whose digits roll when it changes |
 
