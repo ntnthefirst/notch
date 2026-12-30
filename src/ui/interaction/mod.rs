@@ -13,6 +13,9 @@ mod pointer;
 #[cfg(test)]
 mod tests;
 
+// A screen reader sets a value by the same rules as the pointer.
+pub(crate) use pointer::snap_to_step;
+
 use super::{Frame, Id, Role};
 use crate::geometry::Point;
 use crate::theme::kit::{DOUBLE_CLICK, TOOLTIP_DELAY};

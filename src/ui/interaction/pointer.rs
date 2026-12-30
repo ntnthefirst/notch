@@ -164,7 +164,7 @@ pub(super) fn slider_value(element: &Element, x: f32) -> f32 {
 }
 
 /// `value` on the nearest step from `min`, and never outside the range.
-pub(super) fn snap_to_step(value: f32, min: f32, max: f32, step: f32) -> f32 {
+pub(crate) fn snap_to_step(value: f32, min: f32, max: f32, step: f32) -> f32 {
     let (low, high) = (min.min(max), min.max(max));
     let snapped = if step > 0.0 {
         min + ((value - min) / step).round() * step
