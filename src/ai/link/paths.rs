@@ -36,6 +36,18 @@ impl Roots {
             codex_home: folder("CODEX_HOME"),
         }
     }
+
+    /// Folders that belong to a test profile, below its data folder. The
+    /// tools of the user are not in them.
+    #[cfg(any(test, feature = "dev"))]
+    pub fn below(folder: &Path) -> Self {
+        Self {
+            home: Some(folder.join("home")),
+            roaming: Some(folder.join("roaming")),
+            claude_config_dir: None,
+            codex_home: None,
+        }
+    }
 }
 
 /// The files of one tool that linking touches.

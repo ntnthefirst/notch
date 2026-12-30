@@ -109,7 +109,7 @@ fn the_real_port_is_made_in_one_place_and_making_it_does_nothing() {
     }
     // Where it is made, a test profile takes the other way.
     let ports = read("ports.rs");
-    assert!(ports.contains("Kind::Test => Self::fake(),"));
+    assert!(ports.contains("Kind::Test => Self::fake(profile.data_dir()),"));
     assert!(ports.contains("clipboard: Box::new(fakes.clipboard.clone()),"));
 }
 

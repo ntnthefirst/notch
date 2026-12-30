@@ -332,6 +332,8 @@ $run = Start-Process target\debug\notch.exe -PassThru `
      Switch it on again after half a minute.
   10. Leave PC and phone alone for ten minutes, with the phone page open.
   11. Start sharing again and reload the old page on the phone.
+  12. Switch the Wi-Fi of the PC off and pull its network cable out. Start
+      sharing once more.
 - Pass:
   - Step 4: the camera reads the code at once, from a normal distance.
   - Step 6: the file on the phone is the same as on the PC.
@@ -346,6 +348,8 @@ $run = Start-Process target\debug\notch.exe -PassThru `
     has stopped.
   - Step 11: the old page gets no answer, because every session has its own
     link.
+  - Step 12: no code appears, and Notch says `Geen wifi of netwerk
+    gevonden. Verbind je pc en probeer het opnieuw.`
   - Nothing else appeared on the PC at any point.
 - Why by hand: the automated tests run the same server, but only on this
   PC's own loopback address, so that they can never raise the firewall
@@ -667,8 +671,29 @@ These checks play sound and change the volume. Do them with the volume low.
   - Step 7: the sound page of Windows Settings opens. Notch changes no
     device itself, because Windows offers apps no documented way to do so.
   - Step 8: the headphones leave the list within a second.
-- Why by hand: the automated tests read the volume, the mute and the list
-  of devices, and never change one of them or open a settings page.
+- Why by hand: the automated tests work on made-up devices. They never ask
+  Windows for the volume or the devices, change one, or open a settings
+  page.
+
+### A PC without a microphone or an output says so
+
+- Status: unverified
+- Needs: a PC without a microphone, or one whose microphones you can all
+  switch off, and the sound controls of Notch.
+- Appears: Notch, and the sound page of Windows Settings that you open
+  yourself.
+- Steps:
+  1. In Windows Settings, under System, Sound, switch off every input.
+     In Notch, mute the microphone.
+  2. Switch off every output as well. In Notch, scroll over the small
+     notch.
+  3. Switch everything on again and do both once more.
+- Pass:
+  - Step 1: `Er is geen microfoon gevonden.`
+  - Step 2: `Deze pc heeft niets om geluid op af te spelen.`
+  - Step 3: both work again, without a restart of Notch.
+- Why by hand: which answer Windows gives when there is no device is only
+  known from its documentation.
 
 ### The waveform moves with real sound only
 
@@ -691,9 +716,8 @@ These checks play sound and change the volume. Do them with the volume low.
     still.
   - Step 4: the bars follow the sound on the new output.
   - Step 5: the CPU of `notch.exe` goes back to 0 although music plays.
-- Why by hand: the automated tests listen for a fraction of a second to
-  whatever plays, which is mostly nothing, and never play a sound
-  themselves. The waveform itself is tested with computed tones.
+- Why by hand: no automated test listens to what plays or plays a sound.
+  The waveform itself is tested with computed tones.
 ## Claude Code, Claude and Codex
 
 Everything in this section changes the settings of another program on this
@@ -1496,9 +1520,9 @@ exact clicks.
   - Step 4: Windows shows the same value as the slider.
   - Step 5: the slider shows what the keys set.
   - Step 6: the brightness does not jump.
-- Why by hand: the tests read the brightness of the screen they run on and
-  never set it, so that no test can ever dim the display of whoever is
-  working.
+- Why by hand: the tests work on made-up screens and never ask for or set
+  the brightness of a real one, so that no test can ever dim the display
+  of whoever is working.
 
 ### Brightness of a plugged-in monitor
 
@@ -1534,8 +1558,7 @@ exact clicks.
     `Dit scherm laat zijn helderheid niet door je pc regelen.` Nothing
     else on the page changed.
 - Why by hand: monitors differ in what they answer over their cable, and
-  the tests run on whatever happens to be connected and never set
-  anything.
+  the tests never ask one.
 
 ### Battery and battery saver
 
@@ -1566,9 +1589,9 @@ exact clicks.
   - Step 6: the level on the page drops at the same moment.
   - Step 7: the page says `Deze pc heeft geen batterij.` and shows no
     level.
-- Why by hand: the tests check that Windows delivers its power messages to
-  a hidden window and that each reading is understood, but they cannot pull
-  a plug or switch battery saver.
+- Why by hand: the tests check that each reading is understood, but they
+  do not ask Windows for one or listen to its power messages, and they
+  cannot pull a plug or switch battery saver.
 
 ### Starting an app from the launcher
 
@@ -1596,9 +1619,34 @@ exact clicks.
   - Step 6: the apps you just started are on top.
   - Step 7: `Geen app gevonden.`
   - Typing stays smooth throughout.
-- Why by hand: the tests list the installed apps and look them up again by
-  their id, but never start one, because an app that opens would land on
-  the desktop of whoever is working.
+- Why by hand: the tests work on a made-up list. They never read which
+  apps are installed and never start one, because an app that opens would
+  land on the desktop of whoever is working.
+
+### Files and links open where they belong
+
+- Status: unverified
+- Needs: something in Notch that opens a file and something that opens a
+  link: a received file, and a widget with a button or a meeting in the
+  calendar. When those are built, the steps must name the exact clicks.
+- Appears: the program Windows has for the file, and your browser with one
+  new tab. Both stay until you close them.
+- Steps:
+  1. In Notch, open a text file with a space and an accent in its name.
+  2. Open a folder.
+  3. Click a link, once with the browser closed and once with it open.
+  4. Delete the text file in Explorer and open it from Notch again.
+  5. Open a file of a kind no program is installed for.
+- Pass:
+  - Step 1: the file opens in its own program, in front.
+  - Step 2: Explorer opens on that folder.
+  - Step 3: each click opens the page once, in the browser you set as the
+    default. The panel does not freeze while the browser starts.
+  - Step 4: `Dit bestand bestaat niet meer.`, and no dialog of Windows.
+  - Step 5: one sentence in Notch, or the question of Windows which
+    program to use. Write down which of the two it was.
+- Why by hand: the tests write down what was to be opened and open
+  nothing.
 
 ### Quick actions follow the app in front
 
@@ -1631,9 +1679,9 @@ exact clicks.
     in Explorer was never changed.
 - Why by hand: no test may bring a window to the front or open Explorer on
   the desktop of whoever is working. The tests hand the watcher made-up
-  notices on a hidden desktop and ask Explorer for its windows, but a real
-  change of the window in front and a real selection are covered by none
-  of them.
+  notices on a hidden desktop and a made-up selection, but a real change
+  of the window in front and a real selection are covered by none of
+  them.
 
 ## Files from Explorer
 
@@ -2023,7 +2071,7 @@ This check needs a page in the panel that shows app tiles, such as
 notifications or the media source. Until that is built it cannot be done.
 The parts under it (which app gets a mark, reading an icon from Windows,
 the gray, the cache, where an icon lands on the pixels) are tested in the
-background, and a scene draws the tiles with icons of Windows itself.
+background, and a scene draws the tiles with painted icons.
 
 ### Apps show their own icon in clear gray
 
@@ -2044,5 +2092,5 @@ background, and a scene draws the tiles with icons of Windows itself.
   their square and look about equally large. GitHub Desktop shows the
   white GitHub mark. The icon of nine dots shows for a moment at most, or
   for an app Windows has no icon for.
-- Why by hand: the scenes draw only icons of Windows itself, and nothing
-  in the tests looks at the apps on your PC.
+- Why by hand: the scenes draw only painted icons, and nothing in the
+  tests looks at the apps on your PC.

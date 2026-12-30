@@ -25,15 +25,3 @@ impl RunKey for SystemRunKey {
         registry_value::remove_value(RUN_KEY, name)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_name_nobody_uses_is_not_listed() {
-        // Reads only. The methods that write are never called in a test.
-        let name = format!("Notch.UnitTest.NotListed.{}", std::process::id());
-        assert_eq!(SystemRunKey.read(&name), Ok(None));
-    }
-}

@@ -55,11 +55,4 @@ mod tests {
             r"Software\Classes\*\shell\Notch.Keep"
         );
     }
-
-    #[test]
-    fn a_key_nobody_made_is_not_there() {
-        // Reads only. The methods that write are never called in a test.
-        let key = format!(r"*\shell\Notch.UnitTest.NotThere.{}", std::process::id());
-        assert_eq!(SystemClasses.look(&key), Ok(None));
-    }
 }

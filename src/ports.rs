@@ -1,19 +1,58 @@
 //! Where the app chooses between Windows and a stand-in.
 //!
 //! Everything through which the app reaches outside itself sits behind a
-//! small trait, a port: the notification area, the global shortcuts, the
-//! windows of other programs, the list of programs that start with
-//! Windows, the menu of Explorer, the clipboard. Each port has two
-//! implementations, the real one and a fake that lives in memory.
+//! small trait, a port. Each port has two implementations, the real one
+//! and a fake that lives in memory.
 //!
 //! [`Ports::for_profile`] is the one place that picks, and it picks by the
 //! kind of profile alone. The profile of the user gets Windows. A test
 //! profile always gets the fakes, so a test run cannot put an icon in the
-//! taskbar, claim a shortcut, write the registry or touch the clipboard,
-//! whatever the code under test does.
+//! taskbar, change the volume, write the registry or open a page in the
+//! browser, whatever the code under test does.
 //!
-//! A new port, such as the sound volume, notifications or the network,
-//! follows the same pattern:
+//! What changes something outside this process, or reads something private
+//! from it:
+//!
+//! | Effect | Port | Real | Fake |
+//! |---|---|---|---|
+//! | the icon and its menu in the notification area | `tray::Tray` | `ShellTray` | `FakeTray` |
+//! | claiming a global shortcut | `hotkeys::Hotkeys` | `SystemHotkeys` | `FakeHotkeys` |
+//! | what is full-screen, notices of the shell | `fullscreen::Screen` | `SystemScreen` | `FakeScreen` |
+//! | starting with Windows | `autostart::RunKey` | `SystemRunKey` | `FakeRunKey` |
+//! | the menu of Explorer | `explorer_menu::Classes` | `SystemClasses` | `FakeClasses` |
+//! | reading, writing and pasting the clipboard | `clipboard::port::Port` | `SystemClipboard` | `FakePort` |
+//! | volume, mute, output, microphone mute, opening the sound settings | `sound::Sound` | `SystemSound` | `FakeSound` |
+//! | what apps play, and telling them to pause or skip | `media::players::Players` | `SystemPlayers` | `FakePlayers` |
+//! | hearing what the PC plays | `media::listening::Listening` | `SystemListening` | `FakeListening` |
+//! | asking for and reading notifications | `notifications::inbox::Inbox` | `SystemInbox` | `FakeInbox` |
+//! | the brightness of every screen | `system::dimmer::Dimmer` | `SystemDimmer` | `FakeDimmer` |
+//! | power, processor and memory | `system::meters::Meters` | `SystemMeters` | `FakeMeters` |
+//! | which apps are installed | `system::installed::Installed` | `SystemInstalled` | `FakeInstalled` |
+//! | the icons of apps | `appicons::system::Fetch` | `SystemIcons` | `FakeIcons` |
+//! | opening an app, a file or a link | `opener::Opener` | `SystemOpener` | `FakeOpener` |
+//! | who uses the microphone, open windows, bringing one in front | `calls::port::Port` | `SystemCalls` | `FakeCalls` |
+//! | the window in front and what is selected in it | `smart::front::Front` | `SystemFront` | `FakeFront` |
+//! | the internet | `net::Fetcher` | `WinHttpFetcher` | `net::testing::FakeFetcher` |
+//! | opening the PC to a phone | `phone::sharing::Sharing` | `SystemSharing` | `FakeSharing`, on 127.0.0.1 only |
+//! | running a helper program | `children::Children` | `SystemChildren` | `FakeChildren` |
+//! | dragging files out of the panel | `shelf::carry::Carry` | `SystemCarry` | `FakeCarry` |
+//! | the settings of the AI tools | `ai::link::Roots` | the folders of the user | folders below the test profile |
+//!
+//! What is not in the table and why:
+//!
+//! - The pointer, the monitors and the keyboard focus belong to the panel,
+//!   which takes them as [`crate::panel::desk::Desk`]; whoever starts the
+//!   app passes one in, see [`crate::app::Parts`].
+//! - Names that other programs can see, such as the mutex, the window
+//!   class and the pipe, come from the [`Profile`], and so does the folder
+//!   everything is saved in.
+//! - Files the user hands over, to convert, to show or to keep on the
+//!   shelf, are read and written where they are.
+//! - The ZIP conversion still starts its program itself.
+//! - The language, the colours, the text size and the clock of Windows are
+//!   only looked at and say nothing about the user.
+//!
+//! A new port follows the same pattern:
 //!
 //! 1. The feature module declares the trait, with a real implementation
 //!    in `system.rs` and a fake in `fake.rs`. The fake module is compiled
@@ -23,19 +62,45 @@
 //! 3. The fake is a handle that can be cloned: the code under test owns
 //!    one clone and the test keeps the other to set the scene and to look
 //!    at what was asked.
-//! 4. The port gets a field in [`Ports`] and in [`Fakes`], and a line in
-//!    each of the two functions below that fill them.
+//! 4. The port gets a field in [`Ports`] and in [`Fakes`], a line in each
+//!    of the functions below that fill them, and a line in the guard that
+//!    keeps the real one out of tests.
 
+#[cfg(test)]
+mod guard;
+
+#[cfg(feature = "dev")]
+use std::path::Path;
+use std::sync::Arc;
+
+use crate::ai::link::Roots;
+use crate::appicons::{SystemIcons, system::MakeFetch};
 use crate::autostart::{RunKey, SystemRunKey};
+use crate::calls::port::{Port as Calls, SystemCalls};
+use crate::children::{Children, SystemChildren};
 use crate::clipboard::port::{Port as Clipboard, SystemClipboard};
 use crate::explorer_menu::{Classes, SystemClasses};
 use crate::fullscreen::{Screen, SystemScreen};
 use crate::hotkeys::{Hotkeys, SystemHotkeys};
+use crate::media::listening::{Listening, SystemListening};
+use crate::media::players::{Players, SystemPlayers};
+use crate::net::Fetcher;
+use crate::notifications::inbox::{Inbox, SystemInbox};
+use crate::opener::{Opener, SystemOpener};
+use crate::phone::sharing::{Sharing, SystemSharing};
+use crate::platform::http::WinHttpFetcher;
 use crate::platform::service_window::Handle;
 use crate::profile::{Kind, Profile};
+use crate::shelf::carry::{Carry, SystemCarry};
+use crate::smart::front::{Front, SystemFront};
+use crate::sound::{Sound, SystemSound};
+use crate::system::dimmer::{Dimmer, SystemDimmer};
+use crate::system::installed::{Installed, SystemInstalled};
+use crate::system::meters::{Meters, SystemMeters};
 use crate::tray::{ShellTray, Tray};
 
-/// The outside world as one instance of the app sees it.
+/// The outside world as one instance of the app sees it. A port in an
+/// `Arc` is one that worker threads ask.
 pub struct Ports {
     pub tray: Box<dyn Tray>,
     pub hotkeys: Box<dyn Hotkeys>,
@@ -43,6 +108,23 @@ pub struct Ports {
     pub run_key: Box<dyn RunKey>,
     pub classes: Box<dyn Classes>,
     pub clipboard: Box<dyn Clipboard>,
+    pub sound: Box<dyn Sound>,
+    pub players: Box<dyn Players>,
+    pub listening: Box<dyn Listening>,
+    pub inbox: Box<dyn Inbox>,
+    pub dimmer: Box<dyn Dimmer>,
+    pub meters: Box<dyn Meters>,
+    pub installed: Arc<dyn Installed>,
+    pub icons: Arc<MakeFetch>,
+    pub opener: Arc<dyn Opener>,
+    pub calls: Box<dyn Calls>,
+    pub front: Arc<dyn Front>,
+    pub network: Arc<dyn Fetcher + Send + Sync>,
+    pub sharing: Box<dyn Sharing>,
+    pub children: Arc<dyn Children>,
+    pub carry: Box<dyn Carry>,
+    /// Where the AI tools of the user keep their settings.
+    pub ai_tools: Roots,
     /// The other ends of the fakes, when the ports are fakes.
     #[cfg(feature = "dev")]
     pub fakes: Option<Fakes>,
@@ -55,7 +137,7 @@ impl Ports {
         match profile.kind() {
             Kind::User => Self::system(window),
             #[cfg(feature = "dev")]
-            Kind::Test => Self::fake(),
+            Kind::Test => Self::fake(profile.data_dir()),
         }
     }
 
@@ -67,14 +149,30 @@ impl Ports {
             run_key: Box::new(SystemRunKey),
             classes: Box::new(SystemClasses),
             clipboard: Box::new(SystemClipboard::new(window)),
+            sound: Box::new(SystemSound::default()),
+            players: Box::new(SystemPlayers::default()),
+            listening: Box::new(SystemListening::default()),
+            inbox: Box::new(SystemInbox),
+            dimmer: Box::new(SystemDimmer::default()),
+            meters: Box::new(SystemMeters::new(window)),
+            installed: Arc::new(SystemInstalled),
+            icons: SystemIcons::maker(),
+            opener: Arc::new(SystemOpener),
+            calls: Box::new(SystemCalls::default()),
+            front: Arc::new(SystemFront),
+            network: Arc::new(WinHttpFetcher),
+            sharing: Box::new(SystemSharing),
+            children: Arc::new(SystemChildren),
+            carry: Box::new(SystemCarry),
+            ai_tools: Roots::from_env(),
             #[cfg(feature = "dev")]
             fakes: None,
         }
     }
 
     #[cfg(feature = "dev")]
-    fn fake() -> Self {
-        let fakes = Fakes::default();
+    fn fake(data: &Path) -> Self {
+        let fakes = Fakes::new(data);
         Self {
             tray: Box::new(fakes.tray.clone()),
             hotkeys: Box::new(fakes.hotkeys.clone()),
@@ -82,6 +180,22 @@ impl Ports {
             run_key: Box::new(fakes.run_key.clone()),
             classes: Box::new(fakes.classes.clone()),
             clipboard: Box::new(fakes.clipboard.clone()),
+            sound: Box::new(fakes.sound.clone()),
+            players: Box::new(fakes.players.clone()),
+            listening: Box::new(fakes.listening.clone()),
+            inbox: Box::new(fakes.inbox.clone()),
+            dimmer: Box::new(fakes.dimmer.clone()),
+            meters: Box::new(fakes.meters.clone()),
+            installed: Arc::new(fakes.installed.clone()),
+            icons: fakes.icons.maker(),
+            opener: Arc::new(fakes.opener.clone()),
+            calls: Box::new(fakes.calls.clone()),
+            front: Arc::new(fakes.front.clone()),
+            network: Arc::new(fakes.network.clone()),
+            sharing: Box::new(fakes.sharing.clone()),
+            children: Arc::new(fakes.children.clone()),
+            carry: Box::new(fakes.carry.clone()),
+            ai_tools: Roots::below(data),
             fakes: Some(fakes),
         }
     }
@@ -90,7 +204,7 @@ impl Ports {
 /// The fakes behind the ports of a test profile, for the dev tooling and
 /// the tests to set the scene with and to look at afterwards.
 #[cfg(feature = "dev")]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Fakes {
     pub tray: crate::tray::fake::FakeTray,
     pub hotkeys: crate::hotkeys::fake::FakeHotkeys,
@@ -98,4 +212,49 @@ pub struct Fakes {
     pub run_key: crate::autostart::fake::FakeRunKey,
     pub classes: crate::explorer_menu::fake::FakeClasses,
     pub clipboard: crate::clipboard::port::fake::FakePort,
+    pub sound: crate::sound::fake::FakeSound,
+    pub players: crate::media::players::fake::FakePlayers,
+    pub listening: crate::media::listening::fake::FakeListening,
+    pub inbox: crate::notifications::inbox::fake::FakeInbox,
+    pub dimmer: crate::system::dimmer::fake::FakeDimmer,
+    pub meters: crate::system::meters::fake::FakeMeters,
+    pub installed: crate::system::installed::fake::FakeInstalled,
+    pub icons: crate::appicons::fake::FakeIcons,
+    pub opener: crate::opener::fake::FakeOpener,
+    pub calls: crate::calls::port::fake::FakeCalls,
+    pub front: crate::smart::front::fake::FakeFront,
+    pub network: crate::net::testing::FakeFetcher,
+    pub sharing: crate::phone::sharing::fake::FakeSharing,
+    pub children: crate::children::fake::FakeChildren,
+    pub carry: crate::shelf::carry::fake::FakeCarry,
+}
+
+#[cfg(feature = "dev")]
+impl Fakes {
+    /// Fakes that keep what has to be on the disk below `data`.
+    fn new(data: &Path) -> Self {
+        Self {
+            tray: Default::default(),
+            hotkeys: Default::default(),
+            screen: Default::default(),
+            run_key: Default::default(),
+            classes: Default::default(),
+            clipboard: Default::default(),
+            sound: Default::default(),
+            players: Default::default(),
+            listening: Default::default(),
+            inbox: Default::default(),
+            dimmer: Default::default(),
+            meters: Default::default(),
+            installed: Default::default(),
+            icons: Default::default(),
+            opener: Default::default(),
+            calls: Default::default(),
+            front: Default::default(),
+            network: Default::default(),
+            sharing: crate::phone::sharing::fake::FakeSharing::new(data),
+            children: Default::default(),
+            carry: Default::default(),
+        }
+    }
 }

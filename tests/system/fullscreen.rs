@@ -8,10 +8,10 @@ use std::rc::Rc;
 
 use notch::fullscreen::fake::FakeScreen;
 use notch::fullscreen::{
-    Change, Owner, Reason, Rect, Screen, Sources, SystemScreen, UserState, Watcher, Window,
-    WindowId,
+    Change, Owner, Reason, Rect, Sources, UserState, Watcher, Window, WindowId,
 };
 use notch::platform::service_window::{ServiceWindow, message, taskbar_created};
+use notch::platform::window_facts;
 use windows::Win32::UI::Shell::{ABN_FULLSCREENAPP, ABN_POSCHANGED};
 
 use crate::support::{deliver, on_hidden_desktop, send, service_window};
@@ -337,25 +337,22 @@ fn a_dropped_watcher_reports_nothing_more() {
 }
 
 #[test]
-fn windows_describes_a_window_of_this_app_as_ours_and_not_as_an_app() {
+fn windows_describes_a_hidden_window_of_this_process_as_it_is() {
     on_hidden_desktop(|| {
+        // Only this one window is asked about.
         let window = service_window("facts");
-        // Only looked at: the real screen is not asked to listen.
-        let screen = SystemScreen::new(window.handle());
-        let id = WindowId(window.handle().raw().0 as isize);
+        let id = window.handle().raw().0 as isize;
 
-        let described = screen.window(id).unwrap();
+        let facts = window_facts::window(id).unwrap();
 
-        assert_eq!(described.id, id);
-        assert_eq!(described.root, id);
-        assert_eq!(described.owner, Owner::Notch);
-        assert!(!described.visible);
-        assert!(!described.minimized);
-        assert!(!described.framed);
-        assert!(described.client.is_empty());
-        assert!(!described.counts());
+        assert_eq!(facts.id, id);
+        assert_eq!(facts.root_owner, id);
+        assert_eq!(facts.process, window_facts::own_process());
+        assert!(!facts.visible);
+        assert!(!facts.minimized);
+        assert!(!facts.framed);
 
         drop(window);
-        assert_eq!(screen.window(id), None);
+        assert_eq!(window_facts::window(id), None);
     });
 }
