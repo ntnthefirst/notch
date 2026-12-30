@@ -41,15 +41,20 @@ pub fn review(page: PageId, states: &[State]) {
                     let mut bench = Bench::with_host(&offscreen, world(lang), host, scale);
                     bench.host.open(Some(page));
                     bench.settle();
-                    let frame = bench.host.kit().frame();
-                    let mut found = faults(frame, page_area(PANEL), page, lang);
-                    found.extend(audit(frame).iter().map(|finding| format!("{finding:?}")));
                     let at = format!("{state}, {lang:?}, text {text}, scale {scale}");
-                    assert!(found.is_empty(), "{at}:\n{}", found.join("\n"));
+                    check(&bench, page, lang, &at);
                 }
             }
         }
     }
+}
+
+/// Checks the last frame of `bench`, which shows `page`.
+pub fn check(bench: &Bench<'_>, page: PageId, lang: Lang, at: &str) {
+    let frame = bench.host.kit().frame();
+    let mut found = faults(frame, page_area(PANEL), page, lang);
+    found.extend(audit(frame).iter().map(|finding| format!("{finding:?}")));
+    assert!(found.is_empty(), "{at}:\n{}", found.join("\n"));
 }
 
 /// Everything wrong with the page `page` in `frame`, which has `area`.
@@ -135,7 +140,11 @@ fn may_share(under: &Element, over: &Element) -> bool {
 /// Whether `inner` lies inside `outer`, but for the snapping to pixels.
 fn holds(outer: &Rect, inner: &Rect) -> bool {
     let room = outer.grown(SLACK);
-    inner.is_empty() || room.union(inner) == room
+    inner.is_empty()
+        || (inner.left() >= room.left()
+            && inner.top() >= room.top()
+            && inner.right() <= room.right()
+            && inner.bottom() <= room.bottom())
 }
 
 fn overlap(one: &Element, other: &Element) -> bool {
