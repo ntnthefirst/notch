@@ -1,0 +1,120 @@
+//! The home page in every state: what plays or nothing, a week with or
+//! without events, each kind of tile, words that are too long, large
+//! text, and the two contrast themes.
+
+use super::stage::{body_of, ground};
+use super::world::minutes;
+use super::{Calendars, Stage, World};
+use crate::calendar::sync::Failure;
+use crate::dev::sample::State;
+use crate::dev::scenes::Variant;
+use crate::media::{Control, Controls, Status};
+use crate::pages::{Host, PageId};
+use crate::render::{Canvas, Result};
+use crate::shell::ShellGeometry;
+use crate::theme::Palette;
+use crate::theme::gallery::{DESERT, NIGHT_SKY};
+use crate::theme::scene::MARGIN;
+
+/// Draws the home page as `world` has it, with text `text` times its
+/// usual size.
+fn show(canvas: &Canvas<'_>, variant: &Variant, world: &World, text: f32) -> Result<()> {
+    Stage::show(canvas, variant, PageId::Home, world, text)
+}
+
+/// Music plays, one thing is going on and the next is a while off.
+pub(super) fn usual(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::new(variant.lang), 1.0)
+}
+
+/// The same moment while the home page is the only page there is: the
+/// panel has no switcher.
+pub(super) fn alone(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let geometry = ShellGeometry::open(MARGIN);
+    let world = World::new(variant.lang);
+    ground(canvas, &geometry, &world.palette)?;
+    let mut host = Host::new()?;
+    host.open(None);
+    world.lend(variant.scale.factor(), |cx| {
+        host.draw_open(canvas, cx, body_of(&geometry))
+    })?;
+    Ok(())
+}
+
+/// Four minutes before a meeting that can be joined, music paused with
+/// no way back to the previous track, and a calendar that could not be
+/// refreshed.
+pub(super) fn meeting(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let controls: Controls = [Control::Play, Control::Pause, Control::Next]
+        .into_iter()
+        .collect();
+    let mut world = World::before_meeting(variant.lang).with_playback(Status::Paused, controls);
+    world.calendars = Calendars::Ready(Some(Failure::Offline));
+    show(canvas, variant, &world, 1.0)
+}
+
+/// In a call with the camera on, nothing playing, no calendar.
+pub(super) fn call(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let world = World::quiet(variant.lang)
+        .at(minutes(3))
+        .with_call(State::Full);
+    show(canvas, variant, &world, 1.0)
+}
+
+/// A focus session, music whose picture is still on its way, calendars
+/// that load.
+pub(super) fn focus(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let mut world = World::new(variant.lang).at(-20_000).with_focus(State::Full);
+    world.has_artwork = false;
+    world.calendars = Calendars::Loading;
+    show(canvas, variant, &world, 1.0)
+}
+
+/// Nothing going on at all.
+pub(super) fn quiet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::quiet(variant.lang), 1.0)
+}
+
+/// A calendar without anything in it this week, a paused timer, and a
+/// player that only plays and pauses.
+pub(super) fn nothing_planned(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let controls: Controls = [Control::Play, Control::Pause].into_iter().collect();
+    let mut world = World::quiet(variant.lang)
+        .at(0)
+        .with_media(State::Full)
+        .with_playback(Status::Playing, controls)
+        .with_timer(true);
+    world.calendars = Calendars::Ready(None);
+    show(canvas, variant, &world, 1.0)
+}
+
+/// Titles, names and places that are far too long, with a meeting about
+/// to start.
+pub(super) fn long(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::long(variant.lang), 1.0)
+}
+
+pub(super) fn text_150(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::long(variant.lang), 1.5)
+}
+
+/// The largest text Windows can ask for.
+pub(super) fn text_225(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::long(variant.lang), 2.25)
+}
+
+fn in_contrast(canvas: &Canvas<'_>, variant: &Variant, palette: Palette) -> Result<()> {
+    let mut world = World::before_meeting(variant.lang);
+    world.palette = palette;
+    show(canvas, variant, &world, 1.0)
+}
+
+/// A dark contrast theme, with a meeting about to start.
+pub(super) fn contrast(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    in_contrast(canvas, variant, Palette::high_contrast(&NIGHT_SKY))
+}
+
+/// A light contrast theme.
+pub(super) fn contrast_light(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    in_contrast(canvas, variant, Palette::high_contrast(&DESERT))
+}

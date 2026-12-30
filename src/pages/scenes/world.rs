@@ -1,0 +1,285 @@
+//! Everything the app lends the pages at one moment, from the sample
+//! data. A scene or a test starts from the usual moment and switches on
+//! what it is about.
+
+use std::sync::Arc;
+
+use super::player;
+use crate::appicons::{Tile, icon_pixels};
+use crate::calendar::date::Span;
+use crate::calendar::sync::Failure;
+use crate::calls::Call;
+use crate::dev::sample::{Moment, State, calendar, calls, focus, media};
+use crate::focus::{Countdown, Session as FocusSession};
+use crate::media::{Controls, Playback, SessionId, Status, Update};
+use crate::motion::Pace;
+use crate::pages::{AppMark, CalendarState, Context, Models, Sound, Wall};
+use crate::platform::bitmap::Pixels;
+use crate::strings::Lang;
+use crate::theme::Palette;
+use crate::theme::clock::{MINUTE_MS, SECOND_MS};
+use crate::theme::kit::CARET_BLINK;
+use crate::theme::pages::APP_MARK;
+use crate::theme::palette::DARK;
+use crate::ui::{Env, Picture};
+
+/// The usual scene plays this long before the moment of the samples, when
+/// no meeting is about to start yet.
+const BEFORE_THE_MEETING: i64 = -12 * 60 * 1_000;
+
+/// The session that plays, and the one with the long titles among those of
+/// a busy evening.
+const SONG: SessionId = SessionId(1);
+const LONG_SONG: SessionId = SessionId(3);
+
+/// How the calendars stand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Calendars {
+    None,
+    Loading,
+    Ready(Option<Failure>),
+}
+
+pub struct World {
+    pub lang: Lang,
+    pub palette: Palette,
+    pub pace: Pace,
+    /// Where the clocks stand, in milliseconds after the moment of the
+    /// samples; negative before it.
+    pub since_ms: i64,
+    pub media: Option<media::Sample>,
+    /// Whether the picture of what plays has come in.
+    pub has_artwork: bool,
+    pub sound: Option<Sound>,
+    pub calendar: calendar::Sample,
+    pub calendars: Calendars,
+    pub call: Option<Call>,
+    pub focus: Option<FocusSession>,
+    pub timer: Option<Countdown>,
+    covers: Vec<(u64, Arc<Pixels>)>,
+}
+
+/// The sample of a feature in a state it is known to have.
+fn known<T>(sample: Option<T>) -> T {
+    match sample {
+        Some(sample) => sample,
+        None => panic!("the samples have no such state"),
+    }
+}
+
+impl World {
+    /// A morning at work: music plays, one thing is going on and the next
+    /// is a while off.
+    pub fn new(lang: Lang) -> Self {
+        Self::quiet(lang)
+            .at(BEFORE_THE_MEETING)
+            .with_media(State::Full)
+            .with_calendar(State::Full)
+    }
+
+    /// The same morning with nothing going on at all, and nothing set up.
+    pub fn quiet(lang: Lang) -> Self {
+        Self {
+            lang,
+            palette: DARK,
+            pace: Pace::Full,
+            since_ms: BEFORE_THE_MEETING,
+            media: None,
+            has_artwork: true,
+            sound: Some(Sound {
+                volume: 0.42,
+                muted: false,
+            }),
+            calendar: known(calendar::sample(State::Empty, lang)),
+            calendars: Calendars::None,
+            call: None,
+            focus: None,
+            timer: None,
+            covers: Vec::new(),
+        }
+    }
+
+    /// Four minutes before a meeting that can be joined.
+    pub fn before_meeting(lang: Lang) -> Self {
+        Self::new(lang).at(0)
+    }
+
+    /// Puts the clocks this many milliseconds after the moment.
+    #[must_use]
+    pub fn at(mut self, since_ms: i64) -> Self {
+        self.since_ms = since_ms;
+        self
+    }
+
+    #[must_use]
+    pub fn with_media(mut self, state: State) -> Self {
+        let sample = known(media::sample(state, self.lang));
+        let covers = sample.covers.iter();
+        self.covers = covers
+            .map(|(id, pixels)| (id.0, Arc::new(pixels.clone())))
+            .collect();
+        self.media = Some(sample);
+        self
+    }
+
+    /// Titles, names and places that are far too long, four minutes
+    /// before a meeting.
+    pub fn long(lang: Lang) -> Self {
+        let world = Self::before_meeting(lang)
+            .with_media(State::Busy)
+            .with_calendar(State::Busy);
+        world
+            .set_status(SONG, Status::Paused)
+            .set_status(LONG_SONG, Status::Playing)
+    }
+
+    #[must_use]
+    pub fn with_calendar(mut self, state: State) -> Self {
+        self.calendar = known(calendar::sample(state, self.lang));
+        let failure = self.calendar.feeds.iter().find_map(|feed| feed.failure);
+        self.calendars = match state {
+            State::Empty => Calendars::None,
+            _ => Calendars::Ready(failure),
+        };
+        self
+    }
+
+    /// A call, at the moment the samples are made for.
+    #[must_use]
+    pub fn with_call(mut self, state: State) -> Self {
+        self.call = known(calls::sample(state, self.lang)).call;
+        self
+    }
+
+    /// A focus session without its timer, going on or paused.
+    #[must_use]
+    pub fn with_focus(mut self, state: State) -> Self {
+        self.focus = known(focus::sample(state, self.lang)).session;
+        self
+    }
+
+    /// The timer for the tea, at the moment the samples are made for.
+    #[must_use]
+    pub fn with_timer(mut self, paused: bool) -> Self {
+        self.timer = known(focus::sample(State::Full, self.lang)).timer;
+        let now = Moment::unix_ms();
+        if let Some(timer) = self.timer.as_mut().filter(|_| paused) {
+            timer.pause(now);
+        }
+        self
+    }
+
+    /// The music as `status` has it, allowing only `controls`.
+    #[must_use]
+    pub fn with_playback(self, status: Status, controls: Controls) -> Self {
+        self.play(SONG, |playback| Playback {
+            status,
+            controls,
+            ..playback
+        })
+    }
+
+    /// The music paused a moment ago, or playing.
+    #[must_use]
+    pub fn paused(self) -> Self {
+        self.set_status(SONG, Status::Paused)
+    }
+
+    fn set_status(self, id: SessionId, status: Status) -> Self {
+        self.play(id, |playback| Playback { status, ..playback })
+    }
+
+    fn play(mut self, id: SessionId, change: impl FnOnce(Playback) -> Playback) -> Self {
+        // After everything the samples say has happened, wherever the
+        // clocks stand.
+        let now = self.now_ms().max(Moment::unix_ms());
+        if let Some(sample) = self.media.as_mut() {
+            let mut sessions = sample.media.sessions().iter();
+            let found = sessions.find(|session| session.id() == id);
+            let playback = found.map(|session| change(*session.playback()));
+            if let Some(playback) = playback {
+                let update = Update::Playback { id, playback };
+                sample.media.apply(update, now);
+            }
+        }
+        self
+    }
+
+    /// The time on the clock of the models, in milliseconds.
+    pub fn now_ms(&self) -> u64 {
+        Moment::unix_ms().saturating_add_signed(self.since_ms)
+    }
+
+    pub fn wall(&self) -> Wall {
+        let second = i64::try_from(SECOND_MS).unwrap_or(1);
+        Wall {
+            unix_ms: self.now_ms(),
+            local: Moment::LOCAL.plus(Span::seconds(self.since_ms.div_euclid(second))),
+        }
+    }
+
+    /// Lets this many seconds go by.
+    pub fn wait(&mut self, seconds: f64) {
+        self.since_ms += (seconds * SECOND_MS as f64).round() as i64;
+    }
+
+    fn artwork(&self) -> Picture<'_> {
+        let session = self
+            .media
+            .as_ref()
+            .and_then(|sample| sample.media.current());
+        let wanted = session.and_then(|session| session.track().artwork);
+        let cover = wanted.and_then(|id| self.covers.iter().find(|(known, _)| *known == id.0));
+        match cover {
+            Some((_, pixels)) if self.has_artwork => Picture::Ready(pixels),
+            Some(_) => Picture::Loading,
+            None => Picture::Missing,
+        }
+    }
+
+    /// Lends the world to `draw` as the context of one frame.
+    pub fn lend<T>(&self, scale: f32, draw: impl FnOnce(&Context<'_>) -> T) -> T {
+        let agenda = self.calendar.agenda();
+        let calendar = match self.calendars {
+            Calendars::None => CalendarState::None,
+            Calendars::Loading => CalendarState::Loading,
+            Calendars::Ready(failure) => CalendarState::Ready {
+                agenda: &agenda,
+                failure,
+            },
+        };
+        let tile = Tile::Icon(player::icon(icon_pixels(APP_MARK, scale)));
+        let levels = self.media.as_ref().map(|sample| sample.levels.as_slice());
+        let cx = Context {
+            env: Env {
+                scale,
+                now: self.now_ms() as f64 / SECOND_MS as f64,
+                pace: self.pace,
+                palette: &self.palette,
+                caret_blink: Some(CARET_BLINK),
+            },
+            lang: self.lang,
+            wall: self.wall(),
+            models: Models {
+                media: self.media.as_ref().map(|sample| &sample.media),
+                artwork: self.artwork(),
+                media_app: self.media.as_ref().map(|_| AppMark {
+                    name: "Spotify",
+                    tile: &tile,
+                }),
+                waveform: levels,
+                sound: self.sound,
+                calendar,
+                call: self.call.as_ref(),
+                focus: self.focus.as_ref(),
+                timer: self.timer.as_ref(),
+            },
+        };
+        draw(&cx)
+    }
+}
+
+/// Minutes as the milliseconds [`World::at`] takes.
+pub const fn minutes(count: i64) -> i64 {
+    count * MINUTE_MS as i64
+}

@@ -17,6 +17,8 @@ pub mod host;
 pub mod input;
 pub mod layout;
 pub mod page;
+#[cfg(feature = "dev")]
+pub mod scenes;
 pub mod shared;
 pub mod small;
 pub mod smart;
