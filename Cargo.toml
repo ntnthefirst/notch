@@ -31,6 +31,11 @@ dev = [
 
 # The integration tests drive the dev tooling, so they need its feature.
 [[test]]
+name = "accessibility"
+path = "tests/accessibility/main.rs"
+required-features = ["dev"]
+
+[[test]]
 name = "app"
 path = "tests/app/main.rs"
 required-features = ["dev"]
