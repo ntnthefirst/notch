@@ -298,63 +298,60 @@ impl Calendar {
         else {
             return agenda::loading(ui, zone, cx);
         };
+        // From top to bottom, as the Tab key goes: what stands under the
+        // agenda takes its room first and is drawn after it.
         let mut rest = zone;
+        let mut foot = None;
         if let (Side::Agenda, there) = unfold.entry() {
-            rest = self.draw_foot(ui, cx, &planner, rest, (there, unfold.agenda()))?;
-        }
-        if let Some(notice) = &planner.notice {
-            let (above, place) = rest.split_bottom(notice::height(ui), NOTICE_GAP);
-            notice::draw(ui, place, cx, notice)?;
+            let (above, place) = self.typed.foot(ui, rest, unfold.agenda());
             rest = above;
+            foot = Some((place, there));
         }
+        let notice = planner.notice.as_ref().map(|notice| {
+            let (above, place) = rest.split_bottom(notice::height(ui), NOTICE_GAP);
+            rest = above;
+            (notice, place)
+        });
+        self.draw_events(ui, cx, &planner, rest, day)?;
+        if let Some((notice, place)) = notice {
+            notice::draw(ui, place, cx, notice)?;
+        }
+        if let Some((place, there)) = foot {
+            let painter = ui.painter();
+            painter.translucent(zone, there, || {
+                self.typed.draw_foot(ui, place, cx, &planner)
+            })?;
+        }
+        Ok(())
+    }
+
+    /// The event that is open, or all of the day.
+    fn draw_events(
+        &mut self,
+        ui: &mut Ui<'_>,
+        cx: &Context<'_>,
+        planner: &Planner<'_>,
+        rect: Rect,
+        day: Date,
+    ) -> Result<()> {
         let there = self.swap.sample(cx.env.now).value;
         let painter = ui.painter();
-        painter.translucent(rest, there, || {
+        painter.translucent(rect, there, || {
             if let Some(detail) = &self.detail
                 && let Some(entry) = detail.which.find(planner.agenda)
             {
-                return detail.draw(ui, rest, cx, &planner, entry);
+                return detail.draw(ui, rect, cx, planner, entry);
             }
-            let now = cx.wall.instant();
-            let items = agenda::items(planner.agenda, day, now);
-            let is_loading = planner
-                .calendars
-                .iter()
-                .any(|listed| listed.standing == Standing::Loading);
-            if items.is_empty() && is_loading {
-                return agenda::loading(ui, rest, cx);
+            let items = agenda::items(planner.agenda, day, cx.wall.instant());
+            let is_loading = |listed: &Listed| listed.standing == Standing::Loading;
+            if items.is_empty() && planner.calendars.iter().any(is_loading) {
+                return agenda::loading(ui, rect, cx);
             }
             if day == self.today && !items.is_empty() {
                 ui.wake_at(cx.next_tick(crate::theme::clock::MINUTE_MS));
             }
-            self.list.draw(ui, rest, cx, day, &items)
+            self.list.draw(ui, rect, cx, day, &items)
         })
-    }
-
-    /// The line to type in at the foot of the agenda, with what it is
-    /// read as above it: how much of it is there, and how much of its
-    /// room is taken. Returns the room that is left.
-    fn draw_foot(
-        &self,
-        ui: &mut Ui<'_>,
-        cx: &Context<'_>,
-        planner: &Planner<'_>,
-        rest: Rect,
-        (there, taken): (f32, f32),
-    ) -> Result<Rect> {
-        let (mut above, field) = rest.split_bottom(Typed::height(ui), ENTRY_GAP);
-        let painter = ui.painter();
-        painter.translucent(rest, there, || self.typed.draw_field(ui, field, cx))?;
-        if !self.typed.is_empty() {
-            let (left, preview) = above.split_bottom(Typed::preview_height(ui), ENTRY_GAP);
-            painter.translucent(rest, there, || {
-                self.typed.draw_preview(ui, preview, cx, planner)
-            })?;
-            above = left;
-        }
-        // The agenda makes room for it as it grows, not all at once.
-        let height = unfold::between(rest.height(), above.height(), taken);
-        Ok(Rect::new(rest.left(), rest.top(), rest.width(), height))
     }
 
     /// Unfolds the strip into the month, or folds it up again, from

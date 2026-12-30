@@ -2,9 +2,10 @@
 //! that unfolds into the grid of the month, the agenda of a day, and the
 //! line in which an event is typed. In DIPs; times in seconds.
 
+use super::accessibility::TARGET_MIN;
 use super::days::DOT;
 use super::kit::{
-    CHIP, CONTROL, ICON, ICON_BUTTON, SPACE, SPACE_TIGHT, SPACE_WIDE, SPACE_ZONE, WHEEL_NOTCH,
+    CONTROL, ICON, ICON_BUTTON, SPACE, SPACE_TIGHT, SPACE_WIDE, SPACE_ZONE, WHEEL_NOTCH,
 };
 use super::pages::{PAGE_HEIGHT, ZONE_GAP};
 use crate::motion::Spring;
@@ -25,17 +26,18 @@ pub const STRIP_FADE: f32 = 2.0 * COLUMN;
 pub const STRIP_GAP: f32 = SPACE_WIDE;
 
 /// The month: days in a row, rows of weeks, the size of a day, and the
-/// height of the letters above the columns.
+/// room for the letters above the columns. They are drawn around the middle
+/// of it and need no more: a date has air above it in its own row.
 pub const DAYS: i64 = 7;
 pub const WEEKS: i64 = 6;
 pub const CELL_WIDTH: f32 = 32.0;
-pub const CELL_HEIGHT: f32 = 23.0;
-pub const LETTERS: f32 = 14.0;
+pub const CELL_HEIGHT: f32 = TARGET_MIN;
+pub const LETTERS: f32 = 8.0;
 pub const GRID_WIDTH: f32 = DAYS as f32 * CELL_WIDTH;
 pub const GRID_HEIGHT: f32 = WEEKS as f32 * CELL_HEIGHT;
 /// Where the middle of the date and of the dots under it lies in a day of
 /// the month, from its top.
-pub const CELL_DATE: f32 = 9.5;
+pub const CELL_DATE: f32 = 10.0;
 pub const CELL_DOTS: f32 = CELL_HEIGHT - DOT / 2.0 - 1.5;
 /// The month fades at the top and the bottom over this length while it
 /// makes way for another.
@@ -109,8 +111,7 @@ pub const DETAIL_GAP: f32 = SPACE;
 pub const BUTTON_GAP: f32 = SPACE_TIGHT;
 
 // The month with its letters fills the height of the page exactly, and
-// its days are large enough to hit.
+// its days are as large as something to hit has to be.
 const _: () = assert!(LETTERS + GRID_HEIGHT == PAGE_HEIGHT);
-const _: () = assert!(CELL_HEIGHT >= CHIP - 1.0);
 // Two buttons fit beside each other on the rail.
 const _: () = assert!(2.0 * ICON_BUTTON + RAIL_BUTTON_GAP == RAIL);

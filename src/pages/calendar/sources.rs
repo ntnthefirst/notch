@@ -56,16 +56,6 @@ pub(super) fn draw(
     }
     let (about, refresh) = rect.split_right(ICON_BUTTON, SPACE_TIGHT);
     let standing = standing(calendars);
-    let button = Rect::new(
-        refresh.left(),
-        refresh.bottom() - ICON_BUTTON,
-        ICON_BUTTON,
-        ICON_BUTTON,
-    );
-    let again = Button::new(Text::CalendarRefresh.get(lang))
-        .faint()
-        .disabled(standing == Standing::Loading);
-    ui.icon_button(REFRESH, button, again, Icon::Refresh)?;
     match standing {
         Standing::Failed(failure) => {
             let mark = |ui: &mut Ui<'_>, place| {
@@ -81,7 +71,17 @@ pub(super) fn draw(
             line(ui, about, sentence, 1, ICON, mark)
         }
         Standing::Fresh => draw_names(ui, about, calendars),
-    }
+    }?;
+    let button = Rect::new(
+        refresh.left(),
+        refresh.bottom() - ICON_BUTTON,
+        ICON_BUTTON,
+        ICON_BUTTON,
+    );
+    let again = Button::new(Text::CalendarRefresh.get(lang))
+        .faint()
+        .disabled(standing == Standing::Loading);
+    ui.icon_button(REFRESH, button, again, Icon::Refresh)
 }
 
 /// Every calendar by name, with the colours of the first few in front.

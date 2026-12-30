@@ -7,6 +7,7 @@ use super::CALENDAR;
 use super::bar;
 use super::effect::{CalendarEffect, Uid};
 use super::model::Planner;
+use super::unfold::between;
 use super::words;
 use crate::calendar::date::Date;
 use crate::calendar::entry::{self, Context as Reader};
@@ -28,6 +29,13 @@ use crate::ui::{Button, Field, Id, Label, Role, Tone, Ui};
 pub const FIELD: Id = CALENDAR.child("entry");
 pub(super) const ADD: Id = CALENDAR.child("add");
 pub(super) const PREVIEW: Id = CALENDAR.child("preview");
+
+/// Where the line and what it is read as stand under the agenda.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Foot {
+    preview: Option<Rect>,
+    field: Rect,
+}
 
 /// An event that is being changed by typing it again.
 #[derive(Clone)]
@@ -155,8 +163,37 @@ impl Typed {
         ui.text_field(FIELD, rect, &field)
     }
 
+    /// The room at the foot of the agenda for the line and what it is read
+    /// as, and the room left above it. The agenda makes way for it as it
+    /// grows, not all at once: `taken` is how far it has.
+    pub(super) fn foot(&self, ui: &Ui<'_>, rect: Rect, taken: f32) -> (Rect, Foot) {
+        let (mut above, field) = rect.split_bottom(Self::height(ui), ENTRY_GAP);
+        let mut preview = None;
+        if !self.is_empty() {
+            let (left, place) = above.split_bottom(Self::preview_height(ui), ENTRY_GAP);
+            above = left;
+            preview = Some(place);
+        }
+        let height = between(rect.height(), above.height(), taken);
+        let above = Rect::new(rect.left(), rect.top(), rect.width(), height);
+        (above, Foot { preview, field })
+    }
+
+    pub(super) fn draw_foot(
+        &self,
+        ui: &mut Ui<'_>,
+        foot: Foot,
+        cx: &Context<'_>,
+        planner: &Planner<'_>,
+    ) -> Result<()> {
+        if let Some(place) = foot.preview {
+            self.draw_preview(ui, place, cx, planner)?;
+        }
+        self.draw_field(ui, foot.field, cx)
+    }
+
     /// How high the preview is.
-    pub(super) fn preview_height(ui: &Ui<'_>) -> f32 {
+    fn preview_height(ui: &Ui<'_>) -> f32 {
         text::line(ui, BODY) + 2.0 * text::line(ui, CAPTION)
     }
 

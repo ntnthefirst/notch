@@ -122,3 +122,20 @@ fn what_was_deleted_can_be_put_back() {
     let effects = asked(&bench.click(notice::UNDO));
     assert_eq!(effects, [CalendarEffect::Undo]);
 }
+
+#[test]
+fn the_question_what_to_delete_has_room() {
+    let offscreen = Offscreen::new().unwrap();
+    for lang in Lang::ALL {
+        for text in review::TEXTS {
+            let mut bench = open(&offscreen, World::new(lang));
+            bench.host.set_text_scale(text);
+            open_event(&mut bench, 2);
+            bench.click(detail::DELETE);
+            bench.settle();
+            assert!(bench.has(detail::ALL));
+            let at = format!("{lang:?}, text {text}");
+            review::check(&bench, PageId::Calendar, lang, &at);
+        }
+    }
+}
