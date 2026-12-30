@@ -76,6 +76,7 @@ fn no_port_is_forgotten() {
             inbox: _,
             calls: _,
             live_view: _,
+            camera: _,
             front: _,
             ai_tools: _,
             // The network.
@@ -193,7 +194,7 @@ fn the_pc_is_a_fake() {
 #[test]
 fn what_is_private_is_a_fake() {
     on_hidden_desktop(|| {
-        let (ports, fakes) = ports("private");
+        let (mut ports, fakes) = ports("private");
         ports.inbox.request_access(Box::new(|_| {})).unwrap();
         assert_eq!(fakes.inbox.requests(), 1);
         let (tell, updates) = std::sync::mpsc::channel();
@@ -210,6 +211,10 @@ fn what_is_private_is_a_fake() {
         assert_eq!(raised, Err(NotRaised::Gone));
         assert!(ports.calls.windows().is_empty());
         assert_eq!(ports.calls.usage(), Ok(Vec::new()));
+        let feed = ports.camera.open(Box::new(|| {})).unwrap();
+        assert!(fakes.camera.is_on());
+        drop(feed);
+        assert!(!fakes.camera.is_on());
 
         let mut live_view = ports.live_view;
         fakes

@@ -32,6 +32,7 @@
 //! | opening an app, a file or a link | `opener::Opener` | `SystemOpener` | `FakeOpener` |
 //! | who uses the microphone, open windows, bringing one in front | `calls::port::Port` | `SystemCalls` | `FakeCalls` |
 //! | showing the window of another app live | `live_view::port::LiveView` | `SystemLiveView` | `FakeLiveView` |
+//! | the camera, for the mirror | `calls::mirror::Camera` | `SystemCamera` | `FakeCamera` |
 //! | the window in front and what is selected in it | `smart::front::Front` | `SystemFront` | `FakeFront` |
 //! | the internet | `net::Fetcher` | `WinHttpFetcher` | `net::testing::FakeFetcher` |
 //! | opening the PC to a phone | `phone::sharing::Sharing` | `SystemSharing` | `FakeSharing`, on 127.0.0.1 only |
@@ -77,6 +78,7 @@ use std::sync::Arc;
 use crate::ai::link::Roots;
 use crate::appicons::{SystemIcons, system::MakeFetch};
 use crate::autostart::{RunKey, SystemRunKey};
+use crate::calls::mirror::{Camera, SystemCamera};
 use crate::calls::port::{Port as Calls, SystemCalls};
 use crate::children::{Children, SystemChildren};
 use crate::clipboard::port::{Port as Clipboard, SystemClipboard};
@@ -121,6 +123,7 @@ pub struct Ports {
     pub opener: Arc<dyn Opener>,
     pub calls: Box<dyn Calls>,
     pub live_view: Box<dyn LiveView>,
+    pub camera: Box<dyn Camera>,
     pub front: Arc<dyn Front>,
     pub network: Arc<dyn Fetcher + Send + Sync>,
     pub sharing: Box<dyn Sharing>,
@@ -163,6 +166,7 @@ impl Ports {
             opener: Arc::new(SystemOpener),
             calls: Box::new(SystemCalls::default()),
             live_view: Box::new(SystemLiveView::default()),
+            camera: Box::new(SystemCamera),
             front: Arc::new(SystemFront),
             network: Arc::new(WinHttpFetcher),
             sharing: Box::new(SystemSharing),
@@ -195,6 +199,7 @@ impl Ports {
             opener: Arc::new(fakes.opener.clone()),
             calls: Box::new(fakes.calls.clone()),
             live_view: Box::new(fakes.live_view.clone()),
+            camera: Box::new(fakes.camera.clone()),
             front: Arc::new(fakes.front.clone()),
             network: Arc::new(fakes.network.clone()),
             sharing: Box::new(fakes.sharing.clone()),
@@ -228,6 +233,7 @@ pub struct Fakes {
     pub opener: crate::opener::fake::FakeOpener,
     pub calls: crate::calls::port::fake::FakeCalls,
     pub live_view: crate::live_view::port::fake::FakeLiveView,
+    pub camera: crate::calls::mirror::fake::FakeCamera,
     pub front: crate::smart::front::fake::FakeFront,
     pub network: crate::net::testing::FakeFetcher,
     pub sharing: crate::phone::sharing::fake::FakeSharing,
@@ -257,6 +263,7 @@ impl Fakes {
             opener: Default::default(),
             calls: Default::default(),
             live_view: Default::default(),
+            camera: Default::default(),
             front: Default::default(),
             network: Default::default(),
             sharing: crate::phone::sharing::fake::FakeSharing::new(data),

@@ -16,6 +16,7 @@ pub mod audio;
 pub mod automation;
 pub mod bitmap;
 pub mod brightness;
+pub mod camera;
 pub mod clipboard;
 pub mod codepage;
 pub mod com;

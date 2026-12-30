@@ -6,6 +6,7 @@
 
 mod apps;
 pub mod detect;
+pub mod mirror;
 pub mod port;
 pub mod usage;
 pub mod window;
