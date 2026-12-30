@@ -2632,3 +2632,43 @@ show its own start window the first time.
 - Pass: the files are byte for byte what they were, apart from what the tool
   itself wrote in between.
 - Why by hand: it changes settings of other programs, which no test does.
+
+## The clipboard page
+
+Run these together with the checks under "Clipboard" above.
+
+### Pasting from the panel into the app you were in
+
+- Status: unverified
+- Needs: the run loop to carry the page; Notepad and Word.
+- Appears: the panel over Notepad or Word, and pasted text in it.
+- Steps:
+  1. Copy three lines of text, one of them formatted in Word.
+  2. Click in Notepad, open the panel on the clipboard and press Enter.
+  3. Open it again and press the key of the number 2, on the number row
+     without Shift, and then once with Shift.
+  4. Open it again, type part of a line and press Shift+Enter.
+  5. Open it, close the Notepad window from the taskbar, then press Enter.
+- Pass:
+  - Step 2: the newest line is pasted in Notepad.
+  - Step 3: the second line is pasted, on a Belgian keyboard as on a US
+    one; with Shift it arrives without formatting. No digit is left in the
+    search field.
+  - Step 4: the line that was searched for arrives as plain text.
+  - Step 5: the panel says pasting did not work, and Ctrl+V in another app
+    pastes the line.
+- Why by hand: it needs the real clipboard and the real keyboard.
+
+### A text and files are dragged out of the history
+
+- Status: unverified
+- Needs: the run loop to carry the page; Explorer and a text editor.
+- Appears: the panel, and what is dropped.
+- Steps:
+  1. Copy a line of text and two files.
+  2. Drag the line from the list into the editor.
+  3. Drag the files from the list into a folder.
+- Pass:
+  - Step 2: the line is inserted where it is dropped.
+  - Step 3: the folder gets copies, and the originals stay where they are.
+- Why by hand: a real drag takes hold of the mouse.

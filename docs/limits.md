@@ -178,3 +178,11 @@ count on it.
 
 Instead unlinking takes everything Notch added out of the file, so it stays
 behind, empty of anything from Notch.
+
+## A picture cannot be dragged out of the clipboard history
+
+Other programs take a dragged picture as a file. The history lives in
+memory only, and writing a picture to disk to drag it would break that.
+
+Choose the picture and press Enter, or click it: it is put back on the
+clipboard and pasted.
