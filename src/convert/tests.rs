@@ -8,6 +8,7 @@ use super::format::{AudioFormat, ImageFormat, Kind, PageFormat};
 use super::job::{Job, Outcome};
 use super::plan::{self, Abilities, Target};
 use super::{abilities, engine, kind_of, libre};
+use crate::platform::alone::alone;
 use crate::platform::office::{Program, installed};
 use crate::platform::scratch::Scratch;
 use crate::platform::transcode::testing::Clip;
@@ -74,54 +75,59 @@ fn everything_offered_for_pictures_can_be_made() {
 
 #[test]
 fn everything_offered_for_pdfs_can_be_made() {
-    let scratch = Scratch::new("convert-pdfs");
-    let folder = scratch.path().to_owned();
-    // The PDFs are made from pictures first, by the converter itself.
-    let mut inputs = Vec::new();
-    for name in ["first", "second"] {
-        let pictures = [
-            folder.join(format!("{name}-a.png")),
-            folder.join(format!("{name}-b.png")),
-        ];
-        pictures
-            .iter()
-            .for_each(|path| picture(path, Container::Png));
-        let pdf = made(Target::PicturesToPdf, &pictures).remove(0);
-        pictures
-            .iter()
-            .for_each(|path| fs::remove_file(path).unwrap());
-        inputs.push(pdf);
-    }
-    assert_eq!(file_names(&inputs), ["first-a.pdf", "second-a.pdf"]);
-    let kinds: Vec<Kind> = inputs.iter().map(|input| kind_of(input)).collect();
-    assert_eq!(kinds, [Kind::Pdf, Kind::Pdf]);
+    let test = concat!(module_path!(), "::everything_offered_for_pdfs_can_be_made");
+    alone(test, || {
+        let scratch = Scratch::new("convert-pdfs");
+        let folder = scratch.path().to_owned();
+        // The PDFs are made from pictures first, by the converter itself.
+        let mut inputs = Vec::new();
+        for name in ["first", "second"] {
+            let pictures = [
+                folder.join(format!("{name}-a.png")),
+                folder.join(format!("{name}-b.png")),
+            ];
+            pictures
+                .iter()
+                .for_each(|path| picture(path, Container::Png));
+            let pdf = made(Target::PicturesToPdf, &pictures).remove(0);
+            pictures
+                .iter()
+                .for_each(|path| fs::remove_file(path).unwrap());
+            inputs.push(pdf);
+        }
+        assert_eq!(file_names(&inputs), ["first-a.pdf", "second-a.pdf"]);
+        let kinds: Vec<Kind> = inputs.iter().map(|input| kind_of(input)).collect();
+        assert_eq!(kinds, [Kind::Pdf, Kind::Pdf]);
 
-    let both = plan::targets(&kinds, &[], &Abilities::default());
-    assert_eq!(both[0], Target::MergePdf);
-    for target in both {
-        let results = file_names(&made(target, &inputs));
-        let expected: &[&str] = match target {
-            Target::MergePdf => &["Merged.pdf"],
-            Target::PdfPages(_) if results[0].contains('(') => &["first-a (2)", "second-a (2)"],
-            Target::PdfPages(_) => &["first-a", "second-a"],
-            Target::Zip => &["first-a.zip"],
-            other => panic!("{other:?} for PDFs"),
-        };
-        assert_eq!(results, expected, "{target:?}");
-    }
-    // The pages of both PDFs were drawn once as JPEG and once as PNG.
-    let drawn = |folder: &Path| fs::read_dir(folder).unwrap().count();
-    assert_eq!(
-        drawn(&folder.join("first-a")) + drawn(&folder.join("first-a (2)")),
-        4
-    );
+        let both = plan::targets(&kinds, &[], &Abilities::default());
+        assert_eq!(both[0], Target::MergePdf);
+        for target in both {
+            let results = file_names(&made(target, &inputs));
+            let expected: &[&str] = match target {
+                Target::MergePdf => &["Merged.pdf"],
+                Target::PdfPages(_) if results[0].contains('(') => &["first-a (2)", "second-a (2)"],
+                Target::PdfPages(_) => &["first-a", "second-a"],
+                Target::Zip => &["first-a.zip"],
+                other => panic!("{other:?} for PDFs"),
+            };
+            assert_eq!(results, expected, "{target:?}");
+        }
+        // The pages of both PDFs were drawn once as JPEG and once as PNG.
+        let drawn = |folder: &Path| fs::read_dir(folder).unwrap().count();
+        assert_eq!(
+            drawn(&folder.join("first-a")) + drawn(&folder.join("first-a (2)")),
+            4
+        );
 
-    let merged = folder.join("Merged.pdf");
-    let one = plan::targets(&[kind_of(&merged)], &[], &Abilities::default());
-    assert!(one.contains(&Target::SplitPdf) && one.contains(&Target::PdfPages(PageFormat::Png)));
-    let parts = made(Target::SplitPdf, &[merged]);
-    assert_eq!(file_names(&parts), ["Merged"]);
-    assert_eq!(fs::read_dir(&parts[0]).unwrap().count(), 4);
+        let merged = folder.join("Merged.pdf");
+        let one = plan::targets(&[kind_of(&merged)], &[], &Abilities::default());
+        assert!(
+            one.contains(&Target::SplitPdf) && one.contains(&Target::PdfPages(PageFormat::Png))
+        );
+        let parts = made(Target::SplitPdf, &[merged]);
+        assert_eq!(file_names(&parts), ["Merged"]);
+        assert_eq!(fs::read_dir(&parts[0]).unwrap().count(), 4);
+    });
 }
 
 /// What this PC can do with sound and video. The office programs are

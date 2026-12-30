@@ -4,6 +4,8 @@
 
 pub mod accessibility;
 pub mod adapters;
+#[cfg(test)]
+pub mod alone;
 pub mod app_bar;
 pub mod app_icon;
 pub mod app_launch;

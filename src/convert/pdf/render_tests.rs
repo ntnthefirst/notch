@@ -15,6 +15,7 @@ use super::testing::Sample;
 use crate::convert::format::{ImageFormat, Kind, PageFormat};
 use crate::convert::job::{Engine, Job, Outcome, Stop, Task};
 use crate::convert::kind_of;
+use crate::platform::alone::alone;
 use crate::platform::com::{Apartment, Threading};
 use crate::platform::pdf::Pdf;
 use crate::platform::scratch::Scratch;
@@ -86,125 +87,149 @@ fn pages_are_drawn_sharp_but_not_without_end() {
 
 #[test]
 fn a_pdf_of_one_page_becomes_one_picture_beside_it() {
-    let scratch = Scratch::new("pdf-draw-one");
-    let folder = scratch.path().to_owned();
-    let source = folder.join("note.pdf");
-    pdf(&source, &["Hello"]);
-    let before = fs::read(&source).unwrap();
-
-    let task = Task::alone();
-    let made = PdfToImages::new(vec![source.clone()], PageFormat::Png)
-        .run(&task)
-        .unwrap();
-    assert_eq!(made, [folder.join("note.png")]);
-    assert_eq!(task.reached(), 1.0);
-    assert_eq!(kind_of(&made[0]), Kind::Picture(Some(ImageFormat::Png)));
-    let page = read(&made[0]);
-    // 300 by 400 points at 150 dots per inch.
-    assert!(about(page.size, (625, 833)), "{:?}", page.size);
-    assert!(shows_text(&page));
-
-    let made = draw(vec![source.clone()], PageFormat::Jpeg).unwrap();
-    assert_eq!(made, [folder.join("note.jpg")]);
-    assert_eq!(kind_of(&made[0]), Kind::Picture(Some(ImageFormat::Jpeg)));
-    assert!(shows_text(&read(&made[0])));
-    // A second time, the first result stays what it is.
-    assert_eq!(
-        draw(vec![source.clone()], PageFormat::Png).unwrap(),
-        [folder.join("note (2).png")]
+    let test = concat!(
+        module_path!(),
+        "::a_pdf_of_one_page_becomes_one_picture_beside_it"
     );
-    assert!(fs::read(&source).unwrap() == before);
+    alone(test, || {
+        let scratch = Scratch::new("pdf-draw-one");
+        let folder = scratch.path().to_owned();
+        let source = folder.join("note.pdf");
+        pdf(&source, &["Hello"]);
+        let before = fs::read(&source).unwrap();
+
+        let task = Task::alone();
+        let made = PdfToImages::new(vec![source.clone()], PageFormat::Png)
+            .run(&task)
+            .unwrap();
+        assert_eq!(made, [folder.join("note.png")]);
+        assert_eq!(task.reached(), 1.0);
+        assert_eq!(kind_of(&made[0]), Kind::Picture(Some(ImageFormat::Png)));
+        let page = read(&made[0]);
+        // 300 by 400 points at 150 dots per inch.
+        assert!(about(page.size, (625, 833)), "{:?}", page.size);
+        assert!(shows_text(&page));
+
+        let made = draw(vec![source.clone()], PageFormat::Jpeg).unwrap();
+        assert_eq!(made, [folder.join("note.jpg")]);
+        assert_eq!(kind_of(&made[0]), Kind::Picture(Some(ImageFormat::Jpeg)));
+        assert!(shows_text(&read(&made[0])));
+        // A second time, the first result stays what it is.
+        assert_eq!(
+            draw(vec![source.clone()], PageFormat::Png).unwrap(),
+            [folder.join("note (2).png")]
+        );
+        assert!(fs::read(&source).unwrap() == before);
+    });
 }
 
 #[test]
 fn a_pdf_of_more_pages_becomes_a_folder_of_pictures() {
-    let scratch = Scratch::new("pdf-draw-many");
-    let folder = scratch.path().to_owned();
-    let (book, note) = (folder.join("book.pdf"), folder.join("note.pdf"));
-    pdf(&book, &["one", "two", "three"]);
-    pdf(&note, &["single"]);
+    let test = concat!(
+        module_path!(),
+        "::a_pdf_of_more_pages_becomes_a_folder_of_pictures"
+    );
+    alone(test, || {
+        let scratch = Scratch::new("pdf-draw-many");
+        let folder = scratch.path().to_owned();
+        let (book, note) = (folder.join("book.pdf"), folder.join("note.pdf"));
+        pdf(&book, &["one", "two", "three"]);
+        pdf(&note, &["single"]);
 
-    let made = draw(vec![book, note], PageFormat::Png).unwrap();
-    assert_eq!(made, [folder.join("book"), folder.join("note.png")]);
-    assert_eq!(names(&made[0]), ["book-1.png", "book-2.png", "book-3.png"]);
-    // The second page has a size of its own: 500 by 600 points.
-    assert!(about(read(&made[0].join("book-1.png")).size, (625, 833)));
-    assert!(about(read(&made[0].join("book-2.png")).size, (1042, 1250)));
-    for name in names(&made[0]) {
-        assert!(shows_text(&read(&made[0].join(name))));
-    }
+        let made = draw(vec![book, note], PageFormat::Png).unwrap();
+        assert_eq!(made, [folder.join("book"), folder.join("note.png")]);
+        assert_eq!(names(&made[0]), ["book-1.png", "book-2.png", "book-3.png"]);
+        // The second page has a size of its own: 500 by 600 points.
+        assert!(about(read(&made[0].join("book-1.png")).size, (625, 833)));
+        assert!(about(read(&made[0].join("book-2.png")).size, (1042, 1250)));
+        for name in names(&made[0]) {
+            assert!(shows_text(&read(&made[0].join(name))));
+        }
+    });
 }
 
 #[test]
 fn a_file_windows_cannot_open_leaves_nothing_behind() {
-    let scratch = Scratch::new("pdf-draw-refused");
-    let folder = scratch.path().to_owned();
-    let good = folder.join("good.pdf");
-    pdf(&good, &["one", "two"]);
-    let words = folder.join("words.pdf");
-    fs::write(&words, "these are words, not a PDF").unwrap();
+    let test = concat!(
+        module_path!(),
+        "::a_file_windows_cannot_open_leaves_nothing_behind"
+    );
+    alone(test, || {
+        let scratch = Scratch::new("pdf-draw-refused");
+        let folder = scratch.path().to_owned();
+        let good = folder.join("good.pdf");
+        pdf(&good, &["one", "two"]);
+        let words = folder.join("words.pdf");
+        fs::write(&words, "these are words, not a PDF").unwrap();
 
-    let refused = Err(Stop::Failed(Text::ConvertPdfNoView));
-    assert_eq!(draw(vec![good.clone(), words], PageFormat::Png), refused);
-    let gone = Err(Stop::Failed(Text::ConvertCannotRead));
-    assert_eq!(
-        draw(vec![good.clone(), folder.join("gone.pdf")], PageFormat::Png),
-        gone
-    );
-    assert_eq!(
-        draw(Vec::new(), PageFormat::Png),
-        Err(Stop::Failed(Text::ConvertNothing))
-    );
-    let task = Task::alone();
-    task.cancel();
-    let cancelled = PdfToImages::new(vec![good.clone()], PageFormat::Png).run(&task);
-    assert_eq!(cancelled, Err(Stop::Cancelled));
-    assert_eq!(names(&folder), ["good.pdf", "words.pdf"]);
+        let refused = Err(Stop::Failed(Text::ConvertPdfNoView));
+        assert_eq!(draw(vec![good.clone(), words], PageFormat::Png), refused);
+        let gone = Err(Stop::Failed(Text::ConvertCannotRead));
+        assert_eq!(
+            draw(vec![good.clone(), folder.join("gone.pdf")], PageFormat::Png),
+            gone
+        );
+        assert_eq!(
+            draw(Vec::new(), PageFormat::Png),
+            Err(Stop::Failed(Text::ConvertNothing))
+        );
+        let task = Task::alone();
+        task.cancel();
+        let cancelled = PdfToImages::new(vec![good.clone()], PageFormat::Png).run(&task);
+        assert_eq!(cancelled, Err(Stop::Cancelled));
+        assert_eq!(names(&folder), ["good.pdf", "words.pdf"]);
 
-    let job = Job::start(
-        Box::new(PdfToImages::new(vec![good], PageFormat::Jpeg)),
-        || {},
-    );
-    assert_eq!(job.wait(), Outcome::Done(vec![folder.join("good")]));
-    assert_eq!(names(&folder.join("good")), ["good-1.jpg", "good-2.jpg"]);
+        let job = Job::start(
+            Box::new(PdfToImages::new(vec![good], PageFormat::Jpeg)),
+            || {},
+        );
+        assert_eq!(job.wait(), Outcome::Done(vec![folder.join("good")]));
+        assert_eq!(names(&folder.join("good")), ["good-1.jpg", "good-2.jpg"]);
+    });
 }
 
 #[test]
 fn windows_reads_merged_and_split_files_as_they_were_meant() {
-    let scratch = Scratch::new("pdf-judge-copies");
-    let folder = scratch.path().to_owned();
-    let (letter, numbers) = (folder.join("letter.pdf"), folder.join("numbers.pdf"));
-    fs::write(&letter, Sample::with_pages(&["a", "b", "c"]).as_text()).unwrap();
-    fs::write(&numbers, Sample::with_pages(&["one", "two"]).as_streams()).unwrap();
-    // Windows agrees with the samples themselves, packed or not.
-    assert_eq!(
-        as_windows_sees(&letter),
-        [(300, 400), (500, 600), (300, 400)]
+    let test = concat!(
+        module_path!(),
+        "::windows_reads_merged_and_split_files_as_they_were_meant"
     );
-    assert_eq!(as_windows_sees(&numbers), [(300, 400), (500, 600)]);
+    alone(test, || {
+        let scratch = Scratch::new("pdf-judge-copies");
+        let folder = scratch.path().to_owned();
+        let (letter, numbers) = (folder.join("letter.pdf"), folder.join("numbers.pdf"));
+        fs::write(&letter, Sample::with_pages(&["a", "b", "c"]).as_text()).unwrap();
+        fs::write(&numbers, Sample::with_pages(&["one", "two"]).as_streams()).unwrap();
+        // Windows agrees with the samples themselves, packed or not.
+        assert_eq!(
+            as_windows_sees(&letter),
+            [(300, 400), (500, 600), (300, 400)]
+        );
+        assert_eq!(as_windows_sees(&numbers), [(300, 400), (500, 600)]);
 
-    let merged = Merge::new(vec![letter.clone(), numbers], Lang::En)
-        .run(&Task::alone())
-        .unwrap();
-    let sizes = [(300, 400), (500, 600), (300, 400), (300, 400), (500, 600)];
-    assert_eq!(as_windows_sees(&merged[0]), sizes);
-    let drawn = draw(merged, PageFormat::Png).unwrap();
-    assert_eq!(names(&drawn[0]).len(), 5);
-    for name in names(&drawn[0]) {
-        // The text is there, so the font and the contents came along.
-        assert!(shows_text(&read(&drawn[0].join(&name))), "{name}");
-    }
+        let merged = Merge::new(vec![letter.clone(), numbers], Lang::En)
+            .run(&Task::alone())
+            .unwrap();
+        let sizes = [(300, 400), (500, 600), (300, 400), (300, 400), (500, 600)];
+        assert_eq!(as_windows_sees(&merged[0]), sizes);
+        let drawn = draw(merged, PageFormat::Png).unwrap();
+        assert_eq!(names(&drawn[0]).len(), 5);
+        for name in names(&drawn[0]) {
+            // The text is there, so the font and the contents came along.
+            assert!(shows_text(&read(&drawn[0].join(&name))), "{name}");
+        }
 
-    let parts = Split::new(vec![letter]).run(&Task::alone()).unwrap();
-    for (name, size) in names(&parts[0])
-        .iter()
-        .zip([(300, 400), (500, 600), (300, 400)])
-    {
-        let part = parts[0].join(name);
-        assert_eq!(as_windows_sees(&part), [size], "{name}");
-        let drawn = draw(vec![part], PageFormat::Png).unwrap();
-        assert!(shows_text(&read(&drawn[0])), "{name}");
-    }
+        let parts = Split::new(vec![letter]).run(&Task::alone()).unwrap();
+        for (name, size) in names(&parts[0])
+            .iter()
+            .zip([(300, 400), (500, 600), (300, 400)])
+        {
+            let part = parts[0].join(name);
+            assert_eq!(as_windows_sees(&part), [size], "{name}");
+            let drawn = draw(vec![part], PageFormat::Png).unwrap();
+            assert!(shows_text(&read(&drawn[0])), "{name}");
+        }
+    });
 }
 
 const BLUE: [u8; 4] = [255, 0, 0, 255];
@@ -236,38 +261,44 @@ fn three_pictures(folder: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn windows_shows_the_pictures_of_a_pdf_made_from_pictures() {
-    let scratch = Scratch::new("pdf-judge-pictures");
-    let inputs = three_pictures(scratch.path());
-    let (blue, red) = (BLUE, RED);
-    let made = PicturesToPdf::new(inputs).run(&Task::alone()).unwrap();
-    assert_eq!(as_windows_sees(&made[0]), [(144, 72), (36, 72), (72, 72)]);
-    let drawn = draw(made, PageFormat::Png).unwrap();
-    let close = |a: [u8; 4], b: [u8; 4]| a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 10);
-
-    let wide = read(&drawn[0].join("wide-1.png"));
-    assert!(about(wide.size, (300, 150)), "{:?}", wide.size);
-    assert!(close(wide.pixel(40, 75), blue), "{:?}", wide.pixel(40, 75));
-    assert!(close(wide.pixel(260, 75), red), "{:?}", wide.pixel(260, 75));
-    // The picture fills the page to its edges, and is not upside down.
-    assert!(close(wide.pixel(3, 3), blue) && close(wide.pixel(294, 144), red));
-
-    let turned = read(&drawn[0].join("wide-2.png"));
-    assert!(about(turned.size, (75, 150)), "{:?}", turned.size);
-    assert!(
-        close(turned.pixel(37, 20), blue),
-        "{:?}",
-        turned.pixel(37, 20)
+    let test = concat!(
+        module_path!(),
+        "::windows_shows_the_pictures_of_a_pdf_made_from_pictures"
     );
-    assert!(
-        close(turned.pixel(37, 130), red),
-        "{:?}",
-        turned.pixel(37, 130)
-    );
+    alone(test, || {
+        let scratch = Scratch::new("pdf-judge-pictures");
+        let inputs = three_pictures(scratch.path());
+        let (blue, red) = (BLUE, RED);
+        let made = PicturesToPdf::new(inputs).run(&Task::alone()).unwrap();
+        assert_eq!(as_windows_sees(&made[0]), [(144, 72), (36, 72), (72, 72)]);
+        let drawn = draw(made, PageFormat::Png).unwrap();
+        let close = |a: [u8; 4], b: [u8; 4]| a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 10);
 
-    let grey = read(&drawn[0].join("wide-3.png"));
-    assert!(
-        close(grey.pixel(70, 70), [128, 128, 128, 255]),
-        "{:?}",
-        grey.pixel(70, 70)
-    );
+        let wide = read(&drawn[0].join("wide-1.png"));
+        assert!(about(wide.size, (300, 150)), "{:?}", wide.size);
+        assert!(close(wide.pixel(40, 75), blue), "{:?}", wide.pixel(40, 75));
+        assert!(close(wide.pixel(260, 75), red), "{:?}", wide.pixel(260, 75));
+        // The picture fills the page to its edges, and is not upside down.
+        assert!(close(wide.pixel(3, 3), blue) && close(wide.pixel(294, 144), red));
+
+        let turned = read(&drawn[0].join("wide-2.png"));
+        assert!(about(turned.size, (75, 150)), "{:?}", turned.size);
+        assert!(
+            close(turned.pixel(37, 20), blue),
+            "{:?}",
+            turned.pixel(37, 20)
+        );
+        assert!(
+            close(turned.pixel(37, 130), red),
+            "{:?}",
+            turned.pixel(37, 130)
+        );
+
+        let grey = read(&drawn[0].join("wide-3.png"));
+        assert!(
+            close(grey.pixel(70, 70), [128, 128, 128, 255]),
+            "{:?}",
+            grey.pixel(70, 70)
+        );
+    });
 }
