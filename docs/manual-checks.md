@@ -1800,3 +1800,33 @@ clicks, and where a step says "the history" it means that page.
   puts the item on the clipboard and then needs your own Ctrl+V.
 - Why by hand: pressing keys in another window and replacing what is on
   the clipboard are never done in a test.
+
+## App tiles
+
+This check needs a page in the panel that shows app tiles, such as
+notifications or the media source. Until that is built it cannot be done.
+The parts under it (which app gets a mark, reading an icon from Windows,
+the gray, the cache, where an icon lands on the pixels) are tested in the
+background, and a scene draws the tiles with icons of Windows itself.
+
+### Apps show their own icon in clear gray
+
+- Status: unverified
+- Appears: the panel at the top centre of the screen, until you close it.
+- Steps:
+  1. Let three or four of your own apps show up in the panel: play
+     something in a browser or a music app, and let a chat or mail app
+     send a notification. Take one app with a dark icon and one with a
+     pale icon if you have them.
+  2. Open the panel and look at the small square beside each entry.
+  3. If you have GitHub Desktop, let it show up as well.
+  4. If you have a display at another scaling, move the panel to it and
+     look again.
+- Pass: each square shows the icon of the right app, in gray, with no
+  colour left in it. Dark icons are as easy to make out on the dark square
+  as pale ones. The icons are sharp at every scaling, sit in the middle of
+  their square and look about equally large. GitHub Desktop shows the
+  white GitHub mark. The icon of nine dots shows for a moment at most, or
+  for an app Windows has no icon for.
+- Why by hand: the scenes draw only icons of Windows itself, and nothing
+  in the tests looks at the apps on your PC.
