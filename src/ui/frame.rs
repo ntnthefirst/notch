@@ -38,6 +38,8 @@ pub enum Role {
     /// Shows how far something is; cannot be changed.
     Progress,
     TextField,
+    /// A view on something larger than its frame, moved by dragging it.
+    Viewport,
     ScrollArea,
     Tooltip,
     /// A sentence about the state of a whole zone: empty, loading, failed.
@@ -55,6 +57,7 @@ impl Role {
                 | Self::Tab
                 | Self::ListItem
                 | Self::TextField
+                | Self::Viewport
         )
     }
 

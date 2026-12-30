@@ -43,8 +43,9 @@ impl Interaction {
     /// A key other than Tab and Escape, with the keyboard on `element`.
     fn key_on(&mut self, frame: &Frame, element: &Element, key: Key) -> Action {
         match (element.role, key) {
-            // Every other key in a text field is for its text.
-            (Role::TextField, _) => Action::Unused,
+            // Every other key in a text field is for its text, and in a
+            // viewport for what it shows.
+            (Role::TextField | Role::Viewport, _) => Action::Unused,
             (Role::Slider, _) => slider_key(element, key),
             (_, Key::Enter) => Action::Activate(element.id),
             (_, Key::Space) => {

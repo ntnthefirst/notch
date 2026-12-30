@@ -136,7 +136,7 @@ fn track(element: &Element, at: Point, phase: Phase, clicks: u8) -> Action {
             value: slider_value(element, at.x),
             done: phase == Phase::Up,
         },
-        Role::TextField => Action::Point {
+        Role::TextField | Role::Viewport => Action::Point {
             id: element.id,
             pointed: Pointed { at, phase, clicks },
         },

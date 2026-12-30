@@ -75,7 +75,7 @@ pub enum Phase {
     Up,
 }
 
-/// What the pointer did on a text field.
+/// What the pointer did on a text field or a viewport.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pointed {
     pub at: Point,
@@ -103,7 +103,8 @@ pub enum Action {
     Adjust { id: Id, value: f32, done: bool },
     /// The pointer went down on a text field, moved while held, or was let
     /// go. The page hands it to the editor of that field with
-    /// [`Kit::point_text`](super::Kit::point_text).
+    /// [`Kit::point_text`](super::Kit::point_text). On a viewport the page
+    /// moves what it shows along.
     Point { id: Id, pointed: Pointed },
 }
 
@@ -322,5 +323,5 @@ impl Interaction {
 /// Whether elements of `role` follow the pointer while it is held down on
 /// them, also outside their own rectangle.
 const fn tracks_pointer(role: Role) -> bool {
-    matches!(role, Role::Slider | Role::TextField)
+    matches!(role, Role::Slider | Role::TextField | Role::Viewport)
 }

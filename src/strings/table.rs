@@ -918,6 +918,7 @@ texts! {
     ReaderTab => "Tabblad", "Tab";
     ReaderItem => "Item", "Item";
     ReaderField => "Tekstveld", "Text field";
+    ReaderPicture => "Beeld", "Picture";
 
     /// In place of the live picture of a window: Windows keeps none of a
     /// window that is minimised.

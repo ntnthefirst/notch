@@ -45,7 +45,7 @@ impl Control {
             Role::ListItem => Self::ListItem,
             Role::Progress => Self::ProgressBar,
             Role::TextField => Self::Edit,
-            Role::ScrollArea => Self::Pane,
+            Role::Viewport | Role::ScrollArea => Self::Pane,
             Role::Tooltip => Self::ToolTip,
         }
     }
@@ -112,7 +112,9 @@ impl Patterns {
     /// A button that stays in or out is toggled, not pressed: UI Automation
     /// wants one of the two, so a client knows which state it leaves. A row
     /// can be pressed and can be chosen, and those are different things. A
-    /// progress bar that only shows that something is busy has no number.
+    /// progress bar that only shows that something is busy has no number. A
+    /// viewport only moves with the arrow keys and the pointer: it shows a
+    /// picture, and a part of a picture is nothing to a screen reader.
     pub const fn of(role: Role, control: Control, held: &Held, scrolled: bool) -> Self {
         let toggles = matches!(held, Held::Toggle(_));
         let own = match role {
@@ -136,6 +138,7 @@ impl Patterns {
             | Role::Header
             | Role::Image
             | Role::Group
+            | Role::Viewport
             | Role::Tooltip
             | Role::Status => Self::NONE,
         };
@@ -154,6 +157,7 @@ pub const fn spare_name(role: Role) -> Option<Text> {
         Role::Tab => Some(Text::ReaderTab),
         Role::ListItem => Some(Text::ReaderItem),
         Role::TextField => Some(Text::ReaderField),
+        Role::Viewport => Some(Text::ReaderPicture),
         Role::Text
         | Role::Header
         | Role::Image
@@ -173,7 +177,7 @@ mod tests {
 
     /// Every role there is. The match fails to compile when a role is
     /// added, which is the moment to give it a control type here.
-    const ROLES: [Role; 16] = [
+    const ROLES: [Role; 17] = [
         Role::Text,
         Role::Header,
         Role::Image,
@@ -187,6 +191,7 @@ mod tests {
         Role::ListItem,
         Role::Progress,
         Role::TextField,
+        Role::Viewport,
         Role::ScrollArea,
         Role::Tooltip,
         Role::Status,
@@ -247,7 +252,7 @@ mod tests {
         for role in ROLES {
             let patterns = of(role);
             let operable = Pattern::ALL.iter().any(|&pattern| patterns.has(pattern));
-            if role.is_interactive() {
+            if role.is_interactive() && role != Role::Viewport {
                 assert!(operable, "{role:?}");
             }
             assert_eq!(
