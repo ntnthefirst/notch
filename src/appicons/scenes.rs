@@ -1,5 +1,5 @@
-//! App tiles as a scene for the dev renderer: every mark and a few
-//! painted icons, on tiles of every size.
+//! App tiles as a scene for the dev renderer: a few painted icons, on
+//! tiles of every size.
 //!
 //! The icons are painted here and go the way every icon goes, so the
 //! gray, the size and the place on the tile are the real ones. The icons
@@ -11,7 +11,7 @@ use windows::core::Result;
 use super::cache::Found;
 use super::gray::Picture;
 use super::system::prepare;
-use super::{Tile, glyph, icon_pixels, paint};
+use super::{Tile, icon_pixels, paint};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Point, Size, Step};
 use crate::render::{Canvas, Painter};
@@ -34,10 +34,10 @@ const SIDES: [f32; 4] = [BADGE_SIDE, ROW_SIDE, LAUNCH_SIDE, APP_TILE_LARGE];
 /// The apps on a row with an icon of their own: every shape in every
 /// colour.
 const APPS: usize = SHAPES.len() * COLOURS.len();
-/// The tiles of a row: the icon for any app, every mark, then the apps.
+/// The tiles of a row: the icon for any app, then the apps.
 /// Every row starts at the left; the widest one sets the width of the
 /// sheet.
-const COLUMNS: usize = 1 + glyph::ALL.len() + APPS;
+const COLUMNS: usize = 1 + APPS;
 const WIDTH: f32 = GAP + COLUMNS as f32 * (APP_TILE_LARGE + GAP);
 const HEIGHT: f32 = BADGE_SIDE + ROW_SIDE + LAUNCH_SIDE + APP_TILE_LARGE + 5.0 * GAP;
 
@@ -97,7 +97,7 @@ impl Shape {
     }
 }
 
-/// The tile of an app without a mark, once its icon is there.
+/// The tile of an app, once its icon is there.
 fn tile(shape: Shape, shade: Shade, pixels: u32) -> Tile {
     match prepare(shape.paint(shade, pixels)) {
         Found::Icon(picture) => Tile::Icon(picture),
@@ -107,8 +107,7 @@ fn tile(shape: Shape, shade: Shade, pixels: u32) -> Tile {
 
 /// Every tile of a row.
 fn tiles(side: f32, scale: f32) -> Vec<Tile> {
-    let marks = glyph::ALL.iter().map(|mark| Tile::Brand(mark));
-    let mut row: Vec<Tile> = [Tile::Generic].into_iter().chain(marks).collect();
+    let mut row = vec![Tile::Generic];
     let pixels = icon_pixels(side, scale);
     for shape in SHAPES {
         row.extend(COLOURS.map(|shade| tile(shape, shade, pixels)));

@@ -1,8 +1,8 @@
-//! Tiles as pixels: the plate, the mark on it, the icon on it.
+//! Tiles as pixels: the plate and the icon on it.
 
 use std::sync::Arc;
 
-use super::super::{Tile, glyph, icon_area, icon_pixels, paint};
+use super::super::{Tile, icon_area, icon_pixels, paint};
 use crate::dev::offscreen::{Offscreen, Pixel, Pixels};
 use crate::geometry::{Point, Size};
 use crate::platform::bitmap;
@@ -85,35 +85,6 @@ fn the_plate_is_a_square_with_round_corners() {
 }
 
 #[test]
-fn every_mark_sits_in_the_middle_of_its_tile_with_its_clear_space() {
-    let side = 64.0;
-    for scale in [1.0_f32, 1.5, 2.0] {
-        for mark in glyph::ALL {
-            let tile = &Tile::Brand(mark);
-            let extent = mark.extent_on(side);
-            let (left, top, right, bottom) = ink_box(&painted(tile, side, scale));
-            assert!(left < right && top < bottom, "{tile:?} shows no ink");
-            let centre = (MARGIN + side / 2.0) * scale;
-            let across = (left + right) as f32 / 2.0;
-            let down = (top + bottom) as f32 / 2.0;
-            // The box of a mark is centred. Its ink may end a pixel short
-            // of the box on a side where the edge is soft.
-            assert!(
-                (across - centre).abs() <= 1.0,
-                "{tile:?} at {scale}: {across}"
-            );
-            assert!((down - centre).abs() <= 1.0, "{tile:?} at {scale}: {down}");
-            // The longer side is as large as asked, to within a pixel.
-            let drawn = (right - left).max(bottom - top) as f32;
-            assert!((drawn - extent * scale).abs() <= 2.0, "{tile:?}: {drawn}");
-            // Half the mark stays free on every side of it.
-            let free = (left as f32 - MARGIN * scale).min((MARGIN + side) * scale - right as f32);
-            assert!(free >= drawn / 2.0 - 1.0, "{tile:?} at {scale}: {free}");
-        }
-    }
-}
-
-#[test]
 fn the_icon_for_any_app_sits_where_the_icon_of_an_app_would() {
     for scale in [1.0_f32, 1.5, 2.0] {
         for side in [tokens::BADGE_SIDE, tokens::ROW_SIDE, tokens::LAUNCH_SIDE] {
@@ -135,18 +106,12 @@ fn the_icon_for_any_app_sits_where_the_icon_of_an_app_would() {
 }
 
 #[test]
-fn a_mark_is_white_and_the_icon_for_any_app_is_quieter() {
-    let brightest = |tile: &Tile| {
-        let pixels = painted(tile, 64.0, 2.0);
-        let all = (0..pixels.height()).flat_map(|y| (0..pixels.width()).map(move |x| (x, y)));
-        all.filter_map(|(x, y)| pixels.get(x, y))
-            .map(|pixel| pixel.g)
-            .max()
-            .unwrap()
-    };
-    assert_eq!(brightest(&Tile::Brand(&glyph::GITHUB)), 255);
-    let generic = brightest(&Tile::Generic);
-    assert!(generic < 200 && generic > pixel_of(tokens::PLATE).g + 60);
+fn the_icon_for_any_app_is_quieter_than_white() {
+    let pixels = painted(&Tile::Generic, 64.0, 2.0);
+    let all = (0..pixels.height()).flat_map(|y| (0..pixels.width()).map(move |x| (x, y)));
+    let inks = all.filter_map(|(x, y)| pixels.get(x, y));
+    let brightest = inks.map(|pixel| pixel.g).max().unwrap();
+    assert!(brightest < 200 && brightest > pixel_of(tokens::PLATE).g + 60);
 }
 
 #[test]

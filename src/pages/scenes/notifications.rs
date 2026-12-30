@@ -3,7 +3,7 @@
 //! theme.
 
 use super::{Stage, World};
-use crate::appicons::{AppIdentity, Tile, brand};
+use crate::appicons::Tile;
 use crate::dev::sample::State;
 use crate::dev::sample::notifications as sample;
 use crate::dev::scenes::Variant;
@@ -42,16 +42,12 @@ impl Listed {
         listed
     }
 
-    /// Only the marks Notch draws itself: a scene asks Windows for no icon.
+    /// The tile for any app: a scene asks Windows for no icon.
     fn resolve_tiles(&mut self) {
-        let tile = |app: &str| {
-            let app = AppIdentity::AppId(app.to_owned());
-            brand::find(&app).map_or(Tile::Generic, Tile::Brand)
-        };
         let groups = self.center.groups();
         self.tiles = groups
             .iter()
-            .map(|group| (group.key.to_owned(), tile(group.app_id)))
+            .map(|group| (group.key.to_owned(), Tile::Generic))
             .collect();
     }
 

@@ -1,20 +1,16 @@
 //! App tiles: the small square that shows which app something comes from.
 //!
 //! A media source, a notification, a call, something on the clipboard and
-//! an app to open all show the same tile. On it is one of three things:
-//! - the mark of the app's maker, for the few makers whose terms allow
-//!   that (`brand`);
+//! an app to open all show the same tile. On it is one of two things:
 //! - the app's own icon as Windows has it, in gray (`system`);
 //! - the icon of the family that stands for any app, while the icon loads
 //!   and when there is none.
 //!
 //! [`AppIcons::resolve`] says which, [`paint`] draws it.
 
-pub mod brand;
 pub mod cache;
 #[cfg(any(test, feature = "dev"))]
 pub mod fake;
-pub mod glyph;
 pub mod gray;
 pub mod plate;
 #[cfg(feature = "dev")]
@@ -26,13 +22,12 @@ pub use shell::SystemIcons;
 
 use std::sync::Arc;
 
-use glyph::Glyph;
 use system::{Answer, Icons, MakeFetch, Source, Wanted};
 
-use crate::geometry::{Point, Rect, Size, Step};
+use crate::geometry::{Point, Rect, Size};
 use crate::icons::{self, Icon, Style};
 use crate::platform::bitmap::Pixels;
-use crate::render::{Canvas, Figure, Paint, Painter, Result};
+use crate::render::{Canvas, Painter, Result};
 use crate::theme::appicons as tokens;
 
 /// What is known about an app. Whoever shows a tile passes on the name it
@@ -54,8 +49,6 @@ pub enum AppIdentity {
 /// What a tile shows.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tile {
-    /// The mark of the app's maker.
-    Brand(&'static Glyph),
     /// The app's own icon, in gray, as the panel draws every picture.
     Icon(Arc<Pixels>),
     /// The icon that stands for any app.
@@ -82,9 +75,6 @@ impl AppIcons {
     /// on a display with this scale. Never waits: an icon that is not
     /// there yet is asked for, and the tile is generic until it arrives.
     pub fn resolve(&mut self, app: &AppIdentity, side: f32, scale: f32) -> Tile {
-        if let Some(mark) = brand::find(app) {
-            return Tile::Brand(mark);
-        }
         let Some(source) = Source::of(app) else {
             return Tile::Generic;
         };
@@ -161,7 +151,6 @@ pub fn paint(painter: &Painter<'_>, tile: &Tile, corner: Point, side: f32) -> Re
     let canvas = painter.canvas();
     paint_plate(canvas, corner, side)?;
     match tile {
-        Tile::Brand(mark) => paint_mark(canvas, mark, corner, side),
         Tile::Icon(pixels) => {
             let area = icon_area(corner, side, canvas.scale());
             let whole = Rect::new(0.0, 0.0, pixels.width() as f32, pixels.height() as f32);
@@ -186,25 +175,6 @@ pub fn paint(painter: &Painter<'_>, tile: &Tile, corner: Point, side: f32) -> Re
 fn paint_plate(canvas: &Canvas<'_>, corner: Point, side: f32) -> Result<()> {
     let outline = plate::outline(corner, side);
     canvas.fill_path(outline.start, &outline.steps, tokens::PLATE)
-}
-
-fn paint_mark(canvas: &Canvas<'_>, mark: &Glyph, corner: Point, side: f32) -> Result<()> {
-    let fit = mark.fit(corner, side, mark.extent_on(side));
-    let steps: Vec<Vec<Step>> = mark
-        .figures
-        .iter()
-        .map(|figure| figure.steps.iter().map(|step| fit.step(step)).collect())
-        .collect();
-    let figures: Vec<Figure<'_>> = mark
-        .figures
-        .iter()
-        .zip(&steps)
-        .map(|(figure, steps)| Figure {
-            start: fit.point(figure.start),
-            steps,
-        })
-        .collect();
-    canvas.fill_shape(&figures, mark.rule, Paint::Solid(tokens::INK))
 }
 
 #[cfg(test)]

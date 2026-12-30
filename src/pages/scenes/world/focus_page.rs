@@ -2,7 +2,7 @@
 //! and system page.
 
 use super::{World, known};
-use crate::appicons::{AppIdentity, Tile, brand};
+use crate::appicons::Tile;
 use crate::dev::sample::{Moment, State, focus, system};
 use crate::media::source;
 use crate::pages::focus::{Apps, FocusBoard, Named, SystemBoard};
@@ -43,7 +43,7 @@ impl World {
     #[must_use]
     pub fn with_nudge(mut self) -> Self {
         let sample = known(focus::sample(State::Busy, self.lang));
-        let tile = sample.nudge.as_ref().map(|nudge| mark_of(&nudge.app));
+        let tile = sample.nudge.as_ref().map(|_| Tile::Generic);
         self.focus_board = Some(FocusBoard {
             nudge: sample.nudge,
             nudge_tile: tile,
@@ -79,7 +79,7 @@ impl World {
             tiles,
             front: Some(Named {
                 name: source::name(process),
-                tile: mark_of(process),
+                tile: Tile::Generic,
             }),
             battery: sample.power.battery,
             saver: sample.power.saver,
@@ -92,10 +92,4 @@ impl World {
         });
         self
     }
-}
-
-/// The tile a program has before Windows was asked for its icon.
-fn mark_of(process: &str) -> Tile {
-    let app = AppIdentity::Program(process.to_owned());
-    brand::find(&app).map_or(Tile::Generic, Tile::Brand)
 }

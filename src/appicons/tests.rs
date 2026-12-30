@@ -65,28 +65,7 @@ fn program(path: &str) -> AppIdentity {
 }
 
 #[test]
-fn an_app_with_a_mark_shows_it_without_asking_windows() {
-    let mut h = harness();
-    let apps = [
-        program("GitHubDesktop.exe"),
-        program(r"C:\Apps\GitHubDesktop\GitHubDesktop.exe"),
-        AppIdentity::AppId("com.squirrel.GitHubDesktop.GitHubDesktop".to_owned()),
-    ];
-    for app in &apps {
-        for side in [tokens::BADGE_SIDE, tokens::ROW_SIDE, tokens::LAUNCH_SIDE] {
-            let tile = h.icons.resolve(app, side, 1.5);
-            assert!(
-                matches!(tile, Tile::Brand(mark) if mark.name == "github"),
-                "{app:?}"
-            );
-        }
-    }
-    assert_eq!(h.asked(), 0);
-    assert_eq!(h.icons.kept(), (0, 0));
-}
-
-#[test]
-fn an_app_whose_mark_is_not_shipped_shows_its_own_icon() {
+fn a_known_app_shows_its_own_icon_like_any_other() {
     let mut h = harness();
     let app = AppIdentity::AppId("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify".to_owned());
     let side = tokens::BADGE_SIDE;

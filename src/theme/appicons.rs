@@ -15,12 +15,10 @@ pub const LAUNCH_SIDE: f32 = 44.0;
 /// Corner radius of a tile, as a share of its side.
 pub const CORNER_SHARE: f32 = 0.28;
 
-/// The plate under a glyph or an icon. Solid for now: the glass look of
+/// The plate under an icon. Solid for now: the glass look of
 /// the inner layer replaces it, in `appicons::paint`.
 pub const PLATE: Color = Color::rgb(38, 38, 41);
-/// The mark of an app on the plate.
-pub const INK: Color = Color::rgb(255, 255, 255);
-/// The icon that stands for any app. Quieter than a mark, as it says
+/// The icon that stands for any app. Quieter than white, as it says
 /// nothing about the app.
 pub const QUIET_INK: Color = Color {
     r: 1.0,
@@ -29,15 +27,8 @@ pub const QUIET_INK: Color = Color {
     a: 0.56,
 };
 
-/// How much of the side of a tile a round mark spans, and the most any
-/// mark spans. Half the size of the mark then stays free on each of its
-/// sides, inside the tile: the clear space that owners of marks ask for
-/// around them.
-pub const GLYPH_SHARE: f32 = 0.5;
-
 /// How much of the side of a tile the icon of an app spans, and the icon
-/// that stands in for it. Icons bring free space of their own, so they
-/// get more room than a mark.
+/// that stands in for it. Icons bring free space of their own.
 pub const ICON_SHARE: f32 = 0.625;
 /// Largest side an icon is asked for, in pixels: the largest size Windows
 /// keeps icons in.

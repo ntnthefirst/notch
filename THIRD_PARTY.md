@@ -40,25 +40,17 @@ endorsed by GitHub or Open-Meteo.
 ## Marks on app tiles
 
 A tile shows which app something comes from: a media source, a
-notification, a call, a clipboard entry, an app to open. For a few apps the
-plan was to show the mark of their maker, in one colour. A mark belongs to
-its owner whatever licence the drawing carries, so each one was decided on
-the owner's own published terms. The rule:
+notification, a call, a clipboard entry, an app to open. Notch ships no
+mark of any maker. Every app gets its own icon as Windows has it, drawn in
+gray. Windows hands that icon over when the tile is drawn; it is never
+stored or shipped.
 
-- the shape is in the collection it would come from, at the version named
-  below;
-- the owner's terms, as read, allow anyone to show the mark to refer or
-  link to the owner's own app, without asking first;
-- the owner offers or allows a version in one colour, white on a dark
-  ground, so nothing has to be altered.
-
-Where any of this failed or could not be confirmed, no mark is shipped. The
-app then gets what every other app gets: its own icon as Windows has it,
-drawn in gray. Windows hands that icon over when the tile is drawn; it is
-never stored or shipped.
+For a few apps the plan was to show the mark of their maker, in one colour.
+A mark belongs to its owner whatever licence the drawing carries, so each
+one was looked up in the owner's own published terms. None is shipped.
 
 Terms were read on 29 and 30 December 2026. They change: read them again
-before adding a mark, and remove a mark when its owner asks.
+before adding one.
 
 ### Collection
 
@@ -71,38 +63,13 @@ marks stay with their owners, and that users have to read each brand's
 guidelines and seek the permissions they need. That is what the table
 below records.
 
-### Shipped
-
-| Brand | File | Source | Terms | Shown for |
-|---|---|---|---|---|
-| GitHub | `assets/appicons/github.svg` | [`icons/github.svg`](https://github.com/simple-icons/simple-icons/blob/16.42.0/icons/github.svg) of Simple Icons 16.42.0, path data unaltered | [GitHub logo guidelines](https://brand.github.com/foundations/logo), [GitHub logo policy](https://docs.github.com/en/site-policy/other-site-policies/github-logo-policy) | GitHub Desktop |
-
-GITHUB and the Invertocat are trademarks of GitHub, Inc. Notch is not
-affiliated with, sponsored by or endorsed by GitHub.
-
-How the mark is used, against what the guidelines ask:
-
-- It is shown only on the tile of GitHub's own app, where it leads to that
-  app. The guidelines list linking to GitHub among the uses of the mark.
-- It is drawn in white on a dark tile, the shape as published, scaled
-  evenly and never stretched, cut or combined with anything.
-- Half its size stays free on every side, inside the tile. The guidelines
-  give the clear space in a drawing that could not be read; half the mark
-  is the cautious choice.
-- It is one small tile among others and never stands for Notch.
-
-One point is open. The same page also says not to use GitHub's logos
-without prior written permission, beside its list of uses it allows. This
-project reads the list as the permission for those uses. Whoever publishes
-Notch should read the page again and decide; taking the mark out is one
-file and one row in `src/appicons/brand.rs`.
-
 ### Looked at and not shipped
 
 "In the collection" means: in Simple Icons 16.42.0.
 
 | Brand | Source | Terms read | Decision | Reason |
 |---|---|---|---|---|
+| GitHub | In the collection | [GitHub logo guidelines](https://brand.github.com/foundations/logo), [GitHub logo policy](https://docs.github.com/en/site-policy/other-site-policies/github-logo-policy) | Own icon | The pages list uses of the mark that are allowed and also ask for written permission before a logo is used. No permission was asked. |
 | Spotify | In the collection | [Design guidelines](https://developer.spotify.com/documentation/design), [Developer Terms](https://developer.spotify.com/terms) | Own icon | The right to use Spotify's marks is given to developers who use the Spotify platform, to show that use. Notch learns what is playing from Windows, not from Spotify. Should that change: white icon on a dark ground, never under 21 px, half its height free around it, unaltered. |
 | YouTube | In the collection | [Brand request form](https://support.google.com/youtube/contact/brand_request), [API branding guidelines](https://developers.google.com/youtube/terms/branding-guidelines) | Own icon | YouTube asks for its approval before its logo or icon is used. The branding guidelines cover clients of its API, which Notch is not. |
 | Chrome | In the collection | [Google brand terms](https://about.google/brand-resource-center/brand-terms/), [partner terms](https://partnermarketinghub.withgoogle.com/brands/google/trademarks-and-terms/terms-and-conditions/) | Own icon | Google's terms ask for a request for approval before its logos are used. The Chrome guidelines are behind a sign-in and could not be read. No version in one colour was found. |
@@ -123,23 +90,9 @@ file and one row in `src/appicons/brand.rs`.
 | Claude | In the collection | [Trademark guidelines](https://www.anthropic.com/legal/trademark-guidelines) | Own icon | Anthropic's marks may be used only as it permits and in material it approved beforehand, with no change of colour. |
 | OpenAI | Removed from the collection in 16.0.0 | [Removal](https://github.com/simple-icons/simple-icons/pull/13944) | Own icon | The collection removed the mark because no permission had been obtained. |
 
-None of these apps has a row in `src/appicons/brand.rs`: a row exists
-only for a mark that is shipped.
-
 The gray icon is not a way around an owner's terms. It is the picture the
 app itself registered with Windows, shown small to say where something
 comes from, as Windows does in its own lists. Still, for an app whose icon
 is nothing but its mark, the gray version is that mark without its colour.
 Whoever publishes Notch should know that. The gray is made in one place,
 `src/appicons/gray.rs`.
-
-### Adding a mark later
-
-1. Get the owner's permission, or find terms that meet the rule above, and
-   note them here with the date.
-2. Put the shape in `assets/appicons/<name>.svg`: one path, the path data
-   exactly as published, `fill="currentColor"`, and a comment that names
-   the source. The build turns it into path data and refuses anything else
-   in the file.
-3. Add a row to the table in `src/appicons/brand.rs` with the names
-   Windows gives the app.
