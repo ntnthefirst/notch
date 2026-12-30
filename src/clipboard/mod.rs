@@ -15,6 +15,7 @@ pub mod classify;
 pub mod history;
 pub mod item;
 pub mod paste;
+pub mod pixels;
 pub mod port;
 pub mod privacy;
 pub mod search;
