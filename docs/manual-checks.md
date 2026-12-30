@@ -2607,3 +2607,28 @@ show its own start window the first time.
   - Step 4: the file opens.
 - Why by hand: the tests press the same keys; whether the ring is easy to
   follow only shows on a display.
+## AI page
+
+### A question from a real tool is answered
+
+- Status: unverified
+- Needs: the run loop wired to the AI part, and Claude Code linked from the
+  switch by the user themselves.
+- Appears: the question on the small notch and, once opened, on the AI page.
+- Steps: let Claude Code ask a question through Notch. Look at the small
+  notch, open the page and pick an answer. Ask again and close the question
+  with the cross, and once more while letting it run out.
+- Pass: the tool gets the picked answer the first time and no answer the
+  other two times.
+- Why by hand: it needs the real tool and its real settings.
+
+### Linking and unlinking the real tools
+
+- Status: unverified
+- Needs: the run loop wired to the AI part; the user's own decision to link.
+- Appears: the list of files that will change, before anything changes.
+- Steps: note the contents of the files it names. Turn the switch on, confirm,
+  start the tool once and see that it lists Notch. Turn the switch off.
+- Pass: the files are byte for byte what they were, apart from what the tool
+  itself wrote in between.
+- Why by hand: it changes settings of other programs, which no test does.
