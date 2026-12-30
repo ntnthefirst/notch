@@ -809,4 +809,32 @@ texts! {
     /// The files selected in Explorer. Followed by the code Windows gave.
     SelectionUnread => "De selectie in Verkenner lezen lukt niet.",
         "The selection in Explorer could not be read.";
+    /// The days of the week from Monday: as one letter, as the short form
+    /// of a calendar, and in full. Words separated by a space.
+    WeekdayLetters => "m d w d v z z", "M T W T F S S";
+    WeekdaysShort => "ma di wo do vr za zo", "Mon Tue Wed Thu Fri Sat Sun";
+    WeekdaysLong =>
+        "maandag dinsdag woensdag donderdag vrijdag zaterdag zondag",
+        "Monday Tuesday Wednesday Thursday Friday Saturday Sunday";
+    /// The months from January, short and in full. Words separated by a
+    /// space.
+    MonthsShort =>
+        "jan feb mrt apr mei jun jul aug sep okt nov dec",
+        "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec";
+    MonthsLong =>
+        "januari februari maart april mei juni juli augustus september oktober november december",
+        "January February March April May June July August September October November December";
+    /// Before a length of time until something starts: "over 5 min".
+    TimeIn => "over", "in";
+    /// After a number of minutes, and of hours.
+    UnitMinutes => "min", "min";
+    UnitHours => "u", "h";
+    /// In place of a countdown, once the thing has started.
+    TimeNow => "nu", "now";
+    /// Before the time of something that takes place the day after.
+    TimeTomorrow => "morgen", "tomorrow";
+    /// In place of the times of something that takes the whole day.
+    TimeAllDay => "Hele dag", "All day";
+    /// Before the time at which something ends: "tot 15:00".
+    TimeUntil => "tot", "until";
 }

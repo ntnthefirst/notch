@@ -33,6 +33,7 @@ pub mod net;
 pub mod notes;
 pub mod notifications;
 pub mod opener;
+pub mod pages;
 pub mod panel;
 pub mod phone;
 pub mod platform;
