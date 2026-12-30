@@ -110,7 +110,7 @@ pub fn paste(target: PasteTarget) -> Result<(), PasteError> {
     if foreground() != window {
         // Fails for a window that is gone, and when Windows does not let
         // this app decide which window is in front.
-        if !windows_list::bring_to_front(WindowId(target.0)) {
+        if windows_list::bring_to_front(WindowId(target.0)).is_err() {
             return Err(PasteError::NotPasted);
         }
         // Coming to the front takes the other program a moment.

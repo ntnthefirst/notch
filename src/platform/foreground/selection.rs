@@ -1,7 +1,7 @@
 //! What is selected in an Explorer window, through the shell windows
 //! object that Explorer offers to other programs.
 
-use std::ffi::OsString;
+use std::ffi::{OsString, c_void};
 use std::os::windows::ffi::OsStringExt;
 use std::path::PathBuf;
 
@@ -16,6 +16,8 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, IsWindowVisible};
 use windows::core::{Interface, Result, VARIANT};
 
+use crate::platform::window::WindowId;
+
 /// The files and folders selected in the Explorer window `window`, in the
 /// order Explorer gives them and at most `most` of them. Empty when
 /// nothing is selected and when the window is not a folder window of
@@ -25,7 +27,8 @@ use windows::core::{Interface, Result, VARIANT};
 /// Reads only, and only when called. Needs COM on the calling thread; see
 /// [`crate::platform::com::Apartment`]. Every question goes to Explorer,
 /// another process, so this belongs on a worker thread.
-pub fn selected_files(window: HWND, most: usize) -> Result<Vec<PathBuf>> {
+pub fn selected_files(window: WindowId, most: usize) -> Result<Vec<PathBuf>> {
+    let window = HWND(window.raw() as *mut c_void);
     // SAFETY: the class id is that of the shell windows object, which is
     // not aggregated.
     let windows: IShellWindows =

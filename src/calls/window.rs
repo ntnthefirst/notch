@@ -2,10 +2,31 @@
 
 use std::fmt;
 
+use crate::strings::{Lang, Text};
+
 /// The number Windows knows a window by. It means nothing by itself; the
 /// host hands it back to the platform layer to bring that window in front.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct WindowId(pub isize);
+
+/// Why a window did not come in front.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NotRaised {
+    /// It was closed in the meantime.
+    Gone,
+    /// Windows kept the screen as it was.
+    Refused,
+}
+
+impl NotRaised {
+    /// A short sentence for the user.
+    pub fn sentence(self, lang: Lang) -> &'static str {
+        match self {
+            Self::Gone => Text::WindowGone.get(lang),
+            Self::Refused => Text::WindowNotRaised.get(lang),
+        }
+    }
+}
 
 /// A visible top-level window.
 #[derive(Clone, PartialEq, Eq)]

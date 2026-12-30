@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::PWSTR;
 
 use super::window_facts::process_of;
-use crate::calls::{OpenWindow, WindowId};
+use crate::calls::{NotRaised, OpenWindow, WindowId};
 use crate::theme::calls as limits;
 
 /// A class name is at most 256 characters.
@@ -145,23 +145,26 @@ fn lossy(text: &[u16], length: i32) -> String {
 }
 
 /// Brings a window in front, restoring it first when it is minimised.
-/// Returns whether Windows did it.
 ///
 /// Call this only in answer to a click by the user. Windows allows it
 /// then, because the click made this app the one the user is working
 /// with; at any other time it would be refused or would take the screen
 /// away from the user.
-pub fn bring_to_front(window: WindowId) -> bool {
+pub fn bring_to_front(window: WindowId) -> Result<(), NotRaised> {
     let handle = HWND(window.0 as *mut c_void);
     // SAFETY: all of these accept any value as a window and do nothing
     // for one that is no longer a window.
     unsafe {
         if !IsWindow(handle).as_bool() {
-            return false;
+            return Err(NotRaised::Gone);
         }
         if IsIconic(handle).as_bool() {
             let _ = ShowWindow(handle, SW_RESTORE);
         }
-        SetForegroundWindow(handle).as_bool()
+        if SetForegroundWindow(handle).as_bool() {
+            Ok(())
+        } else {
+            Err(NotRaised::Refused)
+        }
     }
 }

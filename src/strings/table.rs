@@ -798,4 +798,15 @@ texts! {
     /// This and the next are followed by the code Windows gave.
     FileOpenFailed => "Dit bestand openen lukt niet.", "This file could not be opened.";
     LinkOpenFailed => "Deze link openen lukt niet.", "This link could not be opened.";
+    /// Who uses the microphone and the camera cannot be told. Followed by
+    /// the code Windows gave.
+    CallsUnread => "Notch kan niet zien of je in gesprek bent.",
+        "Notch cannot see whether you are in a call.";
+    /// The window of a call that was closed in the meantime.
+    WindowGone => "Dit venster is er niet meer.", "This window is no longer there.";
+    WindowNotRaised => "Dit venster naar voren halen lukt niet.",
+        "This window could not be brought to the front.";
+    /// The files selected in Explorer. Followed by the code Windows gave.
+    SelectionUnread => "De selectie in Verkenner lezen lukt niet.",
+        "The selection in Explorer could not be read.";
 }
