@@ -2094,3 +2094,134 @@ background, and a scene draws the tiles with painted icons.
   for an app Windows has no icon for.
 - Why by hand: the scenes draw only painted icons, and nothing in the
   tests looks at the apps on your PC.
+- Why by hand: the scenes draw only icons of Windows itself, and nothing
+  in the tests looks at the apps on your PC.
+
+## Home and the small notch
+
+These checks need the pages in the panel window: the notch shows on
+screen, and the panel opens on the home page. Until that is wired up they
+cannot be done. What each state looks like, what every control asks for
+and where the keyboard goes is tested in the background; the scenes
+`small-notch`, `home-*` and `panel-*` show the pictures.
+
+### Swiping, scrolling and clicking on the small notch
+
+- Status: unverified
+- Needs: a music app with a list that plays. A touchpad for step 3.
+- Appears: the small notch at the top centre of the screen. This changes
+  what you hear: the track and the volume.
+- Steps:
+  1. Play something. Look at the small notch.
+  2. Press on it with the mouse, drag to the left and let go. Then drag to
+     the right.
+  3. Rest the pointer on it and swipe sideways with two fingers, once with
+     a long flick that coasts on.
+  4. Turn the mouse wheel up a few notches, then down. Then turn it fast.
+  5. Click it with the middle button. Turn the wheel up one notch.
+  6. Click it. Close the panel with Escape. Then rest the pointer on it
+     without a click.
+  7. Pause the music, and wait ten minutes.
+- Pass:
+  - Step 1: the artwork stands on the left and a waveform on the right that
+    moves with the sound, not by itself. Nothing else is on it.
+  - Step 2: left is the next track, right the one before. The panel does
+    not open.
+  - Step 3: one track per swipe, also with the long flick.
+  - Step 4: the volume shows for a moment in the place of the music and
+    matches what you hear. A calm turn goes in steps of two percent, a fast
+    one covers more. Afterwards the music is back.
+  - Step 5: the sound goes off and the speaker is struck through; the
+    wheel turns it on again.
+  - Step 6: both open the panel.
+  - Step 7: while paused the bars are a row of dots. After ten minutes the
+    date and the time are there.
+- Why by hand: tests never touch your music, the volume or the real
+  mouse, and a touchpad cannot be imitated.
+
+### The small notch shows what matters most
+
+- Status: unverified
+- Needs: a calendar with an event that starts in about twelve minutes, and
+  a call you can start by yourself.
+- Appears: the small notch.
+- Steps:
+  1. Play music and wait until the event is ten minutes away.
+  2. Start the call before the event is two minutes away.
+  3. Wait until the event has started, and five minutes more.
+  4. End the call.
+- Pass: between ten and two minutes before the event the notch shows its
+  name and the minutes left. The call takes its place, and gives it back
+  two minutes before the start, whatever else goes on. Five minutes after
+  the start the call is there, and after the call the music. Nothing
+  flickers back and forth between two things.
+- Why by hand: the choice is tested for every combination, but not with a
+  real call and a real calendar at the same time.
+
+### The artwork travels into the page
+
+- Status: unverified
+- Appears: the notch, the panel, and the notch again.
+- Steps:
+  1. Play something with artwork. Open the panel by a click on the notch,
+     and close it again. Do this five times, once in the middle of the
+     movement.
+  2. Open the panel while the music is paused.
+  3. Turn off animation effects in the accessibility settings of Windows,
+     and do step 1 once more.
+- Pass:
+  - Step 1: there is one picture, and it grows from its place on the notch
+    into its place on the page without a jump, a second copy or a flash.
+    The small tile of the music app comes with the page. A soft light in
+    the colour of the picture goes on around it once it has arrived. In
+    the middle of the movement it turns around from where it is.
+  - Step 2: the same, without the light.
+  - Step 3: the picture is at its place at once.
+- Why by hand: the pictures of the scenes show single moments. Whether the
+  movement is smooth only shows on a display.
+
+### Home in daily use
+
+- Status: unverified
+- Needs: at least one calendar with events this week.
+- Appears: the panel, until you close it.
+- Steps:
+  1. Open the panel at arm's length, and look away after a second. What did
+     you see first?
+  2. Use previous, play and next. Then play a video in a browser that has
+     no next track.
+  3. Compare the week and the two events with your own calendar.
+  4. Within ten minutes before a meeting with a link, press the button to
+     join.
+  5. Swipe to another page and back, with the mouse beside the controls and
+     with two fingers.
+  6. Press Tab a few times, Left and Right, Ctrl+Tab, and Escape.
+- Pass:
+  - Step 1: the artwork, then today and the time. Nothing shouts.
+  - Step 2: each button does what it says at once; play turns into pause.
+    With the video, buttons it does not support are not there, and play
+    stays at its place.
+  - Step 3: today is blue, the weekend a quiet red, each dot has the colour
+    of a calendar with something on that day. The events are the next two,
+    with the right times.
+  - Step 4: the browser or the meeting app opens the right meeting.
+  - Step 5: the page follows the mouse one to one and gives a little at
+    the ends. One swipe is one page.
+  - Step 6: a ring shows where the keyboard is, a page you come back to has
+    it where you left it, and Escape closes the panel.
+- Why by hand: judging the first look, feeling a swipe and opening a real
+  meeting are for a person.
+
+### The week moves on at midnight
+
+- Status: unverified
+- Appears: the panel, over midnight. Best on a Sunday, when the whole week
+  changes as well.
+- Steps: open the panel at 23:58 with nothing playing, keep the pointer on
+  it and wait until 00:01.
+- Pass: at midnight the blue day moves to the next one, the time and the
+  date on the right change with it, and the events are those of the new
+  day. On Sunday the strip changes to the new week and Monday is blue.
+  Nothing else moves.
+- Why by hand: the test does this with a clock of its own, not with that of
+  Windows.
