@@ -5,6 +5,7 @@
 pub mod adapters;
 pub mod app_launch;
 pub mod audio;
+pub mod bitmap;
 pub mod codepage;
 pub mod com;
 pub mod consent_store;
@@ -24,6 +25,7 @@ pub mod process;
 pub mod random;
 pub mod registry;
 pub mod sockets;
+pub mod thumbnails;
 pub mod time;
 pub mod windows_list;
 
