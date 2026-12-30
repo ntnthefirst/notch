@@ -17,6 +17,12 @@ impl NoteId {
     pub(super) const fn new(number: u64) -> Self {
         Self(number)
     }
+
+    /// A number that stays with the note while the app runs, for naming
+    /// what stands for it on screen.
+    pub const fn number(self) -> u64 {
+        self.0
+    }
 }
 
 /// Changes of a note that are not written yet.
@@ -163,6 +169,12 @@ impl Note {
     /// list when the item is still empty.
     pub fn press_enter(&mut self, now_ms: u64) -> bool {
         self.edit(now_ms, checklist::enter)
+    }
+
+    /// Backspace: at the start of a checklist item the box goes as a
+    /// whole, so no half of one is left behind.
+    pub fn press_backspace(&mut self, now_ms: u64) -> bool {
+        self.edit(now_ms, checklist::backspace)
     }
 
     /// Ticks or unticks the checklist item on the line that holds the

@@ -48,7 +48,7 @@ pub(super) fn read(text: &str, line: Range<usize>) -> Option<CheckLine> {
 }
 
 /// Every checklist line of a text, from top to bottom.
-pub(super) fn all(text: &str) -> Vec<CheckLine> {
+pub fn all(text: &str) -> Vec<CheckLine> {
     lines::ranges(text)
         .filter_map(|line| read(text, line))
         .collect()
@@ -79,6 +79,18 @@ pub(super) fn shortcut(editor: &mut Editor) -> bool {
         "- " => editor.replace(start..caret, "[ ] "),
         "[]" => editor.replace(start..caret, OPEN),
         _ => false,
+    }
+}
+
+/// What Backspace does: right behind a box it takes the box, anywhere
+/// else one character.
+pub(super) fn backspace(editor: &mut Editor) -> bool {
+    let (text, caret) = (editor.text(), editor.caret());
+    let check = read(text, lines::containing(text, caret))
+        .filter(|check| !editor.has_selection() && caret == check.item.start);
+    match check {
+        Some(check) => editor.replace(check.mark.start..caret, ""),
+        None => editor.backspace(),
     }
 }
 
@@ -144,6 +156,15 @@ mod tests {
         ] {
             assert_eq!(read_line(line), None, "{line:?}");
         }
+    }
+
+    #[test]
+    fn backspace_behind_a_box_takes_the_whole_box() {
+        let mut editor = Editor::with_text(crate::edit::Mode::MultiLine, "a\n[x] ");
+        assert!(backspace(&mut editor));
+        assert_eq!(editor.text(), "a\n");
+        assert!(backspace(&mut editor));
+        assert_eq!(editor.text(), "a");
     }
 
     #[test]

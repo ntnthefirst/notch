@@ -20,6 +20,7 @@
 
 mod autosave;
 mod format;
+mod last;
 mod report;
 mod stamp;
 #[cfg(test)]

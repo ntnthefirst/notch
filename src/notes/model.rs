@@ -13,6 +13,7 @@
 
 mod checklist;
 mod disk;
+mod mirror;
 mod note;
 
 #[cfg(test)]
@@ -20,8 +21,9 @@ mod tests;
 
 use std::cmp::Reverse;
 
-pub use checklist::CheckLine;
+pub use checklist::{CheckLine, all as check_lines};
 pub(super) use disk::Stored;
+pub use mirror::Stamp;
 pub use note::{Note, NoteId, Unsaved};
 
 use crate::strings::Text;
