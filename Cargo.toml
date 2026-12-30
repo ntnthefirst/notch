@@ -71,6 +71,11 @@ path = "tests/scenes.rs"
 required-features = ["dev"]
 
 [[test]]
+name = "settings_window"
+path = "tests/settings_window.rs"
+required-features = ["dev"]
+
+[[test]]
 name = "system"
 path = "tests/system.rs"
 required-features = ["dev"]

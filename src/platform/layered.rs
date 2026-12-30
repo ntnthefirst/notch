@@ -113,6 +113,12 @@ impl Surface {
         self.size
     }
 
+    /// The context that holds the picture, for a window that paints it
+    /// itself.
+    pub(super) fn dc(&self) -> HDC {
+        self.dc.0
+    }
+
     /// Draws one frame on the surface, on top of what is already there.
     pub fn draw<T>(
         &self,

@@ -15,7 +15,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         labels: [Text::PrefsAutomatic, Text::PrefsGlass, Text::PrefsSolid]
             .map(|text| cx.say(text))
             .to_vec(),
-        chosen: index(&Surface::ALL, cx.model.settings.appearance.surface),
+        chosen: index(Surface::ALL, cx.model.settings.appearance.surface),
     };
     vec![
         Line::new(SURFACE, cx.say(Text::PrefsSurface))

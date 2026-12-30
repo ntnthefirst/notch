@@ -1,6 +1,7 @@
 //! What the user does with the window, and what that asks of the app.
 
 use super::{CONTENT, SIDE, Screen};
+use crate::accessibility::Request;
 use crate::hotkeys::Action as Hotkey;
 use crate::pages::input::{Input, Wheel};
 use crate::pages::typing::Typing;
@@ -10,7 +11,7 @@ use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Action, Event, Id, Phase, Pointed, Stroke, Typed};
 
 use super::super::effect::SettingsEffect;
-use super::super::fields::LINK;
+use super::super::fields::{self, LINK};
 use super::super::first_run;
 use super::super::model::Model;
 use super::super::sections::{self, Act, Section};
@@ -43,6 +44,32 @@ impl Screen {
                 self.state.record(None);
                 self.event(Event::Blur, now, false, model, &mut out);
             }
+        }
+        out
+    }
+
+    /// What a screen reader asked for.
+    pub fn request(
+        &mut self,
+        request: Request,
+        model: &Model,
+        pace: Pace,
+        now: f64,
+    ) -> Vec<SettingsEffect> {
+        let mut out = Vec::new();
+        match request {
+            Request::Act(action) => self.act(action, false, model, &mut out),
+            Request::Focus(id) => {
+                self.kit.interaction_mut().set_focus(Some(id), true);
+                self.scroll_to(id, now, pace);
+            }
+            Request::Type { id, text } => {
+                if let Some(editor) = self.state.fields.get_mut(id) {
+                    *editor = fields::filled(&text);
+                    self.state.bad_link = false;
+                }
+            }
+            Request::Reveal(id) => self.scroll_to(id, now, pace),
         }
         out
     }

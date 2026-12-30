@@ -2707,3 +2707,37 @@ Run these together with the checks under "Clipboard" above.
     up in the note.
 - Why by hand: a real drag and a real input method need the visible
   desktop.
+## The settings window
+
+Unverified: it has only been drawn off screen and worked by messages on a
+hidden desktop. Do these once the app opens it.
+
+- Steps:
+  1. Open the settings from the tray, and again while they are open.
+  2. Look at the title bar and the taskbar button. Switch Windows apps to
+     light, then back.
+  3. Resize, move to a second display with another scaling, close and open
+     again.
+  4. Under General, change a shortcut. Try one another program holds.
+  5. Under Pages, drag a page to another place with the mouse and a
+     touchpad.
+  6. Under Calendar, paste a link with Ctrl+V and add it.
+  7. Walk through every section with the keyboard, then with Narrator.
+  8. Type a name with an input method or with dead keys.
+  9. On a new profile, go through the first run.
+- Pass:
+  - Step 1: one window, which comes to the front.
+  - Step 2: a title bar in Windows' own light or dark, the app's icon.
+  - Step 3: sharp at both scalings, the same place and size after reopening,
+     never smaller than its contents allow.
+  - Step 4: the new keys work at once; a taken one is explained and the old
+     one keeps working.
+  - Step 5: the page follows the pointer.
+  - Step 6: only the server and the name show afterwards.
+  - Step 7: everything is reached and read by name.
+  - Step 8: the text comes out as typed. Text being composed is not shown in
+     the field until it is done.
+  - Step 9: three screens, nothing switched on without a click, and they do
+     not come back.
+- Why by hand: focus, the taskbar, two displays, touchpads and screen
+  readers cannot be tried without the visible desktop.

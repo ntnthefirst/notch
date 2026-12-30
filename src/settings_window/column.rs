@@ -6,7 +6,7 @@ mod controls;
 
 use super::block::{Below, Block, Lead, Line};
 use super::fields::Fields;
-use crate::geometry::Rect;
+use crate::geometry::{Point, Rect};
 use crate::pages::text;
 use crate::render::Result;
 use crate::theme::kit::{CONTROL, ICON_BUTTON, RADIUS_ROW, SPACE, SPACE_TIGHT};
@@ -237,22 +237,7 @@ fn row(ui: &mut Ui<'_>, line: &Line, place: Rect, fields: &Fields) -> Result<()>
         Rect::new(top.left(), top.top(), room.lead, top.height())
     };
     lead(ui, &line.lead, beside)?;
-    if room.title > 0.0 {
-        let rect = Rect::new(left, words_top, room.words, room.title);
-        let label = Label::new(&line.title)
-            .lines(TITLE_LINES)
-            .id(line.key.child("title"));
-        ui.label(rect, label)?;
-    }
-    if room.note > 0.0 {
-        let rect = Rect::new(left, words_top + room.title + gap, room.words, room.note);
-        let label = Label::new(&line.note)
-            .style(CAPTION)
-            .tone(line.note_tone)
-            .lines(NOTE_LINES)
-            .id(line.key.child("note"));
-        ui.label(rect, label)?;
-    }
+    words(ui, line, &room, Point::new(left, words_top))?;
     let (wide, high) = room.control;
     if wide > 0.0 {
         let rect = if room.stacked {
@@ -270,6 +255,32 @@ fn row(ui: &mut Ui<'_>, line: &Line, place: Rect, fields: &Fields) -> Result<()>
         let rect = Rect::new(left, under, inner.right() - left, high);
         controls::below(ui, below, rect, fields)?;
         under += high + SPACE;
+    }
+    Ok(())
+}
+
+/// The title of a row and, under it, its explanation.
+fn words(ui: &mut Ui<'_>, line: &Line, room: &Room, at: Point) -> Result<()> {
+    let gap = if room.title > 0.0 && room.note > 0.0 {
+        WORDS_GAP
+    } else {
+        0.0
+    };
+    if room.title > 0.0 {
+        let rect = Rect::new(at.x, at.y, room.words, room.title);
+        let label = Label::new(&line.title)
+            .lines(TITLE_LINES)
+            .id(line.key.child("title"));
+        ui.label(rect, label)?;
+    }
+    if room.note > 0.0 {
+        let rect = Rect::new(at.x, at.y + room.title + gap, room.words, room.note);
+        let label = Label::new(&line.note)
+            .style(CAPTION)
+            .tone(line.note_tone)
+            .lines(NOTE_LINES)
+            .id(line.key.child("note"));
+        ui.label(rect, label)?;
     }
     Ok(())
 }

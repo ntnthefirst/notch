@@ -25,7 +25,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             .iter()
             .map(|one| format!("{} {}", one.minutes(), cx.say(Text::PrefsMinutes)))
             .collect(),
-        chosen: index(&Length::ALL, focus.length),
+        chosen: index(Length::ALL, focus.length),
     };
     let add = Press::new(ADD, cx.say(Text::PrefsAdd))
         .disabled(cx.state.fields.app.text().trim().is_empty());

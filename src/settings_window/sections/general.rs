@@ -27,14 +27,14 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         ]
         .map(|text| cx.say(text))
         .to_vec(),
-        chosen: index(&Language::ALL, general.language),
+        chosen: index(Language::ALL, general.language),
     };
     let mode = Control::Choice {
         id: MODE,
         labels: [Text::PrefsAutoHide, Text::PrefsAlways]
             .map(|text| cx.say(text))
             .to_vec(),
-        chosen: index(&Mode::ALL, general.mode),
+        chosen: index(Mode::ALL, general.mode),
     };
     let mut blocks = vec![
         Line::new(LANGUAGE, cx.say(Text::PrefsLanguage))
