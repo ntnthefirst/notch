@@ -12,18 +12,15 @@ use windows::Win32::Foundation::{
     WINCODEC_ERR_UNSUPPORTEDPIXELFORMAT,
 };
 use windows::Win32::Graphics::Imaging::{
-    CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA,
-    IWICBitmapEncoder, IWICBitmapFrameEncode, IWICFormatConverter, IWICImagingFactory,
-    WICBitmapDitherTypeNone, WICBitmapEncoderNoCache, WICBitmapPaletteTypeCustom,
-    WICDecodeMetadataCacheOnDemand, WICRect,
+    GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, IWICBitmapEncoder,
+    IWICBitmapFrameEncode, IWICFormatConverter, IWICImagingFactory, WICBitmapDitherTypeNone,
+    WICBitmapEncoderNoCache, WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand, WICRect,
 };
-use windows::Win32::System::Com::{
-    CLSCTX_INPROC_SERVER, CoCreateInstance, IStream, STREAM_SEEK_END, STREAM_SEEK_SET,
-};
-use windows::Win32::UI::Shell::SHCreateMemStream;
+use windows::Win32::System::Com::IStream;
 use windows::core::{Error, Result};
 
 use super::com::{Apartment, Threading};
+use super::stream;
 use crate::clipboard::pixels::BYTES_PER_PIXEL;
 
 /// What packing and unpacking need. Make one where the work is done and
@@ -36,11 +33,9 @@ pub struct Codec {
 
 impl Codec {
     pub fn new() -> Result<Self> {
+        // First, because the factory needs COM on this thread.
         let com = Apartment::enter(Threading::Single)?;
-        // SAFETY: COM is initialised on this thread, by `com` above, and
-        // the class id is a valid GUID.
-        let wic =
-            unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }?;
+        let wic = super::wic::factory()?;
         Ok(Self { wic, _com: com })
     }
 
@@ -92,8 +87,7 @@ impl Codec {
         if height == 0 {
             return Err(Error::from(E_INVALIDARG));
         }
-        // SAFETY: with no initial content the call has no preconditions.
-        let stream = unsafe { SHCreateMemStream(None) }.ok_or(Error::from(E_OUTOFMEMORY))?;
+        let stream = stream::in_memory()?;
         let mut format = GUID_WICPixelFormat32bppBGRA;
         // SAFETY: every object is a live COM object and every pointer is
         // to a local that outlives its call. The calls follow the order
@@ -205,27 +199,8 @@ impl Writer<'_> {
             self.frame.Commit()?;
             self.encoder.Commit()?;
         }
-        read_all(&self.stream)
+        stream::contents(&self.stream)
     }
-}
-
-/// Everything written to a memory stream so far.
-fn read_all(stream: &IStream) -> Result<Vec<u8>> {
-    let mut length = 0_u64;
-    // SAFETY: the stream is a live COM object and `length` is valid for
-    // the write.
-    unsafe {
-        stream.Seek(0, STREAM_SEEK_END, Some(&mut length))?;
-        stream.Seek(0, STREAM_SEEK_SET, None)?;
-    }
-    let wanted = u32::try_from(length).map_err(|_| Error::from(E_OUTOFMEMORY))?;
-    let mut bytes = vec![0_u8; wanted as usize];
-    let mut read = 0_u32;
-    // SAFETY: the buffer holds `wanted` bytes, which is what the call may
-    // write at most, and `read` is valid for the write.
-    unsafe { stream.Read(bytes.as_mut_ptr().cast(), wanted, Some(&mut read)) }.ok()?;
-    bytes.truncate(read as usize);
-    Ok(bytes)
 }
 
 #[cfg(test)]

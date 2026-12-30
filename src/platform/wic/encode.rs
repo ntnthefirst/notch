@@ -13,12 +13,12 @@ use windows::Win32::Graphics::Imaging::{
     IWICPixelFormatInfo, WICBitmapDitherTypeErrorDiffusion, WICBitmapEncoderNoCache,
     WICBitmapPaletteTypeCustom, WICConvertBitmapSource, WICRect,
 };
+use windows::Win32::System::Com::IStream;
 use windows::Win32::System::Com::StructuredStorage::{IPropertyBag2, PROPBAG2};
-use windows::Win32::System::Com::{IStream, STREAM_SEEK_END, STREAM_SEEK_SET};
-use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::core::{Error, GUID, HSTRING, Interface, PWSTR, Result, VARIANT};
 
 use super::{Failure, Picture, Pixels, pixels};
+use crate::platform::stream;
 use crate::theme::convert::{GIF_ALPHA_THRESHOLD, GIF_COLOURS, STRIP_BYTES};
 
 /// A picture format that can be written.
@@ -78,8 +78,7 @@ pub(super) fn to_jpeg_bytes(
     quality: u8,
     keep_going: &mut dyn FnMut(f32) -> bool,
 ) -> std::result::Result<Vec<u8>, Failure> {
-    // SAFETY: a stream in memory with no initial content.
-    let stream = unsafe { SHCreateMemStream(None) }.ok_or(Error::from(E_OUTOFMEMORY))?;
+    let stream = stream::in_memory()?;
     let container = Container::Jpeg;
     encode(
         picture,
@@ -87,30 +86,7 @@ pub(super) fn to_jpeg_bytes(
         Encoding { container, quality },
         keep_going,
     )?;
-    Ok(read_all(&stream)?)
-}
-
-fn read_all(stream: &IStream) -> Result<Vec<u8>> {
-    let mut size = 0;
-    // SAFETY: `size` is a valid place for the position at the end.
-    unsafe {
-        stream.Seek(0, STREAM_SEEK_END, Some(&mut size))?;
-        stream.Seek(0, STREAM_SEEK_SET, None)?;
-    }
-    let mut bytes = vec![0_u8; usize::try_from(size).map_err(|_| Error::from(E_OUTOFMEMORY))?];
-    let mut filled = 0;
-    while filled < bytes.len() {
-        let rest = &mut bytes[filled..];
-        let wanted = u32::try_from(rest.len()).unwrap_or(u32::MAX);
-        let mut got = 0;
-        // SAFETY: `rest` is valid for writing `wanted` bytes.
-        unsafe { stream.Read(rest.as_mut_ptr().cast(), wanted, Some(&mut got)) }.ok()?;
-        if got == 0 {
-            return Err(E_FAIL.into());
-        }
-        filled += got as usize;
-    }
-    Ok(bytes)
+    Ok(stream::contents(&stream)?)
 }
 
 fn encode(

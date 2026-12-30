@@ -45,6 +45,7 @@ pub mod registry_keys;
 pub mod registry_value;
 pub mod service_window;
 pub mod sockets;
+pub mod stream;
 pub mod thumbnails;
 pub mod time;
 pub mod win_event;
