@@ -1,5 +1,7 @@
 //! Plain geometry in device-independent pixels (1 DIP = 1/96 inch).
 
+mod rect;
+
 /// A position, measured from the top-left corner.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Point {
