@@ -10,6 +10,8 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::core::Result;
 
+use crate::appicons::gray::scale_if_straight;
+
 const BYTES_PER_PIXEL: usize = 4;
 /// Offsets of the colours and of alpha within one pixel.
 const COLOURS: std::ops::Range<usize> = 0..3;
@@ -90,6 +92,16 @@ fn opaque_if_alpha_is_unused(bgra: &mut [u8]) {
     }
 }
 
+/// A picture from the bytes of a bitmap of the shell. A thumbnail has its
+/// colours scaled by the alpha, but the icon the shell gives for a file
+/// without one mostly does not. Cut down to the alpha instead of scaled,
+/// its soft edges would light up.
+fn from_shell(width: u32, height: u32, mut bgra: Vec<u8>) -> Option<Pixels> {
+    opaque_if_alpha_is_unused(&mut bgra);
+    scale_if_straight(&mut bgra);
+    Pixels::new(width, height, bgra)
+}
+
 /// How GDI is told about 32-bit pixels in rows from the top.
 fn top_down(width: u32, height: u32) -> BITMAPINFO {
     BITMAPINFO {
@@ -153,9 +165,8 @@ impl Bitmap {
 
     /// The pixels of the bitmap.
     pub(super) fn to_pixels(&self) -> Result<Pixels> {
-        let (width, height, mut bgra) = self.to_bgra()?;
-        opaque_if_alpha_is_unused(&mut bgra);
-        Pixels::new(width, height, bgra).ok_or(E_FAIL.into())
+        let (width, height, bgra) = self.to_bgra()?;
+        from_shell(width, height, bgra).ok_or(E_FAIL.into())
     }
 
     /// The width, the height and the bytes of the bitmap as it holds
@@ -288,6 +299,17 @@ mod tests {
         let mut nothing = [0_u8; 8];
         opaque_if_alpha_is_unused(&mut nothing);
         assert_eq!(nothing, [0; 8]);
+    }
+
+    #[test]
+    fn a_half_transparent_edge_of_an_icon_does_not_light_up() {
+        // A white and a gray pixel, both half there, colours unscaled.
+        let straight = vec![255, 255, 255, 128, 100, 100, 100, 128];
+        let pixels = from_shell(2, 1, straight).unwrap();
+        assert_eq!(pixels.bytes(), [128, 128, 128, 128, 50, 50, 50, 128]);
+        // What is scaled already is not scaled a second time.
+        let again = from_shell(2, 1, pixels.bytes().to_vec()).unwrap();
+        assert_eq!(again, pixels);
     }
 
     #[test]

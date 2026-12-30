@@ -30,28 +30,10 @@ impl Picture {
         })
     }
 
-    /// A picture of the pixels of an icon as the shell hands them out.
-    ///
-    /// The shell does not say whether the colours are scaled by the alpha
-    /// already. Icons mostly come with colours that are not. A colour
-    /// above its alpha cannot be a scaled one, so one such pixel shows
-    /// that the picture still has to be scaled, which is done here. A
-    /// picture without any such pixel is taken as it is: either way it is
-    /// then right, or wrong only by a shade in a few soft pixels.
+    /// A picture of the pixels of an icon as the shell hands them out:
+    /// see [`scale_if_straight`].
     pub fn from_icon(width: u32, height: u32, mut bgra: Vec<u8>) -> Option<Self> {
-        let scaled_by =
-            |channel: u8, alpha: u8| ((u32::from(channel) * u32::from(alpha) + 127) / 255) as u8;
-        let unscaled = bgra
-            .chunks_exact(BYTES_PER_PIXEL)
-            .any(|pixel| pixel[..ALPHA].iter().any(|channel| *channel > pixel[ALPHA]));
-        if unscaled {
-            for pixel in bgra.chunks_exact_mut(BYTES_PER_PIXEL) {
-                let alpha = pixel[ALPHA];
-                for channel in &mut pixel[..ALPHA] {
-                    *channel = scaled_by(*channel, alpha);
-                }
-            }
-        }
+        scale_if_straight(&mut bgra);
         Self::new(width, height, bgra)
     }
 
@@ -60,6 +42,31 @@ impl Picture {
         self.bgra
             .chunks_exact(BYTES_PER_PIXEL)
             .all(|pixel| pixel[ALPHA] == 0)
+    }
+}
+
+/// Scales the colours by the alpha when they are not yet, as in pictures
+/// of icons as the shell hands them out.
+///
+/// The shell does not say whether the colours are scaled by the alpha
+/// already. Icons mostly come with colours that are not. A colour above
+/// its alpha cannot be a scaled one, so one such pixel shows that the
+/// picture still has to be scaled, which is done here. A picture without
+/// any such pixel is taken as it is: either way it is then right, or wrong
+/// only by a shade in a few soft pixels.
+pub fn scale_if_straight(bgra: &mut [u8]) {
+    let scaled_by =
+        |channel: u8, alpha: u8| ((u32::from(channel) * u32::from(alpha) + 127) / 255) as u8;
+    let straight = bgra
+        .chunks_exact(BYTES_PER_PIXEL)
+        .any(|pixel| pixel[..ALPHA].iter().any(|channel| *channel > pixel[ALPHA]));
+    if straight {
+        for pixel in bgra.chunks_exact_mut(BYTES_PER_PIXEL) {
+            let alpha = pixel[ALPHA];
+            for channel in &mut pixel[..ALPHA] {
+                *channel = scaled_by(*channel, alpha);
+            }
+        }
     }
 }
 
