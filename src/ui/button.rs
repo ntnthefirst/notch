@@ -1,0 +1,326 @@
+//! Buttons with a label, with an icon, and chips.
+
+use super::context::{Shown, pressable};
+use super::visuals::Levels;
+use super::{Id, Role, Ui, Value};
+use crate::geometry::{Rect, Size};
+use crate::render::text::TextAlign;
+use crate::render::{Painter, Result};
+use crate::theme::kit::{BUTTON_MIN_WIDTH, BUTTON_PAD, CHIP_PAD, DISABLED_FILL, ICON, PRESS_SCALE};
+use crate::theme::typography::{BODY, CAPTION};
+use crate::theme::{Color, Palette, TextStyle};
+
+/// How much a button asks to be noticed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Emphasis {
+    /// One action among others.
+    Plain,
+    /// The one thing a zone is there for. At most one per zone.
+    Primary,
+    /// No surface until the pointer is on it: for an action beside text.
+    Quiet,
+    /// Deletes or cannot be undone.
+    Danger,
+}
+
+/// A button and its state.
+#[derive(Clone, Copy, Debug)]
+pub struct Button<'t> {
+    /// What it shows, or for a button with an icon, what it is called.
+    pub label: &'t str,
+    pub emphasis: Emphasis,
+    pub disabled: bool,
+    /// For a button that stays in: whether it is in. `None` for a button
+    /// that only does something.
+    pub toggled: Option<bool>,
+    /// Shown as its tooltip. A button with an icon shows its label there
+    /// when this is empty.
+    pub detail: &'t str,
+}
+
+impl<'t> Button<'t> {
+    pub const fn new(label: &'t str) -> Self {
+        Self {
+            label,
+            emphasis: Emphasis::Plain,
+            disabled: false,
+            toggled: None,
+            detail: "",
+        }
+    }
+
+    pub const fn emphasis(self, emphasis: Emphasis) -> Self {
+        Self { emphasis, ..self }
+    }
+
+    pub const fn primary(self) -> Self {
+        self.emphasis(Emphasis::Primary)
+    }
+
+    pub const fn quiet(self) -> Self {
+        self.emphasis(Emphasis::Quiet)
+    }
+
+    pub const fn danger(self) -> Self {
+        self.emphasis(Emphasis::Danger)
+    }
+
+    pub const fn disabled(self, disabled: bool) -> Self {
+        Self { disabled, ..self }
+    }
+
+    pub const fn toggled(self, toggled: bool) -> Self {
+        Self {
+            toggled: Some(toggled),
+            ..self
+        }
+    }
+
+    pub const fn detail(self, detail: &'t str) -> Self {
+        Self { detail, ..self }
+    }
+
+    const fn is_on(&self) -> bool {
+        matches!(self.toggled, Some(true))
+    }
+}
+
+/// The colours of a button in one moment.
+struct Coat {
+    fill: Color,
+    rim: Color,
+    ink: Color,
+}
+
+impl Button<'_> {
+    fn coat(&self, palette: &Palette, levels: &Levels) -> Coat {
+        let clear = palette.fill_hover.alpha(0.0);
+        let on = levels.on.clamp(0.0, 1.0);
+        let (rest, hover, pressed, rim, ink) = match self.emphasis {
+            Emphasis::Plain | Emphasis::Danger => (
+                palette.fill,
+                palette.fill_hover,
+                palette.fill_pressed,
+                palette.rim,
+                if self.emphasis == Emphasis::Danger {
+                    palette.negative
+                } else {
+                    palette.on_fill
+                },
+            ),
+            Emphasis::Primary => (
+                palette.accent_fill,
+                palette.accent_fill_hover,
+                palette.accent_fill_pressed,
+                palette.rim,
+                palette.on_accent,
+            ),
+            Emphasis::Quiet => (
+                clear,
+                palette.fill_hover,
+                palette.fill_pressed,
+                clear,
+                palette.accent,
+            ),
+        };
+        if self.disabled {
+            let fill = if self.emphasis == Emphasis::Quiet {
+                clear
+            } else {
+                palette.fill.faded(DISABLED_FILL)
+            };
+            return Coat {
+                fill,
+                rim: rim.faded(DISABLED_FILL),
+                ink: palette.text_disabled,
+            };
+        }
+        // A button that is in wears the tint, whatever the pointer does.
+        let fill = pressable(rest, hover, pressed, levels).mix(palette.tint, on);
+        let ink = palette.ink(ink, levels.active()).mix(palette.on_tint, on);
+        Coat { fill, rim, ink }
+    }
+}
+
+impl Ui<'_> {
+    /// A button with a label, as high as `rect` and with round ends.
+    pub fn button(&mut self, id: Id, rect: Rect, button: Button<'_>) -> Result<()> {
+        self.capsule(id, rect, button, BODY)
+    }
+
+    /// The width a button takes to show `label` in full.
+    pub fn button_width(&self, label: &str) -> Result<f32> {
+        let width = self.width_of(label, BODY)? + 2.0 * BUTTON_PAD;
+        Ok(width.ceil().max(BUTTON_MIN_WIDTH))
+    }
+
+    /// A chip: a small label that is picked or not.
+    pub fn chip(
+        &mut self,
+        id: Id,
+        rect: Rect,
+        label: &str,
+        picked: bool,
+        disabled: bool,
+    ) -> Result<()> {
+        let chip = Button::new(label).toggled(picked).disabled(disabled);
+        self.capsule(id, rect, chip, CAPTION)
+    }
+
+    /// The width a chip takes to show `label` in full.
+    pub fn chip_width(&self, label: &str) -> Result<f32> {
+        Ok((self.width_of(label, CAPTION)? + 2.0 * CHIP_PAD).ceil())
+    }
+
+    /// A round button around an icon. `glyph` draws the icon in the
+    /// square and the colour it is given.
+    pub fn icon_button(
+        &mut self,
+        id: Id,
+        rect: Rect,
+        button: Button<'_>,
+        glyph: impl FnOnce(&Painter<'_>, Rect, Color) -> Result<()>,
+    ) -> Result<()> {
+        // Without words on it, its name is what there is to explain.
+        let detail = if button.detail.is_empty() {
+            button.label
+        } else {
+            button.detail
+        };
+        let (rect, coat, levels) = self.pressed_surface(id, rect, button.detail(detail));
+        let painter = self.painter;
+        painter.scaled(rect.center(), press_scale(&levels), || {
+            self.surface(rect, rect.height() / 2.0, coat.fill, coat.rim);
+            glyph(painter, rect.centered(Size::new(ICON, ICON)), coat.ink)
+        })
+    }
+
+    fn capsule(&mut self, id: Id, rect: Rect, button: Button<'_>, style: TextStyle) -> Result<()> {
+        let (rect, coat, levels) = self.pressed_surface(id, rect, button);
+        let pad = if style == CAPTION {
+            CHIP_PAD
+        } else {
+            BUTTON_PAD
+        };
+        let painter = self.painter;
+        painter.scaled(rect.center(), press_scale(&levels), || {
+            self.surface(rect, rect.height() / 2.0, coat.fill, coat.rim);
+            let room = Rect::new(
+                rect.left() + pad,
+                rect.top(),
+                (rect.width() - 2.0 * pad).max(0.0),
+                rect.height(),
+            );
+            self.words(room, button.label, style, coat.ink, 1, TextAlign::Center)?;
+            Ok(())
+        })
+    }
+
+    /// Records a button, draws its focus ring, and works out what it
+    /// looks like in this frame.
+    fn pressed_surface(&mut self, id: Id, rect: Rect, button: Button<'_>) -> (Rect, Coat, Levels) {
+        let rect = self.snap_rect(rect);
+        let value = button.toggled.map_or(Value::None, Value::Toggle);
+        self.frame
+            .add(id, Role::Button, rect)
+            .name(button.label)
+            .detail(button.detail)
+            .value(value)
+            .selected(button.is_on())
+            .disabled(button.disabled);
+        let levels = self.look(
+            id,
+            Shown {
+                disabled: button.disabled,
+                on: button.is_on(),
+                ..Shown::default()
+            },
+        );
+        self.focus_ring(rect, rect.height() / 2.0, levels.focus, false);
+        (rect, button.coat(self.env.palette, &levels), levels)
+    }
+}
+
+/// How large a control is drawn while it is held down this far.
+pub(super) fn press_scale(levels: &Levels) -> f32 {
+    1.0 - (1.0 - PRESS_SCALE) * levels.press.clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::color::WHITE;
+    use crate::theme::palette::DARK;
+
+    const REST: Levels = Levels {
+        hover: 0.0,
+        press: 0.0,
+        focus: 0.0,
+        on: 0.0,
+        value: 0.0,
+    };
+    const HOVER: Levels = Levels { hover: 1.0, ..REST };
+    const PRESSED: Levels = Levels {
+        press: 1.0,
+        ..HOVER
+    };
+
+    #[test]
+    fn a_plain_button_lightens_under_the_pointer_and_more_when_held() {
+        let button = Button::new("Opslaan");
+        assert_eq!(button.coat(&DARK, &REST).fill, DARK.fill);
+        assert_eq!(button.coat(&DARK, &HOVER).fill, DARK.fill_hover);
+        assert_eq!(button.coat(&DARK, &PRESSED).fill, DARK.fill_pressed);
+        assert_eq!(button.coat(&DARK, &PRESSED).ink, DARK.on_fill);
+    }
+
+    #[test]
+    fn each_emphasis_has_its_own_surface_and_ink() {
+        let primary = Button::new("Klaar").primary().coat(&DARK, &REST);
+        assert_eq!(
+            (primary.fill, primary.ink),
+            (DARK.accent_fill, DARK.on_accent)
+        );
+        let quiet = Button::new("Meer").quiet();
+        assert_eq!(quiet.coat(&DARK, &REST).fill.a, 0.0);
+        assert_eq!(quiet.coat(&DARK, &REST).ink, DARK.accent);
+        assert_eq!(quiet.coat(&DARK, &HOVER).fill, DARK.fill_hover);
+        let danger = Button::new("Wissen").danger().coat(&DARK, &HOVER);
+        assert_eq!(danger.ink, DARK.negative);
+    }
+
+    #[test]
+    fn a_disabled_button_is_faint_whatever_the_pointer_does() {
+        for button in [Button::new("x"), Button::new("x").primary()] {
+            let coat = button.disabled(true).coat(&DARK, &PRESSED);
+            assert_eq!(coat.ink, DARK.text_disabled);
+            assert_eq!(coat.fill, DARK.fill.faded(DISABLED_FILL));
+        }
+        let quiet = Button::new("x").quiet().disabled(true).coat(&DARK, &REST);
+        assert_eq!(quiet.fill.a, 0.0);
+    }
+
+    #[test]
+    fn a_button_that_is_in_wears_the_tint() {
+        let on = Levels { on: 1.0, ..REST };
+        let coat = Button::new("Vast").toggled(true).coat(&DARK, &on);
+        assert_eq!((coat.fill, coat.ink), (DARK.tint, DARK.on_tint));
+    }
+
+    #[test]
+    fn in_a_contrast_theme_the_label_follows_the_surface() {
+        let theme = Palette {
+            ink_active: Some(Color::rgb(1, 2, 3)),
+            fill_hover: WHITE,
+            ..DARK
+        };
+        let coat = Button::new("x").danger().coat(&theme, &HOVER);
+        assert_eq!((coat.fill, coat.ink), (WHITE, Color::rgb(1, 2, 3)));
+    }
+
+    #[test]
+    fn a_held_button_is_drawn_a_little_smaller() {
+        assert_eq!(press_scale(&REST), 1.0);
+        assert_eq!(press_scale(&PRESSED), PRESS_SCALE);
+    }
+}

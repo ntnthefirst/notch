@@ -1,0 +1,114 @@
+//! Whole frames, drawn into an image in memory: what a frame records and
+//! what it still asks for afterwards.
+
+use super::*;
+use crate::dev::offscreen::Offscreen;
+use crate::geometry::Size;
+use crate::motion::Pace;
+use crate::ui::{Button, Field, Role};
+
+const SIZE: Size = Size::new(200.0, 80.0);
+const BUTTON: Id = Id::new("button");
+const FIELD: Id = Id::new("field");
+const ON_BUTTON: Point = Point::new(40.0, 20.0);
+
+fn page(ui: &mut Ui<'_>) -> Result<()> {
+    let button = Rect::new(8.0, 8.0, 80.0, 28.0);
+    ui.button(BUTTON, button, Button::new("Klaar"))?;
+    let field = Rect::new(8.0, 44.0, 160.0, 28.0);
+    ui.text_field(FIELD, field, &Field::new("Titel", "Melk"))
+}
+
+/// Draws one frame of the page and says what it still asks for.
+fn frame(offscreen: &Offscreen, kit: &mut Kit, env: &Env<'_>) -> Needs {
+    let target = offscreen.target(SIZE, env.scale).unwrap();
+    let (_, needs) = target.draw(|canvas| kit.paint(canvas, env, page)).unwrap();
+    needs
+}
+
+fn stage() -> (Offscreen, Kit) {
+    (Offscreen::new().unwrap(), Kit::new().unwrap())
+}
+
+#[test]
+fn a_frame_records_what_it_drew() {
+    let (offscreen, mut kit) = stage();
+    frame(&offscreen, &mut kit, &Env::dark(1.0, 0.0));
+    let recorded = kit.frame();
+    let button = recorded.get(BUTTON).unwrap();
+    assert_eq!(button.role, Role::Button);
+    assert_eq!(recorded.name(button), "Klaar");
+    let field = recorded.get(FIELD).unwrap();
+    assert_eq!(field.role, Role::TextField);
+    assert_eq!(recorded.name(field), "Titel");
+    assert_eq!(recorded.hit(ON_BUTTON).map(|hit| hit.id), Some(BUTTON));
+}
+
+#[test]
+fn a_frame_at_rest_asks_for_nothing() {
+    let (offscreen, mut kit) = stage();
+    for scale in [1.0, 1.5, 2.0] {
+        assert!(frame(&offscreen, &mut kit, &Env::dark(scale, 0.0)).is_idle());
+    }
+}
+
+#[test]
+fn the_pointer_sets_a_button_moving_until_it_has_arrived() {
+    let (offscreen, mut kit) = stage();
+    frame(&offscreen, &mut kit, &Env::dark(1.0, 0.0));
+    assert_eq!(kit.handle(Event::Move(ON_BUTTON), 1.0), Action::None);
+    assert!(frame(&offscreen, &mut kit, &Env::dark(1.0, 1.0)).animating);
+    assert!(frame(&offscreen, &mut kit, &Env::dark(1.0, 9.0)).is_idle());
+}
+
+#[test]
+fn with_animations_off_nothing_moves() {
+    let (offscreen, mut kit) = stage();
+    let still = |now| Env {
+        pace: Pace::Reduced,
+        ..Env::dark(1.0, now)
+    };
+    frame(&offscreen, &mut kit, &still(0.0));
+    kit.handle(Event::Move(ON_BUTTON), 1.0);
+    assert!(frame(&offscreen, &mut kit, &still(1.0)).is_idle());
+}
+
+#[test]
+fn a_click_is_resolved_against_the_frame_that_was_drawn() {
+    let (offscreen, mut kit) = stage();
+    assert_eq!(kit.handle(Event::Down(ON_BUTTON), 0.0), Action::Unused);
+    frame(&offscreen, &mut kit, &Env::dark(1.0, 0.0));
+    kit.handle(Event::Down(ON_BUTTON), 1.0);
+    assert_eq!(
+        kit.handle(Event::Up(ON_BUTTON), 1.1),
+        Action::Activate(BUTTON)
+    );
+}
+
+#[test]
+fn a_field_with_the_keyboard_only_wakes_for_its_caret() {
+    let (offscreen, mut kit) = stage();
+    kit.interaction_mut().set_focus(Some(FIELD), true);
+    frame(&offscreen, &mut kit, &Env::dark(1.0, 0.0));
+    let needs = frame(&offscreen, &mut kit, &Env::dark(1.0, 9.0));
+    assert!(!needs.animating);
+    assert!(needs.wake_at.is_some_and(|time| time > 9.0));
+    // A caret that does not blink leaves nothing to wake for.
+    let steady = Env {
+        caret_blink: None,
+        ..Env::dark(1.0, 9.0)
+    };
+    assert!(frame(&offscreen, &mut kit, &steady).is_idle());
+}
+
+#[test]
+fn releasing_lets_go_of_text_frame_and_pointer() {
+    let (offscreen, mut kit) = stage();
+    frame(&offscreen, &mut kit, &Env::dark(1.0, 0.0));
+    kit.handle(Event::Move(ON_BUTTON), 1.0);
+    assert!(kit.typesetter().cached() > 0);
+    kit.release();
+    assert_eq!(kit.typesetter().cached(), 0);
+    assert!(kit.frame().elements().is_empty());
+    assert_eq!(kit.interaction().hovered(), None);
+}

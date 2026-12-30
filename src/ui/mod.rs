@@ -1,10 +1,31 @@
 //! The parts every page is built from.
+//!
+//! A page is drawn anew for every frame, by calling one method of [`Ui`]
+//! per element. Each element draws itself and records what it is in the
+//! [`Frame`]; pointer and keyboard are resolved against that record by
+//! [`Interaction`], and come back to the page as an [`Action`]. The
+//! [`Kit`] holds what outlives a frame. How a page puts these together is
+//! described in `docs/ui-kit.md`.
 
+mod button;
+mod context;
+mod field;
 mod frame;
 mod id;
 pub mod interaction;
+mod kit;
+mod label;
 pub mod layout;
+mod store;
+mod tooltip;
+mod visuals;
 
+pub use button::{Button, Emphasis};
+pub use context::{Env, Needs, Ui};
+pub use field::Field;
 pub use frame::{Adding, Element, Frame, Role, Value};
 pub use id::Id;
 pub use interaction::{Action, Event, Interaction, Key, Phase, Pointing};
+pub use kit::Kit;
+pub use label::{Label, Tone};
+pub use visuals::Levels;

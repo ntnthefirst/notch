@@ -1,0 +1,130 @@
+//! The kit a page is drawn with, and what it keeps between frames.
+
+use super::context::{Env, Needs, Ui};
+use super::field::Memory;
+use super::store::Store;
+use super::tooltip::Tip;
+use super::visuals::Visuals;
+use super::{Action, Event, Frame, Id, Interaction};
+use crate::geometry::{Point, Rect};
+use crate::render::text::Typesetter;
+use crate::render::{Canvas, Painter, Result};
+
+/// Everything that outlives a frame: the typesetter with its cache, the
+/// frame that is on screen, where pointer and keyboard are, and how far
+/// every element is into its states. One per panel.
+pub struct Kit {
+    text: Typesetter,
+    frame: Frame,
+    input: Interaction,
+    visuals: Visuals,
+    fields: Store<Memory>,
+    rects: Vec<Rect>,
+    tip: Tip,
+}
+
+impl Kit {
+    pub fn new() -> Result<Self> {
+        Ok(Self {
+            text: Typesetter::new()?,
+            frame: Frame::default(),
+            input: Interaction::default(),
+            visuals: Visuals::default(),
+            fields: Store::default(),
+            rects: Vec::new(),
+            tip: Tip::default(),
+        })
+    }
+
+    /// Draws one frame. `page` draws the elements; the tooltip that is
+    /// due is drawn on top of them. Besides what `page` returns, the
+    /// result says whether another frame is needed and when.
+    pub fn paint<T>(
+        &mut self,
+        canvas: &Canvas<'_>,
+        env: &Env<'_>,
+        page: impl FnOnce(&mut Ui<'_>) -> Result<T>,
+    ) -> Result<(T, Needs)> {
+        let painter = Painter::new(canvas)?;
+        let size = canvas.size();
+        self.frame.clear();
+        let mut ui = Ui {
+            painter: &painter,
+            text: &self.text,
+            env,
+            frame: &mut self.frame,
+            input: &self.input,
+            visuals: &mut self.visuals,
+            fields: &mut self.fields,
+            rects: &mut self.rects,
+            bounds: Rect::new(0.0, 0.0, size.width, size.height),
+            needs: Needs::default(),
+        };
+        let drawn = page(&mut ui).and_then(|drawn| {
+            self.tip.paint(&mut ui)?;
+            Ok(drawn)
+        });
+        let mut needs = ui.needs;
+        // Also after a failure: what was not drawn must not keep moving.
+        self.visuals.sweep();
+        self.fields.sweep();
+        self.input.reconcile(&self.frame, env.now);
+        if let Some(due) = self.input.wake_at(&self.frame, env.now) {
+            needs.wake(due);
+        }
+        Ok((drawn?, needs))
+    }
+
+    /// Takes in something the user did and says what it asks of the page.
+    /// It is resolved against the frame that was drawn last: what the
+    /// user saw when they did it.
+    pub fn handle(&mut self, event: Event, now: f64) -> Action {
+        self.input.handle(&self.frame, event, now)
+    }
+
+    /// The frame that was drawn last: every element, where it is and in
+    /// what state.
+    pub fn frame(&self) -> &Frame {
+        &self.frame
+    }
+
+    pub fn interaction(&self) -> &Interaction {
+        &self.input
+    }
+
+    /// For giving the keyboard to an element, and for forcing states in
+    /// pictures of the kit.
+    pub fn interaction_mut(&mut self) -> &mut Interaction {
+        &mut self.input
+    }
+
+    /// The typesetter, for the text size setting of Windows and for
+    /// measuring text outside a frame.
+    pub fn typesetter(&self) -> &Typesetter {
+        &self.text
+    }
+
+    /// The place in `text` that a point of the panel is nearest to, when
+    /// `text` is what the text field `id` showed in the last frame.
+    pub fn text_index_at(&self, id: Id, text: &str, point: Point) -> Option<usize> {
+        let memory = self.fields.peek(id)?;
+        memory.index_at(&self.text, text, point)
+    }
+
+    /// Lets go of everything that is only needed while the panel shows:
+    /// laid-out text, the last frame, pointer and keyboard.
+    pub fn release(&mut self) {
+        self.text.release();
+        self.frame.clear();
+        self.input.reset();
+        self.visuals.clear();
+        self.fields.clear();
+        self.rects = Vec::new();
+        self.tip = Tip::default();
+    }
+}
+
+// Whole frames need an image in memory, which only the dev tooling has.
+#[cfg(test)]
+#[cfg(feature = "dev")]
+mod tests;
