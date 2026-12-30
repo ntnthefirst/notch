@@ -27,6 +27,7 @@ dev = [
     "windows/Win32_System_JobObjects",
     "windows/Win32_System_ProcessStatus",
     "windows/Win32_System_StationsAndDesktops",
+    "windows/Win32_System_WindowsProgramming",
 ]
 
 # The integration tests drive the dev tooling, so they need its feature.

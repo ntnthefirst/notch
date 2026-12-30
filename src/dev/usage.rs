@@ -1,16 +1,20 @@
 //! What this process costs right now: memory, handles and processor time.
 
 use std::io;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::ProcessStatus::{
     K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
 };
 use windows::Win32::System::Threading::{
-    GR_GDIOBJECTS, GR_USEROBJECTS, GetCurrentProcess, GetGuiResources, GetProcessHandleCount,
-    GetProcessTimes,
+    GR_GDIOBJECTS, GR_USEROBJECTS, GetCurrentProcess, GetCurrentThread, GetGuiResources,
+    GetProcessHandleCount,
 };
+use windows::Win32::System::WindowsProgramming::{QueryProcessCycleTime, QueryThreadCycleTime};
+
+/// How often and how long [`cycles_per_second`] runs flat out.
+const CALIBRATION_TRIES: u32 = 5;
+const CALIBRATION_RUN: Duration = Duration::from_millis(10);
 
 /// One reading of the meters of this process.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,8 +27,12 @@ pub struct Usage {
     pub gdi_objects: u32,
     /// Windows, cursors and other objects of the desktop.
     pub user_objects: u32,
-    /// Processor time used since the process started, on all its threads.
-    pub cpu: Duration,
+    /// Cycles of the processor used since the process started, on all its
+    /// threads. Windows counts these exactly, where the times it keeps are
+    /// only sampled at every tick of its clock and miss a run that fits
+    /// between two ticks. [`cycles_per_second`] tells how much time they
+    /// stand for.
+    pub cycles: u64,
 }
 
 impl Usage {
@@ -53,10 +61,6 @@ impl Usage {
         let mut handles = 0;
         // SAFETY: `handles` is valid for the write.
         unsafe { GetProcessHandleCount(process, &mut handles) }?;
-        let (mut created, mut exited) = (FILETIME::default(), FILETIME::default());
-        let (mut kernel, mut user) = (FILETIME::default(), FILETIME::default());
-        // SAFETY: all four are valid for the write.
-        unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) }?;
         // SAFETY: both calls only read counters of this process.
         let (gdi_objects, user_objects) = unsafe {
             (
@@ -64,20 +68,54 @@ impl Usage {
                 GetGuiResources(process, GR_USEROBJECTS),
             )
         };
+        let mut cycles = 0;
+        // SAFETY: `cycles` is valid for the write.
+        unsafe { QueryProcessCycleTime(process, &mut cycles) }?;
         Ok(Self {
             private_bytes: memory.PrivateUsage as u64,
             handles,
             gdi_objects,
             user_objects,
-            cpu: duration(kernel) + duration(user),
+            cycles,
         })
+    }
+
+    /// The processor time used between an earlier reading and this one, on
+    /// a PC that does `rate` cycles a second.
+    pub fn time_since(&self, earlier: &Self, rate: f64) -> Duration {
+        let cycles = self.cycles.saturating_sub(earlier.cycles);
+        Duration::try_from_secs_f64(cycles as f64 / rate).unwrap_or(Duration::ZERO)
     }
 }
 
-/// A span of time as Windows counts it: in steps of 100 nanoseconds.
-fn duration(time: FILETIME) -> Duration {
-    let steps = (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
-    Duration::from_nanos(steps.saturating_mul(100))
+/// How many cycles one second of running takes on this PC, found by
+/// running flat out for a moment. The best of a few tries counts: being
+/// interrupted can only make a try look slower.
+pub fn cycles_per_second() -> io::Result<f64> {
+    let mut best = 0.0_f64;
+    for _ in 0..CALIBRATION_TRIES {
+        let cycles = thread_cycles()?;
+        let start = Instant::now();
+        while start.elapsed() < CALIBRATION_RUN {
+            std::hint::spin_loop();
+        }
+        let seconds = start.elapsed().as_secs_f64();
+        best = best.max(thread_cycles()?.saturating_sub(cycles) as f64 / seconds);
+    }
+    if best > 0.0 {
+        Ok(best)
+    } else {
+        Err(io::Error::other("the processor counted no cycles"))
+    }
+}
+
+/// The cycles the calling thread has run for.
+fn thread_cycles() -> io::Result<u64> {
+    let mut cycles = 0;
+    // SAFETY: the handle always means the calling thread and needs no
+    // closing, and `cycles` is valid for the write.
+    unsafe { QueryThreadCycleTime(GetCurrentThread(), &mut cycles) }?;
+    Ok(cycles)
 }
 
 #[cfg(test)]
@@ -92,27 +130,18 @@ mod tests {
     }
 
     #[test]
-    fn processor_time_only_grows() {
+    fn cycles_turn_into_the_time_that_was_worked() {
+        let rate = cycles_per_second().unwrap();
+        // Any processor this runs on does between 10 MHz and 100 GHz, also
+        // when the PC is so busy that the try was interrupted a lot.
+        assert!((1e7..1e11).contains(&rate), "{rate}");
         let before = Usage::now().unwrap();
-        let mut sum = 0u64;
-        for step in 0..2_000_000u64 {
-            sum = sum.wrapping_add(std::hint::black_box(step));
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_millis(30) {
+            std::hint::spin_loop();
         }
-        assert!(sum > 0);
-        assert!(Usage::now().unwrap().cpu >= before.cpu);
-    }
-
-    #[test]
-    fn windows_counts_time_in_hundreds_of_nanoseconds() {
-        let time = FILETIME {
-            dwLowDateTime: 10_000_000,
-            dwHighDateTime: 0,
-        };
-        assert_eq!(duration(time), Duration::from_secs(1));
-        let long = FILETIME {
-            dwLowDateTime: 0,
-            dwHighDateTime: 1,
-        };
-        assert_eq!(duration(long), Duration::from_nanos((1u64 << 32) * 100));
+        let worked = Usage::now().unwrap().time_since(&before, rate);
+        assert!(worked > Duration::ZERO);
+        assert_eq!(before.time_since(&before, rate), Duration::ZERO);
     }
 }
