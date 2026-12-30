@@ -16,6 +16,8 @@ use windows::Win32::System::Registry::{
 };
 use windows::core::HSTRING;
 
+use crate::platform::wide::until_null;
+
 /// Text of either kind, handed over as it is stored: a value that holds
 /// `%NAME%` parts keeps them.
 const TEXT: REG_ROUTINE_FLAGS =
@@ -80,9 +82,7 @@ pub(super) fn read_text_in(root: HKEY, key: &str, name: &str) -> Result<Option<S
             )
         };
         if read == ERROR_SUCCESS {
-            let length = text.iter().position(|unit| *unit == 0);
-            text.truncate(length.unwrap_or(text.len()));
-            return Ok(Some(String::from_utf16_lossy(&text)));
+            return Ok(Some(until_null(&text)));
         }
         if read == ERROR_FILE_NOT_FOUND {
             return Ok(None);

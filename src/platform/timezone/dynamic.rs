@@ -8,6 +8,7 @@ use windows::Win32::System::Time::{
 
 use crate::calendar::date::{Date, DateTime, Span, Time, Weekday};
 use crate::calendar::zone::{DaylightPeriod, UtcOffset, YearOffsets};
+use crate::platform::wide::until_null;
 
 /// Windows knows about 140 zones. The limit only stops an enumeration that
 /// would never end.
@@ -45,12 +46,7 @@ pub(super) fn current_zone() -> Option<DYNAMIC_TIME_ZONE_INFORMATION> {
 
 /// The name Windows keeps a zone under.
 pub(super) fn key_name(zone: &DYNAMIC_TIME_ZONE_INFORMATION) -> String {
-    let name = &zone.TimeZoneKeyName;
-    let length = name
-        .iter()
-        .position(|unit| *unit == 0)
-        .unwrap_or(name.len());
-    String::from_utf16_lossy(&name[..length])
+    until_null(&zone.TimeZoneKeyName)
 }
 
 /// The offsets of a zone during one year, or `None` when Windows has no

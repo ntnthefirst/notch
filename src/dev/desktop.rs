@@ -21,6 +21,8 @@ use windows::Win32::System::StationsAndDesktops::{
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::core::{HSTRING, PCWSTR};
 
+use crate::platform::wide::until_null;
+
 /// Every harness desktop has a name that starts with this. A test profile
 /// only runs on a desktop that carries it.
 pub const HARNESS_PREFIX: &str = "NotchTest-";
@@ -74,11 +76,7 @@ fn object_name(object: HANDLE) -> io::Result<String> {
             Some(&mut needed),
         )
     }?;
-    let length = buffer
-        .iter()
-        .position(|unit| *unit == 0)
-        .unwrap_or(buffer.len());
-    Ok(String::from_utf16_lossy(&buffer[..length]))
+    Ok(until_null(&buffer))
 }
 
 /// A hidden desktop, closed again when this value is dropped.

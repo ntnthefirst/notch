@@ -56,6 +56,7 @@ pub mod sockets;
 pub mod stream;
 pub mod thumbnails;
 pub mod time;
+pub mod wide;
 pub mod win_event;
 pub mod window;
 pub mod window_facts;
