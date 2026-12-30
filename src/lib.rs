@@ -5,6 +5,7 @@
 
 pub mod ai;
 pub mod app;
+pub mod appicons;
 pub mod autostart;
 pub mod brand;
 pub mod calendar;
