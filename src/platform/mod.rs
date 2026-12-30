@@ -11,6 +11,7 @@ pub mod app_icon;
 pub mod app_launch;
 pub mod app_packages;
 pub mod apps;
+pub mod artwork;
 pub mod audio;
 pub mod automation;
 pub mod bitmap;
