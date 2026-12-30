@@ -52,6 +52,8 @@ pub struct Host {
     kit: Kit,
     book: Book,
     strip: Strip,
+    /// The page the user chose to have the panel open on.
+    opening: PageId,
     small: Small,
     /// What the small notch shows, kept so it does not flicker.
     ranking: Ranking,
@@ -90,6 +92,7 @@ impl Host {
             kit: Kit::new()?,
             book,
             strip,
+            opening: PageId::Home,
             small: Small::default(),
             ranking: Ranking::default(),
             face: Face::Hidden,
@@ -107,14 +110,25 @@ impl Host {
     /// Takes over which pages show and in what order, from the settings.
     /// The page that is open stays open when it is still among them.
     pub fn set_pages(&mut self, settings: &PageSettings) {
-        let open = self.current();
-        if !self.book.arrange(settings) {
+        self.opening = settings.opening();
+        let open = matches!(self.face, Face::Open | Face::Between)
+            .then(|| self.current())
+            .flatten();
+        if self.book.arrange(settings) {
+            self.strip.recount(self.book.order().len());
+        } else if open.is_some() {
             return;
         }
-        self.strip.recount(self.book.order().len());
-        if let Some(index) = open.and_then(|page| self.book.index_of(page)) {
-            self.strip.jump(index);
+        match open.and_then(|page| self.book.index_of(page)) {
+            Some(index) => self.strip.jump(index),
+            None => self.strip.jump(self.first()),
         }
+    }
+
+    /// Where the page is that the panel opens on. The first one when it
+    /// does not show.
+    fn first(&self) -> usize {
+        self.book.index_of(self.opening).unwrap_or(0)
     }
 
     /// Follows the text size setting of Windows: 1.0 for 100%.
@@ -165,11 +179,11 @@ impl Host {
         self.book.at(self.strip.current())
     }
 
-    /// Chooses the page the panel opens on: `page`, or the first one.
-    /// Call it before the first frame of the panel opening.
+    /// Chooses the page the panel opens on now: `page`, or the one from the
+    /// settings. Call it before the first frame of the panel opening.
     pub fn open(&mut self, page: Option<PageId>) {
         let index = page.and_then(|page| self.book.index_of(page));
-        self.strip.jump(index.unwrap_or(0));
+        self.strip.jump(index.unwrap_or_else(|| self.first()));
         self.focus.clear();
         if let Some(page) = self.current() {
             self.focus.expect(page);
@@ -197,7 +211,7 @@ impl Host {
         self.open_placed.clear();
         self.focus.clear();
         self.swipe = Swipe::default();
-        self.strip.jump(0);
+        self.strip.jump(self.first());
     }
 
     /// What the app has to keep going for what is on screen. Ask after

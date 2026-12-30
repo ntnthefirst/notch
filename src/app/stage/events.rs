@@ -3,6 +3,7 @@
 
 use super::{Late, Stage};
 use crate::app::parts::{Changed, Name};
+use crate::settings::pages::Page;
 
 impl Stage {
     /// A worker of the part with this number has news.
@@ -51,6 +52,13 @@ impl Stage {
     /// The panel shows something else, or may not show at all.
     pub fn follow(&self) {
         self.enter(|_, _| ());
+    }
+
+    /// The page the user chose to have the panel open on.
+    pub fn opening_page(&self) -> Page {
+        self.inner
+            .try_borrow()
+            .map_or(Page::Home, |inner| inner.settings.pages.opening())
     }
 
     /// Shows the window with the settings. Returns whether there is one.

@@ -11,12 +11,12 @@ use notch::platform::message::Message;
 use notch::platform::service_window::{message, timer};
 use notch::platform::window::{self, WindowId};
 use notch::reveal::State;
-use notch::settings::pages::Page;
+use notch::settings::pages::{Opens, Page};
 use notch::ui::Id;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_ESCAPE, VK_TAB};
 use windows::Win32::UI::WindowsAndMessaging::KillTimer;
 
-use crate::support::{App, SETTLE_MS, on_a_hidden_desktop};
+use crate::support::{App, ON_PANEL, SETTLE_MS, on_a_hidden_desktop};
 
 const PLAY: Id = Id::new("media").child("play");
 /// More numbers than the panel gives to its timers.
@@ -159,5 +159,26 @@ fn a_link_opens_beside_the_panel() {
         // An early ring of the timer changes nothing.
         app.deliver(message::TIMER, timer::PARTS, 0);
         app.assert_asleep();
+    });
+}
+
+#[test]
+fn the_panel_opens_on_the_page_the_settings_say() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("opening");
+        app.stage().ask(Ask::Settings(Box::new(|settings| {
+            settings.pages.opens = Opens(Some(Page::Calendar));
+        })));
+        app.stage().ask(Ask::Open(None));
+        app.point_at(ON_PANEL);
+        app.pass(SETTLE_MS);
+        assert_eq!(app.page(), Some(Page::Calendar));
+        app.put_away();
+        // Asked for by name, another page comes. Only this once.
+        app.open(Page::Media);
+        app.put_away();
+        app.stage().ask(Ask::Open(None));
+        app.pass(100);
+        assert_eq!(app.page(), Some(Page::Calendar));
     });
 }

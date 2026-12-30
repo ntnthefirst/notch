@@ -123,10 +123,7 @@ impl Running {
         })?);
         panel.connect(stage.clone());
         let watcher = Rc::new(watch(&service, screen, &parts.desk, &panel));
-        // The list of pages that show is never empty.
-        let home = settings.pages.visible().first().copied();
-        let home = home.unwrap_or(Page::Home);
-        let tray = Rc::new(tray(&service, icon, &panel, &stage, home));
+        let tray = Rc::new(tray(&service, icon, &panel, &stage));
         let shortcuts = Rc::new(shortcuts(&service, hotkeys, &panel));
         // Which shortcuts another program holds is for the settings to
         // show. The panel runs without them.
@@ -227,7 +224,6 @@ fn tray(
     port: Box<dyn crate::tray::Tray>,
     panel: &Rc<Panel>,
     stage: &Rc<Stage>,
-    home: Page,
 ) -> TrayIcon {
     let shown = Rc::downgrade(panel);
     let stage = Rc::downgrade(stage);
@@ -236,12 +232,14 @@ fn tray(
         let Some(panel) = shown.upgrade() else {
             return;
         };
+        let Some(stage) = stage.upgrade() else {
+            return;
+        };
         match command {
-            Command::Open => panel.open_page(home),
+            Command::Open => panel.open_page(stage.opening_page()),
             Command::Settings => {
-                let shown = stage.upgrade().is_some_and(|stage| stage.show_settings());
-                if !shown {
-                    panel.open_page(home);
+                if !stage.show_settings() {
+                    panel.open_page(stage.opening_page());
                 }
             }
             Command::Toggle => panel.toggle(),

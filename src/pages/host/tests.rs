@@ -13,6 +13,7 @@ use crate::pages::scenes::World;
 use crate::pages::scenes::bench::{Bench, NOTCH, PANEL};
 use crate::pages::small::NOTCH as SMALL_NOTCH;
 use crate::pages::{ARTWORK, Effect, Input, Typing, Wheel};
+use crate::settings::pages::Opens;
 use crate::strings::Lang;
 use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Id, Key, Stroke};
@@ -80,6 +81,26 @@ fn the_settings_order_the_pages_and_the_open_one_stays_open() {
     // Only pages that do not exist yet: there is always one to show.
     bench.host.set_pages(&only(&[PageId::Widgets]));
     assert_eq!(bench.host.pages().len(), 1);
+}
+
+#[test]
+fn the_panel_opens_on_the_page_from_the_settings() {
+    let mut host = Host::new().unwrap();
+    let mut settings = PageSettings {
+        opens: Opens(Some(PageId::Media)),
+        ..PageSettings::default()
+    };
+    host.set_pages(&settings);
+    host.open(host.current());
+    assert_eq!(host.current(), Some(PageId::Media));
+    // Another page was asked for this once, and not for the next time.
+    host.open(Some(PageId::Notes));
+    host.hide();
+    assert_eq!(host.current(), Some(PageId::Media));
+    // Switched off, it is no page to open on.
+    settings.set_enabled(PageId::Media, false);
+    host.set_pages(&settings);
+    assert_eq!(host.current(), Some(PageId::Home));
 }
 
 #[test]
