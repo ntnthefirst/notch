@@ -1,0 +1,71 @@
+# What Windows does not let Notch do
+
+Notch is a plain program: no installer package, no admin rights, and only
+the documented parts of Windows. A few things cannot be done that way.
+Each is listed here with what Notch does instead.
+
+New entries go at the end. An entry says what is not possible, why, and
+what happens instead, in that order.
+
+## Notifications arrive with a delay
+
+Windows tells only programs that are installed as a package when a
+notification comes or goes; for Notch the request is refused (error
+`0x80070490`, seen on Windows 11 build 26300).
+
+Instead Notch asks Windows for the list of notifications at a fixed pace:
+every 3 seconds while the panel is open or a call is shown, and every
+15 seconds while the panel is hidden. A notification can therefore show up
+to 15 seconds late in the small notch. Nothing is asked while notifications
+are switched off in Notch or while Windows does not allow reading them.
+
+Every time reading starts, Notch asks for the reports again. When Windows
+gives them and one has been seen to arrive, they are used and the list is
+only asked for once a minute, to notice when the reports stop.
+
+## The Explorer entries are under "Show more options"
+
+The first level of the right-click menu of Windows 11 is open only to
+programs that are installed as a package.
+
+Instead the two entries of Notch are in the classic menu, which opens with
+"Show more options" or with Shift and a right-click. They are only there
+after you switch them on in the settings.
+
+## Screen sharing is not noticed
+
+Windows has no documented way for a program to learn that another program
+shares or records the screen.
+
+Instead Notch stays away while Windows is in presentation mode and while a
+program fills the whole screen: the closest signals there are. A screen
+that is shared from an ordinary window is not noticed.
+
+## The preview with Space is an enlarged thumbnail
+
+Windows has no public way for a program to show a file the way a quick
+look would.
+
+Instead Notch asks Windows for the thumbnail of the file, as large as it
+gives it, and shows that. A file whose kind has no thumbnail shows its
+icon.
+
+## Merging PDFs leaves forms and bookmarks behind
+
+Windows can draw the pages of a PDF but cannot edit one, so Notch puts the
+pages into the new file itself.
+
+It takes every page with what the page needs to look the same. What
+belongs to the document as a whole stays behind: bookmarks, the table of
+contents and fillable form fields. A link to a page that is not in the
+same result does nothing.
+
+## Usage limits of AI tools are not shown
+
+Claude Code, the Claude desktop app and Codex keep no documented file or
+local service from which another program may read how much of a limit is
+used.
+
+Instead Notch shows only what these tools report to it themselves, such as
+a session and a question that waits for you. It does not read their
+private files and does not take over their status line.
