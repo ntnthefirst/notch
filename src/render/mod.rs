@@ -4,6 +4,7 @@
 //! never touch Direct2D themselves. A window and the off-screen images of
 //! the dev tooling share that canvas: each only brings its own render target.
 
+mod bitmap;
 mod canvas;
 mod convert;
 mod factory;
@@ -13,6 +14,7 @@ mod path;
 mod shape;
 pub mod text;
 
+pub use bitmap::Bitmap;
 pub use canvas::{Canvas, draw};
 pub use factory::Factory;
 pub use layers::Fade;

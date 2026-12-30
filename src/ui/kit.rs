@@ -2,6 +2,7 @@
 
 use super::context::{Env, Needs, Ui};
 use super::field::{self, Memory, Stroke, Typed};
+use super::image::Held;
 use super::store::Store;
 use super::tooltip::Tip;
 use super::visuals::Visuals;
@@ -12,14 +13,16 @@ use crate::render::text::Typesetter;
 use crate::render::{Canvas, Painter, Result};
 
 /// Everything that outlives a frame: the typesetter with its cache, the
-/// frame that is on screen, where pointer and keyboard are, and how far
-/// every element is into its states. One per panel.
+/// frame that is on screen, where pointer and keyboard are, how far
+/// every element is into its states, and the pictures the render target
+/// has been handed. One per panel.
 pub struct Kit {
     text: Typesetter,
     frame: Frame,
     input: Interaction,
     visuals: Visuals,
     fields: Store<Memory>,
+    pictures: Store<Option<Held>>,
     rects: Vec<Rect>,
     tip: Tip,
 }
@@ -32,6 +35,7 @@ impl Kit {
             input: Interaction::default(),
             visuals: Visuals::default(),
             fields: Store::default(),
+            pictures: Store::default(),
             rects: Vec::new(),
             tip: Tip::default(),
         })
@@ -57,6 +61,7 @@ impl Kit {
             input: &self.input,
             visuals: &mut self.visuals,
             fields: &mut self.fields,
+            pictures: &mut self.pictures,
             rects: &mut self.rects,
             bounds: Rect::new(0.0, 0.0, size.width, size.height),
             needs: Needs::default(),
@@ -69,6 +74,8 @@ impl Kit {
         // Also after a failure: what was not drawn must not keep moving.
         self.visuals.sweep();
         self.fields.sweep();
+        // A picture that is no longer drawn gives its memory back.
+        self.pictures.sweep();
         self.input.reconcile(&self.frame, env.now);
         if let Some(due) = self.input.wake_at(&self.frame, env.now) {
             needs.wake(due);
@@ -135,13 +142,18 @@ impl Kit {
     }
 
     /// Lets go of everything that is only needed while the panel shows:
-    /// laid-out text, the last frame, pointer and keyboard.
+    /// laid-out text, the last frame, pointer and keyboard, pictures.
+    ///
+    /// A window that replaces its render target calls this first: the
+    /// pictures belong to the render target they were handed to, and
+    /// cannot be drawn on another.
     pub fn release(&mut self) {
         self.text.release();
         self.frame.clear();
         self.input.reset();
         self.visuals.clear();
         self.fields.clear();
+        self.pictures.clear();
         self.rects = Vec::new();
         self.tip = Tip::default();
     }

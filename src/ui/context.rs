@@ -2,6 +2,7 @@
 //! conditions of this frame, and the frame it records itself in.
 
 use super::field::Memory;
+use super::image::Held;
 use super::store::Store;
 use super::visuals::{Levels, Visuals};
 use super::{Adding, Frame, Id, Interaction, Pointing, Role, layout};
@@ -89,6 +90,9 @@ pub struct Ui<'a> {
     pub(super) input: &'a Interaction,
     pub(super) visuals: &'a mut Visuals,
     pub(super) fields: &'a mut Store<Memory>,
+    /// The pictures the render target has, each under the image it is
+    /// drawn in.
+    pub(super) pictures: &'a mut Store<Option<Held>>,
     /// Room for the rectangles of a selection, kept between frames.
     pub(super) rects: &'a mut Vec<Rect>,
     /// The whole drawing area.

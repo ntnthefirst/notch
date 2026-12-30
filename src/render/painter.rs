@@ -240,7 +240,7 @@ pub(super) fn rect_f(rect: Rect) -> D2D_RECT_F {
     }
 }
 
-fn rounded(rect: Rect, radius: f32) -> D2D1_ROUNDED_RECT {
+pub(super) fn rounded(rect: Rect, radius: f32) -> D2D1_ROUNDED_RECT {
     // Direct2D draws nothing sensible for a radius beyond half a side.
     let most = rect.width().min(rect.height()).max(0.0) / 2.0;
     let radius = radius.clamp(0.0, most);

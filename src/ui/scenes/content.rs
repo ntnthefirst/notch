@@ -1,8 +1,9 @@
 //! A list in a scroll area, text fields, progress, rolling numbers, a
-//! tooltip, and the three states of a zone without content.
+//! tooltip, pictures, and the three states of a zone without content.
 
 use std::cell::RefCell;
 
+use super::pictures::{self, Pictures};
 use super::{Sheet, show_acting, stage};
 use crate::dev::scenes::Variant;
 use crate::edit::{Editor, Mode};
@@ -11,7 +12,7 @@ use crate::icons::Icon;
 use crate::motion::Pace;
 use crate::render::text::TextAlign;
 use crate::render::{Canvas, Result};
-use crate::theme::gallery::{COLUMN, HEAD, LIST, NOTE, PAD, SETTLED, STATE, UNDER_WAY};
+use crate::theme::gallery::{COLUMN, HEAD, LIST, NOTE, PAD, PICTURES, SETTLED, STATE, UNDER_WAY};
 use crate::theme::kit::{
     CONTROL, HEADER, ICON_BUTTON, RING, RING_LARGE, RING_SMALL, ROW, ROW_TALL, SLIDER, SPACE_WIDE,
     SPACE_ZONE,
@@ -27,7 +28,7 @@ const COLUMNS: usize = 3;
 
 pub(super) const SIZE: Size = stage(
     COLUMNS as f32 * COLUMN + (COLUMNS - 1) as f32 * PAD,
-    HEAD + HEADER + LIST + PAD + STATE,
+    HEAD + HEADER + LIST + PAD + HEAD + PICTURES + PAD + STATE,
 );
 
 const LIST_ID: Id = Id::new("list");
@@ -85,6 +86,7 @@ struct Moving {
     titles: [Editor; TITLES.len()],
     note: Editor,
     lines: Editor,
+    pictures: Pictures,
 }
 
 impl Moving {
@@ -99,6 +101,7 @@ impl Moving {
             titles,
             note: Editor::with_text(Mode::MultiLine, NOTE_TEXT),
             lines,
+            pictures: Pictures::new(),
         };
         // The list is on its way when the first frame is drawn, so its
         // bar shows.
@@ -178,7 +181,15 @@ fn pose(input: &mut Interaction) {
 }
 
 fn page(ui: &mut Ui<'_>, area: Rect, moving: &mut Moving) -> Result<()> {
-    let [top, states] = column(area, PAD, [Track::Flex(1.0), Track::Fixed(STATE)]);
+    let [top, strip, states] = column(
+        area,
+        PAD,
+        [
+            Track::Flex(1.0),
+            Track::Fixed(HEAD + PICTURES),
+            Track::Fixed(STATE),
+        ],
+    );
     let columns: [Rect; COLUMNS] = row(top, PAD, [Track::Flex(1.0); COLUMNS]);
     let names = ["Lijst", "Tekstvelden", "Voortgang en getallen"];
     let mut bodies = [Rect::EMPTY; COLUMNS];
@@ -190,6 +201,12 @@ fn page(ui: &mut Ui<'_>, area: Rect, moving: &mut Moving) -> Result<()> {
     list(ui, bodies[0], &mut moving.scroll)?;
     fields(ui, bodies[1], moving)?;
     progress(ui, bodies[2], &moving.count)?;
+    let (head, body) = strip.split_top(HEAD, 0.0);
+    ui.label(
+        head,
+        Label::new("Beelden").style(CAPTION).tone(Tone::Tertiary),
+    )?;
+    pictures::draw(ui, body, &moving.pictures)?;
     zone_states(ui, states)
 }
 

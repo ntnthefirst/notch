@@ -25,6 +25,25 @@ pub const LIST: f32 = 364.0;
 pub const NOTE: f32 = 68.0;
 pub const STATE: f32 = 140.0;
 
+/// The pictures on the sheets: the side of one, the room each takes with
+/// its name under it, the side of a small one in a row, and the height of
+/// the strip they stand in.
+pub const TILE: f32 = 64.0;
+pub const TILE_PITCH: f32 = 80.0;
+pub const THUMB: f32 = 36.0;
+pub const PICTURES: f32 = 84.0;
+
+/// A sample picture is made this many pixels high: far larger than it is
+/// shown, as artwork is.
+pub const PICTURE_PX: u32 = 512;
+/// What is on a sample picture: a sun in a sky from dusk to night, the
+/// radius of the sun as a share of the height, and how far down it stands.
+pub const COVER_DUSK: Color = Color::rgb(236, 112, 82);
+pub const COVER_NIGHT: Color = Color::rgb(44, 30, 92);
+pub const COVER_SUN: Color = Color::rgb(255, 214, 150);
+pub const SUN_SHARE: f32 = 0.24;
+pub const SUN_DROP: f32 = 0.6;
+
 /// The widths that long words have to fit in on the sheet about trimming.
 pub const NARROW: f32 = 132.0;
 

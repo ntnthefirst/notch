@@ -4,6 +4,7 @@
 
 mod content;
 mod controls;
+mod pictures;
 mod words;
 
 use super::{Env, Interaction, Kit, Ui};
