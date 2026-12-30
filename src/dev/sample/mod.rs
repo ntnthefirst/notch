@@ -18,6 +18,8 @@ pub mod pictures;
 // One module per feature, each also listed in `features!` below. They are
 // declared here because rustfmt does not read a module a macro declares.
 pub mod calendar;
+pub mod calls;
+pub mod media;
 
 #[cfg(test)]
 mod tests;
@@ -158,6 +160,8 @@ macro_rules! features {
 
 features! {
     Calendar => calendar,
+    Media => media,
+    Calls => calls,
 }
 
 impl Content for Sample {
