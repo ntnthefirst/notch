@@ -1,7 +1,7 @@
 //! What the small notch shows: one thing at each end, on true black. In
 //! DIPs.
 
-use super::kit::{GRID, RING_SMALL, SPACE, SPACE_WIDE};
+use super::kit::{CHIP, GRID, RING_SMALL, SPACE, SPACE_TIGHT, SPACE_WIDE};
 use super::shell::{SMALL_CORNER, SMALL_HEIGHT};
 
 /// Free space between the ends of the notch and what it shows.
@@ -14,6 +14,12 @@ pub const SLOT: f32 = 20.0;
 pub const ART_RADIUS: f32 = SMALL_CORNER - (SMALL_HEIGHT - SLOT) / 2.0;
 pub const ICON: f32 = 16.0;
 pub const RING: f32 = RING_SMALL;
+
+/// The round buttons of a reminder, and the space between them. The
+/// second one stands as far from the end as from the top.
+pub const BUTTON: f32 = CHIP;
+pub const BUTTON_GAP: f32 = SPACE_TIGHT;
+pub const BUTTON_PAD: f32 = (SMALL_HEIGHT - BUTTON) / 2.0;
 
 /// Free space between the slot and the words beside it.
 pub const GAP: f32 = SPACE;

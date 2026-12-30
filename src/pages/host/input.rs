@@ -43,7 +43,12 @@ impl Host {
             _ => {}
         }
         match self.face {
-            Face::Small => self.small.input(&mut self.kit, input, cx, &mut effects),
+            Face::Small => {
+                self.small.input(&mut self.kit, input, cx, &mut effects);
+                if cx.models.reminder.is_some() && effects.contains(&Effect::Open) {
+                    self.open(Some(PageId::Calendar));
+                }
+            }
             Face::Open => self.open_input(input, cx, &mut effects),
             Face::Between | Face::Hidden => self.follow_pointer(input, cx),
         }

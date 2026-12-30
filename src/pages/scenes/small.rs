@@ -17,7 +17,7 @@ use crate::theme::scene::MARGIN;
 use crate::theme::shell::{SMALL_CORNER, SMALL_HEIGHT, SMALL_WIDTH};
 
 const COLUMNS: usize = 2;
-const ROWS: usize = 7;
+const ROWS: usize = 9;
 
 pub(super) const SIZE: Size = Size::new(
     COLUMNS as f32 * (SMALL_WIDTH + MARGIN) + MARGIN,
@@ -33,12 +33,16 @@ enum Gesture {
     MiddleClick,
 }
 
-/// The fourteen states of the sheet, in reading order.
+/// The eighteen states of the sheet, in reading order.
 fn states(lang: Lang) -> [(World, Gesture); COLUMNS * ROWS] {
     let world = || World::new(lang);
     let quiet = || World::quiet(lang);
     let mut no_artwork = world();
     no_artwork.has_artwork = false;
+    let (short, long) = match lang {
+        Lang::Nl => ("Tandarts", "Feestje van tante Godelieve in Oudenaarde"),
+        Lang::En => ("Dentist", "Birthday party of aunt Godelieve in Oudenaarde"),
+    };
     [
         (quiet(), Gesture::None),
         (world(), Gesture::None),
@@ -58,6 +62,10 @@ fn states(lang: Lang) -> [(World, Gesture); COLUMNS * ROWS] {
         (World::before_meeting(lang).at(minutes(6)), Gesture::None),
         (world(), Gesture::ScrollUp),
         (World::long(lang), Gesture::MiddleClick),
+        (world().with_reminder(short, Some(10)), Gesture::None),
+        (world().with_reminder(short, Some(0)), Gesture::None),
+        (world().with_reminder(long, Some(180)), Gesture::None),
+        (world().with_reminder(long, None), Gesture::None),
     ]
 }
 

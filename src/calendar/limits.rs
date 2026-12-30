@@ -84,6 +84,9 @@ pub const MAX_VALIDATOR_BYTES: usize = 256;
 /// How long a reminder that was missed is still shown after it came due,
 /// when its event is over already.
 pub const REMINDER_GRACE_MINUTES: i64 = 15;
+/// How long a reminder that was put off stays away. Shorter than the
+/// shortest warning there is to choose, so it comes back in time.
+pub const REMINDER_SNOOZE_MINUTES: i64 = 5;
 /// Reminders that came due longer ago than this are never shown.
 pub const REMINDER_LOOKBACK_HOURS: i64 = 24;
 /// Reminders remembered as shown, and as snoozed.

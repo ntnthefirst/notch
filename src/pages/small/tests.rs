@@ -2,10 +2,13 @@
 //! things going on, and what its gestures ask the app for.
 
 use super::draw::{DATE, FIGURE, LEVEL, RING_ID, TIME, WAVE, WORDS};
+use super::reminder::SNOOZE;
 use super::*;
 use crate::accessibility::audit;
 use crate::dev::offscreen::Offscreen;
 use crate::dev::sample::State;
+use crate::pages::PageId;
+use crate::pages::calendar::CalendarEffect;
 use crate::pages::scenes::bench::{Bench, NOTCH as BODY};
 use crate::pages::scenes::review::TEXTS;
 use crate::pages::scenes::world::minutes;
@@ -137,6 +140,8 @@ fn everything_stays_on_the_notch_at_every_text_size() {
                 World::before_meeting(lang).at(minutes(6)),
                 World::quiet(lang).at(minutes(3)).with_call(State::Full),
                 World::quiet(lang).at(0).with_timer(true),
+                World::new(lang).with_reminder("Tandarts en daarna boodschappen", Some(10)),
+                World::new(lang).with_reminder("Tandarts", None),
                 quiet,
             ];
             for world in worlds {
@@ -288,4 +293,49 @@ fn a_finished_conversion_shows_until_it_is_old() {
     assert_eq!(bench.name(FIGURE), "Mislukt");
     let bench = small(&offscreen, world(5 * 60_000, false));
     assert!(bench.has(WAVE), "by now the music matters more");
+}
+
+#[test]
+fn a_reminder_takes_the_notch_and_its_buttons_answer_it() {
+    let offscreen = Offscreen::new().unwrap();
+    let world = World::new(Lang::Nl).with_reminder("Tandarts", Some(10));
+    let mut bench = small(&offscreen, world);
+    assert_eq!(bench.name(FIGURE), "10 min");
+    assert_eq!(bench.name(WORDS), "Tandarts");
+    assert!(!bench.has(WAVE));
+    let mut press = |id| {
+        let at = bench.element(id).rect.center();
+        bench.act(Input::Down {
+            at,
+            shift: false,
+            ctrl: false,
+        });
+        assert_eq!(bench.host.is_held(), id != NOTCH);
+        bench.act(Input::Up(at))
+    };
+    let snoozed = press(SNOOZE);
+    let [Effect::Calendar(CalendarEffect::Snooze(id))] = snoozed.as_slice() else {
+        panic!("{snoozed:?}");
+    };
+    let seen = Effect::Calendar(CalendarEffect::Seen(id.clone()));
+    assert_eq!(press(SEEN), std::slice::from_ref(&seen));
+    // Opening the panel on it is having seen it, on the calendar.
+    assert_eq!(press(NOTCH), [seen, Effect::Open]);
+    assert_eq!(bench.host.current(), Some(PageId::Calendar));
+}
+
+#[test]
+fn a_reminder_counts_down_by_the_minute_and_then_says_now() {
+    let offscreen = Offscreen::new().unwrap();
+    let world = World::quiet(Lang::Nl).with_reminder("Tandarts", Some(2));
+    let mut bench = small(&offscreen, world);
+    let wake = bench.draw_small().wake_at.unwrap();
+    let now = bench.world.now_ms() as f64 / 1_000.0;
+    assert!(wake > now && wake - now <= 60.0);
+    bench.world.wait(61.0);
+    bench.draw_small();
+    assert_eq!(bench.name(FIGURE), "1 min");
+    bench.world.wait(60.0);
+    bench.draw_small();
+    assert_eq!(bench.name(FIGURE), "nu");
 }

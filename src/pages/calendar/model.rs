@@ -4,8 +4,10 @@
 use std::fmt;
 
 use crate::calendar::agenda::Agenda;
+use crate::calendar::date::Timestamp;
 use crate::calendar::entry::DateOrder;
 use crate::calendar::event::ZoneRef;
+use crate::calendar::reminders::ReminderId;
 use crate::calendar::sync::Failure;
 
 /// The calendars, as far as the page shows them.
@@ -22,6 +24,25 @@ pub struct Planner<'a> {
     /// The calendars that were added by their link.
     pub calendars: &'a [Listed],
     pub notice: Option<Notice<'a>>,
+}
+
+/// An event that wanted to be told about, and is.
+#[derive(Clone, Copy)]
+pub struct Reminder<'a> {
+    pub id: &'a ReminderId,
+    pub title: &'a str,
+    pub start: Timestamp,
+    /// It takes the whole day, so it has no moment to count down to.
+    pub all_day: bool,
+}
+
+/// Without the title, which is the user's.
+impl fmt::Debug for Reminder<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Reminder")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Counts, and never what is in the calendar.

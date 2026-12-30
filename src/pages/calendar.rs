@@ -35,7 +35,7 @@ pub mod handles {
 }
 
 pub use effect::{CalendarEffect, Uid};
-pub use model::{Listed, Notice, Planner, Standing};
+pub use model::{Listed, Notice, Planner, Reminder, Standing};
 
 use super::context::Context;
 use super::days::{self, Styles};

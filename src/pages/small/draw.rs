@@ -7,7 +7,7 @@ use super::super::shared::{ARTWORK, Place};
 use super::super::smart::{Meeting, Showing};
 use super::super::text;
 use super::super::tray::model::Finished;
-use super::NOTCH;
+use super::{NOTCH, reminder};
 use crate::ai::hub::QuestionView;
 use crate::calls::Call;
 use crate::focus::Phase;
@@ -37,12 +37,12 @@ pub(super) const LEVEL: Id = NOTCH.child("level");
 
 /// The style of everything written on the notch: it grows with the text
 /// size setting as far as the notch has room.
-fn style(ui: &Ui<'_>) -> TextStyle {
+pub(super) fn style(ui: &Ui<'_>) -> TextStyle {
     text::capped(ui, CAPTION, TEXT_LINE_MAX)
 }
 
 /// The square at the start of `inner` and what lies beyond it.
-fn slot(inner: Rect) -> (Rect, Rect) {
+pub(super) fn slot(inner: Rect) -> (Rect, Rect) {
     let (lead, rest) = inner.split_left(SLOT, GAP);
     (lead.centered(Size::new(SLOT, SLOT)), rest)
 }
@@ -60,7 +60,14 @@ fn trailing(ui: &mut Ui<'_>, rest: Rect, id: Id, figure: &str, tone: Tone) -> Re
 
 /// Writes `words` at the start of `rect`. With `whole`, they show in
 /// full or not at all; otherwise they may end in an ellipsis.
-fn words(ui: &mut Ui<'_>, rect: Rect, id: Id, words: &str, tone: Tone, whole: bool) -> Result<()> {
+pub(super) fn words(
+    ui: &mut Ui<'_>,
+    rect: Rect,
+    id: Id,
+    words: &str,
+    tone: Tone,
+    whole: bool,
+) -> Result<()> {
     let style = style(ui);
     let fits = !whole || text::width(ui, words, style)? <= rect.width();
     if words.is_empty() || rect.width() < MIDDLE_MIN || !fits {
@@ -71,12 +78,12 @@ fn words(ui: &mut Ui<'_>, rect: Rect, id: Id, words: &str, tone: Tone, whole: bo
 }
 
 /// An icon in the middle of the slot.
-fn mark(ui: &Ui<'_>, lead: Rect, icon: Icon, style: Style, tone: Tone) -> Result<()> {
+pub(super) fn mark(ui: &Ui<'_>, lead: Rect, icon: Icon, style: Style, tone: Tone) -> Result<()> {
     ui.icon(lead.centered(Size::new(ICON, ICON)), icon, style, tone)
 }
 
-/// Draws the small notch in `place`: what `showing` is, or the volume
-/// while the user is changing it.
+/// Draws the small notch in `place`: what `showing` is, unless there is a
+/// reminder, or the volume while the user is changing it.
 pub(in super::super) fn draw(
     ui: &mut Ui<'_>,
     place: &mut Place<'_>,
@@ -90,6 +97,9 @@ pub(in super::super) fn draw(
     let inner = body.inset(Insets::symmetric(PAD, 0.0));
     if let Some(sound) = echo {
         return volume(ui, inner, cx, sound);
+    }
+    if let Some(reminder) = cx.models.reminder {
+        return reminder::draw(ui, body, cx, reminder);
     }
     match showing {
         Showing::Question(question) => asked(ui, inner, cx, question),

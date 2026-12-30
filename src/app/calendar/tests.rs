@@ -282,11 +282,11 @@ fn a_reminder_is_due_once_and_can_be_put_off() {
     assert_eq!(due[0].title, "tandarts");
     assert!(!format!("{due:?}").contains("tandarts"));
     let later = wake.plus(Span::minutes(5));
-    fixture.calendars.snooze(due[0].id.clone(), later);
+    fixture.take(CalendarEffect::Snooze(due[0].id.clone()));
     assert!(fixture.calendars.due(wake).is_empty());
     assert_eq!(fixture.tick().wake, Some(later));
     let due = fixture.calendars.due(later);
-    fixture.calendars.shown(due[0].id.clone());
+    fixture.take(CalendarEffect::Seen(due[0].id.clone()));
     assert!(fixture.calendars.due(later).is_empty());
 }
 

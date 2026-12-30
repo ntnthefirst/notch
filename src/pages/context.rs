@@ -1,7 +1,7 @@
 //! What a page is lent for a frame: the conditions it is drawn under, the
 //! time, the language, and the models of the app, read-only.
 
-use super::calendar::Planner;
+use super::calendar::{Planner, Reminder};
 use super::calls::CallsState;
 use super::clipboard::ClipModel;
 use super::notes::NotesModel;
@@ -135,6 +135,9 @@ pub struct Models<'a> {
     /// What the system view shows: screens, battery, apps and the quick
     /// actions.
     pub system: Option<&'a SystemBoard>,
+    /// The reminder that asks for attention. It takes the small notch
+    /// until the user or the app is done with it.
+    pub reminder: Option<Reminder<'a>>,
 }
 
 impl Default for Models<'_> {
@@ -160,6 +163,7 @@ impl Default for Models<'_> {
             ai: None,
             focus_board: None,
             system: None,
+            reminder: None,
         }
     }
 }

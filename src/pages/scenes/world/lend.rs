@@ -1,5 +1,6 @@
 //! Lending the world to a page: the context of one frame.
 
+use super::reminder::Remembered;
 use super::{Calendars, World};
 use crate::appicons::{Tile, icon_pixels};
 use crate::dev::sample::Moment;
@@ -113,6 +114,7 @@ impl World {
                 ai: self.ai.as_ref(),
                 focus_board: self.focus_board.as_ref(),
                 system: self.system.as_ref(),
+                reminder: self.reminder.as_ref().map(Remembered::lend),
             },
         };
         draw(&cx)

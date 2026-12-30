@@ -1088,6 +1088,9 @@ texts! {
     /// morning of the day before.
     ReminderMorning => "Die ochtend", "That morning";
     ReminderDayBefore => "Dag ervoor", "Day before";
+    /// The two buttons of a reminder that shows on the small notch.
+    ReminderSnooze => "Over 5 minuten weer", "Again in 5 minutes";
+    ReminderSeen => "Gezien", "Got it";
     /// The calls page while nobody is in a call.
     CallsNone => "Geen gesprek", "No call";
     CallsNoneHint => "Als je belt, staat het hier.", "Your call shows up here.";

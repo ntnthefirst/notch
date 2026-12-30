@@ -43,6 +43,19 @@ impl ReminderId {
     }
 }
 
+#[cfg(feature = "dev")]
+impl ReminderId {
+    /// One for the scenes and the tests of who shows reminders.
+    pub fn sample(uid: &str, start: Timestamp) -> Self {
+        Self {
+            calendar: CalendarId::Own,
+            uid: uid.to_owned(),
+            start,
+            due: start,
+        }
+    }
+}
+
 /// Without the identifier of the event, which a feed can put anything in.
 impl fmt::Debug for ReminderId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

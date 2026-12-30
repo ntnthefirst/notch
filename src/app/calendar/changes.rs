@@ -7,6 +7,7 @@ use super::desk::Job;
 use super::{Calendars, Timestamp};
 use crate::calendar::date::Span;
 use crate::calendar::event::Event;
+use crate::calendar::limits::REMINDER_SNOOZE_MINUTES;
 use crate::calendar::store::{Draft, Store, StoreError};
 use crate::pages::Wall;
 use crate::pages::calendar::{CalendarEffect, Notice};
@@ -53,6 +54,10 @@ impl Calendars {
                     draft.reminders = reminder.into_iter().collect();
                     store.edit(uid.as_str(), draft).map(|_| ())
                 });
+            }
+            CalendarEffect::Seen(id) => self.shown(id),
+            CalendarEffect::Snooze(id) => {
+                self.snooze(id, now.plus(Span::minutes(REMINDER_SNOOZE_MINUTES)));
             }
             CalendarEffect::Delete(uid) => {
                 self.remove(uid.as_str(), now, |store| {

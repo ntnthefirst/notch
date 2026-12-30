@@ -2,6 +2,7 @@
 //! gestures ask for. One thing at each end, on true black.
 
 mod draw;
+mod reminder;
 #[cfg(test)]
 #[cfg(feature = "dev")]
 mod tests;
@@ -19,6 +20,7 @@ use crate::theme::small::{ECHO_SECONDS, VOLUME_TRUST_MS};
 use crate::ui::{Action, Event, Id, Kit};
 
 pub(super) use draw::draw;
+use reminder::SEEN;
 
 /// The whole small notch, as the one button it is: it opens the panel.
 pub const NOTCH: Id = Id::new("small-notch");
@@ -96,8 +98,8 @@ impl Small {
                 let action = kit.handle(Event::Up(at), now);
                 let dragged = self.press.take().is_some_and(|press| press.moved);
                 self.gestures.drag_ended();
-                if action == Action::Activate(NOTCH) && !dragged {
-                    effects.push(Effect::Open);
+                if !dragged {
+                    activated(action, cx, effects);
                 }
             }
             Input::Leave | Input::Cancel => {
@@ -114,14 +116,10 @@ impl Small {
             }
             Input::Wheel(wheel) => self.scrolled(wheel, cx, effects),
             Input::Key(stroke) => {
-                if kit.handle(Event::KeyDown(stroke.key), now) == Action::Activate(NOTCH) {
-                    effects.push(Effect::Open);
-                }
+                activated(kit.handle(Event::KeyDown(stroke.key), now), cx, effects);
             }
             Input::KeyUp(key) => {
-                if kit.handle(Event::KeyUp(key), now) == Action::Activate(NOTCH) {
-                    effects.push(Effect::Open);
-                }
+                activated(kit.handle(Event::KeyUp(key), now), cx, effects);
             }
             Input::Blur => {
                 kit.handle(Event::Blur, now);
@@ -202,6 +200,20 @@ impl Small {
             sound,
             until: cx.env.now + ECHO_SECONDS,
         });
+    }
+}
+
+/// The user used the notch, or a button of the reminder on it. Opening the
+/// panel on a reminder is having seen it.
+fn activated(action: Action, cx: &Context<'_>, effects: &mut Vec<Effect>) {
+    let Action::Activate(id) = action else {
+        return;
+    };
+    if id == NOTCH {
+        effects.extend(reminder::pressed(SEEN, cx));
+        effects.push(Effect::Open);
+    } else {
+        effects.extend(reminder::pressed(id, cx));
     }
 }
 

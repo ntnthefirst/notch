@@ -4,6 +4,7 @@ use std::fmt;
 
 use crate::calendar::date::Date;
 use crate::calendar::event::{Reminder, When};
+use crate::calendar::reminders::ReminderId;
 use crate::calendar::store::Draft;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,6 +24,10 @@ pub enum CalendarEffect {
     Undo,
     /// Warn this long before the user's own event, or not at all.
     Remind(Uid, Option<Reminder>),
+    /// This reminder has been seen. It does not come back.
+    Seen(ReminderId),
+    /// This reminder is to come back in a while.
+    Snooze(ReminderId),
     /// Fetch the calendars now.
     Refresh,
     /// Show the settings of the calendars, where links are added.

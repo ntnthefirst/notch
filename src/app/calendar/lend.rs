@@ -63,6 +63,7 @@ pub struct DueReminder {
     pub id: ReminderId,
     pub title: String,
     pub start: Timestamp,
+    pub all_day: bool,
     /// The way into the meeting, when there is one.
     pub link: Option<JoinLink>,
 }
@@ -103,6 +104,7 @@ impl Calendars {
                 id: pending.id,
                 title: pending.entry.event.summary.clone(),
                 start: pending.entry.start,
+                all_day: pending.entry.all_day,
                 link: join::find(pending.entry.event),
             })
             .collect()
