@@ -3,21 +3,17 @@
 //!
 //! # Wiring
 //!
-//! ```text
-//! let chooser = Rc::new(Chooser::new(settings.appearance.surface, look_facts::read()));
-//! let presenter = GlassPresenter::new(Rc::clone(&chooser))?;   // Parts::presenter
-//! let watch = Watch::start(&service, Rc::clone(&chooser), look_facts::read, redraw);
-//! ```
-//!
-//! `redraw` has the panel present a frame again; the same goes for a new
-//! setting when [`Chooser::set_setting`] says the look changed. What draws
-//! the content of a frame takes its colours from [`Chooser::palette`],
-//! after the presenter was asked for the frame: when glass fails, the
-//! chooser says solid from that very frame on.
+//! The presenter and the chooser are made in `src/app/parts/glass.rs`, and
+//! `src/app/running.rs` starts the watch, which has the panel drawn again
+//! when the look changed. What draws the content of a frame takes its
+//! colours from [`Chooser::palette`], after the presenter was asked for the
+//! frame: when glass fails, the chooser says solid from that very frame on.
 //!
 //! The blur only exists while the panel shows. Nothing of it is kept when
 //! the panel hides, except the queue the compositor needs on this thread.
 
+#[cfg(feature = "dev")]
+use std::cell::Cell;
 use std::rc::Rc;
 
 use super::presenter::{Drawing, Frame, LayeredPresenter, Presenter};
@@ -46,6 +42,22 @@ impl Blur for Backdrop {
     }
 }
 
+/// A blur that is nowhere, for a test of what happens around it.
+#[cfg(feature = "dev")]
+struct Pretended(Rc<Cell<bool>>);
+
+#[cfg(feature = "dev")]
+impl Blur for Pretended {
+    fn show(&mut self, _: PxRect, _: Pane) -> Result<()> {
+        match self.0.get() {
+            true => Err(windows::Win32::Foundation::E_FAIL.into()),
+            false => Ok(()),
+        }
+    }
+
+    fn hide(&mut self) {}
+}
+
 type Maker = Box<dyn FnMut(WindowId) -> Result<Box<dyn Blur>>>;
 
 /// Presents glass while the chooser says so and the solid panel otherwise.
@@ -70,6 +82,14 @@ impl GlassPresenter {
             };
             Ok(Box::new(Backdrop::new(queue, panel)?))
         };
+        Self::with(chooser, Box::new(make))
+    }
+
+    /// With a blur that only pretends, and fails while `broken` is set.
+    #[cfg(feature = "dev")]
+    pub fn pretending(chooser: Rc<Chooser>, broken: Rc<Cell<bool>>) -> Result<Self> {
+        let make =
+            move |_| -> Result<Box<dyn Blur>> { Ok(Box::new(Pretended(Rc::clone(&broken)))) };
         Self::with(chooser, Box::new(make))
     }
 

@@ -1,0 +1,90 @@
+//! Whether the panel is glass or solid, from what Windows says to the
+//! colours of the page. The blur behind it only pretends here.
+
+use notch::app::parts::Ask;
+use notch::look::{Facts, Look};
+use notch::platform::service_window::message;
+use notch::reveal::State;
+use notch::settings::appearance::Surface;
+use notch::settings::pages::Page;
+use notch::theme::Palette;
+
+use crate::support::{App, on_a_hidden_desktop};
+
+fn colours(app: &App) -> Palette {
+    app.look(|_, cx| *cx.env.palette)
+}
+
+/// Windows says that something about the PC changed.
+fn learn(app: &App, facts: Facts) {
+    app.facts.set(facts);
+    app.deliver(message::DISPLAY_CHANGE, 32, 0);
+}
+
+/// What the panel looked like in the frames that come of `change`.
+fn painted_after(app: &App, change: impl FnOnce()) -> Vec<Look> {
+    app.painted.borrow_mut().clear();
+    change();
+    app.pass(100);
+    app.painted.borrow().clone()
+}
+
+#[test]
+fn the_page_takes_the_colours_of_the_panel_it_stands_on() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("glass");
+        app.open(Page::Home);
+        assert_eq!(colours(&app), Look::Solid.palette());
+
+        let painted = painted_after(&app, || learn(&app, Facts::IDEAL));
+        assert_eq!(painted, [Look::Glass]);
+        assert_eq!(colours(&app), Look::Glass.palette());
+
+        let saving = Facts {
+            battery_saver: Some(true),
+            ..Facts::IDEAL
+        };
+        let painted = painted_after(&app, || learn(&app, saving));
+        assert_eq!(painted, [Look::Solid]);
+        assert_eq!(colours(&app), Look::Solid.palette());
+
+        learn(&app, Facts::IDEAL);
+        app.pass(100);
+        assert_eq!(colours(&app), Look::Glass.palette());
+        let painted = painted_after(&app, || {
+            app.stage().ask(Ask::Settings(Box::new(|settings| {
+                settings.appearance.surface = Surface::Solid;
+            })));
+        });
+        assert_eq!(painted, [Look::Solid]);
+        assert_eq!(colours(&app), Look::Solid.palette());
+
+        // Out of sight there is nothing to draw, whatever changes.
+        app.put_away();
+        let painted = painted_after(&app, || learn(&app, saving));
+        assert!(painted.is_empty());
+        app.assert_asleep();
+    });
+}
+
+#[test]
+fn glass_that_fails_leaves_the_page_on_a_solid_panel_in_the_same_frame() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("no-blur");
+        learn(&app, Facts::IDEAL);
+        app.open(Page::Calendar);
+        assert_eq!(colours(&app), Look::Glass.palette());
+        let shown = app.look(|host, _| host.kit().frame().elements().len());
+
+        app.no_blur.set(true);
+        let frames = app.frames();
+        let painted = painted_after(&app, || app.stage().ask(Ask::Redraw));
+        assert_eq!(painted, [Look::Solid]);
+        assert_eq!(app.frames(), frames + 1);
+        assert_eq!(colours(&app), Look::Solid.palette());
+        assert_eq!(app.state(), State::Open);
+        assert_eq!(app.page(), Some(Page::Calendar));
+        let elements = app.look(|host, _| host.kit().frame().elements().len());
+        assert_eq!(elements, shown);
+    });
+}

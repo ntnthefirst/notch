@@ -49,6 +49,14 @@ it would have been a moment earlier.
 The keyboard is taken in step 6, so after `opening`: a part that has to
 know which window the user came from asks `With::desk` there.
 
+The colours are taken from the `Chooser` while the content is drawn, so
+after the presenter chose between glass and solid. A blur that fails makes
+that same frame solid: the shell and the content are then drawn on it, the
+content perhaps for the second time in one frame. What a part reads in a
+frame may therefore not depend on being read once. When Windows or the
+settings change the look, `Watch` or `reports::on_settings` tells the
+chooser and the panel is drawn again.
+
 A frame that fails is tried again after a while, on a new canvas.
 
 ### An input
@@ -105,8 +113,9 @@ Windows is set up, what the pages want, the last frame, the port of the
 windows and calls, and `ask`. Every method of `Part` says in its own
 comment when it is called.
 
-Home, media and calendar are connected. `calendar.rs` is the one to look
-at: it has a worker, a timer, and a reminder nobody asked for.
+Home, media and calendar are connected, and so is the glass, which is no
+part but what draws the panel. `calendar.rs` is the one to look at: it has
+a worker, a timer, and a reminder nobody asked for.
 
 ## Connecting one
 
@@ -132,7 +141,6 @@ What each of the other parts finds ready for it:
 | settings | `show`, `Ask::Settings` and `Changed::Settings`, `neighbours::settings` |
 | smart | `With::situation` for the rule on what nobody asked for |
 | accessibility | `object` for `WM_GETOBJECT`, `drawn`, `announce`, `hidden` |
-| glass | `presenter()` |
 
 The sound port is shared: each part has one of its own and hears every
 change. Until focus is connected nobody asks Windows about battery saver,

@@ -375,10 +375,10 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 
 ## Glass
 
-These need a build in which the panel is presented as glass. The tests run
-on a desktop that Windows does not draw, so they show that the window with
-the blur is there, lies right below the panel and lets the mouse through.
-They cannot show that a blur is seen at all.
+The panel is glass by itself where Windows allows it. The tests run on a
+desktop that Windows does not draw, so they show that the window with the
+blur is there, lies right below the panel and lets the mouse through. They
+cannot show that a blur is seen at all.
 
 ### The blur is there and stays inside the panel
 

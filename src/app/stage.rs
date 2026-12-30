@@ -24,6 +24,7 @@ use super::parts::{Ask, Moment, Name, Set, Start, With};
 use crate::ai::hub::Hub;
 use crate::calendar::zone::Zones;
 use crate::calls::port::Port as Calls;
+use crate::look::Chooser;
 #[cfg(feature = "dev")]
 use crate::pages::Context;
 use crate::pages::{Host, Input, Want, Wants};
@@ -51,6 +52,7 @@ pub struct Build<'a> {
     pub clock: Rc<dyn Clock>,
     pub zones: Arc<dyn Zones + Send + Sync>,
     pub look: ReadLook,
+    pub chooser: Rc<Chooser>,
     pub data: DataDir,
     pub settings: Settings,
     pub hub: Rc<RefCell<Hub>>,
@@ -67,6 +69,8 @@ pub struct Stage {
     clock: Rc<dyn Clock>,
     zones: Arc<dyn Zones + Send + Sync>,
     read_look: ReadLook,
+    /// Knows whether the panel is glass or solid, and so its colours.
+    chooser: Rc<Chooser>,
     apply: RefCell<Option<Apply>>,
     data: DataDir,
     carry: Box<dyn Carry>,
@@ -139,6 +143,7 @@ impl Stage {
             clock: build.clock,
             zones: build.zones,
             read_look: build.look,
+            chooser: build.chooser,
             apply: RefCell::new(None),
             data: build.data,
             carry: build.carry,
@@ -205,6 +210,9 @@ impl Stage {
             now,
             settings,
             look,
+            // Asked here and not kept: in a frame this is after the
+            // presenter chose, which may have found that glass fails.
+            palette: self.chooser.palette(look.contrast.as_ref()),
             saving: *saving,
             wants: *wants,
             scene: *scene,

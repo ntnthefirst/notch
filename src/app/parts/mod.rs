@@ -33,7 +33,7 @@
 //! | [`settings`] | not connected |
 //! | [`smart`] | not connected |
 //! | [`accessibility`] | not connected |
-//! | [`glass`] | not connected: the panel is drawn without glass |
+//! | [`glass`] | connected, and not a [`Part`]: it draws the panel |
 //!
 //! A part that is not connected starts nothing, keeps its ports unused and
 //! lends nothing, so its page shows what it shows when nothing is there.

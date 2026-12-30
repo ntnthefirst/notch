@@ -26,6 +26,7 @@ use crate::settings::pages::Page;
 use crate::smart::restraint::Situation;
 use crate::storage::DataDir;
 use crate::strings::Lang;
+use crate::theme::Palette;
 use crate::theme::clock::SECOND_MS;
 use crate::ui::{Env, Id};
 
@@ -129,6 +130,8 @@ pub struct With<'a> {
     pub now: Moment,
     pub settings: &'a Settings,
     pub look: &'a Look,
+    /// The colours of the panel as it is drawn at this moment.
+    pub palette: Palette,
     /// Whether battery saver is on.
     pub saving: bool,
     /// What the pages on screen want.
@@ -200,7 +203,7 @@ impl With<'_> {
                 scale: self.scale(),
                 now: self.now.seconds,
                 pace: self.scene.map_or(Pace::Full, |scene| scene.pace),
-                palette: &self.look.palette,
+                palette: &self.palette,
                 caret_blink: self.look.caret_blink,
             },
             lang: self.look.lang,

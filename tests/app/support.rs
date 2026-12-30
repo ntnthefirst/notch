@@ -8,16 +8,19 @@ use std::sync::{PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 use notch::app::look::Look;
+use notch::app::parts::glass::Glass;
 use notch::app::running::{Parts, Running};
 use notch::app::stage::Stage;
 use notch::calendar::entry::DateOrder;
 use notch::dev::desktop::IsolatedDesktop;
 use notch::geometry::Point;
 use notch::hotkeys::Action as Shortcut;
+use notch::look::{Chooser, Facts, Look as Surface};
 use notch::pages::{Context, Host};
 use notch::panel::clock::ManualClock;
 use notch::panel::desk::ScriptedDesk;
-use notch::panel::presenter::{Drawing, Frame, LayeredPresenter, Presenter};
+use notch::panel::glass::GlassPresenter;
+use notch::panel::presenter::{Drawing, Frame, Presenter};
 use notch::panel::rig::Recorder;
 use notch::panel::{Drops, rig};
 use notch::platform::display::Monitor;
@@ -27,14 +30,13 @@ use notch::platform::service_window::{ServiceWindow, message};
 use notch::platform::window::{self, WindowId};
 use notch::ports::Fakes;
 use notch::profile::Profile;
-use notch::render::Result;
+use notch::render::{Canvas, Result};
 use notch::reveal::State;
 use notch::settings::Settings;
 use notch::settings::pages::Page;
 use notch::shelf::payload::{Feedback, Offer, Payload};
 use notch::shelf::targets::Action;
 use notch::strings::Lang;
-use notch::theme::palette::DARK;
 use notch::ui::Id;
 use windows::Win32::Foundation::{D2DERR_RECREATE_TARGET, LPARAM, WPARAM};
 use windows::Win32::UI::Input::{GetRegisteredRawInputDevices, RAWINPUTDEVICE};
@@ -98,7 +100,7 @@ pub fn profile(test: &str) -> Profile {
 pub fn look() -> Look {
     Look {
         lang: Lang::Nl,
-        palette: DARK,
+        contrast: None,
         text_scale: 1.0,
         caret_blink: None,
         zone: "UTC".to_owned(),
@@ -144,8 +146,10 @@ impl Drops for Taken {
 
 /// Draws as the app does, and can lose what it draws with.
 struct Breakable {
-    works: LayeredPresenter,
+    works: GlassPresenter,
     broken: Rc<Cell<bool>>,
+    chooser: Rc<Chooser>,
+    painted: Rc<RefCell<Vec<Surface>>>,
 }
 
 impl Presenter for Breakable {
@@ -158,7 +162,12 @@ impl Presenter for Breakable {
         if self.broken.get() {
             return Err(D2DERR_RECREATE_TARGET.into());
         }
-        self.works.present(window, frame, content)
+        let mut content = |canvas: &Canvas<'_>, fresh: bool| {
+            let done = content(canvas, fresh);
+            self.painted.borrow_mut().push(self.chooser.look());
+            done
+        };
+        self.works.present(window, frame, &mut content)
     }
 
     fn release(&mut self) {
@@ -192,6 +201,13 @@ pub struct App {
     pub taken: Rc<Taken>,
     /// Set while nothing can be drawn.
     pub broken: Rc<Cell<bool>>,
+    /// What the panel can know of this PC. Nothing, so it is solid, until
+    /// a test says otherwise and has Windows announce it.
+    pub facts: Rc<Cell<Facts>>,
+    /// Set while there can be no blur behind the panel.
+    pub no_blur: Rc<Cell<bool>>,
+    /// How the panel looked each time its content was drawn.
+    pub painted: Rc<RefCell<Vec<Surface>>>,
     _folder: Folder,
 }
 
@@ -222,13 +238,21 @@ impl App {
         clock.set_wall_ms(NINE);
         let broken = Rc::new(Cell::new(false));
         let taken = Rc::new(Taken::default());
+        let facts = Rc::new(Cell::new(Facts::UNKNOWN));
+        let (no_blur, painted) = (Rc::default(), Rc::default());
+        let known = facts.clone();
+        let mut glass = Glass::by(move || known.get()).unwrap();
+        let chooser = glass.chooser.clone();
+        glass.presenter = Box::new(Breakable {
+            works: GlassPresenter::pretending(chooser.clone(), Rc::clone(&no_blur)).unwrap(),
+            broken: broken.clone(),
+            chooser,
+            painted: Rc::clone(&painted),
+        });
         let parts = Parts {
             desk: desk.clone(),
             clock: clock.clone(),
-            presenter: Box::new(Breakable {
-                works: LayeredPresenter::new().unwrap(),
-                broken: broken.clone(),
-            }),
+            glass,
             look: Box::new(look),
             drops: takes_drops.then(|| taken.clone() as Rc<dyn Drops>),
         };
@@ -242,6 +266,9 @@ impl App {
             heard: Rc::default(),
             taken,
             broken,
+            facts,
+            no_blur,
+            painted,
         }
     }
 

@@ -8,6 +8,7 @@ use crate::app::parts::Changed;
 use crate::app::stage::Stage;
 use crate::fullscreen::Watcher;
 use crate::hotkeys::GlobalShortcuts;
+use crate::look::Chooser;
 use crate::panel::desk::Desk;
 use crate::panel::{Observer, Panel};
 use crate::platform::power;
@@ -64,10 +65,17 @@ pub(super) fn observe(
 }
 
 /// Settings that a part changed and that are not about a page.
-pub(super) fn on_settings(stage: &Rc<Stage>, panel: &Rc<Panel>, shortcuts: &Rc<GlobalShortcuts>) {
+pub(super) fn on_settings(
+    stage: &Rc<Stage>,
+    panel: &Rc<Panel>,
+    shortcuts: &Rc<GlobalShortcuts>,
+    chooser: Rc<Chooser>,
+) {
     let panel = Rc::downgrade(panel);
     let shortcuts = Rc::downgrade(shortcuts);
     stage.on_settings(Box::new(move |settings| {
+        // Whatever changed, the panel is drawn again after this.
+        let _ = chooser.set_setting(settings.appearance.surface);
         if let Some(panel) = panel.upgrade() {
             panel.apply_settings(settings);
         }

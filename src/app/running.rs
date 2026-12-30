@@ -14,16 +14,17 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::look::Look;
+use super::parts::glass::Glass;
 use super::parts::tools::{self, Own};
-use super::parts::{Changed, glass, widgets};
+use super::parts::{Changed, widgets};
 use super::requests::{self, Requests};
 use super::stage::{Build, ReadLook, Stage};
 use crate::ai::hub::Hub;
 use crate::fullscreen::{self, Change, Watcher};
 use crate::hotkeys::{Action, GlobalShortcuts};
+use crate::look::Watch;
 use crate::panel::clock::{Clock, SystemClock};
 use crate::panel::desk::{Desk, SystemDesk};
-use crate::panel::presenter::Presenter;
 use crate::panel::{self, Drops, Panel};
 use crate::platform::locale;
 use crate::platform::service_window::{ServiceWindow, Subscription};
@@ -42,7 +43,8 @@ use crate::tray::{Command, TrayIcon};
 pub struct Parts {
     pub desk: Rc<dyn Desk>,
     pub clock: Rc<dyn Clock>,
-    pub presenter: Box<dyn Presenter>,
+    /// What draws the panel.
+    pub glass: Glass,
     /// Reads how Windows is set up, which a test makes up.
     pub look: ReadLook,
     /// Where files and text go that are dropped on the panel. The pages,
@@ -56,7 +58,7 @@ impl Parts {
         Ok(Self {
             desk: Rc::new(SystemDesk),
             clock: Rc::new(SystemClock::start()),
-            presenter: glass::presenter()?,
+            glass: Glass::system()?,
             look: Box::new(Look::of_windows),
             drops: None,
         })
@@ -67,6 +69,8 @@ impl Parts {
 /// fields: what reports first, then what it reports to.
 pub struct Running {
     _subscriptions: Vec<Subscription>,
+    /// Whether the panel can be glass.
+    _surface: Watch,
     _shortcuts: Rc<GlobalShortcuts>,
     _tray: Rc<TrayIcon>,
     _watcher: Rc<Watcher>,
@@ -91,12 +95,19 @@ impl Running {
         #[cfg(feature = "dev")]
         let fakes = ports.fakes.clone();
         let (own, tools) = tools::hand_out(ports);
+        let Glass {
+            presenter,
+            chooser,
+            facts,
+        } = parts.glass;
+        // Nothing was drawn yet, so nobody has to hear of it.
+        let _ = chooser.set_setting(settings.appearance.surface);
         let panel = Rc::new(Panel::create(
             profile.window_class(),
             panel::mode_of(settings),
             Rc::clone(&parts.desk),
             Rc::clone(&parts.clock),
-            parts.presenter,
+            presenter,
         )?);
         let hub = Rc::new(RefCell::new(Hub::new()));
         let data = DataDir::new(profile.data_dir());
@@ -114,6 +125,7 @@ impl Running {
             clock: Rc::clone(&parts.clock),
             zones: Arc::new(SystemZones::new()),
             look: parts.look,
+            chooser: Rc::clone(&chooser),
             data: data.clone(),
             settings: settings.clone(),
             hub: Rc::clone(&hub),
@@ -122,6 +134,9 @@ impl Running {
             tools,
         })?);
         panel.connect(stage.clone());
+        let remote = panel.remote();
+        let repaint = move || remote.redraw();
+        let surface = Watch::start(&service, Rc::clone(&chooser), facts, repaint);
         let watcher = Rc::new(watch(&service, screen, &parts.desk, &panel));
         let tray = Rc::new(tray(&service, icon, &panel, &stage));
         let shortcuts = Rc::new(shortcuts(&service, hotkeys, &panel));
@@ -129,7 +144,7 @@ impl Running {
         // show. The panel runs without them.
         let _ = shortcuts.apply(&settings.shortcuts);
         reports::observe(&panel, &watcher, &tray, &stage);
-        reports::on_settings(&stage, &panel, &shortcuts);
+        reports::on_settings(&stage, &panel, &shortcuts, chooser);
         let drops = parts.drops.unwrap_or_else(|| stage.clone());
         // Without the pipe the tools hear that Notch is not running. The
         // panel itself does not need it.
@@ -145,6 +160,7 @@ impl Running {
         let _ = panel.accept_drops(drops);
         Ok(Self {
             _subscriptions: reports::subscribe(&service, &panel, &watcher, &stage, parts.desk),
+            _surface: surface,
             _shortcuts: shortcuts,
             _tray: tray,
             _watcher: watcher,

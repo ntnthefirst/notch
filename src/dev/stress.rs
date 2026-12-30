@@ -23,6 +23,7 @@ use std::rc::Rc;
 
 use super::desktop::IsolatedDesktop;
 use super::usage::{self, Usage};
+use crate::app::parts::glass::Glass;
 use crate::app::running::{Parts, Running};
 use crate::look::{Chooser, Facts, Look};
 use crate::media::players::MediaEvent;
@@ -30,7 +31,6 @@ use crate::media::{Playback, SessionId, Snapshot, Status, Track, Update};
 use crate::panel::Panel;
 use crate::panel::clock::ManualClock;
 use crate::panel::desk::ScriptedDesk;
-use crate::panel::glass::GlassPresenter;
 use crate::panel::handler::FrameStats;
 use crate::panel::rig;
 use crate::platform::display::Monitor;
@@ -38,7 +38,6 @@ use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::window;
 use crate::reveal::State;
 use crate::settings::Settings;
-use crate::settings::appearance::Surface;
 use crate::settings::pages::Page;
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
@@ -86,15 +85,19 @@ impl Stage {
             dpi,
         }));
         let clock = Rc::new(ManualClock::default());
-        let mut parts = Parts {
+        // Not how this PC is set: a run is of the look it says.
+        let facts = match look {
+            Look::Glass => Facts::IDEAL,
+            Look::Solid => Facts::UNKNOWN,
+        };
+        let glass = Glass::by(move || facts)?;
+        let chooser = Rc::clone(&glass.chooser);
+        let parts = Parts {
             desk: desk.clone(),
             clock: clock.clone(),
+            glass,
             ..Parts::system()?
         };
-        let chooser = Rc::new(Chooser::new(Surface::Glass, Facts::IDEAL));
-        if look == Look::Glass {
-            parts.presenter = Box::new(GlassPresenter::new(Rc::clone(&chooser))?);
-        }
         let profile = super::profile_for(&format!("stress-{}-{dpi}", name_of(look)));
         let running = Running::start(&profile, &Settings::default(), parts)?;
         if let Some(fakes) = running.fakes() {
