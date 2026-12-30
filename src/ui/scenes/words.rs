@@ -13,7 +13,9 @@ use crate::theme::gallery::{COLUMN, NARROW, PAD};
 use crate::theme::kit::{CHIP, CONTROL, HEADER, ICON_BUTTON, ROW, ROW_TALL, SPACE, SPACE_ZONE};
 use crate::theme::typography::{BODY, CAPTION, SIZES, TITLE};
 use crate::ui::layout::{Align, Track, column, place, row};
-use crate::ui::{Button, Field, Id, Interaction, Label, Pointing, Row, SWITCH, Status, Tone, Ui};
+use crate::ui::{
+    Button, Field, Id, Interaction, Kit, Label, Pointing, Row, SWITCH, Status, Tone, Ui,
+};
 
 const HEIGHT: f32 = 372.0;
 const TOOLTIP_ROOM: f32 = 4.0 * CAPTION.line;
@@ -102,7 +104,7 @@ const ENGLISH: Words = Words {
               with the button in the menu.",
 };
 
-pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant) -> Result<Kit> {
     let words = match variant.lang {
         Lang::Nl => &DUTCH,
         Lang::En => &ENGLISH,
@@ -200,7 +202,7 @@ fn reading(ui: &mut Ui<'_>, area: Rect, words: &Words) -> Result<()> {
     ui.status(Id::new("failed"), failed, wrong)
 }
 
-pub(super) fn draw_type(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+pub(super) fn draw_type(canvas: &Canvas<'_>, variant: &Variant) -> Result<Kit> {
     show(canvas, variant, &SHELL, |_| {}, type_page)
 }
 

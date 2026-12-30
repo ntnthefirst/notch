@@ -57,11 +57,12 @@ keeps belong to the render target they were handed to.
   Make them with `Id::new`, `.child` and `.item`, unique within a frame and
   the same in every frame.
 - **Names.** Everything that can be used has a name in the language of the
-  user, also when it only shows an icon. A label gets an `.id(...)` when a
-  screen reader has to read it: without one it is only paint. A row records
-  its second line and its value itself, and says "3 of 12" when it is told
-  its place with `Row::position`. For what a page draws itself, hand the
-  words that are not the name to `.also(...)` of the record.
+  user, also when it only shows an icon. A label goes by its words; give it
+  an `.id(...)` when they change, or a screen reader takes it for another
+  element each time. A row records its second line and its value itself, and
+  says "3 of 12" when it is told its place with `Row::position`. For what a
+  page draws itself, hand the words that are not the name to `.also(...)` of
+  the record.
 - **Layout.** Rectangles in DIPs, cut with `ui::layout`: `inset`,
   `split_left` and its siblings, `row`, `column`, `Grid`, `place`. Elements
   snap themselves to the pixels of the display. Every number comes from
@@ -171,3 +172,16 @@ of an editor.
 writes every scene as a picture, without a window. The `kit-*` pictures
 show each element in each state at 100, 150 and 200 percent, on the shell,
 on a solid card and in two contrast themes.
+
+## For everyone
+
+A page is not done until this passes in its tests, for a frame it drew with
+content, one without, and one with the longest words it can get:
+
+```rust
+assert_eq!(accessibility::audit(kit.frame()), []);
+```
+
+It finds a control without a name, an id that is used twice, an element that
+sticks out of the one it is part of, a target that is too small to hit next
+to its neighbours, and a Tab key that jumps back up or to the left.

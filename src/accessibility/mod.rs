@@ -8,6 +8,8 @@
 //! needs to keep up, and what it asks for becomes a [`Request`] the panel
 //! already knows how to carry out. Nothing here calls Windows.
 
+#[cfg(any(test, feature = "dev"))]
+mod audit;
 mod changes;
 mod control;
 mod feed;
@@ -17,6 +19,8 @@ mod request;
 pub(crate) mod testing;
 mod tree;
 
+#[cfg(any(test, feature = "dev"))]
+pub use audit::{Finding, Problem, audit};
 pub use changes::{Change, changes};
 pub use control::{Control, Pattern, Patterns, spare_name};
 pub use feed::{Feed, Voice};

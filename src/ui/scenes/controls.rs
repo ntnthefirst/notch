@@ -9,7 +9,7 @@ use crate::theme::gallery::{CELL_HEIGHT, CELL_WIDTH, HEAD, NAME_WIDTH};
 use crate::theme::kit::{CHIP, CONTROL, ICON_BUTTON, SLIDER, SPACE_ZONE};
 use crate::theme::typography::CAPTION;
 use crate::ui::layout::{Align, equal_columns, place, stacked_row};
-use crate::ui::{Button, Id, Interaction, Label, Pointing, SWITCH, Slider, Symbol, Tone, Ui};
+use crate::ui::{Button, Id, Interaction, Kit, Label, Pointing, SWITCH, Slider, Symbol, Tone, Ui};
 
 const STATES: [&str; 6] = [
     "Rust",
@@ -55,7 +55,7 @@ fn cell_id(row: usize, column: usize) -> Id {
     TABLE.item(row as u64).item(column as u64)
 }
 
-pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant, sheet: &Sheet) -> Result<()> {
+pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant, sheet: &Sheet) -> Result<Kit> {
     show(canvas, variant, sheet, pose, page)
 }
 

@@ -7,6 +7,9 @@ mod controls;
 mod pictures;
 mod words;
 
+#[cfg(test)]
+mod tests;
+
 use super::{Env, Interaction, Kit, Ui};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Rect, Size};
@@ -51,36 +54,44 @@ pub const SCENES: &[Scene] = &[
         Axes::NONE,
         contrast_light,
     ),
-    Scene::new("kit-long-words", words::SIZE, Axes::LANG, words::draw),
-    Scene::new("kit-type", words::TYPE_SIZE, Axes::NONE, words::draw_type),
+    Scene::new("kit-long-words", words::SIZE, Axes::LANG, long_words),
+    Scene::new("kit-type", words::TYPE_SIZE, Axes::NONE, type_sizes),
 ];
 
 fn controls(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    controls::draw(canvas, variant, &SHELL)
+    controls::draw(canvas, variant, &SHELL).map(drop)
 }
 
 fn controls_solid(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    controls::draw(canvas, variant, &SOLID)
+    controls::draw(canvas, variant, &SOLID).map(drop)
 }
 
 fn content(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    content::draw(canvas, variant, &SHELL)
+    content::draw(canvas, variant, &SHELL).map(drop)
 }
 
 fn content_solid(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    content::draw(canvas, variant, &SOLID)
+    content::draw(canvas, variant, &SOLID).map(drop)
 }
 
 fn contrast_controls(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    controls::draw(canvas, variant, &CONTRAST)
+    controls::draw(canvas, variant, &CONTRAST).map(drop)
 }
 
 fn contrast_content(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    content::draw(canvas, variant, &CONTRAST)
+    content::draw(canvas, variant, &CONTRAST).map(drop)
 }
 
 fn contrast_light(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    controls::draw(canvas, variant, &CONTRAST_LIGHT)
+    controls::draw(canvas, variant, &CONTRAST_LIGHT).map(drop)
+}
+
+fn long_words(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    words::draw(canvas, variant).map(drop)
+}
+
+fn type_sizes(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    words::draw_type(canvas, variant).map(drop)
 }
 
 /// What a sheet is drawn with.
@@ -116,13 +127,14 @@ const fn stage(width: f32, height: f32) -> Size {
 /// would give; `page` draws the elements in the rectangle it is handed.
 /// Two frames are drawn, the second long after the first, so what is seen
 /// is the kit at rest after a real change of state, not its first frame.
+/// The kit is handed back with what it recorded of the last one.
 fn show(
     canvas: &Canvas<'_>,
     variant: &Variant,
     sheet: &Sheet,
     pose: impl FnOnce(&mut Interaction),
     page: impl FnMut(&mut Ui<'_>, Rect) -> Result<()>,
-) -> Result<()> {
+) -> Result<Kit> {
     show_acting(canvas, variant, sheet, pose, |_| {}, page)
 }
 
@@ -136,7 +148,7 @@ fn show_acting(
     pose: impl FnOnce(&mut Interaction),
     act: impl FnOnce(&mut Kit),
     mut page: impl FnMut(&mut Ui<'_>, Rect) -> Result<()>,
-) -> Result<()> {
+) -> Result<Kit> {
     let mut kit = Kit::new()?;
     pose(kit.interaction_mut());
     let size = canvas.size();
@@ -158,5 +170,5 @@ fn show_acting(
             act(&mut kit);
         }
     }
-    Ok(())
+    Ok(kit)
 }

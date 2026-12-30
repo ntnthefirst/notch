@@ -24,7 +24,7 @@ pub(super) fn roving_parent<'a>(frame: &'a Frame, element: &Element) -> Option<&
 
 /// Whether the Tab key stops at `element`. A list or a row of tabs is one
 /// stop: its selected member, or its first when none is selected.
-fn is_stop(frame: &Frame, element: &Element) -> bool {
+pub(crate) fn is_stop(frame: &Frame, element: &Element) -> bool {
     if !element.is_usable() {
         return false;
     }

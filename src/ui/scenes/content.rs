@@ -135,7 +135,7 @@ impl Moving {
     }
 }
 
-pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant, sheet: &Sheet) -> Result<()> {
+pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant, sheet: &Sheet) -> Result<Kit> {
     let moving = RefCell::new(Moving::new());
     show_acting(
         canvas,
