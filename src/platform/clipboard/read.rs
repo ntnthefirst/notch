@@ -14,7 +14,7 @@ use crate::clipboard::item::{CopiedText, RichFormat};
 use crate::clipboard::port::{Glance, ReadError, ReadLimits, Session, Undeveloped};
 use crate::clipboard::privacy::Permit;
 use crate::clipboard::wire::{self, DropLimits};
-use crate::platform::{hglobal, windows_list};
+use crate::platform::{hglobal, window_facts, windows_list};
 
 /// Room for the name of a format. The names the app looks for are far
 /// shorter; a longer one is cut off and then matches none of them.
@@ -124,7 +124,7 @@ impl Session for Reading {
     fn source_app(&mut self) -> Option<String> {
         // SAFETY: the call has no preconditions.
         let owner = unsafe { GetClipboardOwner() }.ok()?;
-        windows_list::program_name(windows_list::process_id(owner))
+        window_facts::process_of(owner).and_then(windows_list::program_name)
     }
 
     fn files(&mut self, _permit: &Permit, limits: &ReadLimits) -> Result<Vec<PathBuf>, ReadError> {

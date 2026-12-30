@@ -20,7 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 use crate::calls::WindowId;
 use crate::clipboard::keys::{self, Key, Modifier, Stroke};
 use crate::clipboard::port::{PasteError, PasteTarget, retry};
-use crate::platform::windows_list;
+use crate::platform::{window_facts, windows_list};
 use crate::theme::clipboard::{PASTE_FOCUS_ATTEMPTS, PASTE_FOCUS_WAIT_MS};
 
 fn foreground() -> HWND {
@@ -29,7 +29,7 @@ fn foreground() -> HWND {
 }
 
 fn is_own(window: HWND) -> bool {
-    windows_list::process_id(window) == std::process::id()
+    window_facts::process_of(window) == Some(std::process::id())
 }
 
 /// The window the user is working in, unless it is one of the app's own.

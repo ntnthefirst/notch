@@ -160,7 +160,8 @@ fn is_cloaked(window: HWND) -> bool {
     asked.is_ok() && cloaked != 0
 }
 
-fn process_of(window: HWND) -> Option<u32> {
+/// The process a window belongs to. Nothing for a window that is gone.
+pub(super) fn process_of(window: HWND) -> Option<u32> {
     let mut process = 0_u32;
     // SAFETY: `process` is valid for the write; the call answers zero
     // for a window that does not exist.

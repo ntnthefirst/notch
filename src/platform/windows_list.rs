@@ -13,11 +13,12 @@ use windows::Win32::System::Threading::{
     OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
-    IsWindowVisible, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    EnumWindows, GetClassNameW, GetWindowTextW, IsIconic, IsWindow, IsWindowVisible, SW_RESTORE,
+    SetForegroundWindow, ShowWindow,
 };
 use windows::core::PWSTR;
 
+use super::window_facts::process_of;
 use crate::calls::{OpenWindow, WindowId};
 use crate::theme::calls as limits;
 
@@ -42,7 +43,9 @@ pub fn visible() -> Vec<OpenWindow> {
             if class.is_empty() {
                 return None;
             }
-            let process_id = process_id(handle);
+            // A window that went away while the list was made has no
+            // process; zero is the one id no program has.
+            let process_id = process_of(handle).unwrap_or(0);
             let process = programs
                 .entry(process_id)
                 .or_insert_with(|| program_name(process_id).unwrap_or_default());
@@ -75,14 +78,6 @@ unsafe extern "system" fn collect(window: HWND, list: LPARAM) -> BOOL {
     let handles = unsafe { &mut *(list.0 as *mut Vec<HWND>) };
     handles.push(window);
     BOOL::from(handles.len() < limits::WINDOWS_MAX)
-}
-
-pub(super) fn process_id(window: HWND) -> u32 {
-    let mut process_id = 0_u32;
-    // SAFETY: the call accepts any window value and `process_id` is valid
-    // for the write. For a window that is gone it stays zero.
-    unsafe { GetWindowThreadProcessId(window, Some(&mut process_id)) };
-    process_id
 }
 
 /// The file name of the program behind a process. `None` when Windows
