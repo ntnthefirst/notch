@@ -4,6 +4,7 @@
 use super::calendar::Planner;
 use super::calls::CallsState;
 use super::clipboard::ClipModel;
+use super::notes::NotesModel;
 use super::notifications::NotificationsState;
 use super::tray::TrayModel;
 use crate::appicons::Tile;
@@ -119,6 +120,8 @@ pub struct Models<'a> {
     pub tray: Option<TrayModel<'a>>,
     /// The clipboard history; `None` while the app does not have it.
     pub clipboard: Option<ClipModel<'a>>,
+    /// The notes. `None` while they are being read.
+    pub notes: Option<NotesModel<'a>>,
     /// The microphone and the camera, for the calls page.
     pub calls: CallsState<'a>,
     /// The notifications, once the app follows them.
@@ -150,6 +153,7 @@ impl Default for Models<'_> {
             planner: None,
             tray: None,
             clipboard: None,
+            notes: None,
             calls: CallsState::default(),
             notifications: None,
             widgets: None,

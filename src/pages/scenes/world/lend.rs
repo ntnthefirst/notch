@@ -8,6 +8,7 @@ use crate::pages::calendar::Planner;
 use crate::pages::calls::CallsState;
 use crate::pages::media::{Around, Player};
 use crate::pages::scenes::clip_world::ClipWorld;
+use crate::pages::scenes::notes_world::NotesWorld;
 use crate::pages::scenes::player;
 use crate::pages::scenes::tray_world::TrayWorld;
 use crate::pages::{AppMark, CalendarState, Context, Models};
@@ -99,6 +100,7 @@ impl World {
                 }),
                 tray: self.tray.as_ref().map(TrayWorld::lend),
                 clipboard: self.clipboard.as_ref().map(ClipWorld::lend),
+                notes: self.notes.as_ref().map(NotesWorld::lend),
                 notifications: self.notifications.as_ref().map(|listed| listed.state()),
                 calls: CallsState {
                     microphone: self.microphone,

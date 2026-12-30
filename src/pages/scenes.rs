@@ -13,6 +13,8 @@ mod clipboard;
 mod focus;
 mod home;
 pub mod media;
+mod notes;
+pub mod notes_world;
 pub mod notifications;
 mod panel;
 mod player;
@@ -29,6 +31,7 @@ pub mod world;
 use crate::dev::scenes::{Axes, Scene};
 
 pub use clip_world::ClipWorld;
+pub use notes_world::NotesWorld;
 pub use stage::{OPEN, Stage};
 pub use stand_in::shelf;
 pub use tray_world::TrayWorld;
@@ -370,4 +373,31 @@ pub const SCENES: &[Scene] = &[
     Scene::new("ai-contrast-light", OPEN, Axes::LANG, ai::contrast_light),
     Scene::new("ai-home-question", OPEN, Axes::LANG, ai::home_question),
     Scene::new("ai-small-question", OPEN, Axes::LANG, ai::small_question),
+    Scene::new("notes", OPEN, Axes::LANG, notes::usual),
+    Scene::new("notes-typing", OPEN, Axes::LANG, notes::typing),
+    Scene::new("notes-long", OPEN, Axes::LANG, notes::long_note),
+    Scene::new("notes-empty", OPEN, Axes::LANG, notes::empty),
+    Scene::new("notes-loading", OPEN, Axes::LANG, notes::loading),
+    Scene::new("notes-busy", OPEN, Axes::LANG, notes::busy),
+    Scene::new("notes-search", OPEN, Axes::LANG, notes::search),
+    Scene::new(
+        "notes-search-nothing",
+        OPEN,
+        Axes::LANG,
+        notes::search_nothing,
+    ),
+    Scene::new("notes-unsaved", OPEN, Axes::LANG, notes::unsaved),
+    Scene::new("notes-unread", OPEN, Axes::LANG, notes::unread),
+    Scene::new("notes-deleted", OPEN, Axes::LANG, notes::deleted),
+    Scene::new("notes-purge", OPEN, Axes::LANG, notes::purge),
+    Scene::new("notes-drop", OPEN, Axes::LANG, notes::drop_text),
+    Scene::new("notes-text-150", OPEN, Axes::LANG, notes::text_150),
+    Scene::new("notes-text-225", OPEN, Axes::LANG, notes::text_225),
+    Scene::new("notes-contrast", OPEN, Axes::LANG, notes::contrast),
+    Scene::new(
+        "notes-contrast-light",
+        OPEN,
+        Axes::LANG,
+        notes::contrast_light,
+    ),
 ];

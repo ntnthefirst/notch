@@ -8,6 +8,7 @@ mod lend;
 use std::sync::Arc;
 
 use super::clip_world::ClipWorld;
+use super::notes_world::NotesWorld;
 use super::tray_world::TrayWorld;
 use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
@@ -107,6 +108,8 @@ pub struct World {
     zone: ZoneRef,
     pub tray: Option<TrayWorld>,
     pub clipboard: Option<ClipWorld>,
+    /// The notes, once they have been read.
+    pub notes: Option<NotesWorld>,
     pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
     pub mirror: Option<Arc<Pixels>>,
@@ -167,6 +170,7 @@ impl World {
             live: LiveSample::None,
             tray: None,
             clipboard: None,
+            notes: None,
             notifications: None,
             microphone: Some(false),
             mirror: None,
@@ -225,6 +229,12 @@ impl World {
             State::Empty => Calendars::None,
             _ => Calendars::Ready(failure),
         };
+        self
+    }
+
+    #[must_use]
+    pub fn with_notes(mut self, state: State) -> Self {
+        self.notes = NotesWorld::new(self.lang, state);
         self
     }
 

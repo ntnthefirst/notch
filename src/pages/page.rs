@@ -85,6 +85,9 @@ pub enum Want {
     Sharing,
     /// The pictures of the clipboard history, decoded to the size shown.
     Clippings,
+    /// The notes page is on screen: a note is open to type in, and what
+    /// was typed is written when it goes.
+    Notes,
     /// The pictures of the camera. It is on for exactly as long as this
     /// is wanted.
     Camera,

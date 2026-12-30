@@ -15,6 +15,7 @@ use super::clipboard::ClipEffect;
 use super::drops::Carried;
 use super::focus::FocusEffect;
 use super::media::MediaEffect;
+use super::notes::NotesEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
 use super::tray::TrayEffect;
@@ -77,6 +78,8 @@ pub enum Effect {
     /// Let the user drag this text out of the panel, as with
     /// [`Effect::Carry`].
     CarryText(Copied),
+    /// Something only the notes page asks for.
+    Notes(NotesEffect),
     /// What the focus and system page asks for.
     Focus(FocusEffect),
     /// What only the AI page asks for.

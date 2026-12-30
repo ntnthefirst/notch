@@ -333,6 +333,18 @@ texts! {
     NotesSkippedKept =>
         "De bestanden staan nog in je notitiemap.",
         "Their files are still in your notes folder.";
+    /// Shown while the notes are being read.
+    NotesLoading => "Notities laden", "Loading notes";
+    /// Button: start an empty note.
+    NotesNew => "Nieuwe notitie", "New note";
+    /// The name of the field a note is written in.
+    NotesField => "Notitie", "Note";
+    /// Placeholder in an empty note while there are others.
+    NotesType => "Typ iets", "Type something";
+    /// Shown while text from another app is dragged over the page.
+    NotesDrop => "Laat los voor een nieuwe notitie", "Drop to make a new note";
+    /// Button beside the question whether to delete for good: do not.
+    NotesKeep => "Toch niet", "Cancel";
     /// After the user linked an AI tool.
     AiLinked => "Gekoppeld.", "Linked.";
     /// Linked, but the tool's own hook setting could not take ours.
