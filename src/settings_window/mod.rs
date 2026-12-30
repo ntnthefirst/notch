@@ -5,6 +5,7 @@
 //! [`SettingsEffect`]s: data that says what to store or do. Nothing is
 //! stored or switched by the window itself.
 
+pub mod apply;
 mod block;
 mod column;
 mod effect;

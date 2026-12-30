@@ -6,7 +6,23 @@ use std::sync::Arc;
 use super::Calendars;
 use super::desk::Job;
 use crate::calendar::store::StoreError;
+use crate::net::{HttpsUrl, Purpose};
 use crate::platform::protect::SecretLink;
+
+/// One subscribed calendar, without its link.
+pub struct Listed {
+    pub id: u32,
+    pub name: String,
+    pub colour: u8,
+    pub host: String,
+    /// The last fetch failed.
+    pub stale: bool,
+}
+
+fn host_of(link: &SecretLink) -> String {
+    let url = HttpsUrl::parse(link.expose(), Purpose::Source);
+    url.map(|url| url.host().to_owned()).unwrap_or_default()
+}
 
 impl Calendars {
     /// Adds a calendar by its link, which is fetched at the next tick. A
@@ -46,6 +62,20 @@ impl Calendars {
         store.recolour(id, colour)?;
         self.save_list();
         Ok(())
+    }
+
+    /// The calendars added by their link, for the settings window. Of a
+    /// link only the server is given out: the rest of it is a secret.
+    pub fn listed(&self) -> Vec<Listed> {
+        let subscriptions = self.store.subscriptions();
+        let listed = subscriptions.iter().map(|one| Listed {
+            id: one.id,
+            name: one.name.clone(),
+            colour: one.colour,
+            host: self.links.get(one.id).map(host_of).unwrap_or_default(),
+            stale: self.failures.contains_key(&one.id),
+        });
+        listed.collect()
     }
 
     fn save_list(&mut self) {
