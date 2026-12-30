@@ -1,29 +1,14 @@
-//! The little JSON the phone page needs, written by hand.
+//! The little JSON the phone page gets: its shapes, written by the app's
+//! one JSON writer.
 
 use std::fmt::Write;
 
-/// A JSON string literal, quotes included. Besides what JSON requires, the
-/// characters that could end a script block or a line of JavaScript are
-/// escaped too, so the result is also safe inside the page itself.
+use crate::json::{Object, Value, to_compact};
+
+/// A JSON string literal, quotes included, that is also safe inside the
+/// page itself.
 pub fn string(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c.is_control() || matches!(c, '<' | '>' | '&' | '\u{2028}' | '\u{2029}') => {
-                // Writing to a string cannot fail.
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
+    for_page(&Value::from(text))
 }
 
 /// One file in the list a phone can download from.
@@ -37,19 +22,46 @@ pub struct Listed<'a> {
 
 /// The list of offered files, as the page fetches it.
 pub fn file_list(files: &[Listed<'_>]) -> String {
-    let entries: Vec<String> = files
+    let entries: Vec<Value> = files
         .iter()
         .map(|file| {
-            let name = string(file.name);
-            format!(r#"{{"id":{},"name":{name},"size":{}}}"#, file.id, file.size)
+            let mut entry = Object::new();
+            entry.insert("id", file.id as u64);
+            entry.insert("name", file.name);
+            entry.insert("size", file.size);
+            Value::from(entry)
         })
         .collect();
-    format!(r#"{{"files":[{}]}}"#, entries.join(","))
+    let mut list = Object::new();
+    list.insert("files", entries);
+    for_page(&Value::from(list))
 }
 
 /// The answer to an upload: the name the file was saved under.
 pub fn saved(name: &str) -> String {
-    format!(r#"{{"name":{}}}"#, string(name))
+    let mut answer = Object::new();
+    answer.insert("name", name);
+    for_page(&Value::from(answer))
+}
+
+/// The value on one line, with every character escaped that could end a
+/// script block or a line of JavaScript, so the text can also stand in the
+/// page itself. JSON does not ask for that; a browser does.
+///
+/// On one line those characters can only be inside a string, where a
+/// `\u` escape means the same character.
+fn for_page(value: &Value) -> String {
+    let json = to_compact(value);
+    let mut out = String::with_capacity(json.len());
+    for c in json.chars() {
+        if c.is_control() || matches!(c, '<' | '>' | '&' | '\u{2028}' | '\u{2029}') {
+            // Writing to a string cannot fail.
+            let _ = write!(out, "\\u{:04x}", c as u32);
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -105,5 +117,30 @@ mod tests {
     #[test]
     fn the_upload_answer_names_the_saved_file() {
         assert_eq!(saved("photo (2).jpg"), r#"{"name":"photo (2).jpg"}"#);
+    }
+
+    #[test]
+    fn what_the_page_fetches_is_escaped_like_what_stands_in_it() {
+        let name = "Tom & <Jerry>\u{7f}.mp4";
+        let escaped = r"Tom \u0026 \u003cJerry\u003e\u007f.mp4";
+        assert_eq!(saved(name), format!(r#"{{"name":"{escaped}"}}"#));
+        let files = [Listed {
+            id: 1,
+            name,
+            size: 2,
+        }];
+        assert_eq!(
+            file_list(&files),
+            format!(r#"{{"files":[{{"id":1,"name":"{escaped}","size":2}}]}}"#)
+        );
+    }
+
+    #[test]
+    fn every_answer_is_json_that_reads_back_as_what_went_in() {
+        let name = "a\"b\\c\n</script>&\u{2028}\u{8}\u{c}\u{85}";
+        let read = crate::json::parse(&saved(name)).unwrap();
+        assert_eq!(read.lookup("name").and_then(Value::as_str), Some(name));
+        let read = crate::json::parse(&string(name)).unwrap();
+        assert_eq!(read.as_str(), Some(name));
     }
 }
