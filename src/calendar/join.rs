@@ -19,6 +19,7 @@ use std::fmt;
 use super::date::{Span, Timestamp};
 use super::event::Event;
 use super::limits::{JOIN_LEAD_MINUTES, MAX_ID_CHARS};
+use crate::strings::{Lang, Text};
 
 #[cfg(test)]
 mod tests;
@@ -32,6 +33,21 @@ pub enum Service {
     Webex,
     Jitsi,
     Whereby,
+}
+
+impl Service {
+    /// What the button that joins the meeting says.
+    pub fn label(self, lang: Lang) -> &'static str {
+        let text = match self {
+            Self::Teams => Text::JoinTeams,
+            Self::Zoom => Text::JoinZoom,
+            Self::Meet => Text::JoinMeet,
+            Self::Webex => Text::JoinWebex,
+            Self::Jitsi => Text::JoinJitsi,
+            Self::Whereby => Text::JoinWhereby,
+        };
+        text.get(lang)
+    }
 }
 
 /// A link to a meeting that was checked: `https`, to a host of the

@@ -452,4 +452,11 @@ texts! {
         "The server of this calendar reports an error.";
     CalendarSyncFailed => "Deze agenda kon niet bijgewerkt worden.",
         "This calendar could not be updated.";
+    /// On the button that opens the meeting of an event.
+    JoinTeams => "Deelnemen via Teams", "Join on Teams";
+    JoinZoom => "Deelnemen via Zoom", "Join on Zoom";
+    JoinMeet => "Deelnemen via Google Meet", "Join on Google Meet";
+    JoinWebex => "Deelnemen via Webex", "Join on Webex";
+    JoinJitsi => "Deelnemen via Jitsi", "Join on Jitsi";
+    JoinWhereby => "Deelnemen via Whereby", "Join on Whereby";
 }

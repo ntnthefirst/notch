@@ -263,3 +263,20 @@ fn a_meeting_can_be_joined_from_a_few_minutes_before_until_it_ends() {
     assert!(!can_join(opens(start).plus(Span::seconds(-1)), start, end));
     assert!(can_join(end.plus(Span::seconds(-1)), start, end));
 }
+
+#[test]
+fn every_service_has_a_label_that_names_it() {
+    let services = [
+        (Service::Teams, "Teams"),
+        (Service::Zoom, "Zoom"),
+        (Service::Meet, "Google Meet"),
+        (Service::Webex, "Webex"),
+        (Service::Jitsi, "Jitsi"),
+        (Service::Whereby, "Whereby"),
+    ];
+    for (service, name) in services {
+        for lang in [crate::strings::Lang::Nl, crate::strings::Lang::En] {
+            assert!(service.label(lang).ends_with(name), "{name}");
+        }
+    }
+}
