@@ -36,8 +36,15 @@ pub fn paint_struck(
     style: Style,
     progress: f32,
 ) -> Result<()> {
-    let glyph = icon.glyph(style);
     let frame = Frame::new(rect, canvas.scale());
+    // Only the finished slash: while it is drawn on, the icon stays the
+    // one without a slash that it started from.
+    let icon = if progress >= 1.0 {
+        icon.struck_at(rect.size.width.min(rect.size.height) * canvas.scale())
+    } else {
+        icon
+    };
+    let glyph = icon.glyph(style);
     let (x, y) = frame.axes(glyph);
     let place = |grid: Point| frame.dips(Point::new(x.place(grid.x), y.place(grid.y)));
     let mut stroke = Path::default();

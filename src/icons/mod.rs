@@ -37,6 +37,8 @@ pub use fit::stroke_width;
 pub use paint::{paint, paint_check, paint_play_pause, paint_struck};
 pub use path::Path;
 
+use crate::theme::icons::SIMPLER_UP_TO_PX;
+
 /// Which drawing of an icon to use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
@@ -51,6 +53,22 @@ impl Style {
 }
 
 impl Icon {
+    /// The drawing to use when the icon is `pixels` high and struck
+    /// through: a simpler one for the few that need it when small.
+    pub fn struck_at(self, pixels: f32) -> Self {
+        if pixels > SIMPLER_UP_TO_PX {
+            return self;
+        }
+        match self {
+            Self::BellOff => Self::BellOffSmall,
+            Self::CameraOff => Self::CameraOffSmall,
+            Self::EyeOff => Self::EyeOffSmall,
+            Self::MicrophoneOff => Self::MicrophoneOffSmall,
+            Self::WifiOff => Self::WifiOffSmall,
+            other => other,
+        }
+    }
+
     /// The drawing of the icon in `style`.
     pub const fn glyph(self, style: Style) -> &'static Glyph {
         match style {

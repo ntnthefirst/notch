@@ -24,6 +24,11 @@ pub const STROKE_LARGEST_SIDE: f32 = 48.0;
 /// until two pixels would each be covered for more than five sixths.
 pub const WIDER_FROM: f32 = 2.0 / 3.0;
 
+/// Up to this side in physical pixels, an icon whose slash makes a muddle
+/// of its details is drawn from its `-small` drawing, which leaves some
+/// out. That is 16 DIPs at 100%.
+pub const SIMPLER_UP_TO_PX: f32 = 16.5;
+
 /// Free space between a slash and what it strikes through, as a multiple
 /// of the line width.
 pub const SLASH_GAP: f32 = 0.8;

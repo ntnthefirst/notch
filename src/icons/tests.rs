@@ -171,3 +171,10 @@ fn a_slash_runs_across_the_icon_in_both_drawings() {
     }
     assert!(struck > 0);
 }
+
+#[test]
+fn only_a_small_struck_icon_is_drawn_simpler() {
+    assert_eq!(Icon::WifiOff.struck_at(16.0), Icon::WifiOffSmall);
+    assert_eq!(Icon::WifiOff.struck_at(20.0), Icon::WifiOff);
+    assert_eq!(Icon::Wifi.struck_at(16.0), Icon::Wifi);
+}
