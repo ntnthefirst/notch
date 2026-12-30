@@ -18,6 +18,7 @@ pub mod edit;
 pub mod focus;
 pub mod fullscreen;
 pub mod geometry;
+pub mod handover;
 pub mod hotkeys;
 pub mod icons;
 pub mod ipc;
