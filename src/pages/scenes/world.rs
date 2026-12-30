@@ -103,6 +103,7 @@ pub struct World {
     plan: Plan,
     listed: Vec<Listed>,
     zone: ZoneRef,
+    pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
     pub mirror: Option<Arc<Pixels>>,
     pub camera_trouble: Option<CameraError>,
@@ -155,6 +156,7 @@ impl World {
             trouble: None,
             blind: false,
             live: LiveSample::None,
+            notifications: None,
             microphone: Some(false),
             mirror: None,
             camera_trouble: None,
@@ -385,6 +387,7 @@ impl World {
                     calendars: &self.listed,
                     notice: self.notice,
                 }),
+                notifications: self.notifications.as_ref().map(|listed| listed.state()),
                 calls: CallsState {
                     microphone: self.microphone,
                     mirror: self.mirror.as_ref(),

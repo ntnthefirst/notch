@@ -6,6 +6,7 @@ use super::super::calls::Calls;
 use super::super::context::Context;
 use super::super::home::Home;
 use super::super::media::MediaPage;
+use super::super::notifications::Notifications;
 use super::super::page::{Page, PageId, Wants};
 use crate::settings::pages::Pages as PageSettings;
 
@@ -23,6 +24,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Media, make::<MediaPage>),
     (PageId::Calendar, make::<Calendar>),
     (PageId::Calls, make::<Calls>),
+    (PageId::Notifications, make::<Notifications>),
 ];
 
 pub(super) struct Book {

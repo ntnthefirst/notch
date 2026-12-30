@@ -370,18 +370,15 @@ the panel is hidden, and not at all while notifications are switched off
 ### A call in Teams is seen from start to end
 
 - Status: unverified
-- Needs: the calls page in Notch. It does not exist yet: so far there is
-  the detection, with nothing on screen to show it. When the page is
-  built, the steps must name the exact clicks. Also a Teams account and a
-  microphone.
+- Needs: a Teams account and a microphone.
 - Appears: Notch with its calls page, and Teams with a meeting, for as
   long as the meeting lasts.
 - Steps:
   1. Start Notch. In Teams, start a meeting with "Meet now", microphone
      on, camera off.
   2. Turn the camera on in Teams, wait a few seconds, turn it off again.
-  3. Put another window in front and minimise Teams. In Notch, click
-     "return to call".
+  3. Put another window in front and minimise Teams. In Notch, press
+     Naar gesprek on the calls page.
   4. Leave the meeting.
 - Pass:
   - Step 1: within about a second Notch shows a call in Teams, counting
@@ -397,8 +394,7 @@ the panel is hidden, and not at all while notifications are switched off
 ### A call in Meet is seen in a browser
 
 - Status: unverified
-- Needs: the calls page in Notch, as above. A Google account and a
-  microphone.
+- Needs: a Google account and a microphone.
 - Appears: Notch with its calls page, and a browser with a meeting.
 - Steps:
   1. In Chrome or Edge, open `meet.google.com`, start a meeting and allow
@@ -416,7 +412,6 @@ the panel is hidden, and not at all while notifications are switched off
 ### Other uses of the microphone are not a call
 
 - Status: unverified
-- Needs: the calls page in Notch, as above.
 - Appears: Notepad, Sound Recorder and a browser, each for a few seconds.
 - Steps:
   1. With no meeting open, press Win+H and dictate a sentence into
@@ -435,9 +430,6 @@ the panel is hidden, and not at all while notifications are switched off
 ### Notification access is asked for only after a click
 
 - Status: unverified
-- Needs: the notifications page in Notch. It does not exist yet: so far
-  there is the reading and the model, with nothing on screen to show them.
-  When the page is built, the steps must name the exact clicks.
 - Appears: the notifications page of Notch. Possibly, only after your
   click in step 2, a question from Windows whether Notch may read your
   notifications; it stays until you answer. And the Settings app of
@@ -445,7 +437,7 @@ the panel is hidden, and not at all while notifications are switched off
 - Steps:
   1. Start Notch and open the notifications page. Do not click anything.
   2. Only if the page says that Notch may not read your notifications
-     yet: click the button to allow it, and answer yes if Windows asks.
+     yet: press Toegang geven, and answer yes if Windows asks.
   3. In Windows Settings, under Privacy & security, Notifications, turn
      notification access off. Open the notifications page of Notch again.
   4. Turn notification access on again and open the page once more.
@@ -464,18 +456,18 @@ the panel is hidden, and not at all while notifications are switched off
 ### A WhatsApp or mail notification arrives and can be handled
 
 - Status: unverified
-- Needs: the notifications page and the focus page in Notch, as above.
-  WhatsApp Desktop or Outlook, and someone to send a message.
+- Needs: the focus page in Notch. It does not exist yet: step 6 waits for
+  it. WhatsApp Desktop or Outlook, and someone to send a message.
 - Appears: the notifications page of Notch, the banner Windows itself
   shows for each message, and the app you click through to.
 - Steps:
   1. With WhatsApp not in front, have someone send you a message. Or
      send yourself a mail in Outlook.
-  2. Click the notification in Notch.
+  2. Click the message in Notch, or press Openen.
   3. Mute that app in Notch, receive another message, then unmute it.
   4. Turn hide-content mode on, look, and turn it off again.
-  5. Dismiss one notification in Notch, then open the notification
-     centre of Windows.
+  5. Press the bin button under the messages of an app, then open the
+     notification centre of Windows.
   6. Start a focus session, receive a message, and end the session.
   7. Search the data folder of Notch for a word from one of the messages.
 - Pass:

@@ -3,6 +3,7 @@
 
 use super::calendar::Planner;
 use super::calls::CallsState;
+use super::notifications::NotificationsState;
 use crate::appicons::Tile;
 use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{DateTime, Timestamp};
@@ -110,6 +111,8 @@ pub struct Models<'a> {
     pub planner: Option<Planner<'a>>,
     /// The microphone and the camera, for the calls page.
     pub calls: CallsState<'a>,
+    /// The notifications, once the app follows them.
+    pub notifications: Option<NotificationsState<'a>>,
 }
 
 impl Default for Models<'_> {
@@ -127,6 +130,7 @@ impl Default for Models<'_> {
             around: Around::default(),
             planner: None,
             calls: CallsState::default(),
+            notifications: None,
         }
     }
 }

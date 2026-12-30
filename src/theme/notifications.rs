@@ -38,3 +38,9 @@ pub const EVENT_MISSES_MAX: u8 = 2;
 // Out of sight the looks are further apart than on screen, and reports
 // that work never bring them closer together.
 const _: () = assert!(POLL_MS < POLL_HIDDEN_MS && POLL_HIDDEN_MS <= SAFETY_POLL_MS);
+
+/// The notifications page, in DIPs: the apps on the left, what one of them
+/// said on the right.
+pub const APPS_WIDTH: f32 = 208.0;
+/// The tile of an app before its name.
+pub const APP_TILE: f32 = 20.0;

@@ -126,3 +126,10 @@ yourself in Teams, Zoom or Meet.
 
 Instead the button on the calls page mutes the microphone of Windows, which
 every app hears. The button of the app itself keeps its own state.
+
+## A refusal can only be undone in Windows Settings
+
+Once the user said no to reading notifications, Windows does not ask again.
+
+Instead the notifications page says that reading is off and offers to look
+again after the user switched it on in Windows Settings.

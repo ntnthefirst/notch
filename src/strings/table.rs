@@ -226,6 +226,30 @@ texts! {
         "Meldingen lezen lukt niet op deze pc.",
         "Reading notifications does not work on this PC.";
 
+    /// The buttons of the notifications page.
+    NotificationsAllow => "Toegang geven", "Allow access";
+    NotificationsRetry => "Opnieuw proberen", "Try again";
+    NotificationsOpen => "Openen", "Open";
+    NotificationsMute => "App dempen", "Mute app";
+    NotificationsUnmute => "Weer tonen", "Show again";
+    NotificationsClear => "Meldingen wissen", "Clear notifications";
+    NotificationsHide => "Inhoud verbergen", "Hide content";
+    NotificationsShow => "Inhoud tonen", "Show content";
+    /// The notifications page while there is nothing on it.
+    NotificationsEmpty => "Geen meldingen", "No notifications";
+    NotificationsEmptyHint => "Nieuwe verschijnen hier.", "New ones appear here.";
+    NotificationsLoading => "Meldingen laden", "Loading notifications";
+    /// In place of what notifications say while that is hidden.
+    NotificationsHidden => "Inhoud verborgen", "Content hidden";
+    /// Before the name of an app whose notifications are muted.
+    NotificationsMutedTitle => "Gedempt", "Muted";
+    NotificationsMutedHint => "Meldingen van deze app zie je hier niet.",
+        "Notifications of this app do not show here.";
+    /// After a number: how many notifications.
+    NotificationOne => "melding", "notification";
+    NotificationMany => "meldingen", "notifications";
+    /// What a screen reader calls the list of apps with notifications.
+    NotificationsApps => "Apps", "Apps";
     /// Shown after a click on a notification whose app Windows does not
     /// list.
     AppNotFound => "Windows vindt deze app niet.", "Windows cannot find this app.";

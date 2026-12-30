@@ -9,6 +9,7 @@ mod calendar;
 mod calls;
 mod home;
 pub mod media;
+pub mod notifications;
 mod panel;
 mod player;
 #[cfg(test)]
@@ -131,4 +132,61 @@ pub const SCENES: &[Scene] = &[
     Scene::new("calls-text-150", OPEN, Axes::LANG, calls::text_150),
     Scene::new("calls-text-225", OPEN, Axes::LANG, calls::text_225),
     Scene::new("calls-contrast", OPEN, Axes::LANG, calls::contrast),
+    Scene::new("notifications", OPEN, Axes::LANG, notifications::usual),
+    Scene::new("notifications-busy", OPEN, Axes::LANG, notifications::busy),
+    Scene::new(
+        "notifications-empty",
+        OPEN,
+        Axes::LANG,
+        notifications::empty,
+    ),
+    Scene::new("notifications-ask", OPEN, Axes::LANG, notifications::ask),
+    Scene::new(
+        "notifications-denied",
+        OPEN,
+        Axes::LANG,
+        notifications::denied,
+    ),
+    Scene::new(
+        "notifications-loading",
+        OPEN,
+        Axes::LANG,
+        notifications::loading,
+    ),
+    Scene::new(
+        "notifications-hidden",
+        OPEN,
+        Axes::LANG,
+        notifications::hidden,
+    ),
+    Scene::new(
+        "notifications-muted",
+        OPEN,
+        Axes::LANG,
+        notifications::muted,
+    ),
+    Scene::new(
+        "notifications-failed",
+        OPEN,
+        Axes::LANG,
+        notifications::failed,
+    ),
+    Scene::new(
+        "notifications-text-150",
+        OPEN,
+        Axes::LANG,
+        notifications::text_150,
+    ),
+    Scene::new(
+        "notifications-text-225",
+        OPEN,
+        Axes::LANG,
+        notifications::text_225,
+    ),
+    Scene::new(
+        "notifications-contrast",
+        OPEN,
+        Axes::LANG,
+        notifications::contrast,
+    ),
 ];
