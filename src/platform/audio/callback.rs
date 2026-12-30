@@ -5,10 +5,34 @@
 //! crate as a direct dependency. Two small callbacks do not justify one.
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicU32, Ordering, fence};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering, fence};
 
-use windows::Win32::Foundation::{E_NOINTERFACE, E_POINTER, S_OK};
+use windows::Win32::Foundation::{E_FAIL, E_NOINTERFACE, E_POINTER, S_OK};
 use windows::core::{GUID, HRESULT, IUnknown, IUnknown_Vtbl, Interface};
+
+/// Set for good once something of the app panicked inside a call from
+/// Windows. What listens can then not be trusted any more, and sound
+/// counts as not available.
+pub type Broken = Arc<AtomicBool>;
+
+/// Does the work of a call from Windows. A panic stops here: it must
+/// never travel on into the code that called. After one, nothing is done
+/// for any later call either. A build that aborts on a panic ends before
+/// there is anything to catch.
+pub(super) fn at_the_border(broken: &AtomicBool, work: impl FnOnce()) -> HRESULT {
+    if broken.load(Ordering::Relaxed) {
+        return E_FAIL;
+    }
+    // Nothing the work touched is used again after a panic.
+    if catch_unwind(AssertUnwindSafe(work)).is_ok() {
+        S_OK
+    } else {
+        broken.store(true, Ordering::Relaxed);
+        E_FAIL
+    }
+}
 
 /// The object Windows holds: a pointer to its vtable first, as COM lays
 /// every object out, then what this app keeps with it.

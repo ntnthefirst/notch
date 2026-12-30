@@ -11,7 +11,7 @@ use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
 use windows::core::{HRESULT, PCWSTR, Result};
 
 use super::FRIENDLY_NAME;
-use super::callback::Callback;
+use super::callback::{Broken, Callback, at_the_border};
 
 /// What changed among the sound devices. It names no device: read the
 /// list or the default again.
@@ -35,8 +35,12 @@ pub struct DeviceWatch {
 }
 
 impl DeviceWatch {
-    pub(super) fn new(enumerator: &IMMDeviceEnumerator, notify: Notify) -> Result<Self> {
-        let client = notification_client(notify);
+    pub(super) fn new(
+        enumerator: &IMMDeviceEnumerator,
+        broken: &Broken,
+        notify: Notify,
+    ) -> Result<Self> {
+        let client = notification_client(notify, Broken::clone(broken));
         // SAFETY: plain COM call on a live object. The client is taken
         // off again when the watch is dropped.
         unsafe { enumerator.RegisterEndpointNotificationCallback(&client)? };
@@ -60,7 +64,7 @@ impl Drop for DeviceWatch {
 }
 
 pub(super) type Notify = Box<dyn Fn(DeviceEvent) + Send + Sync>;
-type Client = Callback<IMMNotificationClient_Vtbl, Notify>;
+type Client = Callback<IMMNotificationClient_Vtbl, (Notify, Broken)>;
 
 static VTABLE: IMMNotificationClient_Vtbl = IMMNotificationClient_Vtbl {
     base__: Client::UNKNOWN,
@@ -71,8 +75,8 @@ static VTABLE: IMMNotificationClient_Vtbl = IMMNotificationClient_Vtbl {
     OnPropertyValueChanged: on_property_changed,
 };
 
-fn notification_client(notify: Notify) -> IMMNotificationClient {
-    Client::create(&VTABLE, notify)
+fn notification_client(notify: Notify, broken: Broken) -> IMMNotificationClient {
+    Client::create(&VTABLE, (notify, broken))
 }
 
 /// Passes an event to the owner of the client behind `this`.
@@ -82,9 +86,8 @@ fn notification_client(notify: Notify) -> IMMNotificationClient {
 unsafe fn tell(this: *mut c_void, event: DeviceEvent) -> HRESULT {
     // SAFETY: by the contract above, `this` is a live client made by
     // `notification_client`.
-    let notify = unsafe { Client::state(this) };
-    notify(event);
-    S_OK
+    let (notify, broken) = unsafe { Client::state(this) };
+    at_the_border(broken, || notify(event))
 }
 
 unsafe extern "system" fn on_state_changed(
@@ -147,6 +150,7 @@ fn is_name(key: &PROPERTYKEY) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::Ordering;
     use std::sync::mpsc;
 
     use windows::Win32::Media::Audio::{DEVICE_STATE_ACTIVE, eMultimedia};
@@ -176,9 +180,10 @@ mod tests {
     #[test]
     fn the_client_passes_on_what_windows_reports() {
         let (sender, events) = mpsc::channel();
-        let client = notification_client(Box::new(move |event| {
+        let notify = Box::new(move |event| {
             let _ = sender.send(event);
-        }));
+        });
+        let client = notification_client(notify, Broken::default());
         let device = w!("a device");
         let other_key = PROPERTYKEY {
             fmtid: GUID::from_u128(7),
@@ -219,5 +224,17 @@ mod tests {
                 DeviceEvent::Devices,
             ]
         );
+    }
+
+    #[test]
+    fn a_panic_of_the_one_who_is_told_stays_on_this_side() {
+        let broken = Broken::default();
+        let notify = Box::new(|_| panic!("a fault in the app"));
+        let client = notification_client(notify, Broken::clone(&broken));
+        // SAFETY: called the way Windows calls it, with a string that
+        // lives through the call.
+        let answer = unsafe { client.OnDeviceAdded(w!("a device")) };
+        assert!(answer.is_err());
+        assert!(broken.load(Ordering::Relaxed));
     }
 }

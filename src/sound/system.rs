@@ -3,10 +3,11 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use windows::Win32::Foundation::E_FAIL;
 use windows::core::Error;
 
 use super::{Change, DeviceEvent, Level, Notify, OutputDevice, Sound, SoundError};
-use crate::platform::audio::{self, DeviceWatch, Devices, Endpoint, VolumeWatch};
+use crate::platform::audio::{self, Broken, DeviceWatch, Devices, Endpoint, VolumeWatch};
 use crate::platform::com::{Apartment, Threading};
 
 /// The sound devices of this PC. Making it asks nothing; Windows is
@@ -32,10 +33,16 @@ struct Watching {
     /// Another device is the default one now, so the levels that are
     /// listened to are those of the old one.
     moved: Arc<AtomicBool>,
+    /// Something panicked while Windows told of a change.
+    broken: Broken,
 }
 
 impl SystemSound {
     fn devices(&mut self) -> Result<&Devices, Error> {
+        let broken = |watching: &Watching| watching.broken.load(Ordering::Relaxed);
+        if self.watching.as_ref().is_some_and(broken) {
+            return Err(E_FAIL.into());
+        }
         if self.open.is_none() {
             let apartment = Apartment::enter(Threading::Single)?;
             self.open = Some(Open {
@@ -63,7 +70,8 @@ impl SystemSound {
             return Ok(());
         }
         let notify = Arc::clone(&watching.notify);
-        let levels = listen(self.devices()?, &notify)?;
+        let broken = Broken::clone(&watching.broken);
+        let levels = listen(self.devices()?, &broken, &notify)?;
         if let Some(watching) = &mut self.watching {
             watching.levels = levels;
         }
@@ -72,15 +80,19 @@ impl SystemSound {
 }
 
 /// Listens to the level of the output and of the microphones.
-fn listen(devices: &Devices, notify: &Arc<Notify>) -> Result<Vec<VolumeWatch>, Error> {
+fn listen(
+    devices: &Devices,
+    broken: &Broken,
+    notify: &Arc<Notify>,
+) -> Result<Vec<VolumeWatch>, Error> {
     let mut levels = Vec::new();
     if let Some(output) = devices.default_output()? {
         let notify = Arc::clone(notify);
-        levels.push(output.watch(move |change| notify(Change::Output(change)))?);
+        levels.push(output.watch(broken, move |change| notify(Change::Output(change)))?);
     }
     for microphone in devices.default_microphones()? {
         let notify = Arc::clone(notify);
-        levels.push(microphone.watch(move |change| notify(Change::Microphone(change)))?);
+        levels.push(microphone.watch(broken, move |change| notify(Change::Microphone(change)))?);
     }
     Ok(levels)
 }
@@ -156,19 +168,21 @@ impl Sound for SystemSound {
         self.stop_watching();
         let notify = Arc::new(notify);
         let moved = Arc::new(AtomicBool::new(false));
+        let broken = Broken::default();
         let devices = self.devices().map_err(output)?;
         let (told, moving) = (Arc::clone(&notify), Arc::clone(&moved));
-        let watch = devices.watch(move |event| {
+        let watch = devices.watch(&broken, move |event| {
             if event != DeviceEvent::Devices {
                 moving.store(true, Ordering::Relaxed);
             }
             told(Change::Devices(event));
         });
         let watching = Watching {
-            levels: listen(devices, &notify).map_err(output)?,
+            levels: listen(devices, &broken, &notify).map_err(output)?,
             _devices: watch.map_err(output)?,
             notify,
             moved,
+            broken,
         };
         self.watching = Some(watching);
         Ok(())

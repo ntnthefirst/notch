@@ -21,6 +21,7 @@ mod callback;
 mod endpoint;
 mod watch;
 
+pub use callback::Broken;
 pub use endpoint::{Endpoint, VolumeChange, VolumeWatch};
 pub use watch::{DeviceEvent, DeviceWatch};
 
@@ -122,11 +123,13 @@ impl Devices {
     ///
     /// Windows calls `notify` on a thread of its own. It must hand the
     /// event on and return: no waiting, and no dropping of sound objects.
+    /// Should it panic, `broken` is set and it is not called again.
     pub fn watch(
         &self,
+        broken: &Broken,
         notify: impl Fn(DeviceEvent) + Send + Sync + 'static,
     ) -> Result<DeviceWatch> {
-        DeviceWatch::new(&self.enumerator, Box::new(notify))
+        DeviceWatch::new(&self.enumerator, broken, Box::new(notify))
     }
 
     fn default_device(&self, flow: EDataFlow, role: ERole) -> Result<Option<IMMDevice>> {

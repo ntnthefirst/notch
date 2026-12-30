@@ -10,7 +10,7 @@ use windows::Win32::Media::Audio::{AUDIO_VOLUME_NOTIFICATION_DATA, IMMDevice};
 use windows::Win32::System::Com::CLSCTX_ALL;
 use windows::core::{Error, GUID, HRESULT, Result};
 
-use super::callback::Callback;
+use super::callback::{Broken, Callback, at_the_border};
 
 /// Marks the changes this app makes, so a watcher can tell them from the
 /// ones made elsewhere: the volume keys, the taskbar, another app.
@@ -74,11 +74,13 @@ impl Endpoint {
     ///
     /// Windows calls `notify` on a thread of its own. It must hand the
     /// change on and return: no waiting, and no dropping of sound objects.
+    /// Should it panic, `broken` is set and it is not called again.
     pub fn watch(
         &self,
+        broken: &Broken,
         notify: impl Fn(VolumeChange) + Send + Sync + 'static,
     ) -> Result<VolumeWatch> {
-        let callback = volume_callback(Box::new(notify));
+        let callback = volume_callback(Box::new(notify), Broken::clone(broken));
         // SAFETY: plain COM call on a live object. The callback is taken
         // off again when the watch is dropped.
         unsafe { self.volume.RegisterControlChangeNotify(&callback)? };
@@ -105,15 +107,15 @@ impl Drop for VolumeWatch {
 }
 
 type Notify = Box<dyn Fn(VolumeChange) + Send + Sync>;
-type VolumeCallback = Callback<IAudioEndpointVolumeCallback_Vtbl, Notify>;
+type VolumeCallback = Callback<IAudioEndpointVolumeCallback_Vtbl, (Notify, Broken)>;
 
 static VTABLE: IAudioEndpointVolumeCallback_Vtbl = IAudioEndpointVolumeCallback_Vtbl {
     base__: VolumeCallback::UNKNOWN,
     OnNotify: on_notify,
 };
 
-fn volume_callback(notify: Notify) -> IAudioEndpointVolumeCallback {
-    VolumeCallback::create(&VTABLE, notify)
+fn volume_callback(notify: Notify, broken: Broken) -> IAudioEndpointVolumeCallback {
+    VolumeCallback::create(&VTABLE, (notify, broken))
 }
 
 unsafe extern "system" fn on_notify(
@@ -128,9 +130,8 @@ unsafe extern "system" fn on_notify(
     };
     // SAFETY: Windows calls this through the vtable of a callback made
     // above, with that callback's own pointer.
-    let notify = unsafe { VolumeCallback::state(this) };
-    notify(change(&data));
-    S_OK
+    let (notify, broken) = unsafe { VolumeCallback::state(this) };
+    at_the_border(broken, || notify(change(&data)))
 }
 
 /// A volume the device can be set to. What is not a number is refused
@@ -158,6 +159,7 @@ fn change(data: &AUDIO_VOLUME_NOTIFICATION_DATA) -> VolumeChange {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::Ordering;
     use std::sync::mpsc;
 
     use super::*;
@@ -215,9 +217,10 @@ mod tests {
     #[test]
     fn the_callback_passes_on_what_windows_reports() {
         let (sender, changes) = mpsc::channel();
-        let callback = volume_callback(Box::new(move |change| {
+        let notify = Box::new(move |change| {
             let _ = sender.send(change);
-        }));
+        });
+        let callback = volume_callback(notify, Broken::default());
         let mut data = record(0.3, true, GUID::zeroed());
         // SAFETY: the callback is called the way Windows calls it, with a
         // record that lives through the call, and then with none at all.
@@ -235,5 +238,24 @@ mod tests {
                 own: false
             }]
         );
+    }
+
+    #[test]
+    fn a_panic_stays_on_this_side_and_marks_the_sound_as_broken() {
+        let (sender, calls) = mpsc::channel();
+        let broken = Broken::default();
+        let notify = Box::new(move |_| {
+            let _ = sender.send(());
+            panic!("a fault in the app");
+        });
+        let callback = volume_callback(notify, Broken::clone(&broken));
+        let mut data = record(0.3, false, GUID::zeroed());
+        // SAFETY: called the way Windows calls it, with a record that
+        // lives through both calls.
+        let answers = unsafe { [(); 2].map(|()| callback.OnNotify(&mut data).is_err()) };
+        assert_eq!(answers, [true, true]);
+        assert!(broken.load(Ordering::Relaxed));
+        drop(callback);
+        assert_eq!(calls.iter().count(), 1, "not called again");
     }
 }
