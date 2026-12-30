@@ -12,6 +12,7 @@
 pub mod context;
 pub mod effect;
 pub mod format;
+pub mod home;
 pub mod host;
 pub mod input;
 pub mod layout;

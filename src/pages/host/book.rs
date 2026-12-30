@@ -2,15 +2,20 @@
 //! and the ones that live while the panel is open.
 
 use super::super::context::Context;
+use super::super::home::Home;
 use super::super::page::{Page, PageId, Wants};
 use crate::settings::pages::Pages as PageSettings;
 
 /// Makes a page when the panel opens on it for the first time.
 pub type Factory = fn() -> Box<dyn Page>;
 
+fn make<P: Page + Default + 'static>() -> Box<dyn Page> {
+    Box::<P>::default()
+}
+
 /// Every page there is. A page adds one line here; until it does, the
 /// switcher leaves it out, whatever the settings say.
-pub const SHELF: &[(PageId, Factory)] = &[];
+pub const SHELF: &[(PageId, Factory)] = &[(PageId::Home, make::<Home>)];
 
 pub(super) struct Book {
     shelf: Vec<(PageId, Factory)>,
