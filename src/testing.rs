@@ -1,5 +1,7 @@
 //! What the tests of more than one feature need.
 
+pub mod sources;
+
 /// A small generator of numbers that look random and are the same on
 /// every run, so a session that failed once fails again from its seed.
 pub struct Dice(pub u64);
