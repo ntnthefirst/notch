@@ -58,3 +58,10 @@ pub const DIRECT_PASTE_SLOTS: usize = 9;
 /// Bytes of an item that a search looks through. What an item is about
 /// stands at its start, and a keystroke must stay cheap.
 pub const SEARCH_WINDOW_BYTES: usize = 4 * 1024;
+
+/// Pixels a copied picture has at most: two 4K screens side by side. A
+/// larger one is not kept, so that looking at it cannot exhaust memory.
+pub const PICTURE_MAX_PIXELS: usize = 7680 * 2160;
+
+/// Files one copy holds at most. A larger selection is not kept.
+pub const FILES_MAX: usize = 2_000;

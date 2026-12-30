@@ -20,6 +20,7 @@ pub mod port;
 pub mod privacy;
 pub mod search;
 pub mod suggest;
+pub mod watch;
 
 /// The start of a text, at most `max_bytes` long and cut between two
 /// characters.
