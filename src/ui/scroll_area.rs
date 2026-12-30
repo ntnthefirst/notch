@@ -4,7 +4,7 @@ use super::context::Shown;
 use super::{Id, Role, Scroll, Ui, Value};
 use crate::geometry::Rect;
 use crate::render::{Fade, Result};
-use crate::theme::kit::{SCROLL_BAR, SCROLL_BAR_INSET, SCROLL_BAR_MIN, SCROLL_FADE};
+use crate::theme::kit::{SCROLL_BAR, SCROLL_BAR_INSET, SCROLL_BAR_MIN};
 
 impl Ui<'_> {
     /// Shows content of `length` DIPs through `rect`, scrolled as
@@ -43,8 +43,8 @@ impl Ui<'_> {
                 step: 0.0,
             });
         let fade = Fade::Vertical(
-            offset.clamp(0.0, SCROLL_FADE),
-            (limit - offset).clamp(0.0, SCROLL_FADE),
+            offset.clamp(0.0, scroll.fade()),
+            (limit - offset).clamp(0.0, scroll.fade()),
         );
         let content = Rect::new(
             rect.left(),

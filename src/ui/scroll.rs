@@ -7,7 +7,7 @@
 
 use crate::motion::drag::stretch;
 use crate::motion::{Animated, Inertia, Pace};
-use crate::theme::kit::{SCROLL_IDLE, WHEEL_NOTCH};
+use crate::theme::kit::{SCROLL_FADE, SCROLL_IDLE, WHEEL_NOTCH};
 use crate::theme::motion::{FOLLOW, SCROLL_RETURN};
 
 /// Content comes to rest on a whole DIP, so text in it stays sharp.
@@ -33,6 +33,8 @@ pub struct Scroll {
     /// The furthest it scrolls: what the content is longer than its view.
     limit: f32,
     view: f32,
+    /// Length over which it fades out at an edge that hides more.
+    fade: f32,
 }
 
 impl Default for Scroll {
@@ -43,11 +45,23 @@ impl Default for Scroll {
             pan: None,
             limit: 0.0,
             view: 0.0,
+            fade: SCROLL_FADE,
         }
     }
 }
 
 impl Scroll {
+    /// The same with another length of fading, for a short list whose
+    /// first and last row have to stay readable.
+    #[must_use]
+    pub const fn fading(self, fade: f32) -> Self {
+        Self { fade, ..self }
+    }
+
+    pub(super) const fn fade(&self) -> f32 {
+        self.fade
+    }
+
     /// How far the content is scrolled at `now`. Below zero or beyond
     /// [`Scroll::limit`] while it is pulled past an end.
     pub fn offset(&self, now: f64) -> f32 {
