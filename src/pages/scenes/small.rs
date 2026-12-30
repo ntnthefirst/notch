@@ -17,7 +17,7 @@ use crate::theme::scene::MARGIN;
 use crate::theme::shell::{SMALL_CORNER, SMALL_HEIGHT, SMALL_WIDTH};
 
 const COLUMNS: usize = 2;
-const ROWS: usize = 6;
+const ROWS: usize = 7;
 
 pub(super) const SIZE: Size = Size::new(
     COLUMNS as f32 * (SMALL_WIDTH + MARGIN) + MARGIN,
@@ -33,7 +33,7 @@ enum Gesture {
     MiddleClick,
 }
 
-/// The twelve states of the sheet, in reading order.
+/// The fourteen states of the sheet, in reading order.
 fn states(lang: Lang) -> [(World, Gesture); COLUMNS * ROWS] {
     let world = || World::new(lang);
     let quiet = || World::quiet(lang);
@@ -52,6 +52,8 @@ fn states(lang: Lang) -> [(World, Gesture); COLUMNS * ROWS] {
             Gesture::None,
         ),
         (quiet().at(0).with_timer(true), Gesture::None),
+        (quiet().with_finished_job(0, false), Gesture::None),
+        (quiet().with_finished_job(0, true), Gesture::None),
         (World::before_meeting(lang), Gesture::None),
         (World::before_meeting(lang).at(minutes(6)), Gesture::None),
         (world(), Gesture::ScrollUp),

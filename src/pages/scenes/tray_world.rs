@@ -3,11 +3,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::world::World;
 use crate::convert::job::Outcome;
 use crate::convert::plan::Target;
 use crate::dev::sample::{State, convert, phone, shelf};
 use crate::pages::tray::model::{
-    Conversion, Link, Note, Offered, Pictures, Received, Sharing, Stage, TrayModel, View, name_of,
+    Conversion, Finished, Link, Note, Offered, Pictures, Received, Sharing, Stage, TrayModel, View,
+    name_of,
 };
 use crate::phone::session::Event;
 use crate::platform::bitmap::Pixels;
@@ -50,6 +52,9 @@ pub struct TrayWorld {
     /// What the files are is still being found out.
     pub looking: bool,
     note: Option<Note>,
+    /// When a conversion ended, on the clock of the app, and whether it
+    /// failed.
+    pub finished: Option<(u64, bool)>,
     pub phone: phone::Sample,
     /// Sharing stopped by itself.
     pub ended: bool,
@@ -114,6 +119,7 @@ impl TrayWorld {
             convert,
             looking: false,
             note: None,
+            finished: None,
             phone,
             ended: false,
             album,
@@ -162,6 +168,16 @@ impl TrayWorld {
         self
     }
 
+    fn finished(&self) -> Option<Finished<'_>> {
+        let (at_ms, failed) = self.finished?;
+        Some(Finished {
+            at_ms,
+            name: self.inputs.first()?.file_name()?.to_str()?,
+            files: self.inputs.len(),
+            failed,
+        })
+    }
+
     pub(super) fn lend(&self) -> TrayModel<'_> {
         let targets = &self.convert.targets;
         let stage = match &self.convert.stage {
@@ -205,7 +221,24 @@ impl TrayWorld {
                 offered: &self.offered,
                 received: &self.received,
             },
+            finished: self.finished(),
             pictures: &self.album,
         }
+    }
+}
+
+impl World {
+    /// A conversion ended `age_ms` ago.
+    #[must_use]
+    pub fn with_finished_job(self, age_ms: u64, failed: bool) -> Self {
+        let mut tray = TrayWorld::new(self.lang, View::Shelf, State::Full);
+        tray.finished = Some((self.now_ms().saturating_sub(age_ms), failed));
+        self.with_tray(tray)
+    }
+
+    #[must_use]
+    pub fn with_tray(mut self, tray: TrayWorld) -> Self {
+        self.tray = Some(tray);
+        self
     }
 }

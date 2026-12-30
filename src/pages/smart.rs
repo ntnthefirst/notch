@@ -4,6 +4,7 @@
 use std::cmp::Reverse;
 
 use super::context::{CalendarState, Context};
+use super::tray::model::Finished;
 use crate::calendar::agenda::Entry;
 use crate::calendar::event::Status as EventStatus;
 use crate::calls::Call;
@@ -11,7 +12,10 @@ use crate::focus::{Countdown, Phase, Session as FocusSession};
 use crate::media::{Session as MediaSession, Status as MediaStatus};
 use crate::smart::rank::{Music, Shown, Signals, Topic, rank};
 use crate::theme::clock::SECOND_MS;
-use crate::theme::smart::{MEETING_SOON_MS, MEETING_STARTED_GRACE_MS, PAUSED_MUSIC_EXPIRY_MS};
+use crate::theme::smart::{
+    JOB_EXPIRY_MS, JOB_FRESH_MS, JOB_STALE_MS, MEETING_SOON_MS, MEETING_STARTED_GRACE_MS,
+    PAUSED_MUSIC_EXPIRY_MS,
+};
 
 /// An event of the calendar that is about to start or has just started.
 #[derive(Clone, Copy, Debug)]
@@ -28,6 +32,8 @@ pub enum Showing<'a> {
     Call(&'a Call),
     Focus(&'a FocusSession),
     Timer(&'a Countdown),
+    /// A conversion that has ended.
+    Job(Finished<'a>),
     Music(&'a MediaSession),
     /// Nothing asks for the place: the time.
     Clock,
@@ -111,15 +117,18 @@ fn timer<'a>(cx: &Context<'a>) -> Option<&'a Countdown> {
         .filter(|timer| timer.phase(now) != Phase::Done)
 }
 
+fn job<'a>(cx: &Context<'a>) -> Option<Finished<'a>> {
+    cx.models.tray?.finished
+}
+
 /// The signals of this moment, from the models a page is lent. There is
-/// no model yet for a waiting question or a finished job, so those two
-/// stay silent.
+/// no model yet for a waiting question, so that one stays silent.
 pub fn signals(cx: &Context<'_>) -> Signals {
     Signals {
         question_waiting: false,
         meeting_in_ms: nearest_meeting(cx).map(|meeting| meeting.starts_in_ms),
         call_active: cx.models.call.is_some(),
-        finished_job_age_ms: None,
+        finished_job_age_ms: job(cx).map(|job| cx.now_ms().saturating_sub(job.at_ms)),
         focus_running: focus(cx).is_some() || timer(cx).is_some(),
         music: music(cx).map(|(_, state)| state),
     }
@@ -135,7 +144,21 @@ fn behind<'a>(topic: Topic, cx: &Context<'a>) -> Option<Showing<'a>> {
             .or_else(|| timer(cx).map(Showing::Timer)),
         Topic::Music => music(cx).map(|(session, _)| Showing::Music(session)),
         Topic::Clock => Some(Showing::Clock),
-        Topic::Question | Topic::FinishedJob => None,
+        Topic::FinishedJob => job(cx).map(Showing::Job),
+        Topic::Question => None,
+    }
+}
+
+/// In how many milliseconds a job that ended `age_ms` ago counts for
+/// less, or for nothing at all any more.
+fn until_job_changes(age_ms: u64) -> Option<u64> {
+    match age_ms {
+        0..=JOB_FRESH_MS => Some(JOB_FRESH_MS - age_ms + 1),
+        // Its score sinks with every second that passes.
+        _ if age_ms < JOB_STALE_MS => Some(SECOND_MS),
+        _ => (JOB_EXPIRY_MS + 1)
+            .checked_sub(age_ms)
+            .filter(|wait| *wait > 0),
     }
 }
 
@@ -212,8 +235,31 @@ impl Ranking {
             }
             _ => None,
         };
-        let at_ms = [recheck, meeting, paused].into_iter().flatten().min()?;
+        let job = signals
+            .finished_job_age_ms
+            .and_then(until_job_changes)
+            .map(|wait| now_ms.saturating_add(wait));
+        let at_ms = [recheck, meeting, paused, job]
+            .into_iter()
+            .flatten()
+            .min()?;
         let wait = at_ms.saturating_sub(now_ms) as f64 / SECOND_MS as f64;
         Some(cx.env.now + wait)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_finished_job_asks_for_a_look_whenever_it_counts_for_less() {
+        assert_eq!(until_job_changes(0), Some(JOB_FRESH_MS + 1));
+        assert_eq!(until_job_changes(JOB_FRESH_MS), Some(1));
+        assert_eq!(until_job_changes(JOB_FRESH_MS + 1), Some(SECOND_MS));
+        let stale = until_job_changes(JOB_STALE_MS);
+        assert_eq!(stale, Some(JOB_EXPIRY_MS + 1 - JOB_STALE_MS));
+        assert_eq!(until_job_changes(JOB_EXPIRY_MS), Some(1));
+        assert_eq!(until_job_changes(JOB_EXPIRY_MS + 1), None);
     }
 }

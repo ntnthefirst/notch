@@ -50,6 +50,7 @@ pub const SCENES: &[Scene] = &[
     Scene::new("home-alone", OPEN, Axes::LANG, home::alone),
     Scene::new("home-meeting", OPEN, Axes::LANG, home::meeting),
     Scene::new("home-call", OPEN, Axes::LANG, home::call),
+    Scene::new("home-job", OPEN, Axes::LANG, home::job),
     Scene::new("home-focus", OPEN, Axes::LANG, home::focus),
     Scene::new("home-quiet", OPEN, Axes::LANG, home::quiet),
     Scene::new(

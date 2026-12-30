@@ -1174,4 +1174,10 @@ texts! {
     PhoneNothingYetHint => "Wat je telefoon stuurt, komt hier.", "What your phone sends shows up here.";
     /// A file the phone has downloaded, for a screen reader.
     PhoneFetched => "Opgehaald", "Downloaded";
+
+    /// A conversion that did not work out, on the small notch and the home
+    /// page.
+    JobFailed => "Mislukt", "Failed";
+    /// Button beside it: go to the tray, where the result is.
+    JobShow => "Tonen", "Show";
 }

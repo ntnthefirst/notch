@@ -61,6 +61,12 @@ pub(super) fn call(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, &world, 1.0)
 }
 
+/// A conversion that has just ended, beside the music and a free week.
+pub(super) fn job(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let world = World::new(variant.lang).with_finished_job(0, false);
+    show(canvas, variant, &world, 1.0)
+}
+
 /// A focus session, music whose picture is still on its way, calendars
 /// that load.
 pub(super) fn focus(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {

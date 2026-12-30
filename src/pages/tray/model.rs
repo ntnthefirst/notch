@@ -38,6 +38,8 @@ pub struct TrayModel<'a> {
     pub problem: Option<&'a str>,
     pub conversion: Conversion<'a>,
     pub sharing: Sharing<'a>,
+    /// The conversion that ended while the user was not looking at it.
+    pub finished: Option<Finished<'a>>,
     pub pictures: &'a dyn Pictures,
 }
 
@@ -71,6 +73,19 @@ pub enum Note {
     Failed(Text),
     /// The files can become more on a PC that has this.
     Lacking(Text),
+}
+
+/// A conversion that ended, for the small notch and the home page.
+#[derive(Clone, Copy)]
+pub struct Finished<'a> {
+    /// When it did, on the clock of the app.
+    pub at_ms: u64,
+    /// The name of the first file: what was made, or when it failed what
+    /// should have been converted.
+    pub name: &'a str,
+    /// How many files there are.
+    pub files: usize,
+    pub failed: bool,
 }
 
 /// How sharing with a phone stands.
@@ -150,6 +165,13 @@ impl fmt::Debug for TrayModel<'_> {
             .field("view", &self.view)
             .field("files", &self.shelf.items().len())
             .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for Finished<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (files, failed) = (self.files, self.failed);
+        write!(f, "Finished({files} files, failed: {failed})")
     }
 }
 

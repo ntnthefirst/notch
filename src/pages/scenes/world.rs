@@ -262,12 +262,6 @@ impl World {
         self
     }
 
-    #[must_use]
-    pub fn with_tray(mut self, tray: TrayWorld) -> Self {
-        self.tray = Some(tray);
-        self
-    }
-
     /// The widgets that ship with the app, and in a busy state two of the
     /// user's own. A failing source keeps what it had two hours ago.
     #[must_use]

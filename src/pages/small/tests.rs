@@ -272,3 +272,20 @@ fn a_middle_click_mutes_and_turning_the_volume_up_undoes_it() {
     bench.world.sound = None;
     assert!(bench.act(wheel(0, WHEEL_NOTCH)).is_empty());
 }
+
+#[test]
+fn a_finished_conversion_shows_until_it_is_old() {
+    let offscreen = Offscreen::new().unwrap();
+    let world = |age_ms, failed| {
+        World::quiet(Lang::Nl)
+            .with_media(State::Full)
+            .with_finished_job(age_ms, failed)
+    };
+    let bench = small(&offscreen, world(1_000, false));
+    assert_eq!(bench.name(FIGURE), "Klaar");
+    assert_eq!(bench.name(WORDS), "3 bestanden");
+    let bench = small(&offscreen, world(1_000, true));
+    assert_eq!(bench.name(FIGURE), "Mislukt");
+    let bench = small(&offscreen, world(5 * 60_000, false));
+    assert!(bench.has(WAVE), "by now the music matters more");
+}

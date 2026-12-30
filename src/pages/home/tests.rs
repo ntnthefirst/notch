@@ -40,6 +40,9 @@ const STATES: &[review::State] = &[
         world.calendars = Calendars::Ready(None);
         world
     }),
+    ("a conversion that failed", |lang| {
+        World::new(lang).with_finished_job(0, true)
+    }),
     ("failed calendar", |lang| {
         World::new(lang).with_calendar(State::Failing)
     }),
@@ -194,4 +197,18 @@ fn the_picture_carries_the_app_it_comes_from() {
     let bench = open(&offscreen, World::new(Lang::Nl));
     let app = bench.name(ARTWORK.element().child("app"));
     assert!(app.ends_with("Spotify"), "{app}");
+}
+
+#[test]
+fn the_tile_shows_a_finished_conversion_and_leads_to_it() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = open(
+        &offscreen,
+        World::quiet(Lang::Nl).with_finished_job(1_000, false),
+    );
+    assert_eq!(bench.name(FIGURE), "Klaar");
+    match bench.click(ACTION).as_slice() {
+        [] => assert_eq!(bench.host.current(), Some(PageId::Tray)),
+        other => panic!("{other:?}"),
+    }
 }

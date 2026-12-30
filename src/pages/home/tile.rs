@@ -5,8 +5,10 @@ use super::super::context::Context;
 use super::super::effect::{Effect, Link, Reply};
 use super::super::format;
 use super::super::layout::{Row, stack};
+use super::super::page::PageId;
 use super::super::smart::{Meeting, Showing};
 use super::super::text;
+use super::super::tray::model::Finished;
 use super::HOME;
 use crate::calendar::date::Span;
 use crate::calendar::join;
@@ -42,6 +44,7 @@ enum Mark {
 enum Act {
     Join(Link),
     Return(WindowId),
+    Show(PageId),
 }
 
 /// Everything the tile says about one thing.
@@ -185,6 +188,32 @@ fn countdown(
     }
 }
 
+/// A conversion that has ended. The button goes to the tray, where the
+/// result is, or the reason why there is none.
+fn finished(cx: &Context<'_>, job: Finished<'_>) -> Content {
+    let lang = cx.lang;
+    let (icon, tone, figure) = if job.failed {
+        (Icon::Warning, Tone::Warning, Text::JobFailed)
+    } else {
+        (Icon::Check, Tone::Positive, Text::ConvertDone)
+    };
+    // Of several files the name of one says less than how many they are.
+    let what = if job.files > 1 {
+        format::file_count(lang, job.files)
+    } else {
+        job.name.to_owned()
+    };
+    Content {
+        kind: 6,
+        mark: Mark::Icon(icon, Style::Outline, tone),
+        label: Text::ShelfConvert.get(lang),
+        figure: figure.get(lang).to_owned(),
+        lines: [Some((what, true)), None],
+        action: Some((Text::JobShow.get(lang), "", false, Act::Show(PageId::Tray))),
+        tick_ms: 0,
+    }
+}
+
 fn content(cx: &Context<'_>, showing: Showing<'_>) -> Content {
     let now = cx.now_ms();
     match showing {
@@ -198,6 +227,7 @@ fn content(cx: &Context<'_>, showing: Showing<'_>) -> Content {
             let (left, done) = (timer.remaining_ms(now), timer.progress(now));
             countdown(cx, 4, Text::TileTimer, left, done, timer.phase(now))
         }
+        Showing::Job(job) => finished(cx, job),
         // The music has the left zone; the tile falls back to the time.
         Showing::Clock | Showing::Music(_) => clock(cx),
     }
@@ -267,6 +297,7 @@ impl Tile {
         match content(cx, showing).action {
             Some((.., Act::Join(link))) => reply.ask(Effect::OpenLink(link)),
             Some((.., Act::Return(window))) => reply.ask(Effect::ShowApp(window)),
+            Some((.., Act::Show(page))) => reply.ask(Effect::GoTo(page)),
             None => {}
         }
         true

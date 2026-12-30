@@ -6,6 +6,7 @@ use super::super::format;
 use super::super::shared::{ARTWORK, Place};
 use super::super::smart::{Meeting, Showing};
 use super::super::text;
+use super::super::tray::model::Finished;
 use super::NOTCH;
 use crate::calls::Call;
 use crate::focus::Phase;
@@ -105,6 +106,7 @@ pub(in super::super) fn draw(
             countdown(ui, inner, cx, left, done, Text::TileTimer, running)
         }
         Showing::Meeting(meeting) => coming_up(ui, inner, cx, meeting),
+        Showing::Job(job) => finished(ui, inner, cx, job),
     }
 }
 
@@ -254,6 +256,28 @@ fn coming_up(ui: &mut Ui<'_>, inner: Rect, cx: &Context<'_>, meeting: Meeting<'_
         ui.wake_at(cx.env.now + wait as f64 / SECOND_MS as f64);
     }
     Ok(())
+}
+
+/// A conversion that has ended: whether it worked, and what it was about.
+fn finished(ui: &mut Ui<'_>, inner: Rect, cx: &Context<'_>, job: Finished<'_>) -> Result<()> {
+    let (lead, rest) = slot(inner);
+    let (icon, tone) = if job.failed {
+        (Icon::Warning, Tone::Warning)
+    } else {
+        (Icon::Check, Tone::Positive)
+    };
+    mark(ui, lead, icon, Style::Outline, tone)?;
+    let word = if job.failed {
+        Text::JobFailed
+    } else {
+        Text::ConvertDone
+    };
+    let left = trailing(ui, rest, FIGURE, word.get(cx.lang), Tone::Primary)?;
+    if job.files > 1 {
+        let count = format::file_count(cx.lang, job.files);
+        return words(ui, left, WORDS, &count, Tone::Secondary, false);
+    }
+    words(ui, left, WORDS, job.name, Tone::Secondary, false)
 }
 
 /// The volume, while the user is changing it: a speaker, a bar that
