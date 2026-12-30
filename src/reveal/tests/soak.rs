@@ -62,6 +62,7 @@ struct Run {
     host: Host,
     now: u64,
     mode: Mode,
+    notice: bool,
     pointer: Zone,
     log: Vec<(u64, Vec<Fx>)>,
 }
@@ -79,6 +80,7 @@ impl Run {
             host,
             now: 0,
             mode,
+            notice: false,
             pointer: Zone::Away,
             log: Vec::new(),
         }
@@ -94,6 +96,7 @@ impl Run {
                 self.pointer = Zone::Away;
             }
             Event::Mode(mode) => self.mode = mode,
+            Event::Notice(on) => self.notice = on,
             // A one-shot timer that has run out is spent, whichever message
             // reports it.
             Event::TimerFired(timer) if self.host.timer.is_some_and(|it| it.0 == timer) => {
@@ -131,7 +134,7 @@ impl Run {
                 "{context}: timer while {state:?}"
             );
         }
-        if self.mode == Mode::AlwaysVisible {
+        if self.notice || self.mode == Mode::AlwaysVisible {
             assert_ne!(state, State::Hidden, "{context}: below small");
         }
         match self.host.timer.map(|(timer, _)| timer) {
@@ -154,7 +157,7 @@ impl Run {
 
     fn random_event(&mut self, dice: &mut Dice) {
         self.now += dice.roll(400) as u64;
-        let event = match dice.roll(40) {
+        let event = match dice.roll(44) {
             0..=11 => Event::Cursor(dice.pick(&ZONES)),
             12..=17 => Event::RawMotion {
                 up: dice.roll(160) as i32 - 40,
@@ -172,6 +175,9 @@ impl Run {
             29..=30 => Event::Focus(dice.roll(2) == 0),
             // A timer message that may be stray, early or late.
             31..=33 => Event::TimerFired(dice.pick(&TIMERS)),
+            34 => Event::Open,
+            35 => Event::Close,
+            36 => Event::Notice(dice.roll(3) == 0),
             _ => {
                 self.fire_pending();
                 return;
@@ -184,6 +190,7 @@ impl Run {
     fn come_to_rest(&mut self) {
         self.feed(Event::FullScreen(false));
         self.feed(Event::Focus(false));
+        self.feed(Event::Notice(false));
         self.feed(Event::Cursor(Zone::Away));
         let mut fired = 0;
         while self.fire_pending() {

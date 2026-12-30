@@ -8,6 +8,7 @@ mod always;
 mod edge;
 mod files;
 mod full_screen;
+mod notice;
 mod open;
 mod pages;
 mod small;

@@ -23,6 +23,10 @@
 //!   earlier state returns and the rules above take over again.
 //! - A panel shown by a hotkey or a request waits a while for the pointer
 //!   to arrive before its absence counts as leaving.
+//! - Closed by the user, the panel does not open again under a pointer that
+//!   just stayed where it was.
+//! - A notice brings the small notch out and keeps it there until it has
+//!   been seen. It never brings back a panel that was put away.
 //!
 //! What the host has to do:
 //! - Show [`Reveal::target`] after creating the machine, then follow every

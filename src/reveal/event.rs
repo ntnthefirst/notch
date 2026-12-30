@@ -102,6 +102,16 @@ pub enum Event<P> {
     Toggle,
     /// A request to open the panel on this page, from a hotkey for example.
     OpenPage(P),
+    /// A request to open the panel on whatever page it shows, as from a key
+    /// on the small notch.
+    Open,
+    /// The user is done with the panel, as with Escape. What shows on its
+    /// own stays; the pointer opens it again once it has been elsewhere.
+    Close,
+    /// Something wants to be seen on the small notch (`true`), or has been
+    /// (`false`). Meanwhile the notch shows, unless it was put away, and
+    /// the pointer can rest on it without opening it.
+    Notice(bool),
     /// A full-screen app came to the front (`true`) or went away (`false`).
     FullScreen(bool),
     /// The user chose another mode.

@@ -28,6 +28,11 @@ pub struct Reveal<P> {
     /// Shown on request: if the pointer is elsewhere, give it time to arrive
     /// before treating its absence as leaving.
     lingering: bool,
+    /// The user closed the panel with the pointer on the notch: resting
+    /// there does not open it again before the pointer has left.
+    dismissed: bool,
+    /// Something wants to be seen on the small notch.
+    notice: bool,
     /// A request arrived, so a pending leave timer starts over.
     renew: bool,
     push: Push,
@@ -58,6 +63,8 @@ impl<P> Reveal<P> {
             focused: false,
             armed: true,
             lingering: false,
+            dismissed: false,
+            notice: false,
             renew: false,
             push: Push::default(),
             host: Host {
@@ -111,6 +118,9 @@ impl<P> Reveal<P> {
             Event::PressDrag { up } => self.press_drag(up),
             Event::Toggle => self.toggle(),
             Event::OpenPage(page) => self.open_page(page, &mut out),
+            Event::Open => self.open(),
+            Event::Close => self.close(),
+            Event::Notice(on) => self.notice = on,
             Event::FullScreen(on) => self.full_screen(now, on),
             Event::Mode(mode) => self.mode = mode,
             Event::Focus(held) => self.focused = held,
@@ -126,6 +136,9 @@ impl<P> Reveal<P> {
         }
         if zone != Zone::Edge {
             self.armed = true;
+        }
+        if !matches!(zone, Zone::Edge | Zone::Notch) {
+            self.dismissed = false;
         }
         self.pointer = zone;
         self.dragging = dragging;
@@ -180,9 +193,24 @@ impl<P> Reveal<P> {
             return;
         }
         out.push(Effect::ShowPage(page));
+        self.open();
+    }
+
+    fn open(&mut self) {
+        if self.suppressed {
+            return;
+        }
         self.shown = Target::Open;
         self.lingering = true;
         self.renew = true;
+    }
+
+    fn close(&mut self) {
+        if self.suppressed || self.shown != Target::Open {
+            return;
+        }
+        self.shown = Target::Small;
+        self.dismissed = self.inside();
     }
 
     fn full_screen(&mut self, now: Moment, on: bool) {
@@ -220,7 +248,7 @@ impl<P> Reveal<P> {
 
     /// The least the panel shows when left alone.
     fn floor(&self) -> Target {
-        if self.mode == Mode::AlwaysVisible && !self.tucked {
+        if (self.notice || self.mode == Mode::AlwaysVisible) && !self.tucked {
             Target::Small
         } else {
             Target::Hidden
@@ -234,6 +262,12 @@ impl<P> Reveal<P> {
             Target::Small => matches!(self.pointer, Zone::Edge | Zone::Notch),
             Target::Open => self.pointer != Zone::Away,
         }
+    }
+
+    /// Whether the pointer resting on the small notch opens it. Something
+    /// that is dragged there always does.
+    fn opens_by_resting(&self) -> bool {
+        self.inside() && (self.dragging || !(self.notice || self.dismissed))
     }
 
     /// Whether the pointer rests on the edge and that may reveal the notch.
@@ -263,9 +297,10 @@ impl<P> Reveal<P> {
                 Some((Timer::Dwell, pick(tokens::DWELL_MS, tokens::DRAG_DWELL_MS)))
             }
             Target::Hidden => None,
-            Target::Small if self.inside() => {
+            Target::Small if self.opens_by_resting() => {
                 Some((Timer::Rest, pick(tokens::REST_MS, tokens::DRAG_REST_MS)))
             }
+            Target::Small if self.inside() => None,
             Target::Small if self.focused || self.floor() == Target::Small => None,
             Target::Small => Some((Timer::Hide, leave(tokens::HIDE_MS))),
             Target::Open if self.inside() || self.focused => None,
