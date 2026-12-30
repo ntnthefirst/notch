@@ -15,6 +15,7 @@ use crate::pages::media::Around;
 use crate::strings::Lang;
 use crate::theme::clock::SECOND_MS;
 use crate::ui::{Env, Picture};
+use crate::widgets::board::Board;
 
 /// Everything a page reads while it draws and while it answers the user.
 #[derive(Clone, Copy, Debug)]
@@ -113,6 +114,8 @@ pub struct Models<'a> {
     pub calls: CallsState<'a>,
     /// The notifications, once the app follows them.
     pub notifications: Option<NotificationsState<'a>>,
+    /// The widgets, once the folder has been read.
+    pub widgets: Option<&'a Board>,
 }
 
 impl Default for Models<'_> {
@@ -131,6 +134,7 @@ impl Default for Models<'_> {
             planner: None,
             calls: CallsState::default(),
             notifications: None,
+            widgets: None,
         }
     }
 }

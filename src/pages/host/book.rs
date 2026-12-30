@@ -8,6 +8,7 @@ use super::super::home::Home;
 use super::super::media::MediaPage;
 use super::super::notifications::Notifications;
 use super::super::page::{Page, PageId, Wants};
+use super::super::widgets::Widgets;
 use crate::settings::pages::Pages as PageSettings;
 
 /// Makes a page when the panel opens on it for the first time.
@@ -25,6 +26,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Calendar, make::<Calendar>),
     (PageId::Calls, make::<Calls>),
     (PageId::Notifications, make::<Notifications>),
+    (PageId::Widgets, make::<Widgets>),
 ];
 
 pub(super) struct Book {

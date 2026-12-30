@@ -1068,4 +1068,44 @@ texts! {
     CameraNotFound => "Geen camera gevonden.", "No camera found.";
     CameraDenied => "Camera staat uit in Windows.", "Camera is off in Windows.";
     CameraFailed => "De camera start niet.", "The camera does not start.";
+    // The widgets page.
+    WidgetsEmpty => "Nog geen widgets", "No widgets yet";
+    WidgetsEmptyHint => "Kies er een, of laat je AI er een maken.",
+        "Pick one, or have your AI make one.";
+    WidgetsPick => "Widget kiezen", "Pick a widget";
+    WidgetsLoading => "Widgets laden", "Loading widgets";
+    WidgetsPrevious => "Vorige widgets", "Previous widgets";
+    WidgetsNext => "Volgende widgets", "Next widgets";
+    WidgetsAdd => "Widgets toevoegen of weghalen", "Add or remove widgets";
+    WidgetsBack => "Terug", "Back";
+    WidgetsAddThis => "Toevoegen", "Add";
+    WidgetsRemoveThis => "Weghalen", "Remove";
+    WidgetsCancel => "Annuleren", "Cancel";
+    /// After a number: cards that do not fit.
+    WidgetsMore => "niet getoond", "not shown";
+    /// After how long ago a widget was last up to date: "2 u oud".
+    WidgetsAgeOld => "oud", "old";
+    WidgetsGalleryWeather => "Weer", "Weather";
+    WidgetsGalleryWeatherNote => "Van open-meteo.com", "From open-meteo.com";
+    WidgetsGalleryCountdown => "Aftellen", "Countdown";
+    WidgetsGalleryCountdownNote => "Dagen tot een datum", "Days until a date";
+    WidgetsGalleryChecklist => "Checklist", "Checklist";
+    WidgetsGalleryChecklistNote => "Vink je dag af", "Tick off your day";
+    WidgetsGalleryStars => "GitHub-sterren", "GitHub stars";
+    WidgetsGalleryStarsNote => "Van api.github.com", "From api.github.com";
+    WidgetsGalleryHealth => "Deze pc", "This PC";
+    WidgetsGalleryHealthNote => "Processor en geheugen", "Processor and memory";
+    WidgetsParamPlace => "Plaats", "Place";
+    WidgetsParamLatitude => "Breedtegraad", "Latitude";
+    WidgetsParamLongitude => "Lengtegraad", "Longitude";
+    WidgetsParamOwner => "Eigenaar", "Owner";
+    WidgetsParamRepo => "Repository", "Repository";
+    WidgetsParamName => "Naam", "Name";
+    WidgetsParamDate => "Datum (jjjj-mm-dd)", "Date (yyyy-mm-dd)";
+    /// Before the name of the server a widget will ask.
+    WidgetsAsks => "Notch haalt dan gegevens op bij", "Notch will then get data from";
+    /// Over what is wrong with a file in the widget folder.
+    WidgetsNotAWidget => "Dit bestand is geen widget.", "This file is not a widget.";
+    /// On a card that waits for its server.
+    WidgetsFetching => "Ophalen", "Fetching";
 }

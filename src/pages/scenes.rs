@@ -17,6 +17,7 @@ pub mod review;
 mod small;
 mod stage;
 mod stand_in;
+mod widgets;
 pub mod world;
 
 use crate::dev::scenes::{Axes, Scene};
@@ -188,5 +189,36 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         notifications::contrast,
+    ),
+    Scene::new("widgets", OPEN, Axes::LANG, widgets::usual),
+    Scene::new("widgets-second", OPEN, Axes::LANG, widgets::second),
+    Scene::new("widgets-own", OPEN, Axes::LANG, widgets::own),
+    Scene::new("widgets-failed", OPEN, Axes::LANG, widgets::failed),
+    Scene::new("widgets-broken", OPEN, Axes::LANG, widgets::broken),
+    Scene::new("widgets-waiting", OPEN, Axes::LANG, widgets::waiting),
+    Scene::new("widgets-empty", OPEN, Axes::LANG, widgets::empty),
+    Scene::new("widgets-gallery", OPEN, Axes::LANG, widgets::gallery),
+    Scene::new(
+        "widgets-gallery-empty",
+        OPEN,
+        Axes::LANG,
+        widgets::gallery_empty,
+    ),
+    Scene::new(
+        "widgets-gallery-225",
+        OPEN,
+        Axes::LANG,
+        widgets::gallery_large,
+    ),
+    Scene::new("widgets-form", OPEN, Axes::LANG, widgets::form),
+    Scene::new("widgets-form-225", OPEN, Axes::LANG, widgets::form_large),
+    Scene::new("widgets-text-150", OPEN, Axes::LANG, widgets::text_150),
+    Scene::new("widgets-text-225", OPEN, Axes::LANG, widgets::text_225),
+    Scene::new("widgets-contrast", OPEN, Axes::LANG, widgets::contrast),
+    Scene::new(
+        "widgets-contrast-light",
+        OPEN,
+        Axes::LANG,
+        widgets::contrast_light,
     ),
 ];

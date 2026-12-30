@@ -13,6 +13,7 @@ use super::calls::CallsEffect;
 use super::media::MediaEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
+use super::widgets::WidgetsEffect;
 use crate::calendar::join::JoinLink;
 use crate::calls::WindowId;
 use crate::media::{Command, SessionId};
@@ -55,6 +56,8 @@ pub enum Effect {
     Calls(CallsEffect),
     /// A wish of the notifications page.
     Notifications(NotificationsEffect),
+    /// Something the widgets page asks for.
+    Widgets(WidgetsEffect),
 }
 
 /// Text on its way to the clipboard.

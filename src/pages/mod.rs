@@ -29,6 +29,7 @@ pub mod small;
 pub mod smart;
 pub mod text;
 pub mod typing;
+pub mod widgets;
 
 pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
 pub use effect::{Copied, Effect, Link, Reply};

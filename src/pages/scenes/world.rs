@@ -12,7 +12,7 @@ use crate::calendar::event::ZoneRef;
 use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::calls::mirror::CameraError;
-use crate::dev::sample::{Moment, State, calendar, calls, focus, media};
+use crate::dev::sample::{Moment, State, calendar, calls, focus, media, widgets};
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
 use crate::media::{Controls, Playback, SessionId, Status, Update, source};
@@ -31,6 +31,7 @@ use crate::theme::media_page::{PLAYER_TILE, WAVE_BANDS as SPECTRUM};
 use crate::theme::pages::APP_MARK;
 use crate::theme::palette::DARK;
 use crate::ui::{Env, Picture};
+use crate::widgets::board::{Board, Broken, Card};
 
 /// The usual scene plays this long before the moment of the samples, when
 /// no meeting is about to start yet.
@@ -109,6 +110,7 @@ pub struct World {
     pub camera_trouble: Option<CameraError>,
     pub call_trouble: Option<crate::pages::calls::CallTrouble>,
     pub picture_trouble: Option<crate::live_view::NotShown>,
+    pub widgets: Option<Board>,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -163,6 +165,7 @@ impl World {
             camera_trouble: None,
             call_trouble: None,
             picture_trouble: None,
+            widgets: None,
             covers: Vec::new(),
         }
     }
@@ -253,6 +256,15 @@ impl World {
         if let Some(sample) = self.media.as_mut() {
             sample.levels = media::levels(SPECTRUM);
         }
+        self
+    }
+
+    /// The widgets that ship with the app, and in a busy state two of the
+    /// user's own. A failing source keeps what it had two hours ago.
+    #[must_use]
+    pub fn with_widgets(mut self, state: State) -> Self {
+        let now = self.now_ms();
+        self.widgets = Some(board(state, self.lang, now));
         self
     }
 
@@ -397,6 +409,7 @@ impl World {
                     trouble: self.call_trouble,
                     picture_trouble: self.picture_trouble,
                 },
+                widgets: self.widgets.as_ref(),
             },
         };
         draw(&cx)
@@ -432,6 +445,38 @@ fn listed(sample: &calendar::Sample) -> Vec<Listed> {
         standing: standing(calendar.id),
     });
     listed.collect()
+}
+
+/// How long ago a source that fails now last answered.
+const ANSWERED_MS: u64 = 2 * 60 * MINUTE_MS;
+
+fn board(state: State, lang: Lang, now_ms: u64) -> Board {
+    let sample = known(widgets::sample(state, lang));
+    let answered = known(widgets::sample(State::Full, lang));
+    let mut board = Board::default();
+    for (index, card) in sample.cards.into_iter().enumerate() {
+        let mut shown = Card {
+            data: card.data,
+            ticks: card.ticks,
+            trouble: card.problem,
+            good_ms: Some(now_ms),
+            ..Card::new(card.widget)
+        };
+        // The weather answered before it failed; the stars never have.
+        if state == State::Failing && index == 0 {
+            shown.data = answered.cards.first().and_then(|card| card.data.clone());
+            shown.good_ms = Some(now_ms.saturating_sub(ANSWERED_MS));
+        }
+        board.cards.push(shown);
+    }
+    for skipped in sample.skipped {
+        let (file, sentence) = skipped.split_once(": ").unwrap_or((&skipped, ""));
+        board.broken.push(Broken {
+            file: file.to_owned(),
+            sentence: sentence.to_owned(),
+        });
+    }
+    board
 }
 
 /// Minutes as the milliseconds [`World::at`] takes.

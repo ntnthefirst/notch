@@ -80,6 +80,8 @@ pub enum Want {
     /// The pictures of the camera. It is on for exactly as long as this
     /// is wanted.
     Camera,
+    /// The widgets: their folder, and the sources that have data due.
+    Widgets,
 }
 
 impl Want {
