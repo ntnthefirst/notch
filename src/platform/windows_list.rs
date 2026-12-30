@@ -88,7 +88,12 @@ pub(super) fn program_name(process_id: u32) -> Option<String> {
     let handle =
         unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id) }.ok()?;
     // SAFETY: the handle was just returned to us and nothing else owns it.
-    let process = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+    program_of(&unsafe { OwnedHandle::from_raw_handle(handle.0) })
+}
+
+/// The file name of the program a process runs, from a handle that may
+/// ask about it.
+pub(super) fn program_of(process: &OwnedHandle) -> Option<String> {
     let mut path = [0_u16; PATH_UNITS];
     let mut length = PATH_UNITS as u32;
     // SAFETY: the process handle is open, `path` holds `length` units and

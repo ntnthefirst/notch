@@ -4,21 +4,18 @@
 //! its automation, is no child of ours and sits in no job. It is found
 //! here by comparing what runs before and after, and ended by id.
 
-use std::os::windows::ffi::OsStringExt;
-use std::os::windows::io::OwnedHandle;
-use std::path::PathBuf;
-
-use windows::Win32::Foundation::MAX_PATH;
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
-    QueryFullProcessImageNameW, TerminateProcess,
+    OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    TerminateProcess,
 };
-use windows::core::PWSTR;
 
-use super::spawn::{owned, raw};
+use super::spawn::{exited_within, owned, raw};
+use crate::platform::wide::until_null;
+use crate::platform::windows_list::program_of;
+use crate::theme::convert::PROCESS_KILL_WAIT;
 
 /// The exit code of a process that was ended here.
 const ENDED: u32 = 1;
@@ -41,7 +38,7 @@ pub fn running(image: &str) -> Vec<u32> {
     // and says its own size.
     let mut more = unsafe { Process32FirstW(raw(&snapshot), &mut entry) }.is_ok();
     while more {
-        if is_named(&entry.szExeFile, image) {
+        if same(&until_null(&entry.szExeFile), image) {
             found.push(entry.th32ProcessID);
         }
         // SAFETY: as above.
@@ -51,9 +48,10 @@ pub fn running(image: &str) -> Vec<u32> {
 }
 
 /// Ends the process with this id, if it still runs the program with
-/// this file name. Says whether it was ended.
+/// this file name, and waits for it to be gone so the files it held are
+/// free again. Says whether it was ended.
 pub fn end(id: u32, image: &str) -> bool {
-    let rights = PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION;
+    let rights = PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE;
     // SAFETY: nothing is passed in but numbers.
     let Ok(process) = (unsafe { OpenProcess(rights, false, id) }) else {
         return false;
@@ -62,37 +60,12 @@ pub fn end(id: u32, image: &str) -> bool {
     let process = unsafe { owned(process) };
     // The id may have passed to another program since it was noted. The
     // handle cannot: what is checked here is what is ended.
-    if !image_of(&process).is_some_and(|name| same(&name, image)) {
+    if !program_of(&process).is_some_and(|name| same(&name, image)) {
         return false;
     }
     // SAFETY: the handle is open with the right to end the process.
-    unsafe { TerminateProcess(raw(&process), ENDED) }.is_ok()
-}
-
-/// The file name of the program a process runs.
-fn image_of(process: &OwnedHandle) -> Option<String> {
-    let mut path = [0_u16; MAX_PATH as usize];
-    let mut length = path.len() as u32;
-    // SAFETY: the buffer is valid for writing for the length given, and
-    // the call sets the length to what it wrote.
-    unsafe {
-        QueryFullProcessImageNameW(
-            raw(process),
-            PROCESS_NAME_WIN32,
-            PWSTR(path.as_mut_ptr()),
-            &mut length,
-        )
-    }
-    .ok()?;
-    let path = PathBuf::from(std::ffi::OsString::from_wide(path.get(..length as usize)?));
-    Some(path.file_name()?.to_string_lossy().into_owned())
-}
-
-/// Whether a name as Windows lists it, closed with a zero, is this name.
-fn is_named(listed: &[u16], image: &str) -> bool {
-    let length = listed.iter().position(|unit| *unit == 0);
-    let listed = String::from_utf16_lossy(&listed[..length.unwrap_or(listed.len())]);
-    same(&listed, image)
+    let ended = unsafe { TerminateProcess(raw(&process), ENDED) }.is_ok();
+    ended && exited_within(&process, PROCESS_KILL_WAIT)
 }
 
 /// File names of programs are the same whatever their case.
@@ -161,14 +134,5 @@ mod tests {
         waiting.0.wait().unwrap();
         assert!(!end(id, "cmd.exe"));
         assert!(!end(0, "cmd.exe"));
-    }
-
-    #[test]
-    fn listed_names_end_at_their_zero() {
-        let listed: Vec<u16> = "Excel.EXE\0junk".encode_utf16().collect();
-        assert!(is_named(&listed, "EXCEL.EXE"));
-        assert!(!is_named(&listed, "EXCEL.EXE\0junk"));
-        let full: Vec<u16> = "a.exe".encode_utf16().collect();
-        assert!(is_named(&full, "A.EXE"));
     }
 }
