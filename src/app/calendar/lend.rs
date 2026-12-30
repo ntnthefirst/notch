@@ -42,7 +42,7 @@ impl Lent<'_> {
         };
         let listed = &self.calendars.listed;
         let is_loading = |listed: &_| matches!(listed, Standing::Loading);
-        if listed.is_empty() && self.calendars.store.own_events().is_empty() {
+        if self.calendars.is_empty() {
             CalendarState::None
         } else if agendas.week.entries().is_empty()
             && listed.iter().any(|listed| is_loading(&listed.standing))

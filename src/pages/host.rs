@@ -24,10 +24,10 @@ use super::page::{PageId, Want, Wants};
 use super::shared::Placements;
 use super::small::{NOTCH, Small};
 use super::smart::Ranking;
-use crate::geometry::Point;
+use crate::geometry::{Point, Rect};
 use crate::render::Result;
 use crate::settings::pages::Pages as PageSettings;
-use crate::ui::Kit;
+use crate::ui::{Id, Kit};
 use book::Book;
 use drag::Pull;
 use focus::Memory;
@@ -150,6 +150,14 @@ impl Host {
             Face::Open => pressed.is_some() || self.pull.is_held() || self.strip.is_swiping(),
             Face::Between | Face::Hidden => false,
         }
+    }
+
+    /// Where the element `id` stands on the open panel while nothing
+    /// slides there, for what the app lays on top of it.
+    pub fn settled(&self, id: Id, now: f64) -> Option<Rect> {
+        let is_still = self.face == Face::Open && self.strip.is_resting(now);
+        let element = is_still.then(|| self.kit.frame().get(id)).flatten()?;
+        Some(element.rect)
     }
 
     /// The page that is open, or that the panel opens on.

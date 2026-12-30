@@ -17,7 +17,8 @@ use windows::Win32::System::SystemServices::{
     GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, GUID_POWER_SAVING_STATUS,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    DEVICE_NOTIFY_WINDOW_HANDLE, PBT_APMPOWERSTATUSCHANGE, PBT_POWERSETTINGCHANGE,
+    DEVICE_NOTIFY_WINDOW_HANDLE, PBT_APMPOWERSTATUSCHANGE, PBT_APMRESUMEAUTOMATIC,
+    PBT_POWERSETTINGCHANGE,
 };
 use windows::core::{GUID, Result};
 
@@ -52,6 +53,11 @@ pub fn read() -> Result<Reading> {
 /// message. Its other kinds, such as going to sleep, change nothing here.
 pub const fn is_change(kind: usize) -> bool {
     kind == PBT_POWERSETTINGCHANGE as usize || kind == PBT_APMPOWERSTATUSCHANGE as usize
+}
+
+/// Whether a power message says that the PC was asleep and is awake again.
+pub const fn is_awake(kind: usize) -> bool {
+    kind == PBT_APMRESUMEAUTOMATIC as usize
 }
 
 /// While this lives, Windows posts a message to the window whenever one of

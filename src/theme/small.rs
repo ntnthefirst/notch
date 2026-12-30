@@ -21,6 +21,10 @@ pub const BUTTON: f32 = CHIP;
 pub const BUTTON_GAP: f32 = SPACE_TIGHT;
 pub const BUTTON_PAD: f32 = (SMALL_HEIGHT - BUTTON) / 2.0;
 
+/// How long a reminder stays on the small notch before it leaves by
+/// itself, in milliseconds.
+pub const REMINDER_MS: u64 = 60_000;
+
 /// Free space between the slot and the words beside it.
 pub const GAP: f32 = SPACE;
 

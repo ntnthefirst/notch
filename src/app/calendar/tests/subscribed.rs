@@ -76,3 +76,66 @@ fn only_the_settings_are_left_to_the_app() {
     assert_eq!(fixture.take(CalendarEffect::Settings), Asked::Settings);
     assert_eq!(fixture.take(CalendarEffect::Refresh), Asked::Nothing);
 }
+
+/// A server that takes its time: it answers once the test lets it.
+struct Slow {
+    asked: std::sync::Mutex<std::sync::mpsc::Sender<()>>,
+    may_answer: std::sync::Mutex<Receiver<()>>,
+}
+
+impl Fetcher for Slow {
+    fn get(
+        &self,
+        _: &crate::net::Request<'_>,
+    ) -> Result<crate::net::Response, crate::net::FetchError> {
+        let _ = self.asked.lock().unwrap().send(());
+        let _ = self.may_answer.lock().unwrap().recv_timeout(PATIENCE);
+        Err(crate::net::FetchError::Unreachable)
+    }
+}
+
+#[test]
+fn a_feed_that_is_on_its_way_does_not_hold_up_the_end() {
+    let mut fixture = Fixture::new("calendars-slow");
+    fixture.network.answer(ok(FEED));
+    fixture.subscribe();
+    let Fixture {
+        calendars,
+        now,
+        dir,
+        ..
+    } = fixture;
+    calendars.finish();
+
+    let (asks, asked) = channel();
+    let (answer, may_answer) = channel();
+    let (send, woken) = channel();
+    let send = std::sync::Mutex::new(send);
+    let parts = Parts {
+        dir: dir.data_dir(),
+        network: Arc::new(Slow {
+            asked: std::sync::Mutex::new(asks),
+            may_answer: std::sync::Mutex::new(may_answer),
+        }),
+        zones: Arc::new(zones()),
+        zone: BRUSSELS.to_owned(),
+        order: DateOrder::DayMonthYear,
+        lang: Lang::Nl,
+        notify: Arc::new(move || {
+            let _ = send.lock().unwrap().send(());
+        }),
+    };
+    let mut calendars = Calendars::start(parts, wall(now)).unwrap();
+    while asked.try_recv().is_err() {
+        woken.recv_timeout(PATIENCE).unwrap();
+        calendars.tick(wall(now), false, false);
+        if calendars.is_loaded {
+            asked.recv_timeout(PATIENCE).unwrap();
+            break;
+        }
+    }
+    let start = std::time::Instant::now();
+    calendars.finish();
+    assert!(start.elapsed() < PATIENCE / 2);
+    drop(answer);
+}

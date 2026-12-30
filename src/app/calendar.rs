@@ -195,12 +195,19 @@ impl Calendars {
         self.order = order;
     }
 
-    /// Stops the threads. What was still to be saved is saved first.
+    /// Whether the calendars have been read and there is nothing in them:
+    /// no event of the user and no calendar that was added.
+    pub fn is_empty(&self) -> bool {
+        self.is_loaded
+            && self.store.own_events().is_empty()
+            && self.store.subscriptions().is_empty()
+    }
+
+    /// Stops the threads. What was still to be saved is saved first. A
+    /// feed that is on its way can take half a minute and is not waited
+    /// for: its thread ends by itself when it has come, or with the app.
     pub fn finish(self) {
         self.desk.finish();
-        if let Some(feeds) = self.feeds {
-            feeds.finish();
-        }
     }
 
     /// Takes in what the thread behind the desk did.
