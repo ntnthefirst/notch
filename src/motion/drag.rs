@@ -83,7 +83,7 @@ impl Pages {
 
 /// How far a rubber band shows when pulled `pull` past the end. It follows
 /// less the further it is pulled and never shows further than `limit`.
-fn stretch(pull: f32, limit: f32) -> f32 {
+pub fn stretch(pull: f32, limit: f32) -> f32 {
     limit * (1.0 - 1.0 / (pull * tokens::RUBBER_BAND / limit + 1.0))
 }
 
