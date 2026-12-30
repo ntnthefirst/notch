@@ -64,6 +64,8 @@ pub(super) struct Core {
     pub(super) desk: Rc<dyn Desk>,
     pub(super) clock: Rc<dyn Clock>,
     pub(super) on_screen: Cell<bool>,
+    /// Windows would not deliver the reports of the mouse when asked.
+    pub(super) mouse_refused: Cell<bool>,
     #[cfg(feature = "dev")]
     pub(super) stats: Cell<FrameStats>,
 }
@@ -77,27 +79,47 @@ impl Core {
         window: WindowId,
         act: impl FnOnce(&mut Controller, Tick, &dyn Desk) -> Vec<Command>,
     ) {
-        let now = self.clock.now();
-        let Ok(mut controller) = self.controller.try_borrow_mut() else {
-            return;
-        };
-        let commands = act(&mut controller, now, &*self.desk);
-        drop(controller);
-        for command in commands {
+        for command in self.ask(act) {
             self.carry_out(window, command);
+        }
+        if self.mouse_refused.take() {
+            // Without the reports of the mouse nothing would end its rest.
+            // Act as if it just stirred: the panel reads the cursor on its
+            // timer for a while, and then asks for the reports again.
+            let stirred = self.ask(|controller, now, desk| {
+                controller.raw_mouse(now, desk, rawinput::RawMouse::default())
+            });
+            for command in stirred {
+                self.carry_out(window, command);
+            }
+        }
+    }
+
+    /// What the controller wants done. Nothing while it is busy with an
+    /// earlier message, which then already covers what there is to do.
+    fn ask(
+        &self,
+        act: impl FnOnce(&mut Controller, Tick, &dyn Desk) -> Vec<Command>,
+    ) -> Vec<Command> {
+        let now = self.clock.now();
+        match self.controller.try_borrow_mut() {
+            Ok(mut controller) => act(&mut controller, now, &*self.desk),
+            Err(_) => Vec::new(),
         }
     }
 
     fn carry_out(&self, window: WindowId, command: Command) {
         match command {
-            // A timer or the mouse that Windows refuses leaves the panel
-            // where it is. There is nobody to tell and nothing to undo.
+            // A timer that Windows refuses leaves the panel where it is.
+            // There is nobody to tell and nothing to undo.
             Command::StartTimer(timer, ms) => {
                 let _ = window::start_timer(window, timer_number(timer), ms);
             }
             Command::StopTimer(timer) => window::stop_timer(window, timer_number(timer)),
             Command::ListenRaw(true) => {
-                let _ = rawinput::listen_to_mouse(window);
+                if rawinput::listen_to_mouse(window).is_err() {
+                    self.mouse_refused.set(true);
+                }
             }
             Command::ListenRaw(false) => {
                 let _ = rawinput::stop_listening_to_mouse();

@@ -57,6 +57,7 @@ impl Panel {
             desk,
             clock,
             on_screen: Cell::new(false),
+            mouse_refused: Cell::new(false),
             #[cfg(feature = "dev")]
             stats: Cell::default(),
         });

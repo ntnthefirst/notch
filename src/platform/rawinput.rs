@@ -24,7 +24,7 @@ const GENERIC_DESKTOP: u16 = 0x01;
 const MOUSE: u16 = 0x02;
 
 /// One report of a mouse.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RawMouse {
     /// How far the mouse moved, in its own units: right and down are
     /// positive. Zero for a device that reports positions instead of

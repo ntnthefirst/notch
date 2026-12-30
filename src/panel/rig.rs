@@ -61,11 +61,7 @@ impl Rig {
     /// the cursor finds it somewhere else.
     pub fn point_at(&self, cursor: Option<PxPoint>) {
         self.desk.cursor.set(cursor);
-        self.panel.mouse_reported(RawMouse {
-            dx: 0,
-            dy: 0,
-            primary_pressed: false,
-        });
+        self.panel.mouse_reported(RawMouse::default());
         self.pass(STEP_MS);
     }
 
