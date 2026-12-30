@@ -4,12 +4,19 @@ use std::fmt;
 use std::io;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
 
-use super::outcome::{self, Outcome};
-use super::{Fetch, Request};
-use crate::calendar::limits::{MAX_FEED_BYTES, SYNC_TIMEOUT_SECONDS};
-use crate::platform::protect::SecretLink;
+use super::outcome::{self, Failure, Outcome};
+use crate::calendar::limits::{MAX_FEED_BYTES, SYNC_STEP_MS, SYNC_TIMEOUT_SECONDS};
+use crate::net::{Fetcher, HttpsUrl, Purpose, Request, Response, follow};
+use crate::platform::protect::{MAX_LINK_BYTES, SecretLink};
+use crate::theme::clock::SECOND_MS;
+use crate::theme::net::URL_MAX_CHARS;
+
+/// What a calendar is asked for.
+const ACCEPT: &str = "text/calendar";
+
+// Every link that is kept fits in a request.
+const _: () = assert!(MAX_LINK_BYTES <= URL_MAX_CHARS);
 
 /// A calendar to fetch.
 #[derive(Debug)]
@@ -53,7 +60,7 @@ impl Worker {
     /// came, to keep a copy of. `notify` is called after each job, to wake
     /// whoever picks up the results; both run on the worker's thread.
     pub fn start(
-        fetcher: Box<dyn Fetch>,
+        fetcher: Box<dyn Fetcher + Send>,
         keep: impl Fn(u32, &[u8]) + Send + 'static,
         notify: impl Fn() + Send + 'static,
     ) -> io::Result<Self> {
@@ -62,15 +69,8 @@ impl Worker {
         let work = move || {
             // Ends when the owner drops its end of either channel.
             for job in inbox {
-                let request = Request {
-                    link: job.link.expose(),
-                    etag: job.etag.as_deref(),
-                    modified: job.modified.as_deref(),
-                    max_bytes: MAX_FEED_BYTES,
-                    timeout: Duration::from_secs(SYNC_TIMEOUT_SECONDS),
-                };
-                let result = fetcher.fetch(&request);
-                let outcome = outcome::read(result, |body| keep(job.calendar, body));
+                let answer = ask(fetcher.as_ref(), &job);
+                let outcome = outcome::read(answer, |body| keep(job.calendar, body));
                 let done = Done {
                     calendar: job.calendar,
                     ticket: job.ticket,
@@ -115,6 +115,28 @@ impl Worker {
         }
         self.take()
     }
+}
+
+/// Asks the server behind the link of a job for its feed, and follows it
+/// to wherever that server sends the request on.
+///
+/// The link is held to the rules of every address the app asks. It is in
+/// the open only here, for as long as the request lasts.
+fn ask(fetcher: &dyn Fetcher, job: &Job) -> Result<Response, Failure> {
+    let link = job.link.expose();
+    // What follows a `#` is for whoever opens a page, never for a server.
+    let link = link.split('#').next().unwrap_or(link);
+    let url = HttpsUrl::parse(link, Purpose::Source)?;
+    let request = Request {
+        url: &url,
+        accept: ACCEPT,
+        etag: job.etag.as_deref(),
+        modified: job.modified.as_deref(),
+        timeout_ms: SYNC_STEP_MS,
+        total_ms: SYNC_TIMEOUT_SECONDS * SECOND_MS,
+        max_bytes: MAX_FEED_BYTES,
+    };
+    Ok(follow(fetcher, &request)?)
 }
 
 /// Closes the worker without waiting: the thread ends by itself after the

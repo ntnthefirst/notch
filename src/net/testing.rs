@@ -37,6 +37,11 @@ impl FakeFetcher {
         fetcher
     }
 
+    /// Adds a reply to the end of the script.
+    pub fn answer(&self, reply: Result<Response, FetchError>) {
+        self.0.lock().unwrap().replies.push_back(reply);
+    }
+
     /// Every address that was asked, in order.
     pub fn asked(&self) -> Vec<String> {
         let requests = self.requests();

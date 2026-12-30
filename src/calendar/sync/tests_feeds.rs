@@ -5,14 +5,16 @@ use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use super::testing::{Asked, FakeFetch, feed, fresh};
+use super::testing::{answer, feed, fresh, not_modified};
 use super::*;
 use crate::calendar::date::{Span, Timestamp};
 use crate::calendar::limits::{
-    MAX_FEED_BYTES, SYNC_INTERVAL_MINUTES, SYNC_RETRY_MINUTES, SYNC_TIMEOUT_SECONDS,
+    MAX_FEED_BYTES, SYNC_INTERVAL_MINUTES, SYNC_RETRY_MINUTES, SYNC_STEP_MS, SYNC_TIMEOUT_SECONDS,
 };
 use crate::calendar::store::Store;
 use crate::calendar::testing::utc;
+use crate::net::FetchError;
+use crate::net::testing::{Asked, FakeFetcher, moved};
 use crate::platform::protect::SecretLink;
 use crate::strings::Lang;
 
@@ -36,7 +38,7 @@ fn after(minutes: i64) -> Timestamp {
 type Kept = Arc<Mutex<Vec<(u32, Vec<u8>)>>>;
 
 struct Fixture {
-    network: FakeFetch,
+    network: FakeFetcher,
     feeds: Feeds,
     store: Store,
     /// Gets a message each time the worker has finished a fetch.
@@ -47,7 +49,7 @@ struct Fixture {
 
 impl Fixture {
     fn new() -> Self {
-        let network = FakeFetch::default();
+        let network = FakeFetcher::default();
         let (notify, finished) = channel();
         let kept = Kept::default();
         let keeper = Arc::clone(&kept);
@@ -114,15 +116,18 @@ fn a_calendar_is_fetched_and_its_events_end_up_in_the_store() {
     assert_eq!(fixture.titles(work), ["Standup"]);
     assert_eq!(*fixture.kept.lock().unwrap(), [(work, feed("Standup"))]);
 
-    // The request was for the link that was handed in, within the limits.
+    // The request was for the link that was handed in, for a calendar,
+    // within the limits.
     let expected = Asked {
-        link: WORK.to_owned(),
+        url: WORK.to_owned(),
+        accept: "text/calendar".to_owned(),
         etag: None,
         modified: None,
+        timeout_ms: SYNC_STEP_MS,
+        total_ms: SYNC_TIMEOUT_SECONDS * 1_000,
         max_bytes: MAX_FEED_BYTES,
-        timeout: Duration::from_secs(SYNC_TIMEOUT_SECONDS),
     };
-    assert_eq!(fixture.network.asked(), [expected]);
+    assert_eq!(fixture.network.requests(), [expected]);
 
     // The one timer value: a regular refresh later.
     let next = after(1 + SYNC_INTERVAL_MINUTES);
@@ -139,7 +144,7 @@ fn the_next_fetch_names_the_version_and_an_unchanged_feed_keeps_the_events() {
     fixture
         .network
         .answer(Ok(fresh("Standup", Some("\"v1\""), Some(modified))));
-    fixture.network.answer(Ok(Response::NotModified));
+    fixture.network.answer(Ok(not_modified()));
 
     fixture.feeds.run(now(), false);
     fixture.collect(1, now());
@@ -149,7 +154,7 @@ fn the_next_fetch_names_the_version_and_an_unchanged_feed_keeps_the_events() {
     assert_eq!(reports[0].settled, Settled::Unchanged);
     assert_eq!(fixture.titles(work), ["Standup"]);
 
-    let asked = fixture.network.asked();
+    let asked = fixture.network.requests();
     assert_eq!(asked.len(), 2);
     assert_eq!(
         (asked[0].etag.as_deref(), asked[0].modified.as_deref()),
@@ -166,8 +171,8 @@ fn the_next_fetch_names_the_version_and_an_unchanged_feed_keeps_the_events() {
 fn a_failure_is_one_sentence_and_the_calendar_is_tried_again_later() {
     let mut fixture = Fixture::new();
     let work = fixture.subscribe("Werk", WORK);
-    fixture.network.answer(Err(FetchError::Offline));
-    fixture.network.answer(Err(FetchError::Status(404)));
+    fixture.network.answer(Err(FetchError::Unreachable));
+    fixture.network.answer(Ok(answer(404)));
     fixture.network.answer(Ok(fresh("Standup", None, None)));
 
     fixture.feeds.run(now(), false);
@@ -219,13 +224,7 @@ fn battery_saving_holds_fetches_back_unless_the_user_asks() {
     assert_eq!(reports[0].calendar, home);
     assert_eq!(fixture.titles(home), ["Verjaardag"]);
     assert!(fixture.titles(work).is_empty());
-    let links: Vec<String> = fixture
-        .network
-        .asked()
-        .into_iter()
-        .map(|asked| asked.link)
-        .collect();
-    assert_eq!(links, [HOME]);
+    assert_eq!(fixture.network.asked(), [HOME]);
 
     // Asking once is one fetch.
     assert_eq!(fixture.feeds.run(after(1), true), None);
@@ -254,13 +253,7 @@ fn asking_for_everything_fetches_every_calendar_in_turn() {
     fixture.collect(2, after(1));
     assert_eq!(fixture.titles(work), ["Retro"]);
     assert_eq!(fixture.titles(home), ["Feest"]);
-    let links: Vec<String> = fixture
-        .network
-        .asked()
-        .into_iter()
-        .map(|asked| asked.link)
-        .collect();
-    assert_eq!(links, [WORK, HOME, WORK, HOME]);
+    assert_eq!(fixture.network.asked(), [WORK, HOME, WORK, HOME]);
     fixture.feeds.finish();
 }
 
@@ -305,8 +298,9 @@ fn a_calendar_that_is_gone_from_the_store_is_no_longer_fetched() {
 
 #[test]
 fn a_worker_that_is_stopped_first_finishes_what_it_was_given() {
-    let network = FakeFetch::default();
+    let network = FakeFetcher::default();
     network.answer(Ok(fresh("Standup", None, None)));
+    network.answer(Err(FetchError::Unreachable));
     let worker = Worker::start(Box::new(network.clone()), |_, _| {}, || {}).unwrap();
     for (ticket, link) in [(1, WORK), (2, HOME)] {
         let job = Job {
@@ -325,4 +319,85 @@ fn a_worker_that_is_stopped_first_finishes_what_it_was_given() {
     assert_eq!(done[1].outcome, Outcome::Failed(Failure::Offline));
     assert!(!format!("{done:?}").contains("Standup"));
     assert_eq!(network.asked().len(), 2);
+}
+
+#[test]
+fn a_feed_is_followed_to_where_its_server_sends_the_request() {
+    let mut fixture = Fixture::new();
+    let work = fixture.subscribe(
+        "Werk",
+        "webcal://Calendar.Example.com/private-work/basic.ics#top",
+    );
+    let elsewhere = "https://feeds.example.net/private-work.ics";
+    fixture.network.answer(moved(301, elsewhere));
+    fixture
+        .network
+        .answer(Ok(fresh("Standup", Some("v1"), None)));
+    fixture.network.answer(moved(301, elsewhere));
+    fixture.network.answer(Ok(not_modified()));
+
+    fixture.feeds.run(now(), false);
+    assert_eq!(fixture.collect(1, now())[0].settled, Settled::Updated);
+    assert_eq!(fixture.titles(work), ["Standup"]);
+    // The part after `#` is not sent, and the name of the server is
+    // written the one way servers are named.
+    assert_eq!(fixture.network.asked(), [WORK, elsewhere]);
+
+    // The version goes along to every address on the way.
+    let later = after(SYNC_INTERVAL_MINUTES);
+    fixture.feeds.run(later, false);
+    assert_eq!(fixture.collect(1, later)[0].settled, Settled::Unchanged);
+    let asked = fixture.network.requests();
+    assert_eq!(asked.len(), 4);
+    for request in &asked[2..] {
+        assert_eq!(request.etag.as_deref(), Some("v1"));
+        assert_eq!(request.accept, "text/calendar");
+    }
+    fixture.feeds.finish();
+}
+
+#[test]
+fn a_feed_is_not_followed_away_from_https_or_into_the_local_network() {
+    for target in [
+        "http://calendar.example.com/private-work/basic.ics",
+        "https://192.168.1.10/basic.ics",
+        "https://localhost/basic.ics",
+        "file:///C:/Users/me/agenda.ics",
+    ] {
+        let mut fixture = Fixture::new();
+        let work = fixture.subscribe("Werk", WORK);
+        fixture.network.answer(moved(302, target));
+        fixture.feeds.run(now(), false);
+        let reports = fixture.collect(1, now());
+        assert_eq!(
+            reports[0].settled,
+            Settled::Failed(Failure::NotSecure),
+            "{target}"
+        );
+        // Nothing was sent to where the server pointed.
+        assert_eq!(fixture.network.asked(), [WORK], "{target}");
+        assert!(fixture.titles(work).is_empty());
+        fixture.feeds.finish();
+    }
+}
+
+#[test]
+fn a_link_the_app_will_not_ask_fails_without_a_request() {
+    let links = [
+        ("https://192.168.1.10/agenda.ics", Failure::Local),
+        ("https://nas.local/agenda.ics", Failure::Local),
+        ("https://localhost:8443/agenda.ics", Failure::Local),
+        ("https://calendar.example.com/a/../b.ics", Failure::BadLink),
+        ("https://calendar.example.com/{id}.ics", Failure::BadLink),
+        ("https://calendar_example.com/a.ics", Failure::BadLink),
+    ];
+    for (link, failure) in links {
+        let mut fixture = Fixture::new();
+        fixture.subscribe("Werk", link);
+        fixture.feeds.run(now(), false);
+        let reports = fixture.collect(1, now());
+        assert_eq!(reports[0].settled, Settled::Failed(failure), "{link}");
+        assert!(fixture.network.asked().is_empty(), "{link}");
+        fixture.feeds.finish();
+    }
 }

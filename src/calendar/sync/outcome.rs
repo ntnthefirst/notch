@@ -3,12 +3,17 @@
 use std::fmt;
 
 use super::policy::FeedState;
-use super::{FetchError, Response};
 use crate::calendar::date::Timestamp;
 use crate::calendar::ical::{self, Feed, FeedError};
 use crate::calendar::limits::MAX_VALIDATOR_BYTES;
 use crate::calendar::store::Store;
+use crate::net::{FetchError, FollowError, Response, UrlError};
 use crate::strings::{Lang, Text};
+
+/// The answer that comes with a feed.
+const OK: u16 = 200;
+/// The feed is still the version the request named.
+const NOT_MODIFIED: u16 = 304;
 
 /// Why a calendar was not refreshed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,7 +21,13 @@ pub enum Failure {
     Offline,
     Timeout,
     TooLarge,
+    /// The connection could not be secured, or the server sends the
+    /// request on to an address the app will not ask.
     NotSecure,
+    /// The link leads to this computer or the user's own network.
+    Local,
+    /// The link is not an address the app can ask.
+    BadLink,
     /// The server no longer has the calendar, or no longer gives it to
     /// whoever has this link.
     Gone,
@@ -34,6 +45,8 @@ impl Failure {
             Self::Timeout => Text::CalendarSyncTimeout,
             Self::TooLarge => Text::CalendarTooLarge,
             Self::NotSecure => Text::CalendarSyncNotSecure,
+            Self::Local => Text::CalendarSyncLocal,
+            Self::BadLink => Text::CalendarSyncBadLink,
             Self::Gone => Text::CalendarSyncGone,
             Self::Server => Text::CalendarSyncServer,
             Self::NotACalendar => Text::CalendarNotACalendar,
@@ -43,16 +56,35 @@ impl Failure {
     }
 }
 
-impl From<FetchError> for Failure {
-    fn from(error: FetchError) -> Self {
+impl From<FollowError> for Failure {
+    fn from(error: FollowError) -> Self {
         match error {
-            FetchError::Offline => Self::Offline,
-            FetchError::Timeout => Self::Timeout,
-            FetchError::TooLarge => Self::TooLarge,
-            FetchError::NotSecure => Self::NotSecure,
-            FetchError::Status(401 | 403 | 404 | 410) => Self::Gone,
-            FetchError::Status(_) => Self::Server,
-            FetchError::Other => Self::Other,
+            FollowError::Fetch(FetchError::Unreachable) => Self::Offline,
+            FollowError::Fetch(FetchError::Timeout) => Self::Timeout,
+            FollowError::Fetch(FetchError::TooLarge) => Self::TooLarge,
+            FollowError::Fetch(FetchError::Insecure) | FollowError::Redirect => Self::NotSecure,
+            FollowError::Fetch(FetchError::Local) => Self::Local,
+            FollowError::Fetch(FetchError::Failed) => Self::Other,
+            // Only a server that is set up wrongly keeps sending on.
+            FollowError::TooManyRedirects => Self::Server,
+        }
+    }
+}
+
+/// For a link that was taken when the calendar was added and turns out
+/// not to be an address the app will ask.
+impl From<UrlError> for Failure {
+    fn from(error: UrlError) -> Self {
+        match error {
+            UrlError::Local => Self::Local,
+            UrlError::NotHttps => Self::NotSecure,
+            UrlError::TooLong
+            | UrlError::Credentials
+            | UrlError::BadHost
+            | UrlError::BadPort
+            | UrlError::BadCharacter
+            | UrlError::Fragment
+            | UrlError::Dots => Self::BadLink,
         }
     }
 }
@@ -83,26 +115,31 @@ impl fmt::Debug for Outcome {
 
 /// Reads what a fetch gave. A feed that reads as a calendar is first
 /// handed to `keep`, as it came, for whoever keeps a copy on disk.
-pub fn read(result: Result<Response, FetchError>, keep: impl FnOnce(&[u8])) -> Outcome {
-    match result {
-        Ok(Response::NotModified) => Outcome::NotModified,
-        Ok(Response::Fresh {
-            body,
-            etag,
-            modified,
-        }) => match ical::parse(&body) {
-            Ok(feed) => {
-                keep(&body);
-                Outcome::Fresh {
-                    feed: Box::new(feed),
-                    etag: etag.and_then(validator),
-                    modified: modified.and_then(validator),
-                }
+pub fn read(answer: Result<Response, Failure>, keep: impl FnOnce(&[u8])) -> Outcome {
+    let response = match answer {
+        Ok(response) => response,
+        Err(failure) => return Outcome::Failed(failure),
+    };
+    match response.status {
+        OK => fresh(response, keep),
+        NOT_MODIFIED => Outcome::NotModified,
+        401 | 403 | 404 | 410 => Outcome::Failed(Failure::Gone),
+        _ => Outcome::Failed(Failure::Server),
+    }
+}
+
+fn fresh(response: Response, keep: impl FnOnce(&[u8])) -> Outcome {
+    match ical::parse(&response.body) {
+        Ok(feed) => {
+            keep(&response.body);
+            Outcome::Fresh {
+                feed: Box::new(feed),
+                etag: response.etag.and_then(validator),
+                modified: response.modified.and_then(validator),
             }
-            Err(FeedError::TooLarge) => Outcome::Failed(Failure::TooLarge),
-            Err(FeedError::NotACalendar) => Outcome::Failed(Failure::NotACalendar),
-        },
-        Err(error) => Outcome::Failed(error.into()),
+        }
+        Err(FeedError::TooLarge) => Outcome::Failed(Failure::TooLarge),
+        Err(FeedError::NotACalendar) => Outcome::Failed(Failure::NotACalendar),
     }
 }
 

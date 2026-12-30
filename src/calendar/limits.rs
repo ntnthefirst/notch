@@ -72,8 +72,12 @@ pub const SYNC_INTERVAL_MINUTES: i64 = 30;
 pub const SYNC_RETRY_MINUTES: i64 = 2;
 /// The longest wait after failures.
 pub const SYNC_RETRY_MAX_MINUTES: i64 = 240;
-/// How long fetching one calendar may take.
+/// How long one request for a calendar may take. A server that sends the
+/// request on to another address starts a new one.
 pub const SYNC_TIMEOUT_SECONDS: u64 = 30;
+/// How long each step of a request may take, in milliseconds: finding the
+/// server, connecting, sending, and every wait for more of the feed.
+pub const SYNC_STEP_MS: u32 = 10_000;
 /// Bytes kept of what a server calls a version of its feed.
 pub const MAX_VALIDATOR_BYTES: usize = 256;
 

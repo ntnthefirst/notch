@@ -459,6 +459,12 @@ texts! {
         "This calendar takes too long to answer.";
     CalendarSyncNotSecure => "Deze agenda is niet veilig te bereiken.",
         "This calendar cannot be reached securely.";
+    /// The link leads to this computer or the user's own network.
+    CalendarSyncLocal => "Deze agenda staat op je eigen netwerk. Dat mag niet.",
+        "This calendar is on your own network. That is not allowed.";
+    /// The link is not an address the app can ask.
+    CalendarSyncBadLink => "De link van deze agenda klopt niet. Kijk hem na.",
+        "The link of this calendar is not valid. Check it.";
     /// The server no longer gives the calendar to whoever has this link.
     CalendarSyncGone => "Deze agenda is niet meer te vinden. Kijk de link na.",
         "This calendar can no longer be found. Check the link.";

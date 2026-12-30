@@ -1,6 +1,6 @@
 //! The policy and what a fetch does to a calendar, without a thread.
 
-use super::testing::{feed, fresh};
+use super::testing::{answer, feed, fresh, not_modified};
 use super::*;
 use crate::calendar::date::{Span, Timestamp};
 use crate::calendar::limits::{
@@ -8,6 +8,8 @@ use crate::calendar::limits::{
 };
 use crate::calendar::store::Store;
 use crate::calendar::testing::utc;
+use crate::net::{FetchError, FollowError, UrlError};
+use crate::platform::protect::SecretLink;
 use crate::strings::Lang;
 
 fn now() -> Timestamp {
@@ -168,7 +170,7 @@ fn a_fresh_feed_replaces_the_events_and_is_remembered_by_its_version() {
     // Unchanged: the events and the version stay.
     state.busy = true;
     let later = after(SYNC_INTERVAL_MINUTES);
-    let unchanged = read(Ok(Response::NotModified), |_| {});
+    let unchanged = read(Ok(not_modified()), |_| {});
     assert_eq!(
         settle(&mut state, &mut store, calendar, unchanged, later),
         Settled::Unchanged
@@ -194,20 +196,17 @@ fn a_failure_keeps_the_events_and_counts() {
     let outcome = read(Ok(fresh("Standup", Some("v1"), None)), |_| {});
     settle(&mut state, &mut store, calendar, outcome, now());
 
-    for (round, error) in [FetchError::Offline, FetchError::Timeout]
-        .into_iter()
-        .enumerate()
-    {
+    for (round, failure) in [Failure::Offline, Failure::Timeout].into_iter().enumerate() {
         state.busy = true;
         let at = after(round as i64 + 1);
         let settled = settle(
             &mut state,
             &mut store,
             calendar,
-            read(Err(error), |_| {}),
+            read(Err(failure), |_| {}),
             at,
         );
-        assert_eq!(settled, Settled::Failed(error.into()));
+        assert_eq!(settled, Settled::Failed(failure));
         assert_eq!(state.failures, round as u32 + 1);
         assert_eq!(state.tried, Some(at));
         assert!(!state.busy);
@@ -233,30 +232,39 @@ fn a_feed_for_a_calendar_that_is_gone_is_dropped() {
 #[test]
 fn what_a_fetch_gave_is_read_into_an_outcome() {
     let failures = [
-        (FetchError::Offline, Failure::Offline),
+        (FetchError::Unreachable, Failure::Offline),
         (FetchError::Timeout, Failure::Timeout),
         (FetchError::TooLarge, Failure::TooLarge),
-        (FetchError::NotSecure, Failure::NotSecure),
-        (FetchError::Status(401), Failure::Gone),
-        (FetchError::Status(403), Failure::Gone),
-        (FetchError::Status(404), Failure::Gone),
-        (FetchError::Status(410), Failure::Gone),
-        (FetchError::Status(429), Failure::Server),
-        (FetchError::Status(500), Failure::Server),
-        (FetchError::Status(503), Failure::Server),
-        (FetchError::Other, Failure::Other),
+        (FetchError::Insecure, Failure::NotSecure),
+        (FetchError::Local, Failure::Local),
+        (FetchError::Failed, Failure::Other),
     ];
     for (error, failure) in failures {
+        let error = FollowError::Fetch(error);
         assert_eq!(
-            read(Err(error), |_| panic!("nothing to keep")),
+            read(Err(error.into()), |_| panic!("nothing to keep")),
             Outcome::Failed(failure)
         );
     }
-    let page = Response::Fresh {
-        body: b"<html>Sign in</html>".to_vec(),
-        etag: Some("v1".to_owned()),
-        modified: None,
-    };
+    let statuses = [
+        (401, Failure::Gone),
+        (403, Failure::Gone),
+        (404, Failure::Gone),
+        (410, Failure::Gone),
+        (204, Failure::Server),
+        (429, Failure::Server),
+        (500, Failure::Server),
+        (503, Failure::Server),
+    ];
+    for (status, failure) in statuses {
+        assert_eq!(
+            read(Ok(answer(status)), |_| panic!("nothing to keep")),
+            Outcome::Failed(failure),
+            "{status}"
+        );
+    }
+    let mut page = fresh("", Some("v1"), None);
+    page.body = b"<html>Sign in</html>".to_vec();
     let outcome = read(Ok(page), |_| panic!("a page is not kept"));
     assert_eq!(outcome, Outcome::Failed(Failure::NotACalendar));
 
@@ -267,6 +275,33 @@ fn what_a_fetch_gave_is_read_into_an_outcome() {
     });
     assert!(matches!(outcome, Outcome::Fresh { .. }));
     assert_eq!(kept, feed("Standup"));
+}
+
+#[test]
+fn a_server_that_sends_on_to_where_the_app_will_not_go_is_a_failure() {
+    assert_eq!(Failure::from(FollowError::Redirect), Failure::NotSecure);
+    assert_eq!(
+        Failure::from(FollowError::TooManyRedirects),
+        Failure::Server
+    );
+}
+
+#[test]
+fn a_link_the_app_will_not_ask_is_a_failure_that_says_why() {
+    let reasons = [
+        (UrlError::Local, Failure::Local),
+        (UrlError::NotHttps, Failure::NotSecure),
+        (UrlError::TooLong, Failure::BadLink),
+        (UrlError::Credentials, Failure::BadLink),
+        (UrlError::BadHost, Failure::BadLink),
+        (UrlError::BadPort, Failure::BadLink),
+        (UrlError::BadCharacter, Failure::BadLink),
+        (UrlError::Fragment, Failure::BadLink),
+        (UrlError::Dots, Failure::BadLink),
+    ];
+    for (reason, failure) in reasons {
+        assert_eq!(Failure::from(reason), failure, "{reason:?}");
+    }
 }
 
 #[test]
@@ -303,6 +338,8 @@ fn every_failure_has_a_sentence_without_a_link() {
         Failure::Timeout,
         Failure::TooLarge,
         Failure::NotSecure,
+        Failure::Local,
+        Failure::BadLink,
         Failure::Gone,
         Failure::Server,
         Failure::NotACalendar,
@@ -322,15 +359,15 @@ fn every_failure_has_a_sentence_without_a_link() {
 }
 
 #[test]
-fn requests_and_answers_stay_out_of_debug_output() {
-    let request = Request {
-        link: "https://calendar.example.com/private/basic.ics",
-        etag: Some("v1"),
+fn jobs_and_answers_stay_out_of_debug_output() {
+    let job = Job {
+        calendar: 1,
+        ticket: 1,
+        link: SecretLink::new("https://calendar.example.com/private/basic.ics").unwrap(),
+        etag: Some("v1".to_owned()),
         modified: None,
-        max_bytes: 10,
-        timeout: std::time::Duration::from_secs(1),
     };
-    let shown = format!("{request:?}");
+    let shown = format!("{job:?}");
     assert!(!shown.contains("example"), "{shown}");
     assert!(!shown.contains("private"), "{shown}");
 
