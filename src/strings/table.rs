@@ -1369,12 +1369,13 @@ texts! {
         "Motion and text size follow the settings of Windows.";
 
     PrefsPagesNote =>
-        "Sleep of gebruik de pijlen. Start is de pagina waarop de notch opengaat.",
-        "Drag or use the arrows. Start is the page the notch opens on.";
+        "Sleep of gebruik de pijlen om de volgorde te veranderen. Eén pagina opent als eerste.",
+        "Drag or use the arrows to change the order. One page opens first.";
     PrefsDrag => "Verslepen", "Drag";
     PrefsMoveUp => "Omhoog", "Move up";
     PrefsMoveDown => "Omlaag", "Move down";
-    PrefsStart => "Start", "Start";
+    PrefsOpenFirst => "Als eerste openen", "Open first";
+    PrefsOpensFirst => "Opent als eerste", "Opens first";
     PrefsShowPage => "Tonen", "Show";
 
     PrefsCalendarAdd => "Agenda toevoegen", "Add a calendar";
@@ -1448,6 +1449,7 @@ texts! {
         "Alleen namen van apps, pagina's en formaten. Blijft op deze pc.",
         "Only names of apps, pages and formats. Stays on this PC.";
     PrefsUses => "keer", "times";
+    PrefsCountersRow => "Wat Notch telt", "What Notch counts";
     PrefsSure => "Zeker weten?", "Are you sure?";
     PrefsYesClear => "Ja, wissen", "Yes, clear";
     PrefsYesRemove => "Ja, verwijderen", "Yes, remove";

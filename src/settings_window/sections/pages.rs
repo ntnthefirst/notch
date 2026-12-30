@@ -12,7 +12,7 @@ const ROW: Id = Id::new("settings.page");
 const HANDLE: Id = Id::new("settings.page.handle");
 const UP: Id = Id::new("settings.page.up");
 const DOWN: Id = Id::new("settings.page.down");
-const START: Id = Id::new("settings.page.start");
+const FIRST: Id = Id::new("settings.page.first");
 const SHOW: Id = Id::new("settings.page.show");
 
 /// Ids go by the page, not by its place: the keyboard stays with a page
@@ -39,40 +39,42 @@ fn row(cx: &Cx<'_>, pages: &Pages, page: Page, at: usize, count: usize) -> Line 
     let title = cx.say(page::title(page));
     let on = pages.is_enabled(page);
     let named = |text: Text| format!("{title}: {}", cx.say(text));
-    let start = pages.opening() == page;
-    Line::new(of(ROW, page), title.clone())
+    let first = pages.opening() == page;
+    let mut widgets = Vec::new();
+    // The page that opens says so in words; the others offer to be it.
+    if on && !first {
+        let open_first = Press::new(of(FIRST, page), cx.say(Text::PrefsOpenFirst));
+        widgets.push(Widget::Press(open_first.emphasis(Emphasis::Quiet)));
+    }
+    widgets.extend([
+        Widget::Press(
+            Press::new(of(UP, page), named(Text::PrefsMoveUp))
+                .icon(Icon::ChevronUp)
+                .disabled(at == 0),
+        ),
+        Widget::Press(
+            Press::new(of(DOWN, page), named(Text::PrefsMoveDown))
+                .icon(Icon::ChevronDown)
+                .disabled(at + 1 == count),
+        ),
+        Widget::Switch {
+            id: of(SHOW, page),
+            name: named(Text::PrefsShowPage),
+            on,
+            disabled: false,
+        },
+    ]);
+    let line = Line::new(of(ROW, page), title.clone())
         .lead(Lead::Handle {
             id: of(HANDLE, page),
             name: named(Text::PrefsDrag),
         })
-        .control(Control::Widgets(vec![
-            Widget::Press(
-                Press::new(of(START, page), cx.say(Text::PrefsStart))
-                    .emphasis(if start {
-                        Emphasis::Primary
-                    } else {
-                        Emphasis::Quiet
-                    })
-                    .toggled(start)
-                    .disabled(!on),
-            ),
-            Widget::Press(
-                Press::new(of(UP, page), named(Text::PrefsMoveUp))
-                    .icon(Icon::ChevronUp)
-                    .disabled(at == 0),
-            ),
-            Widget::Press(
-                Press::new(of(DOWN, page), named(Text::PrefsMoveDown))
-                    .icon(Icon::ChevronDown)
-                    .disabled(at + 1 == count),
-            ),
-            Widget::Switch {
-                id: of(SHOW, page),
-                name: named(Text::PrefsShowPage),
-                on,
-                disabled: false,
-            },
-        ]))
+        .control(Control::Widgets(widgets));
+    if first {
+        line.note(cx.say(Text::PrefsOpensFirst))
+    } else {
+        line
+    }
 }
 
 /// Puts `page` at place `to`, the others keeping their order.
@@ -96,7 +98,7 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
         } else if id == of(SHOW, page) {
             let on = !pages.is_enabled(page);
             act.change(|s| s.pages.set_enabled(page, on));
-        } else if id == of(START, page) {
+        } else if id == of(FIRST, page) {
             act.change(|s| s.pages.opens = Opens(Some(page)));
         }
     }
