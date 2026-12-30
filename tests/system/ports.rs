@@ -4,10 +4,13 @@
 use std::path::Path;
 
 use notch::autostart::{Autostart, VALUE_NAME};
+use notch::explorer_menu::{ExplorerMenu, Status};
 use notch::hotkeys::Action;
 use notch::ports::Ports;
 use notch::profile::Profile;
 use notch::settings::shortcut::Shortcut;
+use notch::storage::DataDir;
+use notch::strings::Lang;
 use notch::tray::{Look, Taskbar};
 
 use crate::support::{on_hidden_desktop, service_window};
@@ -45,6 +48,15 @@ fn a_test_profile_reaches_only_the_fakes() {
         assert!(fakes.run_key.value(VALUE_NAME).is_some());
         autostart.switch(false).unwrap();
         assert_eq!(fakes.run_key.value(VALUE_NAME), None);
+
+        let data = DataDir::new(Path::new(env!("CARGO_TARGET_TMPDIR")).join("ports-menu"));
+        let exe = Path::new(r"C:\Apps\notch.exe");
+        let mut menu = ExplorerMenu::new(ports.classes, data, exe);
+        menu.enable(Lang::Nl).unwrap();
+        assert_eq!(menu.status(Lang::Nl), Ok(Status::On));
+        assert!(fakes.classes.key(r"*\shell\Notch.Keep").is_some());
+        menu.disable().unwrap();
+        assert!(fakes.classes.paths().is_empty());
     });
 }
 

@@ -3,8 +3,8 @@
 //! Everything through which the app reaches outside itself sits behind a
 //! small trait, a port: the notification area, the global shortcuts, the
 //! windows of other programs, the list of programs that start with
-//! Windows. Each port has two implementations, the real one and a fake
-//! that lives in memory.
+//! Windows, the menu of Explorer. Each port has two implementations, the
+//! real one and a fake that lives in memory.
 //!
 //! [`Ports::for_profile`] is the one place that picks, and it picks by the
 //! kind of profile alone. The profile of the user gets Windows. A test
@@ -27,6 +27,7 @@
 //!    each of the two functions below that fill them.
 
 use crate::autostart::{RunKey, SystemRunKey};
+use crate::explorer_menu::{Classes, SystemClasses};
 use crate::fullscreen::{Screen, SystemScreen};
 use crate::hotkeys::{Hotkeys, SystemHotkeys};
 use crate::platform::service_window::Handle;
@@ -39,6 +40,7 @@ pub struct Ports {
     pub hotkeys: Box<dyn Hotkeys>,
     pub screen: Box<dyn Screen>,
     pub run_key: Box<dyn RunKey>,
+    pub classes: Box<dyn Classes>,
     /// The other ends of the fakes, when the ports are fakes.
     #[cfg(feature = "dev")]
     pub fakes: Option<Fakes>,
@@ -61,6 +63,7 @@ impl Ports {
             hotkeys: Box::new(SystemHotkeys::new(window)),
             screen: Box::new(SystemScreen::new(window)),
             run_key: Box::new(SystemRunKey),
+            classes: Box::new(SystemClasses),
             #[cfg(feature = "dev")]
             fakes: None,
         }
@@ -74,6 +77,7 @@ impl Ports {
             hotkeys: Box::new(fakes.hotkeys.clone()),
             screen: Box::new(fakes.screen.clone()),
             run_key: Box::new(fakes.run_key.clone()),
+            classes: Box::new(fakes.classes.clone()),
             fakes: Some(fakes),
         }
     }
@@ -88,4 +92,5 @@ pub struct Fakes {
     pub hotkeys: crate::hotkeys::fake::FakeHotkeys,
     pub screen: crate::fullscreen::fake::FakeScreen,
     pub run_key: crate::autostart::fake::FakeRunKey,
+    pub classes: crate::explorer_menu::fake::FakeClasses,
 }
