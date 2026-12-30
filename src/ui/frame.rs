@@ -34,6 +34,9 @@ pub enum Role {
     /// A segmented control: exactly one of its tabs is selected.
     TabList,
     List,
+    /// A list whose items stand in rows and columns: the arrow keys go
+    /// where they point.
+    Grid,
     ListItem,
     /// Shows how far something is; cannot be changed.
     Progress,
@@ -64,7 +67,7 @@ impl Role {
     /// Whether the children of an element of this kind share one stop for
     /// the Tab key, with the arrow keys moving between them.
     pub const fn is_roving(self) -> bool {
-        matches!(self, Self::TabList | Self::List)
+        matches!(self, Self::TabList | Self::List | Self::Grid)
     }
 }
 

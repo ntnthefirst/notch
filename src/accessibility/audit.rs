@@ -77,7 +77,7 @@ fn is_unnamed(frame: &Frame, element: &Element) -> bool {
     let owes_name = element.role.is_interactive()
         || matches!(
             element.role,
-            Role::TabList | Role::List | Role::ScrollArea | Role::Progress
+            Role::TabList | Role::List | Role::Grid | Role::ScrollArea | Role::Progress
         );
     owes_name && words(frame, element).0.is_empty()
 }

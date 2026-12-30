@@ -136,12 +136,13 @@ fn needs_name(role: Role) -> bool {
 fn is_container(role: Role) -> bool {
     matches!(
         role,
-        Role::Group | Role::List | Role::TabList | Role::ScrollArea
+        Role::Group | Role::List | Role::Grid | Role::TabList | Role::ScrollArea
     )
 }
 
 /// Whether the later of the two may lie on the earlier: a control on the
-/// row or the state it belongs to, the tile of an app on the picture it plays.
+/// row it belongs to, the tile of an app on the picture it plays, the ring
+/// and the button of a status.
 fn may_share(under: &Element, over: &Element) -> bool {
     is_container(under.role)
         || is_container(over.role)

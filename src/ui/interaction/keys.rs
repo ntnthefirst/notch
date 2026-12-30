@@ -77,7 +77,13 @@ impl Interaction {
                 sibling
             }
             (_, Key::Left | Key::Right | Key::Up | Key::Down) => {
-                let Some(neighbour) = focus::neighbour(frame, element, key) else {
+                // In a grid first to a tile, also one that is scrolled
+                // out of view, and only then to what lies around it.
+                let tile = group
+                    .filter(|parent| parent.role == Role::Grid)
+                    .and_then(|grid| focus::next_tile(frame, element, grid.id, key));
+                let neighbour = tile.or_else(|| focus::neighbour(frame, element, key));
+                let Some(neighbour) = neighbour else {
                     return Action::Unused;
                 };
                 neighbour

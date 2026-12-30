@@ -31,7 +31,9 @@ impl Control {
     /// A header is text with a heading level: the header control type of
     /// UI Automation is the header of a table column. A switch is a button
     /// that can be toggled, as it is everywhere else in Windows. A scroll
-    /// area is a pane here; the tree makes it a list when it holds rows.
+    /// area is a pane here; the tree makes it a list when it holds rows. A
+    /// grid of tiles is a list too: its rows and columns follow from the
+    /// width of the panel and mean nothing.
     pub const fn of(role: Role) -> Self {
         match role {
             Role::Text | Role::Header | Role::Status => Self::Text,
@@ -41,7 +43,7 @@ impl Control {
             Role::Slider => Self::Slider,
             Role::Tab => Self::TabItem,
             Role::TabList => Self::Tab,
-            Role::List => Self::List,
+            Role::List | Role::Grid => Self::List,
             Role::ListItem => Self::ListItem,
             Role::Progress => Self::ProgressBar,
             Role::TextField => Self::Edit,
@@ -130,7 +132,7 @@ impl Patterns {
                 .with(Pattern::Invoke)
                 .with(Pattern::SelectionItem),
             Role::TextField => Self::NONE.with(Pattern::Value),
-            Role::TabList | Role::List => Self::NONE.with(Pattern::Selection),
+            Role::TabList | Role::List | Role::Grid => Self::NONE.with(Pattern::Selection),
             Role::ScrollArea => {
                 Self::NONE.with_if(Pattern::Selection, matches!(control, Control::List))
             }
@@ -164,6 +166,7 @@ pub const fn spare_name(role: Role) -> Option<Text> {
         | Role::Group
         | Role::TabList
         | Role::List
+        | Role::Grid
         | Role::Progress
         | Role::ScrollArea
         | Role::Tooltip
@@ -177,7 +180,7 @@ mod tests {
 
     /// Every role there is. The match fails to compile when a role is
     /// added, which is the moment to give it a control type here.
-    const ROLES: [Role; 17] = [
+    const ROLES: [Role; 18] = [
         Role::Text,
         Role::Header,
         Role::Image,
@@ -188,6 +191,7 @@ mod tests {
         Role::Tab,
         Role::TabList,
         Role::List,
+        Role::Grid,
         Role::ListItem,
         Role::Progress,
         Role::TextField,

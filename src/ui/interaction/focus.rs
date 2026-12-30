@@ -99,6 +99,21 @@ pub(super) fn neighbour(frame: &Frame, from: &Element, key: Key) -> Option<Id> {
         .map(|(_, id)| id)
 }
 
+/// The tile of the grid `grid` nearest to `from` in the direction of an
+/// arrow key, whether it is in view or not. Sideways it stays in its row.
+pub(super) fn next_tile(frame: &Frame, from: &Element, grid: Id, key: Key) -> Option<Id> {
+    let sideways = matches!(key, Key::Left | Key::Right);
+    let in_row =
+        |to: &Rect| apart(from.rect.top(), from.rect.bottom(), to.top(), to.bottom()) <= 0.0;
+    frame
+        .children(grid)
+        .filter(|element| element.id != from.id && element.is_usable())
+        .filter(|element| !sideways || in_row(&element.rect))
+        .filter_map(|element| Some((distance(&from.rect, &element.rect, key)?, element.id)))
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, id)| id)
+}
+
 /// How far `to` is from `from` when going the way of `key`, or `None` when
 /// it does not lie that way: it has to start where `from` ends, so a wide
 /// control underneath is below and not also to the right.

@@ -185,7 +185,9 @@ impl Ui<'_> {
     pub fn button_width(&self, label: &str) -> Result<f32> {
         let style = self.label_style(label, BODY, Size::new(f32::INFINITY, CONTROL))?;
         let width = self.width_of(label, style)? + 2.0 * BUTTON_PAD;
-        Ok(width.ceil().max(BUTTON_MIN_WIDTH))
+        // One more: snapped to whole pixels the button may end up a little
+        // narrower, and then the label would be cut off.
+        Ok((width.ceil() + 1.0).max(BUTTON_MIN_WIDTH))
     }
 
     /// A chip: a small label that is picked or not.
