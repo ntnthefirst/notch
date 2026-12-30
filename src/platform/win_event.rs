@@ -9,9 +9,14 @@ use std::cell::Cell;
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, HMODULE, HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EVENT_SYSTEM_FOREGROUND, PostMessageW, WINEVENT_OUTOFCONTEXT,
+    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, PostMessageW, WINEVENT_OUTOFCONTEXT,
 };
 use windows::core::{Error, Result};
+
+/// The events after which another window can be in front. A minimised
+/// window that is brought back does not always announce itself as a
+/// change of the window in front, so its own event is watched too.
+const WATCHED: [u32; 2] = [EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND];
 
 thread_local! {
     /// Where the hook of this thread reports to: a window and the message
@@ -22,7 +27,7 @@ thread_local! {
 /// Posts a message to a window each time another window comes to the
 /// front, until it is dropped. A thread has one at most, and has to
 /// handle its messages for the reports to arrive.
-pub struct ForegroundHook(HWINEVENTHOOK);
+pub struct ForegroundHook(Vec<HWINEVENTHOOK>);
 
 impl ForegroundHook {
     /// Starts reporting to `window`, a window of the calling thread, with
@@ -31,34 +36,41 @@ impl ForegroundHook {
         if TARGET.get().is_some() {
             return Err(Error::from(ERROR_ALREADY_EXISTS));
         }
-        // SAFETY: without a module and with this flag the callback runs
-        // in this process, on this thread. The callback is a function of
-        // this binary and stays valid.
-        let hook = unsafe {
-            SetWinEventHook(
-                EVENT_SYSTEM_FOREGROUND,
-                EVENT_SYSTEM_FOREGROUND,
-                HMODULE::default(),
-                Some(on_event),
-                0,
-                0,
-                WINEVENT_OUTOFCONTEXT,
-            )
-        };
-        if hook.is_invalid() {
-            return Err(Error::from_win32());
+        let mut hooks = Self(Vec::with_capacity(WATCHED.len()));
+        for event in WATCHED {
+            // SAFETY: without a module and with this flag the callback
+            // runs in this process, on this thread. The callback is a
+            // function of this binary and stays valid.
+            let hook = unsafe {
+                SetWinEventHook(
+                    event,
+                    event,
+                    HMODULE::default(),
+                    Some(on_event),
+                    0,
+                    0,
+                    WINEVENT_OUTOFCONTEXT,
+                )
+            };
+            if hook.is_invalid() {
+                // Leaving drops `hooks`, which removes what was set.
+                return Err(Error::from_win32());
+            }
+            hooks.0.push(hook);
         }
         TARGET.set(Some((window.0 as isize, message)));
-        Ok(Self(hook))
+        Ok(hooks)
     }
 }
 
 impl Drop for ForegroundHook {
     fn drop(&mut self) {
         TARGET.set(None);
-        // SAFETY: the hook was set by this value, on this thread, and is
-        // removed only here.
-        let _ = unsafe { UnhookWinEvent(self.0) };
+        for hook in self.0.drain(..) {
+            // SAFETY: the hook was set by this value, on this thread, and
+            // is removed only here.
+            let _ = unsafe { UnhookWinEvent(hook) };
+        }
     }
 }
 
@@ -77,7 +89,7 @@ unsafe extern "system" fn on_event(
 /// Passes an event on to the window that asked. The work is left to the
 /// handler of the message, so Windows gets its answer at once.
 fn relay(event: u32) {
-    if event != EVENT_SYSTEM_FOREGROUND {
+    if !WATCHED.contains(&event) {
         return;
     }
     if let Some((window, message)) = TARGET.get() {
@@ -138,7 +150,7 @@ mod tests {
         with_counting_window("report", |window, handled| {
             let hook = ForegroundHook::install(window.handle().raw(), REPORT).unwrap();
             relay(EVENT_SYSTEM_FOREGROUND);
-            relay(EVENT_SYSTEM_FOREGROUND);
+            relay(EVENT_SYSTEM_MINIMIZEEND);
             assert_eq!(handled(), 2);
 
             // Other events are not passed on.
@@ -147,6 +159,7 @@ mod tests {
 
             drop(hook);
             relay(EVENT_SYSTEM_FOREGROUND);
+            relay(EVENT_SYSTEM_MINIMIZEEND);
             assert_eq!(handled(), 2);
         });
     }
