@@ -1,0 +1,63 @@
+//! What the window asks the app to do.
+
+use std::fmt;
+
+use crate::ai::Tool;
+use crate::hotkeys::Action;
+use crate::pages::Copied;
+use crate::platform::protect::SecretLink;
+use crate::settings::Settings;
+use crate::settings::shortcut::Shortcut;
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum SettingsEffect {
+    /// Store these settings and apply what differs.
+    Change(Box<Settings>),
+    StartWithWindows(bool),
+    ExplorerMenu(bool),
+    /// Register this shortcut; keep the old one when that fails.
+    Shortcut(Action, Shortcut),
+    Link(Tool),
+    Unlink(Tool),
+    AddCalendar {
+        name: String,
+        colour: u8,
+        link: SecretLink,
+    },
+    ChangeCalendar {
+        id: u32,
+        name: String,
+        colour: u8,
+    },
+    RemoveCalendar(u32),
+    ClearClipboard,
+    ResetHabits,
+    /// Put this on the clipboard.
+    Copy(Copied),
+    /// Read the clipboard and hand it back as pasted text.
+    Paste,
+    /// Close the window.
+    Close,
+}
+
+/// Names what is asked and nothing the user wrote.
+impl fmt::Debug for SettingsEffect {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Change(_) => f.write_str("Change(..)"),
+            Self::StartWithWindows(on) => write!(f, "StartWithWindows({on})"),
+            Self::ExplorerMenu(on) => write!(f, "ExplorerMenu({on})"),
+            Self::Shortcut(action, shortcut) => write!(f, "Shortcut({action:?}, {shortcut})"),
+            Self::Link(tool) => write!(f, "Link({tool:?})"),
+            Self::Unlink(tool) => write!(f, "Unlink({tool:?})"),
+            Self::AddCalendar { colour, .. } => write!(f, "AddCalendar(colour {colour})"),
+            Self::ChangeCalendar { id, .. } => write!(f, "ChangeCalendar({id})"),
+            Self::RemoveCalendar(id) => write!(f, "RemoveCalendar({id})"),
+            Self::ClearClipboard => f.write_str("ClearClipboard"),
+            Self::ResetHabits => f.write_str("ResetHabits"),
+            Self::Copy(_) => f.write_str("Copy(..)"),
+            Self::Paste => f.write_str("Paste"),
+            Self::Close => f.write_str("Close"),
+        }
+    }
+}

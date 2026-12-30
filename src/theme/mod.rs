@@ -41,6 +41,7 @@ pub mod reveal;
 pub mod sample;
 #[cfg(feature = "dev")]
 pub mod scene;
+pub mod settings_window;
 #[cfg(feature = "dev")]
 pub mod sheet;
 pub mod shelf;

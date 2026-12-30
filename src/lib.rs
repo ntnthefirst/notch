@@ -45,6 +45,7 @@ pub mod qr;
 pub mod render;
 pub mod reveal;
 pub mod settings;
+pub mod settings_window;
 pub mod shelf;
 pub mod shell;
 pub mod smart;

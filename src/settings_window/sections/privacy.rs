@@ -1,0 +1,125 @@
+//! What Notch keeps and where, and how to make it forget.
+
+use super::super::block::{Block, Line, Press};
+use super::super::effect::SettingsEffect;
+use super::super::state::Pending;
+use super::{Act, Cx};
+use crate::smart::counters::{AppUsage, Used};
+use crate::strings::Text;
+use crate::ui::{Emphasis, Id, Tone};
+
+const KEPT: Id = Id::new("settings.privacy.kept");
+const FOLDER: Id = Id::new("settings.privacy.folder");
+const COPY: Id = Id::new("settings.privacy.copy");
+const CLIPBOARD: Id = Id::new("settings.privacy.clipboard");
+const HABITS: Id = Id::new("settings.privacy.habits");
+const APP: Id = Id::new("settings.privacy.app");
+const SURE: Id = Id::new("settings.privacy.sure");
+const CANCEL: Id = Id::new("settings.privacy.cancel");
+
+pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
+    let kept = [
+        Text::PrefsKeptSettings,
+        Text::PrefsKeptNotes,
+        Text::PrefsKeptEvents,
+        Text::PrefsKeptLinks,
+        Text::PrefsKeptWidgets,
+        Text::PrefsKeptAi,
+    ];
+    let list = kept.map(|text| cx.say(text)).join(", ");
+    let mut blocks = vec![
+        cx.head(Text::PrefsKept),
+        Line::new(FOLDER, cx.say(Text::PrefsDataFolder))
+            .note(cx.model.data_folder.clone())
+            .buttons(vec![Press::new(COPY, cx.say(Text::PrefsCopy))])
+            .into(),
+        Line::new(KEPT, list).into(),
+        Line::new(KEPT.child("memory"), cx.say(Text::PrefsKeptMemory))
+            .note(cx.say(Text::PrefsKeptClipboard))
+            .into(),
+        cx.head(Text::PrefsClear),
+        clearing(
+            cx,
+            CLIPBOARD,
+            Pending::ClearClipboard,
+            (Text::PrefsClearClipboard, Text::PrefsClearClipboardNote),
+            false,
+        )
+        .into(),
+        clearing(
+            cx,
+            HABITS,
+            Pending::ResetHabits,
+            (Text::PrefsCounters, Text::PrefsCountersNote),
+            cx.model.habits.is_empty(),
+        )
+        .into(),
+    ];
+    if cx.model.habits.is_empty() {
+        blocks.push(Block::Text {
+            key: APP.child("none"),
+            text: cx.say(Text::CountersEmpty),
+            tone: Tone::Tertiary,
+        });
+    }
+    for (n, usage) in cx.model.habits.iter().enumerate() {
+        blocks.push(habit(cx, n, usage).into());
+    }
+    blocks
+}
+
+/// A row with a button that asks "are you sure" before it does anything.
+fn clearing(
+    cx: &Cx<'_>,
+    id: Id,
+    what: Pending,
+    (title, note): (Text, Text),
+    nothing: bool,
+) -> Line {
+    let line = Line::new(id, cx.say(title)).note(cx.say(note));
+    if cx.state.pending != Some(what) {
+        let button = Press::new(id, cx.say(Text::PrefsClear)).disabled(nothing);
+        return line.buttons(vec![button]);
+    }
+    line.note(cx.say(Text::PrefsSure)).buttons(vec![
+        Press::new(SURE, cx.say(Text::PrefsYesClear)).emphasis(Emphasis::Danger),
+        Press::new(CANCEL, cx.say(Text::PrefsCancel)).emphasis(Emphasis::Quiet),
+    ])
+}
+
+fn habit(cx: &Cx<'_>, n: usize, usage: &AppUsage) -> Line {
+    let list = |title: Text, used: &[Used]| {
+        let each: Vec<String> = used
+            .iter()
+            .map(|u| format!("{} ({} {})", u.name, u.uses, cx.say(Text::PrefsUses)))
+            .collect();
+        (!each.is_empty()).then(|| format!("{}: {}", cx.say(title), each.join(", ")))
+    };
+    let said: Vec<String> = [
+        list(Text::CountersPages, &usage.pages),
+        list(Text::CountersFormats, &usage.formats),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    Line::new(APP.item(n as u64), usage.app.clone()).note(said.join(". "))
+}
+
+pub(super) fn activate(id: Id, act: &mut Act<'_>) {
+    if id == COPY {
+        let folder = act.model.data_folder.clone();
+        act.out.push(SettingsEffect::Copy(folder.into()));
+    } else if id == CLIPBOARD {
+        act.state.pending = Some(Pending::ClearClipboard);
+    } else if id == HABITS {
+        act.state.pending = Some(Pending::ResetHabits);
+    } else if id == CANCEL {
+        act.state.pending = None;
+    } else if id == SURE {
+        match act.state.pending.take() {
+            Some(Pending::ClearClipboard) => act.out.push(SettingsEffect::ClearClipboard),
+            Some(Pending::ResetHabits) => act.out.push(SettingsEffect::ResetHabits),
+            _ => {}
+        }
+    }
+}
