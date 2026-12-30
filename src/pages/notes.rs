@@ -19,6 +19,7 @@ use super::input::Loose;
 use super::layout::hairline_between;
 use super::page::{Page, PageId, Want, Wants};
 use super::shared::Place;
+use super::text;
 use crate::edit::{Editor, Mode};
 use crate::geometry::{Point, Rect};
 use crate::notes::model::NoteId;
@@ -26,9 +27,10 @@ use crate::render::Result;
 use crate::shelf::payload::{Feedback, Offer, Payload};
 use crate::shelf::targets::Action as Take;
 use crate::strings::Text;
-use crate::theme::kit::{ICON_BUTTON, SPACE};
-use crate::theme::notes::LIST_WIDTH;
+use crate::theme::kit::{FIELD_PAD, ICON_BUTTON, SPACE};
+use crate::theme::notes::{LIST_WIDTH, LIST_WIDTH_MAX};
 use crate::theme::pages::ZONE_GAP;
+use crate::theme::typography::BODY;
 use crate::ui::{Action, Id, Status, Ui};
 pub use model::{NotesEffect, NotesModel};
 #[cfg(feature = "dev")]
@@ -76,8 +78,8 @@ impl Default for Notes {
 }
 
 /// The two zones: the list, and the note with its buttons.
-fn zones(area: Rect) -> [Rect; 3] {
-    let (list, rest) = area.split_left(LIST_WIDTH, 2.0 * ZONE_GAP);
+fn zones(area: Rect, list_width: f32) -> [Rect; 3] {
+    let (list, rest) = area.split_left(list_width, 2.0 * ZONE_GAP);
     let (note, rail) = rest.split_right(ICON_BUTTON, SPACE);
     [list, note, rail]
 }
@@ -95,7 +97,10 @@ impl Page for Notes {
         };
         // Nothing left to bring back: the other notes show again.
         self.trash &= !notes.notes.deleted().is_empty();
-        let [list, note, rail] = zones(area);
+        let hint = Text::NotesSearch.get(cx.lang);
+        // Large text makes the list wider, so the hint can still be read.
+        let needed = text::width(ui, hint, BODY)? + 2.0 * FIELD_PAD + 1.0;
+        let [list, note, rail] = zones(area, needed.clamp(LIST_WIDTH, LIST_WIDTH_MAX));
         hairline_between(ui, list, note);
         if self.trash {
             let picked = self.picked_in(&notes);

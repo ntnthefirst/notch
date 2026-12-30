@@ -21,36 +21,50 @@
 //!
 //! The time here is milliseconds since 1970. Dropping it writes what is
 //! not written yet.
+//!
+//! A thread of its own writes. When it is gone, the next thing to write
+//! starts another, and as long as something typed is not on disk the page
+//! says so.
 
+mod disk;
 mod edit;
 #[cfg(test)]
 #[cfg(feature = "dev")]
 mod tests;
 mod worker;
 
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use crate::notes::model::{NoteId, Notes};
-use crate::notes::store::{Autosave, NoteStore};
+use crate::notes::store::Autosave;
 use crate::pages::{Effect, Host, NotesEffect, NotesModel, Want, Wants};
 use crate::shelf::targets::Action;
 use crate::storage::DataDir;
 use crate::strings::{Lang, Text};
-pub use worker::Wake;
-use worker::{Job, News, Worker};
+use disk::Move;
+use worker::{Always, From, Job, News, Worker};
+pub use worker::{Life, Wake};
 
 pub struct NotesApp {
     lang: Lang,
+    data: DataDir,
+    wake: Wake,
+    life: Arc<dyn Life>,
     /// `None` while they are being read.
     notes: Option<Notes>,
     open: Option<NoteId>,
-    /// What went wrong last, and what could not be read.
+    /// What went wrong last with deleting or bringing back.
     problem: Option<Text>,
+    /// What could not be read.
     warning: Option<String>,
     /// The page is on screen.
     shown: bool,
     /// The notes that are on their way to the disk.
     writing: Vec<NoteId>,
+    /// The notes that could not be written and have not been since.
+    unwritten: Vec<NoteId>,
+    moving: Vec<Move>,
     /// Text that was dropped before the notes were read.
     waiting: Vec<String>,
     /// The last time that was passed in, for the last save.
@@ -62,33 +76,57 @@ pub struct NotesApp {
 impl NotesApp {
     /// Starts reading the notes in `data`.
     pub fn start(data: DataDir, lang: Lang, wake: Wake) -> Self {
-        let started = Worker::start(NoteStore::new(data), lang, wake);
-        let (worker, news) = started.unzip();
-        // Without a thread nothing is read or written: the page says so
-        // and still takes what is typed.
-        let failed = worker.is_none();
-        Self {
+        Self::start_with(data, lang, wake, Arc::new(Always))
+    }
+
+    /// As [`NotesApp::start`], with a say in the life of the thread.
+    pub fn start_with(data: DataDir, lang: Lang, wake: Wake, life: Arc<dyn Life>) -> Self {
+        let mut app = Self {
             lang,
-            notes: failed.then(Notes::default),
+            data,
+            wake,
+            life,
+            notes: None,
             open: None,
-            problem: failed.then_some(Text::NotesNotSaved),
+            problem: None,
             warning: None,
             shown: false,
             writing: Vec::new(),
+            unwritten: Vec::new(),
+            moving: Vec::new(),
             waiting: Vec::new(),
             now_ms: 0,
-            worker,
-            news,
+            worker: None,
+            news: None,
+        };
+        // Without a thread nothing is read or written: the page says so
+        // and still takes what is typed.
+        if !app.start_thread(From::Disk) {
+            app.notes = Some(Notes::default());
         }
+        app
+    }
+
+    /// The sentence about what went wrong. That something is not saved
+    /// stays for as long as it is so.
+    fn sentence(&self) -> Option<&str> {
+        let not_saved = Some(Text::NotesNotSaved);
+        let said = if self.unwritten.is_empty() {
+            let stopped = not_saved.filter(|_| self.worker.is_none());
+            self.problem.or(stopped)
+        } else {
+            not_saved
+        };
+        let said = said.map(|text| text.get(self.lang));
+        said.or(self.warning.as_deref())
     }
 
     /// What the page shows, or `None` while the notes are being read.
     pub fn model(&self) -> Option<NotesModel<'_>> {
-        let problem = self.problem.map(|text| text.get(self.lang));
         Some(NotesModel {
             notes: self.notes.as_ref()?,
             open: self.open,
-            problem: problem.or(self.warning.as_deref()),
+            problem: self.sentence(),
         })
     }
 
@@ -117,12 +155,13 @@ impl NotesApp {
                 }
             }
             NotesEffect::Delete(id) => self.delete(id, now_ms),
-            NotesEffect::Restore(id) => self.restore(id),
+            NotesEffect::Restore(id) => self.restore(id, now_ms),
             NotesEffect::Purge(id) => {
                 // It goes from the list when its file is gone.
+                self.revive(now_ms);
                 let known = |notes: &Notes| notes.get_deleted(id).is_some();
                 if self.notes.as_ref().is_some_and(known) {
-                    self.run(Job::Purge(id));
+                    self.send(Job::Purge(id), Move::Purge(id), now_ms);
                 }
             }
             NotesEffect::Edit(id, edit) => {
@@ -181,102 +220,6 @@ impl NotesApp {
         });
     }
 
-    /// Takes in what the thread of the disk has done. Returns whether
-    /// there is something new to draw.
-    pub fn take_in(&mut self, now_ms: u64) -> bool {
-        self.now_ms = now_ms;
-        let mut fresh = false;
-        while let Some(news) = self.news.as_ref().and_then(|news| news.try_recv().ok()) {
-            self.hear(news, now_ms);
-            fresh = true;
-        }
-        fresh
-    }
-
-    fn hear(&mut self, news: News, now_ms: u64) {
-        match news {
-            News::Loaded {
-                notes,
-                open,
-                warning,
-            } => {
-                self.notes = Some(*notes);
-                self.open = open;
-                self.warning = warning;
-                for text in std::mem::take(&mut self.waiting) {
-                    self.take(Action::Note(text), now_ms);
-                }
-                if self.shown {
-                    self.ensure_open(now_ms);
-                }
-            }
-            News::Saved {
-                id,
-                stamp,
-                file,
-                done,
-            } => {
-                self.writing.retain(|writing| *writing != id);
-                let Some(notes) = self.notes.as_mut() else {
-                    return;
-                };
-                if done {
-                    notes.written(id, stamp, file);
-                    self.problem = self.problem.filter(|text| *text != Text::NotesNotSaved);
-                } else {
-                    notes.not_written(id, now_ms);
-                    self.problem = Some(Text::NotesNotSaved);
-                }
-            }
-            News::Deleted(id, false) => {
-                if self.notes.as_mut().is_some_and(|notes| notes.restore(id)) {
-                    self.open_note(id);
-                }
-                self.problem = Some(Text::NotesNotDeleted);
-            }
-            News::Restored(id, false) => {
-                if let Some(notes) = self.notes.as_mut() {
-                    notes.delete(id);
-                }
-                self.open = self.open.filter(|open| *open != id);
-                self.ensure_open(now_ms);
-                self.problem = Some(Text::NotesNotRestored);
-            }
-            News::Purged(id, true) => {
-                if let Some(notes) = self.notes.as_mut() {
-                    notes.purge(id);
-                }
-            }
-            News::Purged(_, false) => self.problem = Some(Text::NotesNotPurged),
-            News::Deleted(_, true) | News::Restored(_, true) => {}
-        }
-    }
-
-    fn run(&self, job: Job) {
-        if let Some(worker) = &self.worker {
-            worker.run(job);
-        }
-    }
-
-    fn save_where(&mut self, now_ms: u64, due: impl Fn(&crate::notes::model::Note) -> bool) {
-        let Some(notes) = &self.notes else {
-            return;
-        };
-        for note in notes.iter().filter(|note| note.unsaved().is_some()) {
-            if !due(note) {
-                continue;
-            }
-            self.writing.push(note.id());
-            if let Some(worker) = &self.worker {
-                worker.run(Job::Save {
-                    note: Box::new(note.snapshot()),
-                    stamp: note.stamp(),
-                    now_ms,
-                });
-            }
-        }
-    }
-
     /// There is always a note to type in.
     fn ensure_open(&mut self, now_ms: u64) {
         let Some(notes) = self.notes.as_mut() else {
@@ -317,12 +260,17 @@ impl NotesApp {
         };
         if let Some(left) = left.filter(|left| empty(*left) && !self.writing.contains(left)) {
             notes.delete(left);
+            self.unwritten.retain(|unwritten| *unwritten != left);
         }
         self.open = Some(id);
-        self.run(Job::Open(id));
+        // Which note comes up next time is not worth a new thread.
+        if let Some(worker) = &self.worker {
+            worker.run(Job::Open(id));
+        }
     }
 
     fn delete(&mut self, id: NoteId, now_ms: u64) {
+        self.revive(now_ms);
         let Some(notes) = self.notes.as_mut() else {
             return;
         };
@@ -337,13 +285,14 @@ impl NotesApp {
                 None => self.ensure_open(now_ms),
             }
         }
-        self.run(Job::Delete { note, now_ms });
+        self.send(Job::Delete { note, now_ms }, Move::Delete(id), now_ms);
     }
 
-    fn restore(&mut self, id: NoteId) {
+    fn restore(&mut self, id: NoteId, now_ms: u64) {
+        self.revive(now_ms);
         if self.notes.as_mut().is_some_and(|notes| notes.restore(id)) {
-            self.run(Job::Restore(id));
             self.open_note(id);
+            self.send(Job::Restore(id), Move::Restore(id), now_ms);
         }
     }
 }

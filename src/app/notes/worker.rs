@@ -13,6 +13,53 @@ use crate::theme::notes::STOP_WAIT;
 /// Tells the owner, from any thread, that there is news.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
+/// What may keep the thread from its work. The app never does; a test
+/// does, to see that nothing is lost without a word.
+pub trait Life: Send + Sync {
+    /// Whether a thread may be started.
+    fn may_start(&self) -> bool {
+        true
+    }
+
+    /// Asked before every job; `false` ends the thread with the job not
+    /// done, as a panic would.
+    fn goes_on(&self) -> bool {
+        true
+    }
+}
+
+/// The life of a thread in the app.
+pub(super) struct Always;
+
+impl Life for Always {}
+
+/// The thread's end of the news. However the thread ends, the channel is
+/// closed first and the owner is woken to notice.
+struct Teller {
+    news: Option<Sender<News>>,
+    wake: Wake,
+}
+
+impl Teller {
+    fn tell(&self, said: News) {
+        // Nobody is left to tell when the app is closing.
+        if self
+            .news
+            .as_ref()
+            .is_some_and(|news| news.send(said).is_ok())
+        {
+            (self.wake)();
+        }
+    }
+}
+
+impl Drop for Teller {
+    fn drop(&mut self) {
+        self.news = None;
+        (self.wake)();
+    }
+}
+
 /// What to do with the files, in the order it was asked.
 pub(super) enum Job {
     /// Write this note, which is as `stamp` says it was.
@@ -119,43 +166,70 @@ pub(super) struct Worker {
     ended: Receiver<()>,
 }
 
+impl Disk {
+    /// The notes as they are on disk, which the owner is told.
+    fn load(store: NoteStore, lang: Lang, teller: &Teller) -> Self {
+        let loaded = store.load();
+        let open = store
+            .last_open()
+            .and_then(|file| loaded.notes.in_file(file));
+        teller.tell(News::Loaded {
+            notes: Box::new(loaded.notes.snapshot()),
+            open,
+            warning: loaded.warning(lang),
+        });
+        Self {
+            store,
+            notes: loaded.notes,
+            open,
+        }
+    }
+}
+
+/// What a thread starts from.
+pub(super) enum From {
+    /// The files, read first.
+    Disk,
+    /// The notes the app holds: they are not read over.
+    Memory(Box<Notes>, Option<NoteId>),
+}
+
 impl Worker {
-    /// Starts the thread, which reads the notes first. `None` when
-    /// Windows gives no thread.
+    /// Starts the thread. `None` when there is no thread to be had.
     pub(super) fn start(
         store: NoteStore,
         lang: Lang,
         wake: Wake,
+        life: Arc<dyn Life>,
+        from: From,
     ) -> Option<(Self, Receiver<News>)> {
+        if !life.may_start() {
+            return None;
+        }
         let (jobs, waiting) = mpsc::channel::<Job>();
         let (news, arrived) = mpsc::channel();
         let (ending, ended) = mpsc::channel();
         let thread = thread::Builder::new().name("notch-notes".to_owned());
         let started = thread.spawn(move || {
             let _ending: Sender<()> = ending;
-            let tell = |said| {
-                // Nobody is left to tell when the app is closing.
-                if news.send(said).is_ok() {
-                    wake();
-                }
+            let teller = Teller {
+                news: Some(news),
+                wake,
             };
-            let loaded = store.load();
-            let open = store
-                .last_open()
-                .and_then(|file| loaded.notes.in_file(file));
-            tell(News::Loaded {
-                notes: Box::new(loaded.notes.snapshot()),
-                open,
-                warning: loaded.warning(lang),
-            });
-            let mut disk = Disk {
-                store,
-                notes: loaded.notes,
-                open,
+            let mut disk = match from {
+                From::Disk => Disk::load(store, lang, &teller),
+                From::Memory(notes, open) => Disk {
+                    store,
+                    notes: *notes,
+                    open,
+                },
             };
             for job in waiting {
+                if !life.goes_on() {
+                    break;
+                }
                 if let Some(said) = disk.run(job) {
-                    tell(said);
+                    teller.tell(said);
                 }
             }
         });
@@ -164,11 +238,11 @@ impl Worker {
         Some((Self { jobs, ended }, arrived))
     }
 
-    pub(super) fn run(&self, job: Job) {
-        if let Some(jobs) = &self.jobs {
-            // The thread only goes when this end is closed.
-            let _ = jobs.send(job);
-        }
+    /// Returns whether the thread took the job.
+    pub(super) fn run(&self, job: Job) -> bool {
+        self.jobs
+            .as_ref()
+            .is_some_and(|jobs| jobs.send(job).is_ok())
     }
 }
 

@@ -4,12 +4,14 @@
 
 use std::fs;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use super::worker::Always;
 use super::*;
 use crate::dev::offscreen::Offscreen;
-use crate::notes::store::Loaded;
+use crate::notes::store::{Loaded, NoteStore};
 use crate::pages::notes::FIELD;
 use crate::pages::scenes::World;
 use crate::pages::scenes::bench::PANEL;
@@ -17,6 +19,8 @@ use crate::pages::{Input, PageId, TextEdit, Typing};
 use crate::render::Canvas;
 use crate::storage::testing::TestDir;
 use crate::ui::{Key, Stroke};
+
+mod lost;
 
 /// How long a test waits for another thread before it gives up.
 const PATIENCE: Duration = Duration::from_secs(20);
@@ -40,13 +44,17 @@ impl Rig {
     }
 
     fn starting(dir: &TestDir) -> Self {
+        Self::living(dir, Arc::new(Always))
+    }
+
+    fn living(dir: &TestDir, life: Arc<dyn Life>) -> Self {
         let (wake, woken) = mpsc::channel();
         let wake: Wake = Arc::new(move || {
             let _ = wake.send(());
         });
         Self {
             host: Host::new().unwrap(),
-            app: NotesApp::start(dir.data_dir(), Lang::Nl, wake),
+            app: NotesApp::start_with(dir.data_dir(), Lang::Nl, wake, life),
             woken,
         }
     }

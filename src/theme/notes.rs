@@ -35,6 +35,8 @@ pub const FILE_NAME_TRIES: u64 = 64;
 
 /// Width of the zone with the search field and the notes, on the left.
 pub const LIST_WIDTH: f32 = 200.0;
+/// How wide it may get for large text.
+pub const LIST_WIDTH_MAX: f32 = 320.0;
 /// The height of a note in that list; larger text makes it higher.
 pub const NOTE_ROW: f32 = 30.0;
 /// The air above and below the title in a row of larger text.
