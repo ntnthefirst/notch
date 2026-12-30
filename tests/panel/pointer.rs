@@ -105,9 +105,9 @@ fn the_wheel_and_the_middle_button_reach_the_music_and_the_pages() {
         let rig = small("intents");
         let heard = Rc::new(Heard::default());
         rig.panel.connect(heard.clone());
-        rig.send(Message::Wheel(Axis::Horizontal, 120));
-        rig.send(Message::Wheel(Axis::Vertical, 120));
-        rig.send(Message::Wheel(Axis::Vertical, -360));
+        rig.send(Message::Wheel(Axis::Horizontal, 120, PxPoint::default()));
+        rig.send(Message::Wheel(Axis::Vertical, 120, PxPoint::default()));
+        rig.send(Message::Wheel(Axis::Vertical, -360, PxPoint::default()));
         let press = PointerEvent::Pressed(Button::Middle);
         let release = PointerEvent::Released(Button::Middle);
         rig.send(Message::Pointer(press, NOTCH_IN_WINDOW));
@@ -126,7 +126,7 @@ fn the_wheel_and_the_middle_button_reach_the_music_and_the_pages() {
         rig.point_at(Some(ON_NOTCH));
         rig.pass(u64::from(REST_MS) + SETTLE_MS);
         assert_eq!(rig.panel.state(), State::Open);
-        rig.send(Message::Wheel(Axis::Horizontal, -120));
+        rig.send(Message::Wheel(Axis::Horizontal, -120, PxPoint::default()));
         assert_eq!(*heard.pages.borrow(), [PageIntent::Previous]);
     });
 }

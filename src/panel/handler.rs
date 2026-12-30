@@ -310,7 +310,7 @@ impl Handler for Core {
                     controller.pointer(now, desk, event, at)
                 });
             }
-            Message::Wheel(axis, delta) => {
+            Message::Wheel(axis, delta, _) => {
                 self.drive(window, |controller, now, _| {
                     controller.wheel(now, axis, delta)
                 });
@@ -354,7 +354,7 @@ impl Handler for Core {
             }
             #[cfg(feature = "dev")]
             Message::App(PROBE, ..) => return Some(self.probe()),
-            Message::App(..) | Message::Other => return None,
+            _ => return None,
         }
         Some(0)
     }

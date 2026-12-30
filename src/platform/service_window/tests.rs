@@ -147,15 +147,18 @@ fn every_message_has_a_number_of_its_own() {
             ("CLIPBOARD_CHANGE", message::CLIPBOARD_CHANGE),
             ("CLOSE", message::CLOSE),
             ("DISPLAY_CHANGE", message::DISPLAY_CHANGE),
+            ("END_SESSION", message::END_SESSION),
             ("HOTKEY", message::HOTKEY),
             ("POWER", message::POWER),
             ("SETTING_CHANGE", message::SETTING_CHANGE),
+            ("TIME_CHANGE", message::TIME_CHANGE),
             ("TIMER", message::TIMER),
             ("SESSION_CHANGE", message::SESSION_CHANGE),
             ("TRAY", message::TRAY),
             ("APP_BAR", message::APP_BAR),
             ("FOREGROUND", message::FOREGROUND),
             ("REQUESTS", message::REQUESTS),
+            ("PARTS", message::PARTS),
         ],
     );
 }
@@ -168,6 +171,7 @@ fn every_timer_has_a_number_of_its_own() {
             ("TRAY_RETRY", timer::TRAY_RETRY),
             ("CLIPBOARD_RETRY", timer::CLIPBOARD_RETRY),
             ("HANDOVER", timer::HANDOVER),
+            ("PARTS", timer::PARTS),
         ],
     );
 }

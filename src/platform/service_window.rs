@@ -39,6 +39,10 @@ pub mod message {
     pub use windows::Win32::UI::WindowsAndMessaging::WM_CLOSE as CLOSE;
     /// The monitors changed: one came or went, or changed its size.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_DISPLAYCHANGE as DISPLAY_CHANGE;
+    /// Windows is signing the user out or shutting down. The first value
+    /// is not zero when it goes on; the process can be gone as soon as the
+    /// window has answered.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_ENDSESSION as END_SESSION;
     /// A global shortcut was pressed. The first value is the number it
     /// was registered under.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_HOTKEY as HOTKEY;
@@ -47,6 +51,8 @@ pub mod message {
     pub use windows::Win32::UI::WindowsAndMessaging::WM_POWERBROADCAST as POWER;
     /// A setting of Windows changed, such as the theme of the taskbar.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_SETTINGCHANGE as SETTING_CHANGE;
+    /// The clock of Windows was set, or its time zone changed.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_TIMECHANGE as TIME_CHANGE;
     /// A timer of the window went off. The first value is its number.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_TIMER as TIMER;
     /// The session of the user was locked, or moved to the screen of
@@ -63,6 +69,9 @@ pub mod message {
     pub const FOREGROUND: u32 = WM_APP + 3;
     /// A helper process sent a request, which waits to be answered.
     pub const REQUESTS: u32 = WM_APP + 4;
+    /// A worker of a part of the app has news. The first value is the
+    /// number of the part.
+    pub const PARTS: u32 = WM_APP + 5;
 }
 
 /// The timers of the service window. A timer arrives as `WM_TIMER` with its
@@ -74,6 +83,8 @@ pub mod timer {
     pub const CLIPBOARD_RETRY: usize = 2;
     /// The files of a selection that came from outside are all there.
     pub const HANDOVER: usize = 3;
+    /// The earliest moment at which a part of the app has something to do.
+    pub const PARTS: usize = 4;
 }
 
 /// What Explorer broadcasts when it has made a new taskbar, at sign-in and
@@ -106,13 +117,14 @@ pub struct Message {
 }
 
 /// Wakes the service window from another thread: all it can do is queue
-/// one message, without values. Once the window is gone it does nothing.
+/// one message, which is always the same. Once the window is gone it does nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Waker {
     // The number of the window. A number may cross threads, and queueing
     // a message is something Windows allows from any of them.
     window: isize,
     message: u32,
+    value: usize,
 }
 
 impl Waker {
@@ -120,7 +132,7 @@ impl Waker {
         let window = HWND(self.window as *mut std::ffi::c_void);
         // SAFETY: the call takes plain values and works from any thread;
         // a window that no longer exists makes it fail, which is fine.
-        let _ = unsafe { PostMessageW(window, self.message, WPARAM(0), LPARAM(0)) };
+        let _ = unsafe { PostMessageW(window, self.message, WPARAM(self.value), LPARAM(0)) };
     }
 }
 
@@ -225,9 +237,15 @@ impl Handle {
 
     /// A way to say `message` to the window from any thread.
     pub fn waker(self, message: u32) -> Waker {
+        self.waker_with(message, 0)
+    }
+
+    /// The same, with `value` as the first value of the message.
+    pub fn waker_with(self, message: u32, value: usize) -> Waker {
         Waker {
             window: self.0.0 as isize,
             message,
+            value,
         }
     }
 

@@ -7,7 +7,9 @@ use std::rc::Rc;
 
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowW, GWLP_USERDATA,
     GetMessageW, GetWindowLongPtrW, HMENU, HWND_TOPMOST, IDC_ARROW, IsWindowVisible, KillTimer,
@@ -19,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{Error, HSTRING, PCWSTR, Result};
 
 use super::message::decode;
-pub use super::message::{Axis, Button, Message, PointerEvent};
+pub use super::message::{Axis, Button, Compose, Message, PointerEvent, Touch};
 use super::px::PxRect;
 
 /// What a window procedure answers to the questions Windows asks it.
@@ -297,6 +299,20 @@ pub fn release_pointer() {
     // SAFETY: the call has no preconditions; without a capture it does
     // nothing.
     let _ = unsafe { ReleaseCapture() };
+}
+
+/// Asks for one [`Message::PointerLeft`], when the pointer next leaves the
+/// window. When it is not over the window at all, that is right away.
+pub fn tell_when_pointer_leaves(window: WindowId) {
+    let mut request = TRACKMOUSEEVENT {
+        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+        dwFlags: TME_LEAVE,
+        hwndTrack: window.hwnd(),
+        dwHoverTime: 0,
+    };
+    // SAFETY: the request outlives the call, which checks the window
+    // itself.
+    let _ = unsafe { TrackMouseEvent(&mut request) };
 }
 
 /// Queues [`Message::App`] with this number for the window. This also works

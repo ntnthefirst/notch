@@ -2,16 +2,29 @@
 //! and its two parameters go in, and what they mean comes out.
 
 use windows::Win32::UI::WindowsAndMessaging::{
-    PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WA_INACTIVE, WM_ACTIVATE, WM_APP,
-    WM_CAPTURECHANGED, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_INPUT,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEHWHEEL,
-    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER,
+    PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, SC_CLOSE, WA_INACTIVE, WM_ACTIVATE, WM_APP,
+    WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE, WM_DPICHANGED,
+    WM_GETOBJECT, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION, WM_INPUT,
+    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP,
+    WM_MOUSEACTIVATE, WM_MOUSEHWHEEL, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCHITTEST,
+    WM_POINTERACTIVATE, WM_POINTERCAPTURECHANGED, WM_POINTERDOWN, WM_POINTERLEAVE, WM_POINTERUP,
+    WM_POINTERUPDATE, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_SYSCOMMAND, WM_TIMER,
 };
 
 use super::px::PxPoint;
 
 /// The last message number an app may use for itself, counted from `WM_APP`.
 const LAST_APP_MESSAGE: u32 = 0xBFFF;
+/// The pointer left the window, as asked for with `TrackMouseEvent`. The
+/// `windows` crate files this number under the common controls, of which
+/// nothing else is needed here.
+const WM_MOUSELEAVE: u32 = 0x02A3;
+/// In the upper half of the first value of a touch: this is the first
+/// finger on the screen, not another one beside it.
+const FIRST_FINGER: usize = 0x2000;
+/// The bits of a system command that say which one it is. Windows uses the
+/// others itself.
+const COMMAND_BITS: usize = 0xFFF0;
 
 /// A button of the mouse.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +48,23 @@ pub enum Axis {
     Horizontal,
 }
 
+/// What a finger or a pen did on the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Touch {
+    Down,
+    Moved,
+    Up,
+}
+
+/// What an input method is doing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Compose {
+    Started,
+    /// Its text changed. The number says what of it can be read.
+    Changed(u32),
+    Ended,
+}
+
 /// A window message, as far as the app cares about it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Message {
@@ -44,9 +74,27 @@ pub enum Message {
     MouseActivate,
     /// The pointer moved or a button changed, at this pixel of the window.
     Pointer(PointerEvent, PxPoint),
-    /// A wheel turned or two fingers slid over a touchpad. One notch of a
-    /// wheel is 120; positive is away from the user, or to the right.
-    Wheel(Axis, i32),
+    /// The pointer went off the window, after the window asked to be told.
+    PointerLeft,
+    /// A wheel turned or two fingers slid over a touchpad, with the pointer
+    /// at this pixel of the desktop. One notch of a wheel is 120; positive
+    /// is away from the user, or to the right.
+    Wheel(Axis, i32, PxPoint),
+    /// The first finger on the screen, or a pen, at this pixel of the
+    /// desktop.
+    Touch(Touch, PxPoint),
+    /// A finger beside the first one. It means nothing here, and Windows
+    /// must not make a mouse of it.
+    OtherTouch,
+    /// Whatever touched the window is gone, or belongs to another window.
+    TouchLeft,
+    /// The key with this virtual-key code went down, or repeats.
+    KeyDown(u16),
+    KeyUp(u16),
+    /// One UTF-16 unit of typed text.
+    Char(u16),
+    /// An input method is at work.
+    Compose(Compose),
     /// Pointer messages no longer all come to this window.
     CaptureLost,
     /// Raw input is waiting under this handle.
@@ -58,6 +106,10 @@ pub enum Message {
     SurroundingsChanged,
     /// The window became the active one (`true`) or stopped being it.
     Activated(bool),
+    /// The user closes the window with the keyboard, as with Alt+F4.
+    Dismissed,
+    /// A screen reader or another tool asks what is in the window.
+    GetObject(usize, isize),
     /// Someone asks the window to close.
     Close,
     /// The window is being destroyed.
@@ -72,20 +124,34 @@ pub enum Message {
 pub fn decode(message: u32, wparam: usize, lparam: isize) -> Message {
     match message {
         WM_NCHITTEST => Message::HitTest(point(lparam)),
-        WM_MOUSEACTIVATE => Message::MouseActivate,
+        WM_MOUSEACTIVATE | WM_POINTERACTIVATE => Message::MouseActivate,
         WM_MOUSEMOVE => Message::Pointer(PointerEvent::Moved, point(lparam)),
         WM_LBUTTONDOWN => pressed(Button::Primary, lparam),
         WM_LBUTTONUP => released(Button::Primary, lparam),
         WM_MBUTTONDOWN => pressed(Button::Middle, lparam),
         WM_MBUTTONUP => released(Button::Middle, lparam),
-        WM_MOUSEWHEEL => Message::Wheel(Axis::Vertical, wheel_delta(wparam)),
-        WM_MOUSEHWHEEL => Message::Wheel(Axis::Horizontal, wheel_delta(wparam)),
+        WM_MOUSELEAVE => Message::PointerLeft,
+        WM_MOUSEWHEEL => Message::Wheel(Axis::Vertical, wheel_delta(wparam), point(lparam)),
+        WM_MOUSEHWHEEL => Message::Wheel(Axis::Horizontal, wheel_delta(wparam), point(lparam)),
+        WM_POINTERDOWN => touched(Touch::Down, wparam, lparam),
+        WM_POINTERUPDATE => touched(Touch::Moved, wparam, lparam),
+        WM_POINTERUP => touched(Touch::Up, wparam, lparam),
+        WM_POINTERLEAVE | WM_POINTERCAPTURECHANGED => Message::TouchLeft,
+        // The code of a key, and a UTF-16 unit, fill the lower half.
+        WM_KEYDOWN => Message::KeyDown(wparam as u16),
+        WM_KEYUP => Message::KeyUp(wparam as u16),
+        WM_CHAR => Message::Char(wparam as u16),
+        WM_IME_STARTCOMPOSITION => Message::Compose(Compose::Started),
+        WM_IME_COMPOSITION => Message::Compose(Compose::Changed(lparam as u32)),
+        WM_IME_ENDCOMPOSITION => Message::Compose(Compose::Ended),
         WM_CAPTURECHANGED => Message::CaptureLost,
         WM_INPUT => Message::RawInput(lparam),
         WM_TIMER => Message::Timer(wparam),
         WM_DISPLAYCHANGE | WM_DPICHANGED | WM_SETTINGCHANGE => Message::SurroundingsChanged,
         WM_POWERBROADCAST if is_resume(wparam) => Message::SurroundingsChanged,
         WM_ACTIVATE => Message::Activated(low_word(wparam as isize) != WA_INACTIVE as i32),
+        WM_SYSCOMMAND if wparam & COMMAND_BITS == SC_CLOSE as usize => Message::Dismissed,
+        WM_GETOBJECT => Message::GetObject(wparam, lparam),
         WM_CLOSE => Message::Close,
         WM_DESTROY => Message::Destroyed,
         WM_APP..=LAST_APP_MESSAGE => Message::App(message - WM_APP, wparam, lparam),
@@ -113,8 +179,26 @@ pub fn encode(message: Message) -> Option<(u32, usize, isize)> {
             (WM_MBUTTONDOWN, 0, pack(at))
         }
         Message::Pointer(PointerEvent::Released(Button::Middle), at) => (WM_MBUTTONUP, 0, pack(at)),
-        Message::Wheel(Axis::Vertical, delta) => (WM_MOUSEWHEEL, turned(delta), 0),
-        Message::Wheel(Axis::Horizontal, delta) => (WM_MOUSEHWHEEL, turned(delta), 0),
+        Message::PointerLeft => (WM_MOUSELEAVE, 0, 0),
+        Message::Wheel(Axis::Vertical, delta, at) => (WM_MOUSEWHEEL, turned(delta), pack(at)),
+        Message::Wheel(Axis::Horizontal, delta, at) => (WM_MOUSEHWHEEL, turned(delta), pack(at)),
+        Message::Touch(touch, at) => {
+            let number = match touch {
+                Touch::Down => WM_POINTERDOWN,
+                Touch::Moved => WM_POINTERUPDATE,
+                Touch::Up => WM_POINTERUP,
+            };
+            (number, FIRST_FINGER << 16, pack(at))
+        }
+        Message::OtherTouch => (WM_POINTERDOWN, 0, 0),
+        Message::TouchLeft => (WM_POINTERLEAVE, 0, 0),
+        Message::KeyDown(key) => (WM_KEYDOWN, usize::from(key), 0),
+        Message::KeyUp(key) => (WM_KEYUP, usize::from(key), 0),
+        Message::Char(unit) => (WM_CHAR, usize::from(unit), 0),
+        Message::Compose(Compose::Started) => (WM_IME_STARTCOMPOSITION, 0, 0),
+        Message::Compose(Compose::Changed(what)) => (WM_IME_COMPOSITION, 0, what as isize),
+        Message::Compose(Compose::Ended) => (WM_IME_ENDCOMPOSITION, 0, 0),
+        Message::Dismissed => (WM_SYSCOMMAND, SC_CLOSE as usize, 0),
         Message::CaptureLost => (WM_CAPTURECHANGED, 0, 0),
         Message::Timer(number) => (WM_TIMER, number, 0),
         Message::SurroundingsChanged => (WM_DISPLAYCHANGE, 0, 0),
@@ -123,9 +207,11 @@ pub fn encode(message: Message) -> Option<(u32, usize, isize)> {
         Message::App(number, wparam, lparam) if number <= LAST_APP_MESSAGE - WM_APP => {
             (WM_APP + number, wparam, lparam)
         }
-        Message::RawInput(_) | Message::Destroyed | Message::App(..) | Message::Other => {
-            return None;
-        }
+        Message::RawInput(_)
+        | Message::GetObject(..)
+        | Message::Destroyed
+        | Message::App(..)
+        | Message::Other => return None,
     })
 }
 
@@ -141,6 +227,14 @@ fn pressed(button: Button, lparam: isize) -> Message {
 
 fn released(button: Button, lparam: isize) -> Message {
     Message::Pointer(PointerEvent::Released(button), point(lparam))
+}
+
+/// A touch of the first finger or a pen. Its place is one of the desktop.
+fn touched(touch: Touch, wparam: usize, lparam: isize) -> Message {
+    if (wparam >> 16) & FIRST_FINGER == 0 {
+        return Message::OtherTouch;
+    }
+    Message::Touch(touch, point(lparam))
 }
 
 /// The two coordinates packed into a message parameter. Each is a signed
@@ -168,137 +262,4 @@ fn is_resume(wparam: usize) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn packed(x: i16, y: i16) -> isize {
-        ((y as u16 as isize) << 16) | (x as u16 as isize)
-    }
-
-    #[test]
-    fn pointer_positions_keep_their_sign() {
-        assert_eq!(
-            decode(WM_MOUSEMOVE, 0, packed(12, 34)),
-            Message::Pointer(PointerEvent::Moved, PxPoint::new(12, 34))
-        );
-        assert_eq!(
-            decode(WM_NCHITTEST, 0, packed(-1920, -8)),
-            Message::HitTest(PxPoint::new(-1920, -8))
-        );
-    }
-
-    #[test]
-    fn buttons_are_told_apart() {
-        let at = PxPoint::new(5, 6);
-        let lparam = packed(5, 6);
-        assert_eq!(
-            decode(WM_LBUTTONDOWN, 0, lparam),
-            Message::Pointer(PointerEvent::Pressed(Button::Primary), at)
-        );
-        assert_eq!(
-            decode(WM_LBUTTONUP, 0, lparam),
-            Message::Pointer(PointerEvent::Released(Button::Primary), at)
-        );
-        assert_eq!(
-            decode(WM_MBUTTONDOWN, 0, lparam),
-            Message::Pointer(PointerEvent::Pressed(Button::Middle), at)
-        );
-        assert_eq!(
-            decode(WM_MBUTTONUP, 0, lparam),
-            Message::Pointer(PointerEvent::Released(Button::Middle), at)
-        );
-    }
-
-    #[test]
-    fn the_wheel_turns_both_ways_on_both_axes() {
-        let turned = |delta: i16| (delta as u16 as usize) << 16;
-        assert_eq!(
-            decode(WM_MOUSEWHEEL, turned(120), 0),
-            Message::Wheel(Axis::Vertical, 120)
-        );
-        assert_eq!(
-            decode(WM_MOUSEWHEEL, turned(-240) | 0x0008, 0),
-            Message::Wheel(Axis::Vertical, -240)
-        );
-        assert_eq!(
-            decode(WM_MOUSEHWHEEL, turned(-30), 0),
-            Message::Wheel(Axis::Horizontal, -30)
-        );
-    }
-
-    #[test]
-    fn changes_around_the_window_are_one_message() {
-        for message in [WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE] {
-            assert_eq!(decode(message, 0, 0), Message::SurroundingsChanged);
-        }
-        let resumed = PBT_APMRESUMEAUTOMATIC as usize;
-        assert_eq!(
-            decode(WM_POWERBROADCAST, resumed, 0),
-            Message::SurroundingsChanged
-        );
-        // 4 is the PC going to sleep, which changes nothing yet.
-        assert_eq!(decode(WM_POWERBROADCAST, 4, 0), Message::Other);
-    }
-
-    #[test]
-    fn activation_reads_the_low_word_only() {
-        assert_eq!(decode(WM_ACTIVATE, 1, 0), Message::Activated(true));
-        assert_eq!(decode(WM_ACTIVATE, 2, 0), Message::Activated(true));
-        // The high word says whether the window is minimised.
-        assert_eq!(decode(WM_ACTIVATE, 1 << 16, 0), Message::Activated(false));
-    }
-
-    #[test]
-    fn app_messages_are_numbered_from_zero() {
-        assert_eq!(decode(WM_APP, 7, -3), Message::App(0, 7, -3));
-        assert_eq!(decode(WM_APP + 5, 0, 0), Message::App(5, 0, 0));
-        assert_eq!(decode(LAST_APP_MESSAGE + 1, 0, 0), Message::Other);
-    }
-
-    #[cfg(feature = "dev")]
-    #[test]
-    fn a_message_that_is_made_up_reads_back_as_itself() {
-        let at = PxPoint::new(-300, 17);
-        for message in [
-            Message::HitTest(at),
-            Message::MouseActivate,
-            Message::Pointer(PointerEvent::Moved, at),
-            Message::Pointer(PointerEvent::Pressed(Button::Primary), at),
-            Message::Pointer(PointerEvent::Released(Button::Primary), at),
-            Message::Pointer(PointerEvent::Pressed(Button::Middle), at),
-            Message::Pointer(PointerEvent::Released(Button::Middle), at),
-            Message::Wheel(Axis::Vertical, -120),
-            Message::Wheel(Axis::Horizontal, 40),
-            Message::CaptureLost,
-            Message::Timer(5),
-            Message::SurroundingsChanged,
-            Message::Activated(true),
-            Message::Activated(false),
-            Message::Close,
-            Message::App(2, 9, -9),
-        ] {
-            let (number, wparam, lparam) = encode(message).unwrap();
-            assert_eq!(decode(number, wparam, lparam), message);
-        }
-    }
-
-    #[cfg(feature = "dev")]
-    #[test]
-    fn what_only_windows_can_send_is_not_made_up() {
-        assert_eq!(encode(Message::RawInput(1)), None);
-        assert_eq!(encode(Message::Destroyed), None);
-        assert_eq!(encode(Message::Other), None);
-        assert_eq!(encode(Message::App(u32::MAX, 0, 0)), None);
-    }
-
-    #[test]
-    fn the_rest_is_named_or_left_alone() {
-        assert_eq!(decode(WM_TIMER, 3, 0), Message::Timer(3));
-        assert_eq!(decode(WM_INPUT, 0, 99), Message::RawInput(99));
-        assert_eq!(decode(WM_CLOSE, 0, 0), Message::Close);
-        assert_eq!(decode(WM_DESTROY, 0, 0), Message::Destroyed);
-        assert_eq!(decode(WM_CAPTURECHANGED, 0, 0), Message::CaptureLost);
-        assert_eq!(decode(WM_MOUSEACTIVATE, 0, 0), Message::MouseActivate);
-        assert_eq!(decode(0, 0, 0), Message::Other);
-    }
-}
+mod tests;
