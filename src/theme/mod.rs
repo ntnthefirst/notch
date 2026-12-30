@@ -21,6 +21,7 @@ pub mod handover;
 pub mod home;
 pub mod icons;
 pub mod kit;
+pub mod live_view;
 pub mod media;
 pub mod motion;
 pub mod net;

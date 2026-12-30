@@ -35,6 +35,7 @@ pub mod icon;
 pub mod identity;
 pub mod instance;
 pub mod layered;
+pub mod live_window;
 pub mod locale;
 pub mod loopback;
 pub mod media_sessions;

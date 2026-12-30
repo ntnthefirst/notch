@@ -918,4 +918,10 @@ texts! {
     ReaderTab => "Tabblad", "Tab";
     ReaderItem => "Item", "Item";
     ReaderField => "Tekstveld", "Text field";
+
+    /// In place of the live picture of a window: Windows keeps none of a
+    /// window that is minimised.
+    LiveMinimized => "Dit venster is geminimaliseerd.", "This window is minimised.";
+    /// Followed by the code Windows gave.
+    LiveFailed => "Meekijken met dit venster lukt niet.", "This window cannot be shown live.";
 }

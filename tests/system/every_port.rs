@@ -19,6 +19,8 @@ use notch::notifications::{Access, Demand};
 use notch::phone::server::Config;
 use notch::phone::session::Limits;
 use notch::phone::token::Token;
+use notch::platform::px::PxSize;
+use notch::platform::window::WindowId as PanelId;
 use notch::ports::{Fakes, Ports};
 use notch::profile::Profile;
 use notch::settings::shortcut::Shortcut;
@@ -73,6 +75,7 @@ fn no_port_is_forgotten() {
             // The user.
             inbox: _,
             calls: _,
+            live_view: _,
             front: _,
             ai_tools: _,
             // The network.
@@ -207,6 +210,14 @@ fn what_is_private_is_a_fake() {
         assert_eq!(raised, Err(NotRaised::Gone));
         assert!(ports.calls.windows().is_empty());
         assert_eq!(ports.calls.usage(), Ok(Vec::new()));
+
+        let mut live_view = ports.live_view;
+        fakes
+            .live_view
+            .put_window(WindowId(2), PxSize::new(640, 360));
+        let shown = live_view.open(PanelId::from_raw(1), WindowId(2));
+        assert_eq!(shown, Ok(PxSize::new(640, 360)));
+        assert_eq!(fakes.live_view.source(), Some(WindowId(2)));
 
         assert_eq!(ports.front.current(), None);
         let data = Path::new(env!("CARGO_TARGET_TMPDIR")).join("ports-private");

@@ -26,7 +26,7 @@ struct Real {
     calls: &'static [&'static str],
 }
 
-const REAL: [Real; 20] = [
+const REAL: [Real; 21] = [
     Real {
         name: concat!("Shell", "Tray"),
         file: "tray/system.rs",
@@ -131,6 +131,13 @@ const REAL: [Real; 20] = [
         passed_on_by: "calls/port/mod.rs",
         platform: "platform/windows_list",
         calls: &["visible", "bring_to_front"],
+    },
+    Real {
+        name: concat!("System", "LiveView"),
+        file: "live_view/port/system.rs",
+        passed_on_by: "live_view/port/mod.rs",
+        platform: "platform/live_window",
+        calls: &[concat!("LiveWindow::", "open")],
     },
     Real {
         name: concat!("System", "Front"),

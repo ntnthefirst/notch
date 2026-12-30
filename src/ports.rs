@@ -31,6 +31,7 @@
 //! | the icons of apps | `appicons::system::Fetch` | `SystemIcons` | `FakeIcons` |
 //! | opening an app, a file or a link | `opener::Opener` | `SystemOpener` | `FakeOpener` |
 //! | who uses the microphone, open windows, bringing one in front | `calls::port::Port` | `SystemCalls` | `FakeCalls` |
+//! | showing the window of another app live | `live_view::port::LiveView` | `SystemLiveView` | `FakeLiveView` |
 //! | the window in front and what is selected in it | `smart::front::Front` | `SystemFront` | `FakeFront` |
 //! | the internet | `net::Fetcher` | `WinHttpFetcher` | `net::testing::FakeFetcher` |
 //! | opening the PC to a phone | `phone::sharing::Sharing` | `SystemSharing` | `FakeSharing`, on 127.0.0.1 only |
@@ -82,6 +83,7 @@ use crate::clipboard::port::{Port as Clipboard, SystemClipboard};
 use crate::explorer_menu::{Classes, SystemClasses};
 use crate::fullscreen::{Screen, SystemScreen};
 use crate::hotkeys::{Hotkeys, SystemHotkeys};
+use crate::live_view::port::{LiveView, SystemLiveView};
 use crate::media::listening::{Listening, SystemListening};
 use crate::media::players::{Players, SystemPlayers};
 use crate::net::Fetcher;
@@ -118,6 +120,7 @@ pub struct Ports {
     pub icons: Arc<MakeFetch>,
     pub opener: Arc<dyn Opener>,
     pub calls: Box<dyn Calls>,
+    pub live_view: Box<dyn LiveView>,
     pub front: Arc<dyn Front>,
     pub network: Arc<dyn Fetcher + Send + Sync>,
     pub sharing: Box<dyn Sharing>,
@@ -159,6 +162,7 @@ impl Ports {
             icons: SystemIcons::maker(),
             opener: Arc::new(SystemOpener),
             calls: Box::new(SystemCalls::default()),
+            live_view: Box::new(SystemLiveView::default()),
             front: Arc::new(SystemFront),
             network: Arc::new(WinHttpFetcher),
             sharing: Box::new(SystemSharing),
@@ -190,6 +194,7 @@ impl Ports {
             icons: fakes.icons.maker(),
             opener: Arc::new(fakes.opener.clone()),
             calls: Box::new(fakes.calls.clone()),
+            live_view: Box::new(fakes.live_view.clone()),
             front: Arc::new(fakes.front.clone()),
             network: Arc::new(fakes.network.clone()),
             sharing: Box::new(fakes.sharing.clone()),
@@ -222,6 +227,7 @@ pub struct Fakes {
     pub icons: crate::appicons::fake::FakeIcons,
     pub opener: crate::opener::fake::FakeOpener,
     pub calls: crate::calls::port::fake::FakeCalls,
+    pub live_view: crate::live_view::port::fake::FakeLiveView,
     pub front: crate::smart::front::fake::FakeFront,
     pub network: crate::net::testing::FakeFetcher,
     pub sharing: crate::phone::sharing::fake::FakeSharing,
@@ -250,6 +256,7 @@ impl Fakes {
             icons: Default::default(),
             opener: Default::default(),
             calls: Default::default(),
+            live_view: Default::default(),
             front: Default::default(),
             network: Default::default(),
             sharing: crate::phone::sharing::fake::FakeSharing::new(data),
