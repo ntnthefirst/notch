@@ -316,6 +316,8 @@ fn nothing_overlaps_or_sticks_out_in_any_state() {
 text sizes, and fails when an element lies outside the page or over
 another, has no name, or is too small to hit. It sees what the frame
 records, so record what you draw yourself with `ui.record`.
+It also runs `accessibility::audit`: one id per element, every part inside
+what holds it, and Tab going down and to the right.
 
 `Bench` is a panel to use: `Bench::open(&offscreen, world, page)`, then
 `click(id)`, `key(Key::Enter)`, `enter("melk")`, each returning the effects

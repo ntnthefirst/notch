@@ -1,12 +1,14 @@
 //! What every page has to pass, whatever it shows: nothing outside its
-//! room, nothing over anything else, and a name on every control, at
-//! every display scale and text size and in both languages.
+//! room, nothing over anything else, a name on every control and nothing
+//! the [`audit`] finds, at every display scale and text size and in both
+//! languages.
 //!
 //! The review reads the list of elements the frame records, so whatever a
 //! page draws by itself counts only when it records it.
 
 use super::bench::{Bench, PANEL};
 use super::{World, shelf};
+use crate::accessibility::audit;
 use crate::dev::offscreen::Offscreen;
 use crate::geometry::Rect;
 use crate::pages::layout::page_area;
@@ -39,7 +41,9 @@ pub fn review(page: PageId, states: &[State]) {
                     let mut bench = Bench::with_host(&offscreen, world(lang), host, scale);
                     bench.host.open(Some(page));
                     bench.settle();
-                    let found = faults(bench.host.kit().frame(), page_area(PANEL), page, lang);
+                    let frame = bench.host.kit().frame();
+                    let mut found = faults(frame, page_area(PANEL), page, lang);
+                    found.extend(audit(frame).iter().map(|finding| format!("{finding:?}")));
                     let at = format!("{state}, {lang:?}, text {text}, scale {scale}");
                     assert!(found.is_empty(), "{at}:\n{}", found.join("\n"));
                 }

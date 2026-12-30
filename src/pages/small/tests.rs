@@ -3,6 +3,7 @@
 
 use super::draw::{DATE, FIGURE, LEVEL, RING_ID, TIME, WAVE, WORDS};
 use super::*;
+use crate::accessibility::audit;
 use crate::dev::offscreen::Offscreen;
 use crate::dev::sample::State;
 use crate::pages::scenes::bench::{Bench, NOTCH as BODY};
@@ -156,6 +157,7 @@ fn everything_stays_on_the_notch_at_every_text_size() {
 /// Every element lies on the notch and beside every other.
 fn on_the_notch(bench: &Bench<'_>) {
     let frame = bench.host.kit().frame();
+    assert_eq!(audit(frame), []);
     let inner: Vec<_> = frame
         .elements()
         .iter()
