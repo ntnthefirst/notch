@@ -16,6 +16,7 @@ pub mod clipboard;
 pub mod codepage;
 pub mod com;
 pub mod consent_store;
+pub mod dispatch;
 pub mod display;
 pub mod dragdrop;
 pub mod event;
