@@ -158,7 +158,7 @@ impl Ui<'_> {
         self.frame
             .add(id, Role::Status, column)
             .name(status.title)
-            .detail(status.detail);
+            .also(&[status.detail]);
         let middle = column.center().x;
         let mut top = column.top();
         let square = Rect::new(middle - STATE_ICON / 2.0, top, STATE_ICON, STATE_ICON);

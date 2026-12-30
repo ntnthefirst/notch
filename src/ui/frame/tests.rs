@@ -33,6 +33,27 @@ fn an_element_keeps_what_it_was_given() {
 }
 
 #[test]
+fn the_other_words_of_an_element_are_told_as_one() {
+    let mut frame = Frame::default();
+    let place = square(0.0);
+    frame
+        .add(A, Role::ListItem, place)
+        .name("Tandarts")
+        .also(&["Controle", "", "14:15"])
+        .detail("Opent de afspraak");
+    frame
+        .add(B, Role::ListItem, place)
+        .name("Lunch")
+        .also(&["", ""]);
+    let told = |id| frame.get(id).map(|element| frame.also(element));
+    assert_eq!(told(A), Some("Controle, 14:15"));
+    assert_eq!(told(B), Some(""));
+    let a = frame.get(A).unwrap();
+    assert_eq!(frame.name(a), "Tandarts");
+    assert_eq!(frame.detail(a), "Opent de afspraak");
+}
+
+#[test]
 fn the_topmost_usable_element_takes_the_pointer() {
     let mut frame = Frame::default();
     frame.add(A, Role::ListItem, Rect::new(0.0, 0.0, 100.0, 20.0));

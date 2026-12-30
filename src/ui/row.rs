@@ -38,6 +38,10 @@ pub struct Row<'t> {
     pub trailing: f32,
     /// Shown as its tooltip.
     pub detail: &'t str,
+    /// Its place in the whole list, counted from zero, and how many rows
+    /// the list has, also those that are not drawn. A screen reader says
+    /// "3 of 12" with it.
+    pub position: Option<(usize, usize)>,
 }
 
 impl<'t> Row<'t> {
@@ -53,6 +57,7 @@ impl<'t> Row<'t> {
             leading: 0.0,
             trailing: 0.0,
             detail: "",
+            position: None,
         }
     }
 
@@ -102,6 +107,13 @@ impl<'t> Row<'t> {
 
     pub const fn detail(self, detail: &'t str) -> Self {
         Self { detail, ..self }
+    }
+
+    pub const fn position(self, index: usize, count: usize) -> Self {
+        Self {
+            position: Some((index, count)),
+            ..self
+        }
     }
 
     /// The widths kept free at both ends: what the page asked for, and at
@@ -158,12 +170,17 @@ impl Ui<'_> {
     /// A row that can be chosen. Returns the places it kept free.
     pub fn row(&mut self, id: Id, rect: Rect, row: Row<'_>) -> Result<RowSlots> {
         let rect = self.snap_rect(rect);
-        self.frame
+        let recorded = self
+            .frame
             .add(id, Role::ListItem, rect)
             .name(row.title)
+            .also(&[row.subtitle, row.value])
             .detail(row.detail)
             .selected(row.selected)
             .disabled(row.disabled);
+        if let Some((index, count)) = row.position {
+            recorded.position(index, count);
+        }
         let levels = self.look(
             id,
             Shown {

@@ -11,6 +11,9 @@ use std::fmt;
 use super::Id;
 use crate::geometry::{Point, Rect};
 
+/// What stands between words that are shown apart and told as one.
+const PAUSE: &str = ", ";
+
 /// What kind of thing an element is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Role {
@@ -112,6 +115,7 @@ pub struct Element {
     pub position: Option<(u32, u32)>,
     name: Span,
     detail: Span,
+    also: Span,
 }
 
 impl Element {
@@ -126,7 +130,7 @@ impl Element {
 #[derive(Default)]
 pub struct Frame {
     elements: Vec<Element>,
-    /// The names and details of all elements, one after the other.
+    /// The words of all elements, one after the other.
     text: String,
     clips: Vec<Rect>,
     parents: Vec<Id>,
@@ -161,6 +165,7 @@ impl Frame {
             position: None,
             name: Span::default(),
             detail: Span::default(),
+            also: Span::default(),
         });
         Adding { frame: self }
     }
@@ -205,6 +210,12 @@ impl Frame {
     /// What more there is to say about it: shown as its tooltip.
     pub fn detail(&self, element: &Element) -> &str {
         self.span(element.detail)
+    }
+
+    /// What it shows besides its name, such as the second line and the
+    /// value of a row. Whoever cannot see it has to be told.
+    pub fn also(&self, element: &Element) -> &str {
+        self.span(element.also)
     }
 
     fn span(&self, span: Span) -> &str {
@@ -279,6 +290,20 @@ impl Adding<'_> {
     pub fn detail(self, detail: &str) -> Self {
         let span = self.frame.store(detail);
         self.set(|element| element.detail = span)
+    }
+
+    /// The other words it shows, in the order they are read. Empty ones
+    /// are left out.
+    pub fn also(self, words: &[&str]) -> Self {
+        let start = self.frame.text.len();
+        for words in words.iter().filter(|words| !words.is_empty()) {
+            if self.frame.text.len() > start {
+                self.frame.text.push_str(PAUSE);
+            }
+            self.frame.text.push_str(words);
+        }
+        let end = self.frame.text.len();
+        self.set(|element| element.also = Span { start, end })
     }
 
     pub fn value(self, value: Value) -> Self {

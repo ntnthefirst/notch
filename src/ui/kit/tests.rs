@@ -7,7 +7,7 @@ use crate::edit::Mode;
 use crate::geometry::Size;
 use crate::motion::Pace;
 use crate::render::Fade;
-use crate::ui::{Button, Field, Key, Phase, Role};
+use crate::ui::{Button, Field, Key, Phase, Role, Row, Status};
 
 const SIZE: Size = Size::new(200.0, 80.0);
 const BUTTON: Id = Id::new("button");
@@ -53,6 +53,29 @@ fn a_frame_records_what_it_drew() {
     assert_eq!(field.role, Role::TextField);
     assert_eq!(recorded.name(field), "Titel");
     assert_eq!(recorded.hit(ON_BUTTON).map(|hit| hit.id), Some(BUTTON));
+}
+
+#[test]
+fn what_a_row_or_a_state_shows_besides_its_name_is_recorded_too() {
+    let (offscreen, mut kit) = stage();
+    let target = offscreen.target(SIZE, 1.0).unwrap();
+    let (first, second) = (Id::new("first"), Id::new("second"));
+    let area = Rect::new(0.0, 0.0, SIZE.width, SIZE.height);
+    target
+        .draw(|canvas| {
+            kit.paint(canvas, &Env::dark(1.0, 0.0), |ui| {
+                let row = Row::new("Tandarts").subtitle("Controle").value("14:15");
+                ui.row(first, area, row.position(2, 6))?;
+                ui.status(second, area, Status::empty("Leeg", "Zet hier iets neer."))
+            })
+        })
+        .unwrap();
+    let recorded = kit.frame();
+    let row = recorded.get(first).unwrap();
+    assert_eq!(recorded.also(row), "Controle, 14:15");
+    assert_eq!(row.position, Some((2, 6)));
+    let state = recorded.get(second).unwrap();
+    assert_eq!(recorded.also(state), "Zet hier iets neer.");
 }
 
 #[test]
