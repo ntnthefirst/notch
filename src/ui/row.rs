@@ -220,10 +220,11 @@ impl Ui<'_> {
         if row.subtitle.is_empty() {
             self.words(words, row.title, BODY, first, 1, TextAlign::Start)?;
         } else {
-            let lines = BODY.line + CAPTION.line;
-            let top = words.top() + (words.height() - lines) / 2.0;
-            let title = Rect::new(words.left(), top, words.width(), BODY.line);
-            let under = Rect::new(words.left(), top + BODY.line, words.width(), CAPTION.line);
+            let line = |style| self.text.scaled(style).line;
+            let (upper, lower) = (line(BODY), line(CAPTION));
+            let top = words.top() + (words.height() - upper - lower) / 2.0;
+            let title = Rect::new(words.left(), top, words.width(), upper);
+            let under = Rect::new(words.left(), top + upper, words.width(), lower);
             self.words(title, row.title, BODY, first, 1, TextAlign::Start)?;
             self.words(under, row.subtitle, CAPTION, second, 1, TextAlign::Start)?;
         }

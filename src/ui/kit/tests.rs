@@ -248,3 +248,25 @@ fn large_text_on_a_button_gives_way_before_it_is_cut_off() {
         Ok(())
     });
 }
+
+#[test]
+fn a_state_gives_up_its_mark_and_its_small_print_when_text_is_large() {
+    use crate::icons::Icon;
+    use crate::ui::{Status, Tone};
+    const STATE: Id = Id::new("state");
+    let rect = Rect::new(0.0, 0.0, 200.0, 80.0);
+    let page = |ui: &mut Ui<'_>| {
+        let status = Status::empty("Leeg", "Hier komt straks iets te staan, zodra het er is.")
+            .icon(Icon::Note, Tone::Tertiary);
+        ui.status(STATE, rect, status)
+    };
+    let height = |text: f32| {
+        let kit = enlarged(text, page);
+        kit.frame().get(STATE).unwrap().rect.height()
+    };
+    // 24 for the mark, 8, a line of 20, 4 and two lines of 16 do not fit.
+    assert_eq!(height(1.0), 20.0 + 4.0 + 2.0 * 16.0);
+    for text in [1.5, 2.25] {
+        assert!(height(text) <= rect.height(), "{text}");
+    }
+}
