@@ -738,3 +738,132 @@ of your own files in a folder made for the check, for example
 - Why by hand: the tests run the same `tar.exe` hidden and read the ZIP
   back with it. They cannot see the screen, and they do not open the
   result with Explorer.
+## The shelf
+
+These checks need the shelf page in the panel, with its window registered
+for drops. Until that is built they cannot be done. The parts under them
+(reading a drop, the three targets, the data that is dragged out, the
+thumbnails) are tested without a real drag and without a window on
+screen, because a real drag takes hold of the mouse.
+
+### Files dragged from Explorer land on each target
+
+- Status: unverified
+- Needs: the normal build, an Explorer window with a few files you can
+  miss (copies of a photo, a PDF and a text file), and a line of text
+  selected in a browser or in Notepad.
+- Appears: the panel at the top edge with its three targets, for as long
+  as you drag. Afterwards the shelf, the convert page or the phone page.
+- Steps:
+  1. Drag one photo from Explorer to the top edge of the screen and hold
+     it there. Do not let go yet.
+  2. Move over Keep, Convert and To your phone in turn, then over the
+     space between them, then away from the panel and back.
+  3. Let go on Keep.
+  4. Drag the photo, the PDF and the text file together to the top edge
+     and let go on Keep.
+  5. Drag the photo that is already kept to the top edge and let go on
+     Keep once more.
+  6. Drag the photo to the top edge and let go on Convert.
+  7. Drag the PDF to the top edge and let go on To your phone.
+  8. Drag a file to the top edge, move away from the panel and let go
+     over the Explorer window it came from.
+  9. Drag a file to the top edge and press Esc while over a target.
+  10. Drag the selected line of text to the top edge and let go.
+  11. In Explorer, look at the folder the files came from.
+- Pass:
+  - Step 1: the panel opens with the three targets while the button is
+    still down. The picture of the file from Explorer stays under the
+    pointer.
+  - Step 2: the target under the pointer lights up and the other two step
+    back. The pointer shows a shortcut arrow over Keep and a plus over
+    Convert and To your phone. Between the targets and outside the panel
+    it shows the "not allowed" sign.
+  - Step 3: the photo is on the shelf, first in line, with its own
+    thumbnail.
+  - Step 4: all three are on the shelf, in the order Explorer gave them,
+    in front of what was there. The photo is there once.
+  - Step 5: nothing is added twice.
+  - Step 6: the convert page opens with the photo. Step 7: the phone page
+    opens with the PDF.
+  - Steps 8 and 9: the targets go away and nothing was kept, converted or
+    sent.
+  - Step 10: the text becomes a note. It is not treated as a file.
+  - Step 11: every file is still in its folder, unchanged, with the same
+    name, size and date. Nothing was moved or deleted at any step.
+- Why by hand: the tests build the data of a drag and call the drop target
+  directly. Explorer's own drag, the pointer, the picture under it and the
+  panel opening at the top edge only exist in a real drag on the visible
+  desktop.
+
+### Files go back out to Explorer and to another app
+
+- Status: unverified
+- Needs: the normal build with at least four files on the shelf, one of
+  them on another drive than the folder you drop into if you have one. An
+  empty folder open in Explorer, and an app that takes dropped files: a
+  new mail in a mail program, or a chat window in a browser.
+- Appears: the panel with the shelf, and a picture of the file under the
+  pointer while you drag.
+- Steps:
+  1. Drag one file from the shelf into the empty Explorer folder.
+  2. Select three files on the shelf, with Ctrl and click, and drag one of
+     them into the Explorer folder.
+  3. Drag a file that is not selected, while the three still are.
+  4. Drag one file from the shelf into the mail or chat window.
+  5. Start dragging a file and press Esc.
+  6. Start dragging a file and press the right mouse button as well.
+  7. Drag a file from the shelf to the top edge and let go on Keep.
+  8. Hold Shift while dragging a file into the Explorer folder, then try
+     the same with Ctrl+Shift.
+  9. Look at the folders the shelf files came from, and at the shelf.
+- Pass:
+  - Step 1: a copy is in the folder. The pointer showed a plus on the way.
+  - Step 2: all three are copied, and the picture under the pointer
+    followed the whole way.
+  - Step 3: only that one file is copied.
+  - Step 4: the app attaches the file.
+  - Steps 5 and 6: the drag ends and nothing is copied.
+  - Step 7: the shelf is as it was: the file is on it once.
+  - Step 8: Shift does not move the file. The pointer shows "not allowed"
+    or a plus, and the original stays. Ctrl+Shift makes a shortcut.
+  - Step 9: every original is where it was, and the files are still on
+    the shelf. Dragging out never moves a file and never takes it off the
+    shelf.
+- Why by hand: starting a real drag captures the mouse of whoever is
+  using the PC, so no test ever does it. The tests cover what the drag
+  carries and how it answers Windows, not Explorer or the other app
+  taking the files.
+
+### Thumbnails and the Space preview show the file itself
+
+- Status: unverified
+- Needs: the normal build, and on the shelf a photo, a video, a PDF, a
+  text file, a folder, and a file that you then delete or rename in
+  Explorer.
+- Appears: the panel with the shelf, and the preview inside the panel
+  while Space is held or toggled.
+- Steps:
+  1. Open the shelf and look at each file.
+  2. Select the photo and press Space. Press Space again.
+  3. Do the same for the PDF and for the text file.
+  4. Hide the panel and open it again.
+  5. Look at the file that was deleted or renamed.
+- Pass:
+  - Step 1: the photo, the video and the PDF show their own picture, the
+    same one Explorer shows. The text file and the folder show the icon of
+    their kind. A file may show its kind for a moment before its picture
+    arrives; the panel never stalls while it waits.
+  - Step 2: the photo appears enlarged inside the panel, sharp, in its own
+    shape, and goes away again. No other window opens.
+  - Step 3: the PDF shows its first page enlarged; the text file shows its
+    icon enlarged.
+  - Step 4: the pictures come back, at once or after a moment.
+  - Step 5: the file is still listed, marked as not found, and is not
+    dropped from the shelf.
+- Why by hand: the tests ask the real shell for thumbnails of small files
+  they make themselves, which proves the pixels are right. Whether they
+  look right in the panel, at the scaling of a real display and for the
+  kinds of file other programs handle, only shows on screen. The preview
+  is an enlarged thumbnail because Windows has no public way for a program
+  to show a file the way a quick look would.
