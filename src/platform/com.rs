@@ -64,6 +64,24 @@ impl Drop for Apartment {
     }
 }
 
+/// Whether the calling thread itself takes part in COM. It only asks:
+/// joining an apartment to find out would start and end one for the whole
+/// process, under the hands of the tests that run beside this one.
+#[cfg(test)]
+pub fn thread_is_in_com() -> bool {
+    use windows::Win32::System::Com::{
+        APTTYPE, APTTYPEQUALIFIER, APTTYPEQUALIFIER_IMPLICIT_MTA, CoGetApartmentType,
+    };
+
+    let mut kind = APTTYPE::default();
+    let mut qualifier = APTTYPEQUALIFIER::default();
+    // SAFETY: both pointers are valid for a write during the call.
+    let known = unsafe { CoGetApartmentType(&mut kind, &mut qualifier) };
+    // A thread that joined nothing is counted in with the free-threaded
+    // ones for as long as other threads of the process are.
+    known.is_ok() && qualifier != APTTYPEQUALIFIER_IMPLICIT_MTA
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +92,19 @@ mod tests {
         let second = Apartment::enter(Threading::Multi).unwrap();
         assert!(first.owns_init);
         assert!(second.owns_init);
+    }
+
+    #[test]
+    fn a_thread_is_in_com_only_for_as_long_as_it_has_an_apartment() {
+        for threading in [Threading::Single, Threading::Multi] {
+            assert!(!thread_is_in_com());
+            let com = Apartment::enter(threading).unwrap();
+            assert!(thread_is_in_com());
+            // Another thread is not in COM because this one is.
+            assert!(!std::thread::spawn(thread_is_in_com).join().unwrap());
+            drop(com);
+            assert!(!thread_is_in_com());
+        }
     }
 
     #[test]

@@ -201,8 +201,9 @@ mod tests {
     use windows::Win32::Foundation::{E_FAIL, E_UNEXPECTED};
     use windows::Win32::System::Ole::DROPEFFECT_MOVE;
 
-    use super::super::tests::{files, references, thread_is_in_com};
+    use super::super::tests::{files, references};
     use super::*;
+    use crate::platform::com::thread_is_in_com;
 
     const NO_BUTTONS: MODIFIERKEYS_FLAGS = MODIFIERKEYS_FLAGS(0);
     const BOTH_BUTTONS: MODIFIERKEYS_FLAGS = MODIFIERKEYS_FLAGS(MK_LBUTTON.0 | MK_RBUTTON.0);

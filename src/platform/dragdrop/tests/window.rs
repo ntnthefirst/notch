@@ -19,12 +19,10 @@ use super::super::ole::Ole;
 use super::super::read;
 use super::super::source::FileDrag;
 use super::super::target::{DropEvent, DropRegistration};
-use super::{
-    EVERYTHING, Recorder, at, enter, files, leave, let_go, listed, over, references,
-    thread_is_in_com,
-};
+use super::{EVERYTHING, Recorder, at, enter, files, leave, let_go, listed, over, references};
 use crate::dev::desktop::IsolatedDesktop;
 use crate::platform::bitmap::Pixels;
+use crate::platform::com::thread_is_in_com;
 use crate::shelf::payload::{Feedback, Payload};
 
 static WINDOWS_MADE: AtomicU32 = AtomicU32::new(0);

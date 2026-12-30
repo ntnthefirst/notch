@@ -13,10 +13,8 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use windows::Win32::Foundation::{HWND, POINTL, RPC_E_CHANGED_MODE, S_OK};
-use windows::Win32::System::Com::{
-    COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize, DATADIR_GET, FORMATETC, IDataObject,
-};
+use windows::Win32::Foundation::{HWND, POINTL, S_OK};
+use windows::Win32::System::Com::{DATADIR_GET, FORMATETC, IDataObject};
 use windows::Win32::System::Ole::{
     CLIPBOARD_FORMAT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE, IDropTarget,
 };
@@ -47,19 +45,6 @@ pub(super) fn references<I: Interface>(object: &I) -> u32 {
         (methods.AddRef)(raw);
         (methods.Release)(raw)
     }
-}
-
-/// Whether the thread takes part in COM right now. Joining the other
-/// kind of apartment only works on a thread that is in none.
-pub(super) fn thread_is_in_com() -> bool {
-    // SAFETY: the call has no preconditions, and a success is undone
-    // right below.
-    let joined = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-    if joined.is_ok() {
-        // SAFETY: balances the successful call above.
-        unsafe { CoUninitialize() };
-    }
-    joined == RPC_E_CHANGED_MODE
 }
 
 pub(super) fn files(names: &[&str]) -> Vec<PathBuf> {

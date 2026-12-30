@@ -43,9 +43,8 @@ impl Drop for Ole {
 mod tests {
     use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
 
-    use super::super::tests::thread_is_in_com;
     use super::*;
-    use crate::platform::com::{Apartment, Threading};
+    use crate::platform::com::{Apartment, Threading, thread_is_in_com};
 
     #[test]
     fn everything_is_undone_when_the_value_is_dropped() {
