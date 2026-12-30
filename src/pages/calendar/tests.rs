@@ -188,6 +188,7 @@ fn a_strip_that_is_thrown_runs_on_and_stops_on_a_day() {
     bench.act(Input::Down {
         at: from,
         shift: false,
+        ctrl: false,
     });
     for step in 1..=10 {
         bench.world.wait(0.01);

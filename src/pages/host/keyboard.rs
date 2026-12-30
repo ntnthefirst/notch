@@ -49,7 +49,7 @@ impl Host {
     /// what the edit asks for in turn, which is the clipboard.
     pub fn edit_text(&mut self, id: Id, editor: &mut Editor, edit: TextEdit) -> Vec<Effect> {
         let mut effects = Vec::new();
-        let mut reply = Reply::new(&mut self.kit, self.shift, &mut effects);
+        let mut reply = Reply::new(&mut self.kit, self.how, &mut effects);
         edit.carry_out(id, editor, &mut reply);
         effects
     }

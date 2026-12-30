@@ -2,7 +2,7 @@
 //! page switcher, the strip of pages, or the page that drew the element.
 
 use super::super::context::Context;
-use super::super::effect::{Effect, Reply};
+use super::super::effect::{Effect, How, Reply};
 use super::super::input::{Input, Loose, Wheel};
 use super::super::page::{Drag, Page, PageId};
 use super::drag::Pulled;
@@ -20,11 +20,25 @@ impl Host {
     pub fn input(&mut self, input: Input, cx: &Context<'_>) -> Vec<Effect> {
         let mut effects = Vec::new();
         match input {
-            Input::Down { shift, .. } => {
-                self.shift = shift;
+            Input::Down { shift, ctrl, .. } => {
+                self.how = How {
+                    key: None,
+                    clicks: 1,
+                    shift,
+                    ctrl,
+                };
                 self.blurred = false;
             }
-            Input::Key(_) | Input::Text(_) => self.blurred = false,
+            Input::Key(stroke) => {
+                self.how = How {
+                    key: Some(stroke.key),
+                    clicks: 0,
+                    shift: stroke.shift,
+                    ctrl: stroke.ctrl,
+                };
+                self.blurred = false;
+            }
+            Input::Text(_) => self.blurred = false,
             Input::Blur => self.blurred = true,
             _ => {}
         }
@@ -58,6 +72,7 @@ impl Host {
             Input::Move(at) => self.moved(at, cx, effects),
             Input::Down { at, .. } => {
                 let action = self.kit.handle(Event::Down(at), now);
+                self.how.clicks = self.kit.interaction().clicks();
                 self.press(at);
                 match action {
                     // A press beside every control may become a swipe.
@@ -66,6 +81,7 @@ impl Host {
                 }
             }
             Input::Up(at) => {
+                self.grip = None;
                 if self.let_go(cx, effects) {
                     self.kit.handle(Event::Move(at), now);
                 } else {
@@ -93,14 +109,15 @@ impl Host {
         self.dispatch(action, cx, effects);
     }
 
-    /// A press may turn out to pull at something on the page, unless it
-    /// is on a control that follows the pointer itself.
+    /// A press may turn out to take something along or to pull at the
+    /// page, unless it is on a control that follows the pointer itself.
     fn press(&mut self, at: Point) {
         let frame = self.kit.frame();
         let held = self.kit.interaction().pressed();
-        let follows = held
-            .and_then(|id| frame.get(id))
-            .is_some_and(|held| matches!(held.role, Role::Slider | Role::TextField));
+        let follows = held.and_then(|id| frame.get(id)).is_some_and(|held| {
+            matches!(held.role, Role::Slider | Role::TextField | Role::Viewport)
+        });
+        self.grip = held.filter(|_| !follows).map(|_| at);
         if follows {
             self.pull.forget();
         } else {
@@ -138,6 +155,13 @@ impl Host {
     }
 
     fn moved(&mut self, at: Point, cx: &Context<'_>, effects: &mut Vec<Effect>) {
+        // What the user takes along comes first: it belongs to the element
+        // under the press, and a pull to all of the page.
+        if self.lift(at, cx, effects) {
+            self.pull.forget();
+            self.event(Event::Move(at), cx, effects);
+            return;
+        }
         if self.pulled(at, cx, effects) {
             return;
         }
@@ -250,7 +274,7 @@ impl Host {
 
     /// Lets the page `id` answer. Going to another page is the host's to
     /// do; the rest of what it asks for goes to the app.
-    fn ask<T: Default>(
+    pub(super) fn ask<T: Default>(
         &mut self,
         id: PageId,
         cx: &Context<'_>,
@@ -261,7 +285,7 @@ impl Host {
             return T::default();
         };
         let mut asked = Vec::new();
-        let answered = answer(page, &mut Reply::new(&mut self.kit, self.shift, &mut asked));
+        let answered = answer(page, &mut Reply::new(&mut self.kit, self.how, &mut asked));
         let mut destination = None;
         for effect in asked {
             match effect {

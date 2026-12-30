@@ -57,7 +57,14 @@ impl<'a> Play<'a> {
                 return;
             };
             give(host, Input::Move(at));
-            give(host, Input::Down { at, shift: false });
+            give(
+                host,
+                Input::Down {
+                    at,
+                    shift: false,
+                    ctrl: false,
+                },
+            );
             give(host, Input::Up(at));
             give(host, Input::Leave);
         });

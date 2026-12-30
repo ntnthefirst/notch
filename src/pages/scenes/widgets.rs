@@ -39,7 +39,14 @@ fn after(
             break;
         };
         stage.act(world, |host, cx| {
-            host.input(Input::Down { at, shift: false }, cx);
+            host.input(
+                Input::Down {
+                    at,
+                    shift: false,
+                    ctrl: false,
+                },
+                cx,
+            );
             host.input(Input::Up(at), cx);
             // The pointer moves off, so no tooltip stays behind.
             host.input(Input::Leave, cx);

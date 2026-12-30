@@ -13,6 +13,7 @@ pub mod calendar;
 pub mod calls;
 pub mod context;
 pub mod days;
+pub mod drops;
 pub mod effect;
 pub mod format;
 pub mod home;
@@ -32,7 +33,8 @@ pub mod typing;
 pub mod widgets;
 
 pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
-pub use effect::{Copied, Effect, Link, Reply};
+pub use drops::{Carried, Hover};
+pub use effect::{Copied, Effect, How, Link, Reply};
 pub use host::{Between, Host};
 pub use input::{Input, Loose, Wheel};
 pub use page::{Drag, Page, PageId, Want, Wants, icon, title};

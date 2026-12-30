@@ -4,7 +4,8 @@
 use super::{World, shelf};
 use crate::dev::offscreen::{Offscreen, Target};
 use crate::geometry::{Point, Rect, Size};
-use crate::pages::{Effect, Host, Input, PageId, Typing, Wants};
+use crate::pages::{Context, Effect, Host, How, Input, PageId, Typing, Wants};
+use crate::shelf::payload::{Feedback, Offer, Payload};
 use crate::theme::shell::{OPEN_HEIGHT, OPEN_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 use crate::ui::{Element, Id, Key, Needs, Stroke};
 
@@ -93,11 +94,54 @@ impl<'a> Bench<'a> {
     }
 
     pub fn click_at(&mut self, at: Point) -> Vec<Effect> {
+        self.click_with(at, How::default())
+    }
+
+    /// A click with the Shift and Ctrl of `how` held.
+    pub fn click_with(&mut self, at: Point, how: How) -> Vec<Effect> {
         let mut effects = self.act(Input::Move(at));
-        effects.extend(self.act(Input::Down { at, shift: false }));
+        effects.extend(self.act(Input::Down {
+            at,
+            shift: how.shift,
+            ctrl: how.ctrl,
+        }));
         effects.extend(self.act(Input::Up(at)));
         self.draw();
         effects
+    }
+
+    /// The button goes down on the element `id`, travels by `(dx, dy)` and
+    /// is let go there.
+    pub fn pull(&mut self, id: Id, dx: f32, dy: f32) -> Vec<Effect> {
+        let at = self.element(id).visible.center();
+        let end = Point::new(at.x + dx, at.y + dy);
+        let mut effects = self.act(Input::Down {
+            at,
+            shift: false,
+            ctrl: false,
+        });
+        effects.extend(self.act(Input::Move(end)));
+        effects.extend(self.act(Input::Up(end)));
+        self.draw();
+        effects
+    }
+
+    /// Another program drags something over `at`, and the frame after it.
+    pub fn hover(&mut self, offer: &Offer, at: Point) -> Feedback {
+        let host = &mut self.host;
+        let lent = |cx: &Context<'_>| host.drag_over(offer, at, cx);
+        let answer = self.world.lend(self.scale, lent);
+        self.draw();
+        answer
+    }
+
+    /// It is dropped there.
+    pub fn drop(&mut self, payload: Payload, at: Point) -> (Feedback, Vec<Effect>) {
+        let host = &mut self.host;
+        let lent = |cx: &Context<'_>| host.dropped(payload, at, cx);
+        let answer = self.world.lend(self.scale, lent);
+        self.draw();
+        answer
     }
 
     /// A key, pressed and let go, and the frame after it.

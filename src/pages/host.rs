@@ -6,6 +6,7 @@
 mod book;
 mod drag;
 mod draw;
+mod drops;
 mod focus;
 mod input;
 mod intents;
@@ -19,10 +20,12 @@ mod wheel;
 mod tests;
 
 use super::context::Context;
+use super::effect::How;
 use super::page::{PageId, Want, Wants};
 use super::shared::Placements;
 use super::small::Small;
 use super::smart::Ranking;
+use crate::geometry::Point;
 use crate::render::Result;
 use crate::settings::pages::Pages as PageSettings;
 use crate::ui::Kit;
@@ -59,8 +62,11 @@ pub struct Host {
     small_placed: Placements,
     open_placed: Placements,
     focus: Memory,
-    /// Whether Shift was held when the main button went down.
-    shift: bool,
+    /// The last press or key, and what was held down with it.
+    how: How,
+    /// Where the button went down on an element, until the pointer has
+    /// travelled far enough to take something along.
+    grip: Option<Point>,
     /// The window lost the keyboard to another app, and the user has not
     /// touched the panel since: it is not asked back.
     blurred: bool,
@@ -91,7 +97,8 @@ impl Host {
             small_placed: Placements::default(),
             open_placed: Placements::default(),
             focus: Memory::default(),
-            shift: false,
+            how: How::default(),
+            grip: None,
             blurred: false,
             pull: Pull::default(),
             swipe: Swipe::default(),
@@ -151,6 +158,7 @@ impl Host {
         self.small.reset();
         self.ranking.reset();
         self.small_placed.clear();
+        self.grip = None;
         self.kit.interaction_mut().reset();
         self.kit.release();
         self.face = Face::Hidden;

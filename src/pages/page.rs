@@ -1,12 +1,14 @@
 //! What a page is: its identity, and what the host asks of it.
 
 use super::context::Context;
+use super::drops::Hover;
 use super::effect::Reply;
 use super::input::Loose;
 use super::shared::Place;
 use crate::geometry::Point;
 use crate::icons::Icon;
 use crate::render::Result;
+use crate::shelf::payload::{Feedback, Payload};
 use crate::strings::Text;
 use crate::ui::{Action, Id, Ui};
 
@@ -165,6 +167,37 @@ pub trait Page {
     /// turns the page.
     fn drag(&mut self, drag: Drag, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
         let _ = (drag, cx, reply);
+        false
+    }
+
+    /// Something is dragged over the page from another program. The answer
+    /// is what the pointer shows; with [`Feedback::None`] a drop does
+    /// nothing, and the host may go to the page that does take it.
+    fn hovered(&mut self, hover: Hover<'_>, cx: &Context<'_>) -> Feedback {
+        let _ = (hover, cx);
+        Feedback::None
+    }
+
+    /// It was dropped on the page, at a point in DIPs from the corner of
+    /// the panel. The answer is what the program it came from is told.
+    fn dropped(
+        &mut self,
+        payload: Payload,
+        at: Point,
+        cx: &Context<'_>,
+        reply: &mut Reply<'_>,
+    ) -> Feedback {
+        let _ = (payload, at, cx, reply);
+        Feedback::None
+    }
+
+    /// The user pressed the element `id` and moves away with the button
+    /// down. A page that lets it be dragged out asks for
+    /// [`Effect::Carry`](super::Effect::Carry) and returns `true`; the
+    /// press is no click any more then. It is asked before [`Page::drag`],
+    /// which hears nothing of a press that takes something along.
+    fn lifted(&mut self, id: Id, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
+        let _ = (id, cx, reply);
         false
     }
 

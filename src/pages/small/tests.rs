@@ -196,6 +196,7 @@ fn a_click_or_a_key_opens_the_panel_and_a_swipe_does_not() {
     let down = Input::Down {
         at: start,
         shift: false,
+        ctrl: false,
     };
     assert!(bench.act(down.clone()).is_empty());
     assert_eq!(bench.act(Input::Up(start)), [Effect::Open]);

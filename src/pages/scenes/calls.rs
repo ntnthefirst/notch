@@ -41,7 +41,14 @@ fn show_mirror(canvas: &Canvas<'_>, variant: &Variant, world: &World) -> Result<
         else {
             return;
         };
-        host.input(Input::Down { at, shift: false }, cx);
+        host.input(
+            Input::Down {
+                at,
+                shift: false,
+                ctrl: false,
+            },
+            cx,
+        );
         host.input(Input::Up(at), cx);
         host.input(Input::Leave, cx);
     });

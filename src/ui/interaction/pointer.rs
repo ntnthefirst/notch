@@ -100,9 +100,16 @@ impl Interaction {
         });
     }
 
-    /// Which press in a row the last one was.
-    fn clicks(&self) -> u8 {
+    /// Which press in a row on the same place the last one was: 2 for the
+    /// second press of a double click. After three it starts over.
+    pub fn clicks(&self) -> u8 {
         self.click.map_or(1, |click| click.count)
+    }
+
+    /// Lets go of what is held without using it, as when the user takes
+    /// something along with it: letting the button go is no click then.
+    pub fn let_go(&mut self) {
+        self.press = None;
     }
 
     /// Lets go of what is held without using it. A slider goes back to

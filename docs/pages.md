@@ -70,8 +70,10 @@ impl Page for Notes {
 | `draw` | Every frame the page is on screen | Draw in `place.area()`. Something that changes by itself asks for its next frame: `ui.wake_at(cx.next_tick(MINUTE_MS))`, `ui.wake_at(cx.next_day())`, `ui.animate()` while it moves |
 | `act` | The user used an element the page drew | `Activate(id)`, `Adjust { id, value, done }`, `Point { id, pointed }` |
 | `loose` | A key, typed text or the wheel that no element took | Return `true` when the page used it |
-| `drag` | A press goes sideways, wherever it began | Return `true` at `Begin` when there is something to pull there, such as a strip that scrolls; then `Move` and `End` follow, and the control under the press lets go. Otherwise it may become a swipe that turns the page |
+| `drag` | A press goes sideways inside the panel, wherever it began | Return `true` at `Begin` when there is something to pull there, such as a strip that scrolls; then `Move` and `End` follow, and the control under the press lets go. Otherwise it may become a swipe that turns the page |
 | `shown`, `hidden` | The page comes on screen and leaves it | `shown` takes from the models what the view starts with; `hidden` lets go of everything large |
+| `hovered`, `dropped` | Another program drags something over the page, or drops it | See [Drags](#drags) |
+| `lifted` | A press on an element travels with the button down | See [Drags](#drags) |
 | `first_focus` | The page opens | The field to type in at once, if that is what the page is for |
 | `wants` | After every frame | What the app keeps going only while the page shows |
 
@@ -118,6 +120,12 @@ These are there for every page:
 | `PasteText` | Reads the clipboard and answers with `Typing::Pasted` |
 | `GoTo(PageId)` | Nothing: the host turns the page itself |
 | `Open`, `Close` | Opens or closes the panel |
+| `Take(Action)` | Does what a drop asks for: keep, convert or send files, or make a note of text |
+| `Carry(Carried)` | Lets the user drag files out of the panel, to a folder or another program |
+
+`reply.how()` says how the user got at the element: with which key or how
+many clicks, and whether Shift or Ctrl was held. A row that opens on a
+double click, and picks more than one with Ctrl, looks there.
 
 A page with wishes of its own defines an enum beside itself and adds one
 line to `Effect`:
@@ -138,6 +146,52 @@ closure and no handle; `Debug` never shows what the user wrote (wrap it as
 again that it still makes sense at the moment it is asked: the model may
 have changed since the frame. When a second page needs the same effect,
 move it up to `Effect` itself.
+
+## Drags
+
+Three things look alike and are not the same:
+
+- `hovered` and `dropped`: another program drags files or text over the
+  panel.
+- `lifted`: the user takes something out of the panel, to a folder or
+  another program. It is asked of the element under the press, after a few
+  DIPs in any direction.
+- `drag`: the user pulls at the page itself, such as a strip of days. It is
+  asked of the page, after a little more and only sideways.
+
+A press is one of them at most. `lifted` comes first, so a page can have
+both: a tile that can be taken out goes along, and a pull that begins
+beside it moves the strip. When neither has a use for it, it may turn the
+page.
+
+What another program drags over the panel reaches the page that is open:
+
+```rust
+fn hovered(&mut self, hover: Hover<'_>, cx: &Context<'_>) -> Feedback {
+    let takes = matches!(hover, Hover::Over { offer: Offer::Text, .. });
+    self.is_target = takes;
+    if takes { Feedback::Copy } else { Feedback::None }
+}
+
+fn dropped(&mut self, payload: Payload, at: Point, cx: &Context<'_>, reply: &mut Reply<'_>) -> Feedback {
+    let Payload::Text(text) = payload else { return Feedback::None };
+    reply.ask(Effect::Take(targets::Action::Note(text)));
+    Feedback::Copy
+}
+```
+
+- The answer is what the pointer shows. `Feedback` has no "move" on
+  purpose: a program that hears it deletes the file it came from.
+- A page that answers `None` leaves the drag to another. The host goes to
+  the page that takes files (`Tray`) or text (`Notes`), when there is one.
+- `Hover::Gone` ends it, also after a drop. A page that showed targets
+  takes them away then.
+
+To let something be dragged out, answer `lifted`. The host calls it once
+when a press on one of your elements travels a few DIPs with the button
+down. Ask for `Effect::Carry` and return `true`, and the press is no click
+any more. Sliders, text fields and viewports follow the pointer themselves
+and are never lifted.
 
 ## Text fields
 
@@ -343,9 +397,16 @@ this.
 | The panel is gone from the screen | `hide()`: every page, picture and layout is let go of |
 | The settings change | `set_pages`, `set_text_scale` |
 
-Not there yet: files and text dropped on the panel, and dragging out of
-it. The window has `panel::Drops` for the first; the page that needs it
-adds the way it reaches `Page`.
+Drags, for whoever implements `panel::Drops`:
+
+| The app | The host |
+|---|---|
+| `hover(offer, at)` | `drag_over(&offer, at, &cx)`; the answer goes back. A drag that brings the panel out opens it on `page_for(&offer)` |
+| `left()` | `drag_left(&cx)` |
+| `dropped(payload, at)` | `dropped(payload, at, &cx)`: the answer goes back, the effects are carried out |
+| `takes_files()` | Whether `page_for` has a page for files |
+| `handed(action)` | Nothing: it is `Effect::Take(action)` without a drop. Open the panel on `Tray` when the files are to be converted or sent |
+| `Effect::Carry` | `Carry::carry` on the thread of the window, with nothing borrowed: Windows runs the messages of the window until the drag ends |
 
 ## Before you say it is done
 

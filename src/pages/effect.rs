@@ -10,6 +10,7 @@ use std::fmt;
 
 use super::calendar::CalendarEffect;
 use super::calls::CallsEffect;
+use super::drops::Carried;
 use super::media::MediaEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
@@ -18,7 +19,8 @@ use crate::calendar::join::JoinLink;
 use crate::calls::WindowId;
 use crate::media::{Command, SessionId};
 use crate::net::{HttpsUrl, Purpose};
-use crate::ui::Kit;
+use crate::shelf::targets::Action as Dropped;
+use crate::ui::{Key, Kit};
 
 /// Something that has to happen outside the page.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,6 +60,25 @@ pub enum Effect {
     Notifications(NotificationsEffect),
     /// Something the widgets page asks for.
     Widgets(WidgetsEffect),
+    /// Do what a drop asks for: keep, convert or send files, or make a
+    /// note of text.
+    Take(Dropped),
+    /// Let the user drag files out of the panel. The button is down now,
+    /// and Windows follows the pointer from here.
+    Carry(Carried),
+}
+
+/// How the user got at an element: with how many presses of the button or
+/// with which key, and what was held down with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct How {
+    /// The key, or `None` for the pointer.
+    pub key: Option<Key>,
+    /// Which press in a row on the same place it was: 2 for the second of
+    /// a double click.
+    pub clicks: u8,
+    pub shift: bool,
+    pub ctrl: bool,
 }
 
 /// Text on its way to the clipboard.
@@ -119,24 +140,25 @@ pub struct Reply<'a> {
     /// The kit: the frame on screen, which element has the keyboard, and
     /// giving it to another.
     pub kit: &'a mut Kit,
-    /// Whether Shift was held when the main button went down.
-    shift: bool,
+    how: How,
     effects: &'a mut Vec<Effect>,
 }
 
 impl<'a> Reply<'a> {
-    pub fn new(kit: &'a mut Kit, shift: bool, effects: &'a mut Vec<Effect>) -> Self {
-        Self {
-            kit,
-            shift,
-            effects,
-        }
+    pub fn new(kit: &'a mut Kit, how: How, effects: &'a mut Vec<Effect>) -> Self {
+        Self { kit, how, effects }
     }
 
-    /// Whether Shift was held when the main button went down: it extends
-    /// a selection, or means the other way to do the same thing.
+    /// How the user got at what the page answers to.
+    pub const fn how(&self) -> How {
+        self.how
+    }
+
+    /// Whether Shift was held when the main button or the key went down:
+    /// it extends a selection, or means the other way to do the same
+    /// thing.
     pub const fn shift(&self) -> bool {
-        self.shift
+        self.how.shift
     }
 
     /// Asks the app for `effect`.

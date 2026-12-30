@@ -1,6 +1,7 @@
 //! The host as a whole, off screen: paging, the keyboard between pages,
 //! what pages keep and let go of, and what is wanted while they show.
 
+mod drops;
 mod keyboard;
 mod probe;
 
@@ -88,10 +89,7 @@ fn a_swipe_on_the_page_turns_it_and_a_short_one_does_not() {
     let mut bench = open(&offscreen, PageId::Calendar);
     let drag = |bench: &mut Bench<'_>, by: f32| {
         let start = Point::new(360.0, 170.0);
-        bench.act(Input::Down {
-            at: start,
-            shift: false,
-        });
+        bench.act(down(start));
         for step in 1..=10 {
             bench.world.wait(0.02);
             let at = Point::new(start.x + by * step as f32 / 10.0, start.y);
@@ -121,6 +119,7 @@ fn a_page_can_be_pulled_at_and_the_control_under_the_press_lets_go() {
     bench.act(Input::Down {
         at: from,
         shift: false,
+        ctrl: false,
     });
     let at = |x: f32| Point::new(from.x + x, from.y);
     assert!(bench.act(Input::Move(at(4.0))).is_empty());
@@ -260,7 +259,7 @@ fn presses_mean_nothing_while_the_notch_grows() {
     let mut bench = Bench::new(&offscreen, World::new(Lang::Nl));
     // Nothing was drawn at all yet.
     let at = NOTCH.center();
-    assert!(bench.act(Input::Down { at, shift: false }).is_empty());
+    assert!(bench.act(down(at)).is_empty());
     assert!(bench.act(Input::Up(at)).is_empty());
     bench.draw_small();
     assert_eq!(bench.host.input_at_rest(at, &bench.world), [Effect::Open]);
@@ -305,11 +304,20 @@ fn the_panel_opens_on_the_page_the_window_names() {
     assert!(bench.has(FIELD));
 }
 
+/// The main button going down with nothing held.
+const fn down(at: Point) -> Input {
+    Input::Down {
+        at,
+        shift: false,
+        ctrl: false,
+    }
+}
+
 impl Host {
     /// A click at `at`, for a face that is not the open panel.
     fn input_at_rest(&mut self, at: Point, world: &World) -> Vec<Effect> {
         world.lend(1.0, |cx| {
-            self.input(Input::Down { at, shift: false }, cx);
+            self.input(down(at), cx);
             self.input(Input::Up(at), cx)
         })
     }

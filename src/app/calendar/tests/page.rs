@@ -82,7 +82,11 @@ impl<'a> Loop<'a> {
         let frame = self.host.kit().frame();
         let at = frame.get(id).unwrap().rect.center();
         self.give(Input::Move(at));
-        self.give(Input::Down { at, shift: false });
+        self.give(Input::Down {
+            at,
+            shift: false,
+            ctrl: false,
+        });
         self.give(Input::Up(at));
     }
 

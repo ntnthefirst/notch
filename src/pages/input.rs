@@ -12,10 +12,11 @@ use crate::ui::{Key, Scroll, Stroke};
 #[derive(Clone, Debug, PartialEq)]
 pub enum Input {
     Move(Point),
-    /// The main button went down, with Shift held or not.
+    /// The main button went down, with Shift or Ctrl held or not.
     Down {
         at: Point,
         shift: bool,
+        ctrl: bool,
     },
     Up(Point),
     /// The pointer left the panel.

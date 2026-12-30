@@ -140,6 +140,7 @@ fn the_timeline_scrubs_while_held_and_seeks_when_let_go() {
     let down = Input::Down {
         at: at(0.5),
         shift: false,
+        ctrl: false,
     };
     assert!(matches!(
         own(&bench.act(down))[..],
@@ -164,6 +165,7 @@ fn escape_calls_a_drag_off_and_arrows_jump() {
     bench.act(Input::Down {
         at: middle,
         shift: false,
+        ctrl: false,
     });
     assert_eq!(own(&bench.key(Key::Escape)), [MediaEffect::ScrubCancel]);
     bench.act(Input::Up(middle));
@@ -246,7 +248,15 @@ fn the_live_picture_zooms_at_the_pointer_and_moves_with_it() {
     assert!(look(&bench.act(wheel)).zoom() > before.zoom());
 
     bench.act(Input::Move(at));
-    assert!(bench.act(Input::Down { at, shift: false }).is_empty());
+    assert!(
+        bench
+            .act(Input::Down {
+                at,
+                shift: false,
+                ctrl: false
+            })
+            .is_empty()
+    );
     let moved = look(&bench.act(Input::Move(Point::new(at.x + 20.0, at.y + 10.0))));
     assert_eq!(moved.zoom(), before.zoom());
     assert_ne!(moved, before);
