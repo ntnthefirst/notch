@@ -20,7 +20,6 @@ mod tests;
 mod worker;
 
 use std::io;
-use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -32,6 +31,7 @@ use cache::Cache;
 use worker::{Job, Key, Made, Maker, Wake};
 
 use crate::platform::bitmap::Pixels;
+use crate::platform::files::is_whole;
 use crate::theme::shelf::{
     PREVIEW_EDGE, THUMBNAIL_CACHE_BYTES, THUMBNAIL_CACHE_ENTRIES, THUMBNAIL_EDGE,
     THUMBNAIL_MAX_EDGE_PX, THUMBNAIL_MAX_WAITING, THUMBNAIL_STOP_WAIT,
@@ -141,7 +141,7 @@ impl Thumbnails {
         if let Some(kept) = self.cache.get(&key) {
             return kept.clone().map_or(Found::Failed, Found::Ready);
         }
-        if !can_be_asked(path) {
+        if !is_whole(path) {
             return Found::Failed;
         }
         if self.pending.iter().any(|pending| pending.key == key) {
@@ -223,12 +223,6 @@ impl Thumbnails {
     pub const fn kept_bytes(&self) -> usize {
         self.cache.bytes()
     }
-}
-
-/// A path that is not whole would be looked up from wherever the app
-/// happens to run, and a null inside it would cut it short.
-fn can_be_asked(path: &Path) -> bool {
-    path.is_absolute() && !path.as_os_str().encode_wide().any(|unit| unit == 0)
 }
 
 impl Drop for Thumbnails {

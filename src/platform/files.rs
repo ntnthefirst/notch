@@ -2,10 +2,18 @@
 
 use std::ffi::OsString;
 use std::io;
+use std::os::windows::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf, Prefix};
 
 use windows::Win32::Storage::FileSystem::{MOVE_FILE_FLAGS, MoveFileExW};
 use windows::core::HSTRING;
+
+/// Whether a path can be handed to the shell or to another program as it
+/// is. A path that is not whole would be looked up from wherever its
+/// reader happens to run, and a null inside it would cut it short.
+pub fn is_whole(path: &Path) -> bool {
+    path.is_absolute() && !path.as_os_str().encode_wide().any(|unit| unit == 0)
+}
 
 /// Gives a file a new name, and fails with `AlreadyExists` when that name
 /// is taken. The standard library's rename would replace the other file.
@@ -53,6 +61,16 @@ mod tests {
 
     use super::super::scratch::Scratch;
     use super::*;
+
+    #[test]
+    fn a_path_is_whole_when_it_names_its_drive_and_holds_no_null() {
+        assert!(is_whole(Path::new(r"C:\Users\me\a.txt")));
+        assert!(is_whole(Path::new(r"\\server\share\a.txt")));
+        for path in ["", "a.txt", r"folder\a.txt", r"\a.txt", r"C:a.txt"] {
+            assert!(!is_whole(Path::new(path)), "{path}");
+        }
+        assert!(!is_whole(Path::new("C:\\a\0b.txt")));
+    }
 
     #[test]
     fn a_file_moves_to_a_free_name() {
