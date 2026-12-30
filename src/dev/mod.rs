@@ -47,6 +47,20 @@ pub fn quiet_failures() {
     };
 }
 
+/// The first line of a report about the whole app: which parts the
+/// numbers are about.
+const WHOLE_APP: &str = "the whole app with a test profile; the tray, the shortcuts and the \
+                         watch for full-screen are stand-ins\n";
+
+/// A test profile for a dev command that runs the whole app on a hidden
+/// desktop, so that the tray, the shortcuts and the windows of the user
+/// are never the real ones. Its folder only gives the profile its names:
+/// nothing is written there.
+fn profile_for(run: &str) -> Profile {
+    let folder = format!("notch-{run}-{}", std::process::id());
+    Profile::test(&std::env::temp_dir().join(folder))
+}
+
 /// Runs one dev command to its end.
 pub fn run(command: &DevCommand, profile: &Profile) -> io::Result<()> {
     match command {

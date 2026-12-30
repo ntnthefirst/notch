@@ -2,21 +2,31 @@
 //! with the meters of the process read along the way. What leaks or draws
 //! slowly shows up here as a number.
 //!
+//! The app runs whole, with a test profile, on a made-up monitor and a
+//! clock that moves when told. The tray, the shortcuts and the watch for
+//! full-screen talk to stand-ins.
+//!
 //! The run is cut into rounds, with a reading after each. Memory grows in
 //! the first round, while Windows fills the stores it keeps for drawing.
 //! A leak is what still grows in the last.
 
 use std::fmt::Write;
 use std::io;
+use std::rc::Rc;
 
 use super::desktop::IsolatedDesktop;
 use super::usage::{self, Usage};
+use crate::app::running::{Parts, Running};
+use crate::panel::Panel;
+use crate::panel::clock::ManualClock;
+use crate::panel::desk::ScriptedDesk;
 use crate::panel::handler::FrameStats;
-use crate::panel::rig::Rig;
+use crate::panel::rig;
 use crate::platform::display::Monitor;
 use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::window;
-use crate::reveal::{Mode, State};
+use crate::reveal::State;
+use crate::settings::Settings;
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
 /// How often the panel opens and closes between two readings.
@@ -40,11 +50,55 @@ struct Run {
     frames: FrameStats,
 }
 
+/// The app on a made-up monitor, with a clock that moves when told.
+struct Stage {
+    running: Running,
+    desk: Rc<ScriptedDesk>,
+    clock: Rc<ManualClock>,
+}
+
+impl Stage {
+    /// Only ever call this on a desktop of the test harness: the windows
+    /// are real ones.
+    fn set(dpi: u32) -> io::Result<Self> {
+        let desk = Rc::new(ScriptedDesk::with(Monitor {
+            bounds: SCREEN,
+            work: SCREEN,
+            dpi,
+        }));
+        let clock = Rc::new(ManualClock::default());
+        let parts = Parts {
+            desk: desk.clone(),
+            clock: clock.clone(),
+            ..Parts::system()?
+        };
+        let profile = super::profile_for(&format!("stress-{dpi}"));
+        let running = Running::start(&profile, &Settings::default(), parts)?;
+        Ok(Self {
+            running,
+            desk,
+            clock,
+        })
+    }
+
+    fn panel(&self) -> &Panel {
+        self.running.panel()
+    }
+
+    fn pass(&self, ms: u64) {
+        rig::pass(self.panel(), &self.clock, ms);
+    }
+
+    fn point_at(&self, cursor: PxPoint) {
+        rig::point_at(self.panel(), &self.desk, &self.clock, Some(cursor));
+    }
+}
+
 /// Runs the cycles and returns the report as text.
 pub fn run() -> io::Result<String> {
     let desktop = IsolatedDesktop::create()?;
     let rate = usage::cycles_per_second()?;
-    let mut report = String::new();
+    let mut report = String::from(super::WHOLE_APP);
     for dpi in SCALINGS {
         let run = desktop.run(|| run_at(dpi, ROUNDS, CYCLES))??;
         describe(&run, rate, &mut report);
@@ -53,20 +107,14 @@ pub fn run() -> io::Result<String> {
 }
 
 fn run_at(dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
-    let class = format!("Notch.Test.Stress.{}.{dpi}", std::process::id());
-    let screen = Monitor {
-        bounds: SCREEN,
-        work: SCREEN,
-        dpi,
-    };
-    let rig = Rig::new(&class, screen, Mode::AutoHide)?;
+    let stage = Stage::set(dpi)?;
     // Room for every reading now, so that keeping them costs no memory
     // while the meters run.
     let mut readings = Vec::with_capacity(rounds as usize + 1);
     readings.push(Usage::now()?);
     for _ in 0..rounds {
         for _ in 0..cycles {
-            cycle(&rig)?;
+            cycle(&stage)?;
         }
         readings.push(Usage::now()?);
     }
@@ -74,13 +122,16 @@ fn run_at(dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
         dpi,
         cycles,
         readings,
-        frames: rig.panel.take_frame_stats(),
+        frames: stage.panel().take_frame_stats(),
     })
 }
 
 /// One cycle: out, open under the pointer, closed after it left, hidden.
-fn cycle(rig: &Rig) -> io::Result<()> {
-    let placement = rig.panel.placement().ok_or_else(|| stuck("no monitor"))?;
+fn cycle(stage: &Stage) -> io::Result<()> {
+    let placement = stage
+        .panel()
+        .placement()
+        .ok_or_else(|| stuck("no monitor"))?;
     let notch = placement.notch;
     let on_notch = PxPoint::new(
         notch.left + notch.width() / 2,
@@ -88,31 +139,31 @@ fn cycle(rig: &Rig) -> io::Result<()> {
     );
     let away = PxPoint::new(SCREEN.left, SCREEN.bottom - 1);
 
-    rig.panel.toggle();
-    rig.pass(SETTLE_MS);
-    expect(rig, State::Small)?;
-    rig.point_at(Some(on_notch));
-    rig.pass(u64::from(REST_MS) + SETTLE_MS);
-    expect(rig, State::Open)?;
-    rig.point_at(Some(away));
+    stage.panel().toggle();
+    stage.pass(SETTLE_MS);
+    expect(stage, State::Small)?;
+    stage.point_at(on_notch);
+    stage.pass(u64::from(REST_MS) + SETTLE_MS);
+    expect(stage, State::Open)?;
+    stage.point_at(away);
     // The notch only stays for a moment once the panel has closed.
-    rig.pass(u64::from(CLOSE_MS) + u64::from(HIDE_MS) / 2);
-    expect(rig, State::Small)?;
-    rig.pass(u64::from(HIDE_MS) + SETTLE_MS);
-    expect(rig, State::Hidden)?;
-    if window::is_visible(rig.panel.id()) {
+    stage.pass(u64::from(CLOSE_MS) + u64::from(HIDE_MS) / 2);
+    expect(stage, State::Small)?;
+    stage.pass(u64::from(HIDE_MS) + SETTLE_MS);
+    expect(stage, State::Hidden)?;
+    if window::is_visible(stage.panel().id()) {
         return Err(stuck("the window stayed on screen"));
     }
     Ok(())
 }
 
-fn expect(rig: &Rig, state: State) -> io::Result<()> {
-    if rig.panel.state() == state {
+fn expect(stage: &Stage, state: State) -> io::Result<()> {
+    let found = stage.panel().state();
+    if found == state {
         Ok(())
     } else {
         Err(stuck(&format!(
-            "the panel is {:?} where it should be {state:?}",
-            rig.panel.state()
+            "the panel is {found:?} where it should be {state:?}"
         )))
     }
 }

@@ -1,6 +1,12 @@
-//! What the panel costs while it is hidden and nothing happens: the real
-//! window with its real message loop on a desktop nobody sees, and the
-//! meters of the process read a minute apart.
+//! What the app costs while the panel is hidden and nothing happens: the
+//! real windows with their real message loop on a desktop nobody sees, and
+//! the meters of the process read a minute apart.
+//!
+//! The app runs whole, with a test profile: the panel, the hidden window
+//! for Windows and the shell, the pipe for the helper processes and the
+//! registration for drags are the real ones. The tray, the shortcuts and
+//! the watch for full-screen talk to stand-ins, so what the real ones cost
+//! is not in these numbers.
 //!
 //! Twice: once with the mouse at rest, and once with a cursor that never
 //! stops moving, which keeps the panel looking at it.
@@ -15,16 +21,14 @@ use std::time::Duration;
 
 use super::desktop::IsolatedDesktop;
 use super::usage::{self, Usage};
-use crate::panel::Panel;
-use crate::panel::clock::SystemClock;
+use crate::app::running::{Parts, Running};
 use crate::panel::desk::{Desk, SystemDesk};
-use crate::panel::presenter::LayeredPresenter;
 use crate::platform::display::Monitor;
 use crate::platform::px::PxPoint;
 use crate::platform::window::{self, WindowId};
-use crate::reveal::Mode;
+use crate::settings::Settings;
 
-/// Time for the panel to start and for the cursor watcher to go to rest.
+/// Time for the app to start and for the cursor watcher to go to rest.
 const WARM_UP: Duration = Duration::from_secs(5);
 /// How long the meters run.
 const SPAN: Duration = Duration::from_secs(60);
@@ -90,7 +94,7 @@ impl Desk for Wandering {
 pub fn measure() -> io::Result<String> {
     let desktop = IsolatedDesktop::create()?;
     let rate = usage::cycles_per_second()?;
-    let mut report = String::new();
+    let mut report = String::from(super::WHOLE_APP);
     for (name, moving) in [("mouse at rest", false), ("cursor moving", true)] {
         let (before, after) = watch(&desktop, moving)?;
         let used = after.time_since(&before, rate);
@@ -111,15 +115,15 @@ pub fn measure() -> io::Result<String> {
     Ok(report)
 }
 
-/// Runs the panel on `desktop` and reads the meters at both ends of the
+/// Runs the app on `desktop` and reads the meters at both ends of the
 /// span. The thread that calls this sleeps in between and uses nothing.
 fn watch(desktop: &IsolatedDesktop, moving: bool) -> io::Result<(Usage, Usage)> {
     let (window_made, made) = mpsc::channel();
     thread::scope(|scope| {
-        let panel = scope.spawn(move || desktop.run(|| run_panel(moving, &window_made)));
+        let app = scope.spawn(move || desktop.run(|| run_app(moving, &window_made)));
         let readings = made
             .recv_timeout(START)
-            .map_err(|_| io::Error::other("the panel made no window"))
+            .map_err(|_| io::Error::other("the app made no window"))
             .and_then(|window| {
                 thread::sleep(WARM_UP);
                 let before = Usage::now();
@@ -128,7 +132,7 @@ fn watch(desktop: &IsolatedDesktop, moving: bool) -> io::Result<(Usage, Usage)> 
                 desktop.run(|| window::ask_to_close(window))??;
                 Ok((before?, after?))
             });
-        match panel.join() {
+        match app.join() {
             Ok(outcome) => outcome??,
             Err(panic) => std::panic::resume_unwind(panic),
         }
@@ -136,23 +140,23 @@ fn watch(desktop: &IsolatedDesktop, moving: bool) -> io::Result<(Usage, Usage)> 
     })
 }
 
-/// The panel as the app runs it, until its window is closed.
-fn run_panel(moving: bool, window_made: &mpsc::Sender<WindowId>) -> io::Result<()> {
-    let class = format!("Notch.Test.Idle.{}.{moving}", std::process::id());
-    let desk: Rc<dyn Desk> = if moving {
-        Rc::new(Wandering::new())
-    } else {
-        Rc::new(SystemDesk)
-    };
-    let panel = Panel::create(
-        &class,
-        Mode::AutoHide,
-        desk,
-        Rc::new(SystemClock::start()),
-        Box::new(LayeredPresenter::new()?),
-    )?;
+/// The app as it runs, until the window of its panel is closed.
+fn run_app(moving: bool, window_made: &mpsc::Sender<WindowId>) -> io::Result<()> {
+    let profile = super::profile_for(if moving { "idle-moving" } else { "idle-rest" });
+    let mut parts = Parts::system()?;
+    if moving {
+        parts.desk = Rc::new(Wandering::new());
+    }
+    let running = Running::start(&profile, &Settings::default(), parts)?;
+    if !running.takes_requests() {
+        // Without it the numbers would be of less than the app.
+        return Err(io::Error::other(
+            "the pipe for helper processes did not start",
+        ));
+    }
     // The receiver only goes away when the measuring has failed already.
-    let _ = window_made.send(panel.id());
+    let _ = window_made.send(running.panel().id());
     window::run_loop()?;
+    drop(running);
     Ok(())
 }
