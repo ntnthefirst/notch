@@ -1,8 +1,9 @@
-//! Files and text that other programs drag to the panel.
+//! Files and text that other programs bring to the panel.
 //!
 //! The panel itself only needs to know that something is dragged over it,
 //! and where: that is what brings it out. What a drop means is up to
-//! whoever takes it.
+//! whoever takes it, and so is what happens to files that arrive without
+//! a drag.
 
 use std::rc::Weak;
 
@@ -12,9 +13,10 @@ use crate::platform::dragdrop::{DropEvent, DropHandler, ScreenPoint};
 use crate::platform::px::PxPoint;
 use crate::platform::window::WindowId;
 use crate::shelf::payload::{Feedback, Offer, Payload};
+use crate::shelf::targets::Action;
 
-/// Takes what is dragged to the panel. Points are in DIPs from the corner
-/// of its window.
+/// Takes what other programs bring to the panel. Points are in DIPs from
+/// the corner of its window.
 pub trait Drops {
     /// Something hovers over the panel. The answer is what the pointer
     /// shows; after "nothing" a release of the button is no drop.
@@ -24,6 +26,14 @@ pub trait Drops {
     /// It was dropped. The answer is what the program it came from is told
     /// was done with it.
     fn dropped(&self, payload: Payload, at: Point) -> Feedback;
+    /// Whether files that arrive without a drag have somewhere to go.
+    /// This is asked before they are taken in, so that whoever brings
+    /// them hears a no at once instead of losing them.
+    fn takes_files(&self) -> bool;
+    /// Files arrived without a drag, from the menu of Explorer or from a
+    /// command line, with what to do with them already chosen: the same as
+    /// a drop of them on that target.
+    fn handed(&self, action: Action);
 }
 
 /// What Windows calls during a drag over the window. It holds the panel

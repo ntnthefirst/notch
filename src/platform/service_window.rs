@@ -68,6 +68,8 @@ pub mod timer {
     pub const TRAY_RETRY: usize = 1;
     /// Time to look again at a clipboard that another program held open.
     pub const CLIPBOARD_RETRY: usize = 2;
+    /// The files of a selection that came from outside are all there.
+    pub const HANDOVER: usize = 3;
 }
 
 /// What Explorer broadcasts when it has made a new taskbar, at sign-in and

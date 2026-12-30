@@ -29,6 +29,7 @@ use crate::reveal::State;
 use crate::settings::Settings;
 use crate::settings::pages::Page;
 use crate::shelf::payload::{Feedback, Offer, Payload};
+use crate::shelf::targets;
 use crate::strings::Lang;
 use crate::tray::{Command, TrayIcon};
 
@@ -54,7 +55,9 @@ impl Parts {
 }
 
 /// No page takes what is dropped yet. The pointer shows that a drop does
-/// nothing, so none arrives. The drag still brings the panel out.
+/// nothing, so none arrives. The drag still brings the panel out. Files
+/// from the menu of Explorer are turned down, so that nothing says they
+/// were taken.
 struct Nowhere;
 
 impl Drops for Nowhere {
@@ -67,6 +70,12 @@ impl Drops for Nowhere {
     fn dropped(&self, _: Payload, _: Point) -> Feedback {
         Feedback::None
     }
+
+    fn takes_files(&self) -> bool {
+        false
+    }
+
+    fn handed(&self, _: targets::Action) {}
 }
 
 /// The running app. Dropping it lets go of everything, in the order of the
@@ -119,7 +128,8 @@ impl Running {
         let hub = Rc::new(RefCell::new(Hub::new()));
         // Without the pipe the tools hear that Notch is not running. The
         // panel itself does not need it.
-        let requests = Requests::serve(profile, &service, Rc::clone(&hub), parts.clock).ok();
+        let files = Rc::clone(&parts.drops);
+        let requests = Requests::serve(profile, &service, Rc::clone(&hub), parts.clock, files).ok();
         // Without drags from other programs the panel is still a panel.
         let _ = panel.accept_drops(parts.drops);
         Ok(Self {

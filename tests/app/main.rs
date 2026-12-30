@@ -8,6 +8,7 @@
 #![allow(clippy::unwrap_used)]
 
 mod drops;
+mod files;
 mod leaving;
 mod parts;
 mod requests;

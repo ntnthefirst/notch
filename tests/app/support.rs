@@ -1,7 +1,7 @@
 //! What every test of the running app needs: a hidden desktop, the app on
 //! it, and the ways Windows and the user would reach it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::{PoisonError, RwLock};
@@ -22,6 +22,7 @@ use notch::profile::Profile;
 use notch::reveal::State;
 use notch::settings::Settings;
 use notch::shelf::payload::{Feedback, Offer, Payload};
+use notch::shelf::targets::Action;
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::Input::{GetRegisteredRawInputDevices, RAWINPUTDEVICE};
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
@@ -92,12 +93,16 @@ impl Intents for Heard {
     fn media(&self, _: MediaIntent) {}
 }
 
-/// Takes every drop as a copy and remembers it.
+/// Takes every drop as a copy and remembers it, and the files that come
+/// without a drag too.
 #[derive(Default)]
 pub struct Taken {
     pub hovers: RefCell<Vec<(Offer, Point)>>,
     pub left: RefCell<u32>,
     pub drops: RefCell<Vec<(Payload, Point)>>,
+    pub handed: RefCell<Vec<Action>>,
+    /// Set to have no place for files that come without a drag.
+    pub no_place: Cell<bool>,
 }
 
 impl Drops for Taken {
@@ -113,6 +118,14 @@ impl Drops for Taken {
     fn dropped(&self, payload: Payload, at: Point) -> Feedback {
         self.drops.borrow_mut().push((payload, at));
         Feedback::Copy
+    }
+
+    fn takes_files(&self) -> bool {
+        !self.no_place.get()
+    }
+
+    fn handed(&self, action: Action) {
+        self.handed.borrow_mut().push(action);
     }
 }
 
