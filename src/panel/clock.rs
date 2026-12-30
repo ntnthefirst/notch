@@ -3,6 +3,8 @@
 
 use std::time::Instant;
 
+use crate::platform::time::now_unix_ms;
+
 /// A moment: microseconds since the clock started.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Tick(pub u64);
@@ -22,6 +24,10 @@ impl Tick {
 /// Tells the time.
 pub trait Clock {
     fn now(&self) -> Tick;
+
+    /// The time on the wall, in milliseconds since 1970 in UTC. Unlike
+    /// [`Clock::now`] it can jump: the user or Windows can set it.
+    fn wall_ms(&self) -> u64;
 }
 
 /// Time as it really passes, counted from when the clock was made. It
@@ -43,6 +49,10 @@ impl Clock for SystemClock {
     fn now(&self) -> Tick {
         Tick(u64::try_from(self.start.elapsed().as_micros()).unwrap_or(u64::MAX))
     }
+
+    fn wall_ms(&self) -> u64 {
+        now_unix_ms()
+    }
 }
 
 /// A clock that stands still until it is told how much time has passed.
@@ -50,6 +60,8 @@ impl Clock for SystemClock {
 #[derive(Debug, Default)]
 pub struct ManualClock {
     now: std::cell::Cell<u64>,
+    /// The time on the wall when the clock started.
+    started: std::cell::Cell<u64>,
 }
 
 #[cfg(any(test, feature = "dev"))]
@@ -58,12 +70,23 @@ impl ManualClock {
         self.now
             .set(self.now.get().saturating_add(ms.saturating_mul(1000)));
     }
+
+    /// Sets the time on the wall, in milliseconds since 1970. From here it
+    /// goes along with the clock.
+    pub fn set_wall_ms(&self, unix_ms: u64) {
+        self.started
+            .set(unix_ms.saturating_sub(self.now().millis()));
+    }
 }
 
 #[cfg(any(test, feature = "dev"))]
 impl Clock for ManualClock {
     fn now(&self) -> Tick {
         Tick(self.now.get())
+    }
+
+    fn wall_ms(&self) -> u64 {
+        self.started.get().saturating_add(self.now().millis())
     }
 }
 
