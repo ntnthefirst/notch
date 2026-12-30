@@ -8,6 +8,7 @@
 /// The folder inside the data folder that holds the widget files.
 pub const FOLDER: &str = "widgets";
 
+pub mod host;
 pub mod layout;
 pub mod local;
 pub mod model;

@@ -18,6 +18,16 @@ list them. A file you put there yourself is checked in the same way when it
 is read. A file that does not pass is skipped with a reason and left as it
 is.
 
+A tool only reaches the widgets that a tool made. A widget you wrote
+yourself, or one from a tool that you changed by hand afterwards, is yours:
+no tool can replace it, remove it or see it in its list. A tool that tries
+gets a sentence that says so.
+
+A tool names the `id` beside the widget, and may leave it out of the widget
+itself. When it is in both places, the two have to be the same. A widget
+that does not pass is refused with the sentence of the validator, such as
+`elements[0].type: must be one of: ...`, and nothing is saved.
+
 There can be 32 widgets, and a file can be 32 KiB.
 
 ## The smallest widget
