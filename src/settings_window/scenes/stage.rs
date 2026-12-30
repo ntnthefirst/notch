@@ -140,6 +140,7 @@ pub(super) fn model(lang: Lang) -> Model {
                 tool,
                 installed: tool != Tool::Codex,
                 linked: tool == Tool::ClaudeCode,
+                busy: false,
                 files: vec!["~/.claude.json".to_owned(), "settings.json".to_owned()],
             })
             .collect(),

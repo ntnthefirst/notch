@@ -169,6 +169,15 @@ impl SettingsWindow {
         Some(state.screen.section())
     }
 
+    /// Shows one sentence about something that was done outside the
+    /// window, such as linking an AI tool.
+    pub fn say(&self, sentence: Option<String>) {
+        if let Ok(mut state) = self.inner.state.try_borrow_mut() {
+            state.screen.notice(sentence);
+        }
+        self.refresh();
+    }
+
     /// Something the window shows changed outside it.
     pub fn refresh(&self) {
         self.inner.invalidate(self.window.id());

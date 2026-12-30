@@ -21,7 +21,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         } else {
             cx.say(Text::PrefsNotInstalled)
         };
-        let disabled = !state.installed && !state.linked;
+        let disabled = state.busy || (!state.installed && !state.linked);
         blocks.push(
             Line::new(id, state.tool.name())
                 .note(note)

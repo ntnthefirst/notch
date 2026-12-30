@@ -38,6 +38,8 @@ pub struct ToolState {
     pub tool: Tool,
     pub installed: bool,
     pub linked: bool,
+    /// A change of the link is being made.
+    pub busy: bool,
     /// The files that linking changes, as the user knows them.
     pub files: Vec<String>,
 }

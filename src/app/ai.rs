@@ -170,6 +170,16 @@ impl AiPart {
         models.ai = Some(&self.view);
     }
 
+    /// How things stand, for the settings window.
+    pub fn view(&self) -> &AiView {
+        &self.view
+    }
+
+    /// Looks up the links again, for a window that shows them.
+    pub fn look(&mut self) {
+        self.links.ask(Job::Look, &mut self.view.tools);
+    }
+
     /// When the first question or notice runs out.
     pub fn due(&self) -> Option<u64> {
         let at = self.view.at_ms;

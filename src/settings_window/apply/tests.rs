@@ -7,9 +7,11 @@ use super::*;
 use crate::autostart::fake::FakeRunKey;
 use crate::calendar::store::StoreError;
 use crate::explorer_menu::fake::FakeClasses;
+use crate::pages::ai::{Change, LinkState, ToolLink};
 use crate::platform::protect::SecretLink;
 use crate::settings_window::CalendarEntry;
 use crate::storage::testing::TestDir;
+use crate::strings::Text;
 
 /// Takes every shortcut but those it was told are in use.
 struct FakeKeys {
@@ -91,10 +93,8 @@ fn world() -> World {
         data: data.clone(),
         autostart: Autostart::new(Box::new(run.clone()), &exe),
         menu: ExplorerMenu::new(Box::new(FakeClasses::default()), data, &exe),
-        roots: link::Roots::below(folder.path()),
-        exe,
+        home: Some(folder.path().join("home")),
         keys: Box::new(keys),
-        clock: || 1_800_000_000,
     };
     let backend = Backend::new(ports, Document::default(), Lang::Nl, Vec::new());
     World {
@@ -112,7 +112,7 @@ impl World {
     }
 
     fn model(&self) -> Model {
-        self.backend.model(&self.book, Vec::new())
+        self.backend.model(&self.book, Vec::new(), &[])
     }
 
     fn stored(&self) -> Settings {
@@ -184,23 +184,36 @@ fn a_taken_shortcut_keeps_the_old_one_and_says_why() {
 }
 
 #[test]
-fn a_tool_is_linked_and_unlinked_in_its_own_folder() {
+fn linking_is_left_to_the_app() {
     let mut world = world();
-    let missing = world.carry(SettingsEffect::Link(Tool::Codex));
-    assert!(missing.sentence.is_some());
-    std::fs::create_dir_all(world.folder.path().join("home/.codex")).unwrap();
-    assert_eq!(
-        world.carry(SettingsEffect::Link(Tool::Codex)).sentence,
-        None
-    );
-    let state = |world: &World| {
-        let tools = world.model().tools;
-        tools.into_iter().find(|t| t.tool == Tool::Codex).unwrap()
+    let link = world.carry(SettingsEffect::Link(Tool::Codex));
+    assert_eq!(link.handed, Some(Handed::Link(Tool::Codex)));
+    let unlink = world.carry(SettingsEffect::Unlink(Tool::Codex));
+    assert_eq!(unlink.handed, Some(Handed::Unlink(Tool::Codex)));
+}
+
+#[test]
+fn a_tool_shows_once_it_was_looked_up() {
+    let world = world();
+    let home = world.folder.path().join("home");
+    let link = |tool, state| ToolLink {
+        tool,
+        state,
+        busy: false,
+        changes: vec![Change {
+            file: home.join(".codex/config.toml").display().to_string(),
+            what: Text::AiAddsNotify,
+        }],
     };
-    assert!(state(&world).linked);
-    assert!(state(&world).files.iter().all(|f| f.starts_with("~\\")));
-    world.carry(SettingsEffect::Unlink(Tool::Codex));
-    assert!(!state(&world).linked);
+    let links = [
+        link(Tool::ClaudeCode, None),
+        link(Tool::ClaudeDesktop, Some(LinkState::NotFound)),
+        link(Tool::Codex, Some(LinkState::On { hooks: true })),
+    ];
+    let tools = world.backend.model(&world.book, Vec::new(), &links).tools;
+    let seen: Vec<_> = tools.iter().map(|t| (t.installed, t.linked)).collect();
+    assert_eq!(seen, [(false, false), (true, true)]);
+    assert!(tools[1].files[0].starts_with("~\\"));
 }
 
 #[test]

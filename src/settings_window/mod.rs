@@ -20,7 +20,13 @@
 //! `model` and `carry` against [`apply::Ports`]; the delegate then acts on
 //! [`apply::Outcome::handed`]: apply changed settings, clear the clipboard
 //! history, reset the counters, put text on the clipboard. Closing and
-//! pasting the window handles itself. `carry` must not be called again
+//! pasting the window handles itself.
+//!
+//! AI tools: `model` is given `AiPart::view().tools`, and a handed link or
+//! unlink goes to `AiPart::carry_out`, so that one thread writes those
+//! files. Call [`AiPart::look`](crate::app::ai::AiPart::look) when the
+//! window opens, and when the part has heard news, `refresh` the window
+//! and [`SettingsWindow::say`] what `view().said` says. `carry` must not be called again
 //! while it runs, so the delegate keeps its borrow of the backend short.
 //!
 //! The panel is to open on `settings.pages.opening()`, and focus sessions

@@ -1,28 +1,31 @@
 //! Carries out what the window asks, against ports: the settings file,
-//! the run key, the Explorer menu, the settings of the AI tools, the
-//! shortcuts and the calendars. A port that fails leaves the setting as it
-//! was, so the switch falls back, and gives one sentence to show.
+//! the run key, the Explorer menu, the shortcuts and the calendars. A port
+//! that fails leaves the setting as it was, so the switch falls back, and
+//! gives one sentence to show. Linking the AI tools is handed back to the
+//! app: the AI page does the same, and two writers of those files must
+//! never exist.
 
 mod book;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub use book::Book;
 
 use super::effect::SettingsEffect;
 use super::model::{LangChoice, Model, ToolState};
-use crate::ai::{Tool, link};
+use crate::ai::Tool;
 use crate::autostart::Autostart;
 use crate::explorer_menu::ExplorerMenu;
 use crate::hotkeys::{Action, Binding, Bindings, State};
 use crate::pages::Copied;
+use crate::pages::ai::{LinkState, ToolLink};
 use crate::settings::shortcut::Shortcut;
 use crate::settings::shortcuts::Shortcuts;
 use crate::settings::store;
 use crate::settings::{Change, Document, Settings};
 use crate::smart::counters::AppUsage;
 use crate::storage::DataDir;
-use crate::strings::{Lang, Text};
+use crate::strings::Lang;
 
 /// Registers the global shortcuts and says how each one stands.
 pub trait Keys {
@@ -41,13 +44,9 @@ pub struct Ports {
     pub data: DataDir,
     pub autostart: Autostart,
     pub menu: ExplorerMenu,
-    /// Where the AI tools keep their settings.
-    pub roots: link::Roots,
-    /// The program that is linked to the AI tools: this one.
-    pub exe: PathBuf,
+    /// The profile folder, to shorten the paths shown.
+    pub home: Option<std::path::PathBuf>,
     pub keys: Box<dyn Keys>,
-    /// Seconds since 1970, for the names of backups.
-    pub clock: fn() -> u64,
 }
 
 /// What is left for the app to do after a request.
@@ -57,6 +56,9 @@ pub enum Handed {
     Changed(Vec<Change>),
     ClearClipboard,
     ResetHabits,
+    /// For [`AiPart::carry_out`](crate::app::ai::AiPart::carry_out).
+    Link(Tool),
+    Unlink(Tool),
     Copy(Copied),
     Paste,
     Close,
@@ -114,8 +116,8 @@ impl Backend {
     }
 
     /// What the window is drawn from. `habits` is what the local counters
-    /// learned.
-    pub fn model(&self, book: &dyn Book, habits: Vec<AppUsage>) -> Model {
+    /// learned, `tools` how the AI part says the links stand.
+    pub fn model(&self, book: &dyn Book, habits: Vec<AppUsage>, tools: &[ToolLink]) -> Model {
         let lang = self.lang();
         let problem = |action: Action| {
             let binding = self.bindings.iter().find(|b| b.action == action)?;
@@ -129,24 +131,12 @@ impl Backend {
             in_explorer_menu: self.ports.menu.is_enabled(lang).unwrap_or(false),
             shortcut_problems: Action::ALL.map(problem),
             calendars: book.entries(),
-            tools: Tool::ALL.into_iter().map(|tool| self.tool(tool)).collect(),
+            tools: tools
+                .iter()
+                .filter_map(|link| tool(link, self.ports.home.as_deref()))
+                .collect(),
             habits,
             data_folder: self.ports.data.root().display().to_string(),
-        }
-    }
-
-    fn tool(&self, tool: Tool) -> ToolState {
-        let places = link::places(tool, &self.ports.roots);
-        let home = self.ports.roots.home.as_deref();
-        let files = places.iter().flat_map(|places| {
-            let hooks = places.hooks.as_deref();
-            std::iter::once(places.servers.as_path()).chain(hooks)
-        });
-        ToolState {
-            tool,
-            installed: places.as_ref().is_some_and(link::Places::installed),
-            linked: link::is_linked(tool, &self.ports.data),
-            files: files.map(|file| short(file, home)).collect(),
         }
     }
 
@@ -163,8 +153,8 @@ impl Backend {
                 Err(error) => Outcome::said(error.sentence(lang)),
             },
             SettingsEffect::Shortcut(action, shortcut) => self.shortcut(action, shortcut),
-            SettingsEffect::Link(tool) => self.link(tool),
-            SettingsEffect::Unlink(tool) => self.unlink(tool),
+            SettingsEffect::Link(tool) => Outcome::handed(Handed::Link(tool)),
+            SettingsEffect::Unlink(tool) => Outcome::handed(Handed::Unlink(tool)),
             SettingsEffect::AddCalendar { name, colour, link } => {
                 match book.add(&name, colour, link) {
                     Ok(()) => Outcome {
@@ -230,29 +220,6 @@ impl Backend {
         }
         outcome
     }
-
-    fn link(&mut self, tool: Tool) -> Outcome {
-        let lang = self.lang();
-        let Some(places) = link::places(tool, &self.ports.roots) else {
-            return Outcome::said(Text::AiToolMissing.get(lang));
-        };
-        let now = (self.ports.clock)();
-        match link::link(tool, &places, &self.ports.exe, &self.ports.data, now) {
-            Ok(link::Linked::Full) => Outcome::default(),
-            Ok(linked) => Outcome::said(linked.text().get(lang)),
-            Err(error) => Outcome::said(error.text().get(lang)),
-        }
-    }
-
-    fn unlink(&mut self, tool: Tool) -> Outcome {
-        let lang = self.lang();
-        let now = (self.ports.clock)();
-        match link::unlink(tool, &self.ports.data, now) {
-            Ok(link::Unlinked::Done) => Outcome::default(),
-            Ok(unlinked) => Outcome::said(unlinked.text().get(lang)),
-            Err(error) => Outcome::said(error.text().get(lang)),
-        }
-    }
 }
 
 fn told(result: Result<(), crate::calendar::store::StoreError>, lang: Lang) -> Outcome {
@@ -260,6 +227,19 @@ fn told(result: Result<(), crate::calendar::store::StoreError>, lang: Lang) -> O
         Ok(()) => Outcome::default(),
         Err(error) => Outcome::said(error.sentence(lang)),
     }
+}
+
+/// How one tool stands, once it has been looked up.
+fn tool(link: &ToolLink, home: Option<&Path>) -> Option<ToolState> {
+    let state = link.state?;
+    let files = link.changes.iter();
+    Some(ToolState {
+        tool: link.tool,
+        installed: state != LinkState::NotFound,
+        linked: matches!(state, LinkState::On { .. }),
+        busy: link.busy,
+        files: files.map(|c| short(Path::new(&c.file), home)).collect(),
+    })
 }
 
 /// The path as the user knows it: from the profile folder where it is
