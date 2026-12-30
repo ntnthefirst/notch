@@ -18,14 +18,12 @@ use windows::Win32::Graphics::Imaging::{
     GUID_WICPixelFormat32bppPBGRA, IWICBitmap, IWICImagingFactory, WICBitmapCacheOnLoad,
     WICBitmapEncoderNoCache,
 };
-use windows::Win32::System::Com::{
-    CLSCTX_INPROC_SERVER, CoCreateInstance, IStream, STREAM_SEEK_END, STREAM_SEEK_SET,
-};
-use windows::Win32::UI::Shell::SHCreateMemStream;
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IStream};
 use windows::core::{Error, Result};
 
 use crate::geometry::Size;
 use crate::platform::com::{Apartment, Threading};
+use crate::platform::stream;
 use crate::render::{self, Canvas, Factory};
 
 /// Resolution at which one DIP is one pixel.
@@ -152,10 +150,9 @@ impl Target<'_> {
 
     /// The image as a PNG file, kept in memory.
     pub fn png(&self) -> Result<Vec<u8>> {
-        // SAFETY: with no initial content the call has no preconditions.
-        let stream = unsafe { SHCreateMemStream(None) }.ok_or(Error::from(E_OUTOFMEMORY))?;
+        let stream = stream::in_memory()?;
         self.encode_png(&stream)?;
-        read_all(&stream)
+        stream::contents(&stream)
     }
 
     fn encode_png(&self, stream: &IStream) -> Result<()> {
@@ -181,25 +178,6 @@ impl Target<'_> {
             encoder.Commit()
         }
     }
-}
-
-/// Everything written to a memory stream so far.
-fn read_all(stream: &IStream) -> Result<Vec<u8>> {
-    let mut length = 0_u64;
-    // SAFETY: the stream is a live COM object and `length` is valid for
-    // the write.
-    unsafe {
-        stream.Seek(0, STREAM_SEEK_END, Some(&mut length))?;
-        stream.Seek(0, STREAM_SEEK_SET, None)?;
-    }
-    let wanted = u32::try_from(length).map_err(|_| Error::from(E_OUTOFMEMORY))?;
-    let mut bytes = vec![0_u8; wanted as usize];
-    let mut read = 0_u32;
-    // SAFETY: the buffer holds `wanted` bytes, which is what the call may
-    // write at most, and `read` is valid for the write.
-    unsafe { stream.Read(bytes.as_mut_ptr().cast(), wanted, Some(&mut read)) }.ok()?;
-    bytes.truncate(read as usize);
-    Ok(bytes)
 }
 
 /// A copy of an image: one pixel after another, top row first.

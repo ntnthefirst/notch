@@ -75,4 +75,16 @@ mod tests {
         // Reading left the stream at its end. Asking again starts over.
         assert_eq!(contents(&stream).unwrap(), b"first, second");
     }
+
+    #[test]
+    fn a_stream_of_a_megabyte_comes_back_whole() {
+        let stream = in_memory().unwrap();
+        let block: Vec<u8> = (0..=255).cycle().take(64 * 1024).collect();
+        for _ in 0..16 {
+            write(&stream, &block);
+        }
+        let all = contents(&stream).unwrap();
+        assert_eq!(all.len(), 16 * block.len());
+        assert!(all.chunks(block.len()).all(|chunk| chunk == block));
+    }
 }
