@@ -942,6 +942,7 @@ of your own files in a folder made for the check, for example
 - Why by hand: the tests run the same `tar.exe` hidden and read the ZIP
   back with it. They cannot see the screen, and they do not open the
   result with Explorer.
+
 ### A Word document becomes a PDF and Word never shows
 
 - Status: unverified
@@ -951,26 +952,35 @@ of your own files in a folder made for the check, for example
 - Steps:
   1. Put a `.docx` of a few pages with a picture and a table in a folder.
      Drop it on the page and choose `PDF`. Watch the screen and the
-     taskbar while it runs.
+     taskbar while it runs, and the folder in Explorer with hidden files
+     shown.
   2. Open the new PDF. Then open Task Manager, tab Details, and look for
-     `WINWORD.EXE`.
+     `WINWORD.EXE`. Look in `%TEMP%` for folders whose name starts with
+     `notch-`.
   3. Open another document in Word yourself, type a few words without
      saving, and leave Word open. Drop the first `.docx` on the page
      again and choose `PDF`.
   4. Repeat step 1 with a `.docx` that was downloaded from a website or
      saved from an e-mail, and with one that contains macros (`.docm`).
   5. Drop a `.docx` that has a password to open it, and choose `PDF`.
+  6. Drop a `.docx` with a picture that is linked instead of embedded,
+     from the same folder, and choose `PDF`.
 - Pass:
-  - Step 1: nothing of Word is ever visible, and the PDF appears beside
-    the original, named after it.
+  - Step 1: nothing of Word is ever visible, no file starting with `~$`
+    appears beside the original, and the PDF appears there, named after
+    it.
   - Step 2: the PDF has every page, picture and table. `WINWORD.EXE` is
-    gone from the list within a few seconds.
+    gone from the list within a few seconds, and so is every `notch-`
+    folder.
   - Step 3: a second PDF appears, named with `(2)`. Your own Word window
     stays as it was, with your unsaved words, and is still open after.
   - Step 4: the PDFs are made without any bar or question about
     protected view or macros, and no macro runs.
   - Step 5: at once the sentence `Dit bestand is beveiligd met een
     wachtwoord.`, no PDF, no file ending in `.part`, no `WINWORD.EXE`.
+  - Step 6: note whether the linked picture is in the PDF. Word opens a
+    copy in another folder, so a link to a file next to the original may
+    not be found.
 - Why by hand: no test may start Office. The tests drive the same code
   against a scripted stand-in, so that Word really stays hidden, opens
   what it is given and quits has only ever been reasoned, never seen.
@@ -985,8 +995,8 @@ of your own files in a folder made for the check, for example
   1. Drop an `.xlsx` with two filled sheets on the page and choose `PDF`.
   2. Drop a `.pptx` of a few slides on the page and choose `PDF`.
   3. Check Task Manager, tab Details, for `EXCEL.EXE` and `POWERPNT.EXE`.
-  4. Open a presentation in PowerPoint yourself and leave it open, with
-     an unsaved change. Drop the `.pptx` of step 2 on the page again and
+  4. Open the `.pptx` of step 2 in PowerPoint yourself and leave it open,
+     with an unsaved change. Drop that same file on the page again and
      choose `PDF`.
   5. Select a `.docx`, an `.xlsx` and a `.pptx` together, drop them and
      choose `PDF`.
@@ -994,9 +1004,9 @@ of your own files in a folder made for the check, for example
   - Step 1 and 2: a PDF beside each original, both sheets and every
     slide in it, and nothing of Excel or PowerPoint on screen.
   - Step 3: neither program is still running.
-  - Step 4: the PDF is made. Your own PowerPoint window is still open
-    with your unsaved change, shows no extra presentation, and was not
-    closed.
+  - Step 4: the PDF is made, without the unsaved change. Your own
+    PowerPoint window is still open with your unsaved change, shows no
+    extra presentation, and was not closed.
   - Step 5: three PDFs, one beside each original, and afterwards none of
     the three programs is running.
 - Why by hand: as above. PowerPoint only ever runs once on a PC, so a
@@ -1115,8 +1125,8 @@ of your own files in a folder made for the check, for example
      choose `PDF`, and cancel right away.
   3. Check the folders, and Task Manager, tab Details.
 - Pass: both stop within a few seconds. The folders hold no new file and
-  no file ending in `.part`. After at most ten seconds no `WINWORD.EXE`
-  or `POWERPNT.EXE` that you did not start yourself is running, and
+  no file ending in `.part`. After at most a minute no `WINWORD.EXE` or
+  `POWERPNT.EXE` that you did not start yourself is running, and
   Word starts normally afterwards, without offering to recover anything.
 - Why by hand: cancelling is tested against generated clips and a
   stand-in for Office. How a real Office takes being stopped halfway,

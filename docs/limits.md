@@ -69,3 +69,14 @@ used.
 Instead Notch shows only what these tools report to it themselves, such as
 a session and a question that waits for you. It does not read their
 private files and does not take over their status line.
+
+## Converting a video does not use the graphics card
+
+The encoders of graphics cards refuse small and unusual sizes, and a test
+program that used one often failed to close, so Notch lets the processor
+do this work, which takes longer on a long video.
+
+## A video does not become a GIF
+
+Windows has no part of its own that makes a good moving GIF out of a
+video, so Notch offers MP4 and the sound of the video instead.
