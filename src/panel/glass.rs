@@ -20,7 +20,7 @@
 
 use std::rc::Rc;
 
-use super::presenter::{Frame, LayeredPresenter, Presenter};
+use super::presenter::{Drawing, Frame, LayeredPresenter, Presenter};
 use crate::look::{Chooser, Look};
 use crate::platform::backdrop::{Backdrop, Pane, Queue};
 use crate::platform::px::PxRect;
@@ -83,10 +83,10 @@ impl GlassPresenter {
         })
     }
 
-    fn glass(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
+    fn glass(&mut self, window: WindowId, frame: &Frame, content: &mut Drawing<'_>) -> Result<()> {
         self.back(window, frame)?;
         self.picture.wear(Look::Glass);
-        self.picture.present(window, frame)
+        self.picture.present(window, frame, content)
     }
 
     /// Puts the blur behind the glass part of this frame.
@@ -107,9 +107,14 @@ impl GlassPresenter {
 }
 
 impl Presenter for GlassPresenter {
-    fn present(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
+    fn present(
+        &mut self,
+        window: WindowId,
+        frame: &Frame,
+        content: &mut Drawing<'_>,
+    ) -> Result<()> {
         if self.chooser.look() == Look::Glass {
-            if self.glass(window, frame).is_ok() {
+            if self.glass(window, frame, content).is_ok() {
                 return Ok(());
             }
             // This same frame is solid then.
@@ -118,7 +123,7 @@ impl Presenter for GlassPresenter {
         self.blur = None;
         self.before = None;
         self.picture.wear(Look::Solid);
-        self.picture.present(window, frame)
+        self.picture.present(window, frame, content)
     }
 
     fn release(&mut self) {

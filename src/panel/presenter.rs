@@ -31,10 +31,17 @@ pub struct Frame {
     pub catch: Option<Rect>,
 }
 
+/// Draws what is on the shell, on top of it. It is told whether the canvas
+/// is a new one: pictures that were handed to an earlier canvas cannot be
+/// drawn on it.
+pub type Drawing<'a> = dyn FnMut(&Canvas<'_>, bool) -> Result<()> + 'a;
+
 /// Puts frames on screen.
 pub trait Presenter {
-    /// Shows `frame` in `window`, moving and resizing it to fit.
-    fn present(&mut self, window: WindowId, frame: &Frame) -> Result<()>;
+    /// Shows `frame` in `window`, moving and resizing it to fit, with
+    /// `content` drawn on the shell.
+    fn present(&mut self, window: WindowId, frame: &Frame, content: &mut Drawing<'_>)
+    -> Result<()>;
 
     /// Lets go of everything that was only needed to draw. Called when the
     /// panel is hidden; the next frame builds it again.
@@ -80,9 +87,10 @@ impl LayeredPresenter {
         self.surface.as_ref()?.opacity_at(x, y)
     }
 
-    /// The surface for this frame: the one from the last frame when it
-    /// still fits, a new one otherwise.
-    fn surface_for(&mut self, frame: &Frame) -> Result<&Surface> {
+    /// Makes sure there is a surface for this frame: the one from the last
+    /// frame when it still fits, a new one otherwise. Returns whether it is
+    /// a new one.
+    fn renew_surface(&mut self, frame: &Frame) -> Result<bool> {
         let fits = self.scale == frame.scale
             && self
                 .surface
@@ -92,20 +100,23 @@ impl LayeredPresenter {
             // The old one goes first, so the two never exist side by side.
             self.surface = None;
             self.scale = frame.scale;
+            self.surface = Some(Surface::new(&self.factory, frame.size, frame.scale)?);
         }
-        match &mut self.surface {
-            Some(surface) => Ok(surface),
-            empty => Ok(empty.insert(Surface::new(&self.factory, frame.size, frame.scale)?)),
-        }
+        Ok(!fits)
     }
 }
 
 impl Presenter for LayeredPresenter {
-    fn present(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
+    fn present(
+        &mut self,
+        window: WindowId,
+        frame: &Frame,
+        content: &mut Drawing<'_>,
+    ) -> Result<()> {
         let geometry = frame.shell;
         let catch = frame.catch;
         let origin = frame.origin;
-        self.surface_for(frame)?;
+        let is_new = self.renew_surface(frame)?;
         let Some(surface) = &self.surface else {
             return Ok(());
         };
@@ -117,7 +128,8 @@ impl Presenter for LayeredPresenter {
             match (self.look, &self.grain) {
                 (Look::Glass, Some(grain)) => shell::paint_glass(canvas, &geometry, grain),
                 _ => shell::paint(canvas, &geometry),
-            }
+            }?;
+            content(canvas, is_new)
         })?;
         surface.show_on(window, origin)
     }

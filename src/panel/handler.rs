@@ -205,7 +205,10 @@ impl Core {
         let Ok(mut presenter) = self.presenter.try_borrow_mut() else {
             return;
         };
-        if presenter.present(window, frame).is_err() {
+        if presenter
+            .present(window, frame, &mut |_, _| Ok(()))
+            .is_err()
+        {
             // Whatever broke, the next frame starts from nothing.
             presenter.release();
             return;

@@ -6,9 +6,12 @@ use windows::Win32::Foundation::E_FAIL;
 
 use super::*;
 use crate::dev::desktop::IsolatedDesktop;
+use crate::geometry::{Point, Step};
 use crate::look::Facts;
 use crate::platform::window::{Class, Handler, Message, Window};
+use crate::render::Canvas;
 use crate::settings::appearance::Surface;
+use crate::theme::palette::DARK;
 
 /// A blur that writes down what is asked of it and fails when told.
 #[derive(Default)]
@@ -81,7 +84,9 @@ impl Handler for Silent {
 }
 
 fn present(presenter: &mut GlassPresenter, window: WindowId, shell: ShellGeometry) {
-    presenter.present(window, &frame(shell)).unwrap();
+    presenter
+        .present(window, &frame(shell), &mut |_, _| Ok(()))
+        .unwrap();
 }
 
 #[test]
@@ -159,8 +164,44 @@ fn a_picture_that_cannot_be_shown_is_a_failure_of_glass_too() {
     let (mut presenter, chooser) = scripted(&journal);
     let nowhere = WindowId::from_raw(0);
     let shell = ShellGeometry::open(40.0);
-    // The solid picture has no window to go to either.
-    assert!(presenter.present(nowhere, &frame(shell)).is_err());
+    let mut looks = Vec::new();
+    let shown = presenter.present(nowhere, &frame(shell), &mut |_, _| {
+        looks.push(chooser.look());
+        Ok(())
+    });
+    // The solid picture has no window to go to either. What stands on it
+    // was drawn on both, each time in its own colours.
+    assert!(shown.is_err());
+    assert_eq!(looks, [Look::Glass, Look::Solid]);
     assert_eq!(chooser.look(), Look::Solid);
     assert_eq!(*journal.told.borrow(), ["make", "show", "gone"]);
+}
+
+#[test]
+fn what_stands_on_the_panel_is_on_the_solid_frame_that_takes_over() {
+    // Beside the shell, where nothing but the content can be.
+    let corner = Point::new(0.0, 200.0);
+    let edges = [(20.0, 200.0), (20.0, 220.0), (0.0, 220.0)];
+    let edges = edges.map(|(x, y)| Step::Line(Point::new(x, y)));
+    with_window(|window| {
+        let journal = Rc::new(Journal::default());
+        let (mut presenter, chooser) = scripted(&journal);
+        let draw = |presenter: &mut GlassPresenter, mark: bool| {
+            let mut looks = Vec::new();
+            let shell = frame(ShellGeometry::open(40.0));
+            let mut content = |canvas: &Canvas<'_>, _: bool| {
+                looks.push(chooser.look());
+                match mark {
+                    true => canvas.fill_path(corner, &edges, DARK.text),
+                    false => Ok(()),
+                }
+            };
+            presenter.present(window, &shell, &mut content).unwrap();
+            (looks, presenter.picture.opacity_at(10, 210).unwrap() > 0)
+        };
+        assert_eq!(draw(&mut presenter, false), (vec![Look::Glass], false));
+        journal.broken.set(true);
+        // Glass failed before anything was drawn on it: once, and solid.
+        assert_eq!(draw(&mut presenter, true), (vec![Look::Solid], true));
+    });
 }
