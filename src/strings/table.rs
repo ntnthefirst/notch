@@ -809,6 +809,23 @@ texts! {
     /// The files selected in Explorer. Followed by the code Windows gave.
     SelectionUnread => "De selectie in Verkenner lezen lukt niet.",
         "The selection in Explorer could not be read.";
+    /// The names of the pages: the tooltips of the page switcher, and the
+    /// list of pages in the settings.
+    PageHome => "Start", "Home";
+    PageCalendar => "Agenda", "Calendar";
+    PageMedia => "Media", "Media";
+    /// The page with the files that were dragged to the notch.
+    PageTray => "Bestanden", "Files";
+    PageClipboard => "Klembord", "Clipboard";
+    PageNotes => "Notities", "Notes";
+    PageCalls => "Gesprekken", "Calls";
+    PageNotifications => "Meldingen", "Notifications";
+    PageAi => "AI", "AI";
+    PageWidgets => "Widgets", "Widgets";
+    PageFocus => "Focus", "Focus";
+    /// What a screen reader calls the row of page icons.
+    PageSwitcher => "Pagina's", "Pages";
+
     /// The days of the week from Monday: as one letter, as the short form
     /// of a calendar, and in full. Words separated by a space.
     WeekdayLetters => "m d w d v z z", "M T W T F S S";
@@ -837,4 +854,54 @@ texts! {
     TimeAllDay => "Hele dag", "All day";
     /// Before the time at which something ends: "tot 15:00".
     TimeUntil => "tot", "until";
+
+    /// What a screen reader calls the small notch: using it opens the
+    /// panel.
+    SmallOpen => "Notch openen", "Open Notch";
+    /// What a screen reader calls the bar that shows the volume on the
+    /// small notch while the wheel changes it.
+    SmallVolume => "Volume", "Volume";
+
+    /// The home page while no app plays anything.
+    MediaNothing => "Er speelt niets", "Nothing playing";
+    MediaNothingHint => "Zet iets op.", "Put something on.";
+    /// What a screen reader calls the zone with what plays.
+    MediaNowPlaying => "Speelt nu", "Now playing";
+    /// In place of the title of something that plays without saying what
+    /// it is.
+    MediaUntitled => "Zonder titel", "Untitled";
+    /// What a screen reader calls the mark of the app that plays.
+    MediaSource => "Speelt in", "Playing in";
+    /// The buttons that steer what plays.
+    MediaPrevious => "Vorige", "Previous";
+    MediaPlay => "Afspelen", "Play";
+    MediaPause => "Pauzeren", "Pause";
+    MediaNext => "Volgende", "Next";
+
+    /// The home page while there is no calendar at all.
+    CalendarNone => "Geen agenda", "No calendar";
+    CalendarNoneHint => "Voeg er een toe bij Instellingen.", "Add one in Settings.";
+    /// The home page while the calendars are fetched for the first time.
+    CalendarLoading => "Agenda laden", "Loading calendar";
+    /// The home page when nothing is left in the calendar this week.
+    CalendarNothingThisWeek => "Niets meer deze week", "Nothing else this week";
+
+    /// Above the clock on the tile of the home page.
+    TileToday => "Vandaag", "Today";
+    /// Above a meeting that is about to start, and one that has started.
+    TileMeetingSoon => "Zo meteen", "Coming up";
+    TileMeetingStarted => "Begonnen", "Started";
+    /// Above a call that is going on.
+    TileCall => "In gesprek", "On a call";
+    /// Above a countdown.
+    TileTimer => "Timer", "Timer";
+    /// Under the time left of a session or a countdown that is paused.
+    TilePaused => "Gepauzeerd", "Paused";
+    /// Under a call whose camera is on.
+    TileCameraOn => "Camera aan", "Camera on";
+    /// Button on the tile of a meeting. Its tooltip names the service.
+    MeetingJoin => "Deelnemen", "Join";
+    /// Button on the tile of a call: brings the app of the call to the
+    /// front.
+    CallReturn => "Naar gesprek", "Back to call";
 }

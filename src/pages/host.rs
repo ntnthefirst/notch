@@ -1,0 +1,182 @@
+//! The host of the pages: which pages there are and in what order, the
+//! one that is open, the strip they are swiped along, the page switcher,
+//! and the keyboard between them. The window draws the shell and calls
+//! the host for what is on it.
+
+mod book;
+mod draw;
+mod focus;
+mod input;
+mod intents;
+mod keyboard;
+mod strip;
+mod switcher;
+mod wheel;
+
+use super::context::Context;
+use super::page::{PageId, Want, Wants};
+use super::shared::Placements;
+use super::small::Small;
+use super::smart::Ranking;
+use crate::render::Result;
+use crate::settings::pages::Pages as PageSettings;
+use crate::ui::Kit;
+use book::Book;
+use focus::Memory;
+use strip::Strip;
+use wheel::Swipe;
+
+pub use book::{Factory, SHELF};
+pub use draw::Between;
+
+/// What the host drew last, which is what the user acts on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Face {
+    /// Nothing: the notch is hidden.
+    Hidden,
+    Small,
+    /// The notch is growing or shrinking between small and open.
+    Between,
+    Open,
+}
+
+pub struct Host {
+    kit: Kit,
+    book: Book,
+    strip: Strip,
+    small: Small,
+    /// What the small notch shows, kept so it does not flicker.
+    ranking: Ranking,
+    face: Face,
+    /// The shared elements of the small notch and of the open panel, as
+    /// each placed them in its last frame.
+    small_placed: Placements,
+    open_placed: Placements,
+    focus: Memory,
+    /// Whether Shift was held when the main button went down.
+    shift: bool,
+    /// The window lost the keyboard to another app, and the user has not
+    /// touched the panel since: it is not asked back.
+    blurred: bool,
+    /// Whom the turning of the wheel that is going on belongs to.
+    swipe: Swipe,
+}
+
+impl Host {
+    /// A host with every page there is.
+    pub fn new() -> Result<Self> {
+        Self::with_pages(SHELF)
+    }
+
+    /// A host with the pages of `shelf` only.
+    pub fn with_pages(shelf: &[(PageId, Factory)]) -> Result<Self> {
+        let book = Book::new(shelf);
+        let mut strip = Strip::default();
+        strip.recount(book.order().len());
+        Ok(Self {
+            kit: Kit::new()?,
+            book,
+            strip,
+            small: Small::default(),
+            ranking: Ranking::default(),
+            face: Face::Hidden,
+            small_placed: Placements::default(),
+            open_placed: Placements::default(),
+            focus: Memory::default(),
+            shift: false,
+            blurred: false,
+            swipe: Swipe::default(),
+        })
+    }
+
+    /// Takes over which pages show and in what order, from the settings.
+    /// The page that is open stays open when it is still among them.
+    pub fn set_pages(&mut self, settings: &PageSettings) {
+        let open = self.current();
+        if !self.book.arrange(settings) {
+            return;
+        }
+        self.strip.recount(self.book.order().len());
+        if let Some(index) = open.and_then(|page| self.book.index_of(page)) {
+            self.strip.jump(index);
+        }
+    }
+
+    /// Follows the text size setting of Windows: 1.0 for 100%.
+    pub fn set_text_scale(&self, factor: f32) {
+        self.kit.typesetter().set_text_scale(factor);
+    }
+
+    /// The kit the host draws with: its frame says what is on screen,
+    /// for a screen reader, and its interaction where the keyboard is.
+    pub const fn kit(&self) -> &Kit {
+        &self.kit
+    }
+
+    /// The pages of the switcher, in order.
+    pub fn pages(&self) -> &[PageId] {
+        self.book.order()
+    }
+
+    /// The page that is open, or that the panel opens on.
+    pub fn current(&self) -> Option<PageId> {
+        self.book.at(self.strip.current())
+    }
+
+    /// Chooses the page the panel opens on: `page`, or the first one.
+    /// Call it before the first frame of the panel opening.
+    pub fn open(&mut self, page: Option<PageId>) {
+        let index = page.and_then(|page| self.book.index_of(page));
+        self.strip.jump(index.unwrap_or(0));
+        self.focus.clear();
+        if let Some(page) = self.current() {
+            self.focus.expect(page);
+        }
+        self.blurred = false;
+    }
+
+    /// The notch is gone from the screen: every page is let go of, and
+    /// with it every picture and every layout that was kept.
+    pub fn hide(&mut self) {
+        self.close_pages();
+        self.small.reset();
+        self.ranking.reset();
+        self.small_placed.clear();
+        self.kit.interaction_mut().reset();
+        self.kit.release();
+        self.face = Face::Hidden;
+    }
+
+    /// The panel is no longer open: its pages leave and are dropped, with
+    /// what the user left in them.
+    fn close_pages(&mut self) {
+        self.book.close();
+        self.open_placed.clear();
+        self.focus.clear();
+        self.swipe = Swipe::default();
+        self.strip.jump(0);
+    }
+
+    /// What the app has to keep going for what is on screen. Ask after
+    /// every frame and after all input, and act on what changed.
+    pub fn wants(&self, cx: &Context<'_>) -> Wants {
+        let small = Small::wants(&self.ranking.small(cx));
+        match self.face {
+            Face::Hidden => Wants::NONE,
+            Face::Small => small,
+            Face::Open => self.open_wants(cx),
+            Face::Between => small.and(self.open_wants(cx)),
+        }
+    }
+
+    fn open_wants(&self, cx: &Context<'_>) -> Wants {
+        let wants = self.book.wants(cx);
+        if self.blurred {
+            wants.without(Want::Keyboard)
+        } else if self.has_use_for_keyboard() {
+            wants.with(Want::Keyboard)
+        } else {
+            wants
+        }
+    }
+}

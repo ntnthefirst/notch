@@ -10,9 +10,22 @@
 //! input. `docs/pages.md` is the guide to building a page.
 
 pub mod context;
+pub mod effect;
 pub mod format;
+pub mod host;
+pub mod input;
 pub mod layout;
+pub mod page;
+pub mod shared;
+pub mod small;
 pub mod smart;
 pub mod text;
+pub mod typing;
 
 pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
+pub use effect::{Copied, Effect, Link, Reply};
+pub use host::{Between, Host};
+pub use input::{Input, Loose, Wheel};
+pub use page::{Page, PageId, Want, Wants, icon, title};
+pub use shared::{ARTWORK, Place, SharedId};
+pub use typing::{TextEdit, Typing};

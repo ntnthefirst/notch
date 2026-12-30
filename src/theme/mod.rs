@@ -38,6 +38,7 @@ pub mod scene;
 pub mod sheet;
 pub mod shelf;
 pub mod shell;
+pub mod small;
 pub mod smart;
 pub mod system;
 pub mod tray;

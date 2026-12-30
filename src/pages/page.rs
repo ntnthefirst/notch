@@ -1,0 +1,197 @@
+//! What a page is: its identity, and what the host asks of it.
+
+use super::context::Context;
+use super::effect::Reply;
+use super::input::Loose;
+use super::shared::Place;
+use crate::icons::Icon;
+use crate::render::Result;
+use crate::strings::Text;
+use crate::ui::{Action, Id, Ui};
+
+/// Which page: the same name the settings keep the order of the pages
+/// under.
+pub use crate::settings::pages::Page as PageId;
+
+/// The name of a page, for its tooltip in the page switcher and for the
+/// list of pages in the settings.
+pub const fn title(page: PageId) -> Text {
+    match page {
+        PageId::Home => Text::PageHome,
+        PageId::Calendar => Text::PageCalendar,
+        PageId::Media => Text::PageMedia,
+        PageId::Tray => Text::PageTray,
+        PageId::Clipboard => Text::PageClipboard,
+        PageId::Notes => Text::PageNotes,
+        PageId::Calls => Text::PageCalls,
+        PageId::Notifications => Text::PageNotifications,
+        PageId::Ai => Text::PageAi,
+        PageId::Widgets => Text::PageWidgets,
+        PageId::Focus => Text::PageFocus,
+    }
+}
+
+/// The icon of a page. Each has a filled drawing, which the page
+/// switcher shows for the page that is open.
+pub const fn icon(page: PageId) -> Icon {
+    match page {
+        PageId::Home => Icon::Home,
+        PageId::Calendar => Icon::Calendar,
+        PageId::Media => Icon::Music,
+        PageId::Tray => Icon::Tray,
+        PageId::Clipboard => Icon::Clipboard,
+        PageId::Notes => Icon::Note,
+        PageId::Calls => Icon::Call,
+        PageId::Notifications => Icon::Bell,
+        PageId::Ai => Icon::Ai,
+        PageId::Widgets => Icon::Widgets,
+        PageId::Focus => Icon::Focus,
+    }
+}
+
+/// The element that holds everything `page` draws. The host tells by it
+/// whose an element is.
+pub(super) const fn group_id(page: PageId) -> Id {
+    Id::new("page").child(page.code())
+}
+
+/// Something the app keeps going only while a page that wants it is on
+/// screen. New wants are added here, at the end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Want {
+    /// The keyboard, taken from the app in front and given back when it
+    /// is no longer wanted. The host wants it by itself while a text
+    /// field has the focus or the focus ring shows; a page wants it only
+    /// when it takes typing without a click first.
+    Keyboard,
+    /// The picture of what plays, read and scaled.
+    Artwork,
+    /// The bars of the waveform, from the sound that plays.
+    Waveform,
+    /// The calendars over the days around today, as an agenda.
+    Agenda,
+}
+
+impl Want {
+    const fn bit(self) -> u32 {
+        1 << self as u32
+    }
+}
+
+/// What the pages on screen want together.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Wants(u32);
+
+impl Wants {
+    pub const NONE: Self = Self(0);
+
+    #[must_use]
+    pub const fn with(self, want: Want) -> Self {
+        Self(self.0 | want.bit())
+    }
+
+    #[must_use]
+    pub const fn without(self, want: Want) -> Self {
+        Self(self.0 & !want.bit())
+    }
+
+    pub const fn has(self, want: Want) -> bool {
+        self.0 & want.bit() != 0
+    }
+
+    /// Everything either of the two wants.
+    #[must_use]
+    pub const fn and(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+}
+
+/// One page of the open panel.
+///
+/// A page is drawn anew for every frame from the models it is lent, and
+/// keeps only what belongs to the view: a scroll position, a selection,
+/// an editor. It never calls Windows; what has to happen outside it
+/// leaves as an [`Effect`](super::Effect).
+pub trait Page {
+    fn id(&self) -> PageId;
+
+    /// Draws the page in `place.area()` with the elements of the kit.
+    /// Called for every frame the page is on screen, and for nothing
+    /// else: ask for the next frame with `ui.animate()` or `ui.wake_at()`
+    /// when the page changes by itself.
+    fn draw(&mut self, ui: &mut Ui<'_>, place: &mut Place<'_>, cx: &Context<'_>) -> Result<()>;
+
+    /// The user did something to an element this page drew.
+    fn act(&mut self, action: Action, cx: &Context<'_>, reply: &mut Reply<'_>) {
+        let _ = (action, cx, reply);
+    }
+
+    /// Something no element took: a key, typed text, the wheel. Returns
+    /// whether the page used it. What it leaves goes to the host, which
+    /// turns pages with the arrow keys and with a sideways wheel, and
+    /// closes the panel on Escape.
+    fn loose(&mut self, input: Loose, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
+        let _ = (input, cx, reply);
+        false
+    }
+
+    /// The control that has the keyboard when the page opens, for a page
+    /// the user opens to type or to search. A page the user comes back
+    /// to while the panel is open has the focus where it was left.
+    fn first_focus(&self) -> Option<Id> {
+        None
+    }
+
+    /// The page comes on screen.
+    fn shown(&mut self, cx: &Context<'_>) {
+        let _ = cx;
+    }
+
+    /// The page left the screen: another page took its place, or the
+    /// panel closed. It lets go of everything large. View state may stay:
+    /// the host drops the page itself when the panel closes.
+    fn hidden(&mut self) {}
+
+    /// What the app has to keep going while this page is on screen.
+    fn wants(&self, cx: &Context<'_>) -> Wants {
+        let _ = cx;
+        Wants::NONE
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::strings::Lang;
+
+    #[test]
+    fn every_page_has_a_name_in_both_languages_and_a_filled_icon() {
+        for page in PageId::ALL {
+            for lang in Lang::ALL {
+                assert!(!title(*page).get(lang).is_empty(), "{page:?}");
+            }
+            assert!(icon(*page).has_filled(), "{page:?}");
+        }
+    }
+
+    #[test]
+    fn no_two_pages_share_a_name_or_an_icon() {
+        for (index, page) in PageId::ALL.iter().enumerate() {
+            for other in &PageId::ALL[index + 1..] {
+                assert_ne!(title(*page), title(*other), "{page:?} and {other:?}");
+                assert_ne!(icon(*page), icon(*other), "{page:?} and {other:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn wants_add_up() {
+        let home = Wants::NONE.with(Want::Artwork).with(Want::Agenda);
+        let small = Wants::NONE.with(Want::Waveform);
+        let both = home.and(small);
+        assert!(both.has(Want::Artwork) && both.has(Want::Waveform) && both.has(Want::Agenda));
+        assert!(!home.has(Want::Waveform));
+        assert_eq!(both.without(Want::Waveform), home);
+        assert_eq!(Wants::NONE.and(Wants::NONE), Wants::default());
+    }
+}
