@@ -133,3 +133,7 @@ Once the user said no to reading notifications, Windows does not ask again.
 
 Instead the notifications page says that reading is off and offers to look
 again after the user switched it on in Windows Settings.
+
+## Checklist items that do not fit
+
+Checklist items that do not fit on a card cannot be ticked from the page.
