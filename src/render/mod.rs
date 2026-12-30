@@ -9,6 +9,7 @@ mod convert;
 mod factory;
 mod path;
 mod shape;
+pub mod text;
 
 pub use canvas::{Canvas, draw};
 pub use factory::Factory;
