@@ -63,6 +63,10 @@ pub const SEARCH_WINDOW_BYTES: usize = 4 * 1024;
 /// larger one is not kept, so that looking at it cannot exhaust memory.
 pub const PICTURE_MAX_PIXELS: usize = 7680 * 2160;
 
+/// Rows of a picture that are converted at a time. Keeps the memory for a
+/// conversion at one strip instead of one whole picture.
+pub const PICTURE_STRIP_ROWS: u32 = 64;
+
 /// Files one copy holds at most. A larger selection is not kept.
 pub const FILES_MAX: usize = 2_000;
 

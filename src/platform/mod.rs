@@ -32,6 +32,8 @@ pub mod module;
 pub mod notification_listener;
 pub mod notify_icon;
 pub mod pdf;
+pub mod picture;
+pub mod png;
 pub mod popup_menu;
 pub mod power;
 pub mod process;
