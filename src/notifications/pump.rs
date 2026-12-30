@@ -35,7 +35,7 @@ pub trait Source {
     fn fetch(&self) -> Result<Vec<Notification>, ListenError>;
 
     /// Asks to be told of every change. `None` when Windows refuses.
-    fn subscribe(&self, on_change: Box<dyn Fn() + Send>) -> Option<Self::Subscription>;
+    fn subscribe(&self, on_change: Box<dyn Fn() + Send + Sync>) -> Option<Self::Subscription>;
 }
 
 /// Something the host should know.

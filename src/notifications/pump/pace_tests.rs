@@ -5,9 +5,10 @@
 use std::time::Instant;
 
 use super::tests::{
-    CALM, EVENT, Fake, PATIENCE, REFRESH, TIMER, Timed, notes, pump_for, watcher_for,
+    CALM, EVENT, PATIENCE, REFRESH, TIMER, Timed, list, notes, pump_for, watcher_for,
 };
 use super::*;
+use crate::notifications::inbox::fake::FakeInbox;
 use crate::theme::notifications as tuning;
 
 const SLOW: Option<u64> = Some(tuning::POLL_HIDDEN_MS);
@@ -20,8 +21,8 @@ fn round_at(timed: &mut Timed, now_ms: u64) -> Round {
 
 #[test]
 fn nothing_is_read_while_notifications_are_switched_off() {
-    let fake = Fake::new(Access::Allowed, true);
-    fake.list(&[1]);
+    let fake = FakeInbox::new(Access::Allowed, true);
+    list(&fake, &[1]);
     let mut pump = pump_for(&fake, Demand::Off);
     // What the user allowed is still told: a settings page shows it.
     let round = pump.round(TIMER);
@@ -38,8 +39,8 @@ fn nothing_is_read_while_notifications_are_switched_off() {
 
 #[test]
 fn switching_on_starts_the_reading_and_off_stops_it() {
-    let fake = Fake::new(Access::Allowed, false);
-    fake.list(&[1]);
+    let fake = FakeInbox::new(Access::Allowed, false);
+    list(&fake, &[1]);
     let mut pump = pump_for(&fake, Demand::Off);
     pump.round(TIMER);
 
@@ -64,21 +65,21 @@ fn switching_on_starts_the_reading_and_off_stops_it() {
 
 #[test]
 fn the_reports_are_asked_for_again_at_every_start() {
-    let fake = Fake::new(Access::Allowed, false);
+    let fake = FakeInbox::new(Access::Allowed, false);
     let mut pump = pump_for(&fake, Demand::Hidden);
     assert_eq!(pump.round(TIMER).wait_ms, SLOW);
     assert_eq!(fake.subscriptions(), 1);
 
     // Windows has come to give them by the time notifications are
     // switched on again, and from the first report on they are used.
-    fake.set(|state| state.reports = true);
+    fake.give_reports(true);
     pump.pump.set_demand(Demand::Off);
     pump.round(TIMER);
     pump.pump.set_demand(Demand::Hidden);
     assert_eq!(pump.round(TIMER).wait_ms, SLOW);
     assert_eq!(fake.subscriptions(), 2);
 
-    fake.list(&[1]);
+    list(&fake, &[1]);
     let round = pump.round(EVENT);
     assert_eq!(round.updates, [notes(&[1])]);
     assert_eq!(round.wait_ms, Some(tuning::SAFETY_POLL_MS));
@@ -86,7 +87,7 @@ fn the_reports_are_asked_for_again_at_every_start() {
 
 #[test]
 fn out_of_sight_the_looks_are_slow() {
-    let fake = Fake::new(Access::Allowed, false);
+    let fake = FakeInbox::new(Access::Allowed, false);
     let mut pump = pump_for(&fake, Demand::Hidden);
     for look in 1..=4 {
         assert_eq!(pump.round(TIMER).wait_ms, SLOW);
@@ -98,7 +99,7 @@ fn out_of_sight_the_looks_are_slow() {
 
 #[test]
 fn a_round_before_its_time_reads_nothing() {
-    let fake = Fake::new(Access::Allowed, false);
+    let fake = FakeInbox::new(Access::Allowed, false);
     let mut pump = pump_for(&fake, Demand::Shown);
     assert_eq!(round_at(&mut pump, 10_000).wait_ms, CALM);
     let early = round_at(&mut pump, 11_000);
@@ -111,14 +112,14 @@ fn a_round_before_its_time_reads_nothing() {
 
 #[test]
 fn opening_the_panel_looks_when_the_list_is_old_and_hiding_it_never_does() {
-    let fake = Fake::new(Access::Allowed, false);
-    fake.list(&[1]);
+    let fake = FakeInbox::new(Access::Allowed, false);
+    list(&fake, &[1]);
     let mut pump = pump_for(&fake, Demand::Hidden);
     assert_eq!(round_at(&mut pump, 0).wait_ms, SLOW);
 
     // Five seconds on the panel opens. The list is older than it may be
     // on screen, so it is read now and not in ten seconds.
-    fake.list(&[1, 2]);
+    list(&fake, &[1, 2]);
     pump.pump.set_demand(Demand::Shown);
     let opened = round_at(&mut pump, 5_000);
     assert_eq!(opened.updates, [notes(&[1, 2])]);
@@ -142,8 +143,8 @@ fn opening_the_panel_looks_when_the_list_is_old_and_hiding_it_never_does() {
 
 #[test]
 fn a_report_or_a_refresh_does_not_wait_for_its_turn() {
-    let fake = Fake::new(Access::Allowed, false);
-    fake.list(&[1]);
+    let fake = FakeInbox::new(Access::Allowed, false);
+    list(&fake, &[1]);
     let mut pump = pump_for(&fake, Demand::Hidden);
     round_at(&mut pump, 0);
 
@@ -158,8 +159,8 @@ fn a_report_or_a_refresh_does_not_wait_for_its_turn() {
 
 #[test]
 fn the_thread_reads_nothing_until_notifications_are_switched_on() {
-    let fake = Fake::new(Access::Allowed, false);
-    fake.list(&[1]);
+    let fake = FakeInbox::new(Access::Allowed, false);
+    list(&fake, &[1]);
     let (watcher, received) = watcher_for(&fake, Demand::Off);
     assert_eq!(
         received.recv_timeout(PATIENCE),
@@ -180,9 +181,9 @@ fn the_thread_reads_nothing_until_notifications_are_switched_on() {
 #[test]
 fn one_look_asks_once_and_passes_nothing_on_when_nothing_changed() {
     const LOOKS: usize = 2_000;
-    let fake = Fake::new(Access::Allowed, false);
+    let fake = FakeInbox::new(Access::Allowed, false);
     let ids: Vec<u64> = (0..tuning::ITEMS_MAX as u64).collect();
-    fake.list(&ids);
+    list(&fake, &ids);
     let mut pump = pump_for(&fake, Demand::Hidden);
     assert_eq!(pump.round(TIMER).updates.len(), 2);
 

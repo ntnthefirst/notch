@@ -2,9 +2,10 @@
 //!
 //! Nothing here touches Windows. [`Center`] groups what Windows lists by
 //! app for the page; the host passes the list in. [`pump`] keeps that list
-//! coming from a [`Source`], which the platform layer implements. Nothing
-//! is written to disk.
+//! coming from a [`Source`], which the platform layer implements. [`inbox`]
+//! is where the app gets it. Nothing is written to disk.
 
+pub mod inbox;
 pub mod item;
 pub mod launch;
 pub mod model;

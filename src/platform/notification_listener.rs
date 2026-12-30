@@ -87,7 +87,7 @@ impl Listener {
         operation.SetCompleted(&done).map_err(unavailable)
     }
 
-    fn try_subscribe(&self, on_change: Box<dyn Fn() + Send>) -> Result<Subscription> {
+    fn try_subscribe(&self, on_change: Box<dyn Fn() + Send + Sync>) -> Result<Subscription> {
         type Changed =
             TypedEventHandler<UserNotificationListener, UserNotificationChangedEventArgs>;
         let handler = Changed::new(move |_, _| {
@@ -127,7 +127,7 @@ impl Source for Listener {
             .collect())
     }
 
-    fn subscribe(&self, on_change: Box<dyn Fn() + Send>) -> Option<Subscription> {
+    fn subscribe(&self, on_change: Box<dyn Fn() + Send + Sync>) -> Option<Subscription> {
         self.try_subscribe(on_change).ok()
     }
 }
