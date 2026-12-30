@@ -2,6 +2,7 @@
 
 pub mod calendar;
 pub mod calls;
+pub mod focus;
 pub mod media;
 pub mod notifications;
 pub mod requests;

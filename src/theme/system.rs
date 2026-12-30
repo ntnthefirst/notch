@@ -11,3 +11,6 @@ pub const LAUNCHER_RESULTS_MAX: usize = 8;
 /// Longest app name that is kept, in bytes. Real ones are far shorter;
 /// anything longer is not something to show on a line.
 pub const LAUNCHER_NAME_MAX_BYTES: usize = 256;
+
+/// Most selected files a quick action takes along.
+pub const QUICK_FILES_MAX: usize = 500;
