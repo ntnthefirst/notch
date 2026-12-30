@@ -34,6 +34,9 @@ pub mod message {
     /// The clipboard changed. Arrives once the clipboard port is
     /// subscribed.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_CLIPBOARDUPDATE as CLIPBOARD_CHANGE;
+    /// Something asks the window to close. The window stays; whoever
+    /// subscribes ends the app in order.
+    pub use windows::Win32::UI::WindowsAndMessaging::WM_CLOSE as CLOSE;
     /// The monitors changed: one came or went, or changed its size.
     pub use windows::Win32::UI::WindowsAndMessaging::WM_DISPLAYCHANGE as DISPLAY_CHANGE;
     /// A global shortcut was pressed. The first value is the number it
@@ -54,6 +57,8 @@ pub mod message {
     pub const APP_BAR: u32 = WM_APP + 2;
     /// Another window came to the front.
     pub const FOREGROUND: u32 = WM_APP + 3;
+    /// A helper process sent a request, which waits to be answered.
+    pub const REQUESTS: u32 = WM_APP + 4;
 }
 
 /// The timers of the service window. A timer arrives as `WM_TIMER` with its
@@ -92,6 +97,25 @@ pub fn taskbar_created() -> Result<u32> {
 pub struct Message {
     pub wparam: usize,
     pub lparam: isize,
+}
+
+/// Wakes the service window from another thread: all it can do is queue
+/// one message, without values. Once the window is gone it does nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Waker {
+    // The number of the window. A number may cross threads, and queueing
+    // a message is something Windows allows from any of them.
+    window: isize,
+    message: u32,
+}
+
+impl Waker {
+    pub fn wake(self) {
+        let window = HWND(self.window as *mut std::ffi::c_void);
+        // SAFETY: the call takes plain values and works from any thread;
+        // a window that no longer exists makes it fail, which is fine.
+        let _ = unsafe { PostMessageW(window, self.message, WPARAM(0), LPARAM(0)) };
+    }
 }
 
 type Handler = Rc<RefCell<dyn FnMut(Message)>>;
@@ -190,6 +214,14 @@ impl Handle {
                 WPARAM(values.wparam),
                 LPARAM(values.lparam),
             )
+        }
+    }
+
+    /// A way to say `message` to the window from any thread.
+    pub fn waker(self, message: u32) -> Waker {
+        Waker {
+            window: self.0.0 as isize,
+            message,
         }
     }
 
