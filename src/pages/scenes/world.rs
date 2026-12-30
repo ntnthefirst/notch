@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use super::player;
 use crate::appicons::{Tile, icon_pixels};
+use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
+use crate::calendar::event::ZoneRef;
 use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::dev::sample::{Moment, State, calendar, calls, focus, media};
@@ -14,6 +16,7 @@ use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
 use crate::media::{Controls, Playback, SessionId, Status, Update, source};
 use crate::motion::Pace;
+use crate::pages::calendar::{Listed, Notice, Planner, Standing};
 use crate::pages::media::{Around, Live, Player};
 use crate::pages::{AppMark, CalendarState, Context, Models, Sound, Wall};
 use crate::platform::bitmap::Pixels;
@@ -92,6 +95,12 @@ pub struct World {
     pub trouble: Option<String>,
     pub blind: bool,
     pub live: LiveSample,
+    /// What the calendar page has to tell for a moment.
+    pub notice: Option<Notice<'static>>,
+    /// The months around the moment, for the calendar page.
+    plan: Plan,
+    listed: Vec<Listed>,
+    zone: ZoneRef,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -115,6 +124,7 @@ impl World {
 
     /// The same morning with nothing going on at all, and nothing set up.
     pub fn quiet(lang: Lang) -> Self {
+        let calendar = known(calendar::sample(State::Empty, lang));
         Self {
             lang,
             palette: DARK,
@@ -126,7 +136,11 @@ impl World {
                 volume: 0.42,
                 muted: false,
             }),
-            calendar: known(calendar::sample(State::Empty, lang)),
+            plan: months(&calendar),
+            listed: Vec::new(),
+            zone: ZoneRef::Named(Moment::ZONE.to_owned()),
+            notice: None,
+            calendar,
             calendars: Calendars::None,
             call: None,
             focus: None,
@@ -176,6 +190,8 @@ impl World {
     #[must_use]
     pub fn with_calendar(mut self, state: State) -> Self {
         self.calendar = known(calendar::sample(state, self.lang));
+        self.plan = months(&self.calendar);
+        self.listed = listed(&self.calendar);
         let failure = self.calendar.feeds.iter().find_map(|feed| feed.failure);
         self.calendars = match state {
             State::Empty => Calendars::None,
@@ -310,6 +326,7 @@ impl World {
                 failure,
             },
         };
+        let months = self.plan.agenda();
         let tile = Tile::Icon(player::icon(icon_pixels(APP_MARK, scale)));
         let levels = self.media.as_ref().map(|sample| sample.levels.as_slice());
         let players = self.players(scale);
@@ -343,10 +360,48 @@ impl World {
                     blind: self.blind,
                     live: self.live.lend(),
                 },
+                planner: (self.calendars != Calendars::Loading).then_some(Planner {
+                    agenda: &months,
+                    zone: &self.zone,
+                    order: Moment::entry_context().order,
+                    calendars: &self.listed,
+                    notice: self.notice,
+                }),
             },
         };
         draw(&cx)
     }
+}
+
+/// The first day the calendar page is lent, and how many: the months
+/// around the moment.
+const MONTHS_BEFORE: i32 = -3;
+const DAYS: u32 = 210;
+
+fn months(sample: &calendar::Sample) -> Plan {
+    let first = Moment::DATE.first_of_month().add_months(MONTHS_BEFORE);
+    let store = Arc::new(sample.store.clone());
+    Plan::build(store, &sample.zones, Moment::ZONE, first, DAYS)
+}
+
+/// The calendars that were added, as their feeds stand.
+fn listed(sample: &calendar::Sample) -> Vec<Listed> {
+    let standing = |id: u32| {
+        let feed = sample.feeds.iter().find(|feed| feed.calendar == id);
+        match feed {
+            Some(feed) if feed.state.busy => Standing::Loading,
+            Some(feed) => feed.failure.map_or(Standing::Fresh, Standing::Failed),
+            None => Standing::Fresh,
+        }
+    };
+    let calendars = sample.store.subscriptions().iter();
+    let listed = calendars.map(|calendar| Listed {
+        id: calendar.id,
+        name: calendar.name.clone(),
+        colour: calendar.colour,
+        standing: standing(calendar.id),
+    });
+    listed.collect()
 }
 
 /// Minutes as the milliseconds [`World::at`] takes.

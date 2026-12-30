@@ -1,6 +1,7 @@
 //! The pages the host has: which there are, in what order they stand,
 //! and the ones that live while the panel is open.
 
+use super::super::calendar::Calendar;
 use super::super::context::Context;
 use super::super::home::Home;
 use super::super::media::MediaPage;
@@ -19,6 +20,7 @@ fn make<P: Page + Default + 'static>() -> Box<dyn Page> {
 pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Home, make::<Home>),
     (PageId::Media, make::<MediaPage>),
+    (PageId::Calendar, make::<Calendar>),
 ];
 
 pub(super) struct Book {

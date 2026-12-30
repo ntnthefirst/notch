@@ -43,6 +43,11 @@ pub fn month_short(lang: Lang, date: Date) -> &'static str {
     month(Text::MonthsShort, lang, date)
 }
 
+/// The month of `date` in full: "september", "September".
+pub fn month_long(lang: Lang, date: Date) -> &'static str {
+    month(Text::MonthsLong, lang, date)
+}
+
 /// A number as two digits: the date in a week strip, the parts of a time.
 pub fn two_digits(number: u8) -> String {
     format!("{number:02}")
@@ -67,7 +72,7 @@ pub fn date_long(lang: Lang, date: Date) -> String {
 
 /// A day without its weekday, in full: "24 september".
 pub fn day_month(lang: Lang, date: Date) -> String {
-    format!("{} {}", date.day(), month(Text::MonthsLong, lang, date))
+    format!("{} {}", date.day(), month_long(lang, date))
 }
 
 /// A stretch of time on one day: "10:00 \u{2013} 10:30".

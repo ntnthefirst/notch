@@ -1,6 +1,7 @@
 //! What a page is lent for a frame: the conditions it is drawn under, the
 //! time, the language, and the models of the app, read-only.
 
+use super::calendar::Planner;
 use crate::appicons::Tile;
 use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{DateTime, Timestamp};
@@ -103,6 +104,9 @@ pub struct Models<'a> {
     pub timer: Option<&'a Countdown>,
     /// What only the media page shows.
     pub around: Around<'a>,
+    /// The calendars as the calendar page shows them; `None` until they
+    /// have been read.
+    pub planner: Option<Planner<'a>>,
 }
 
 impl Default for Models<'_> {
@@ -118,6 +122,7 @@ impl Default for Models<'_> {
             focus: None,
             timer: None,
             around: Around::default(),
+            planner: None,
         }
     }
 }

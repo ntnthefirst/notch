@@ -8,6 +8,7 @@
 
 use std::fmt;
 
+use super::calendar::CalendarEffect;
 use super::media::MediaEffect;
 use super::page::PageId;
 use crate::calendar::join::JoinLink;
@@ -46,6 +47,8 @@ pub enum Effect {
     Close,
     /// What only the media page asks for.
     MediaPage(MediaEffect),
+    /// Something in the user's calendars.
+    Calendar(CalendarEffect),
 }
 
 /// Text on its way to the clipboard.

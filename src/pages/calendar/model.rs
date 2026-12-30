@@ -1,0 +1,84 @@
+//! What the calendar page is lent for a frame. The app keeps it up to
+//! date: see `src/app/calendar.rs`.
+
+use std::fmt;
+
+use crate::calendar::agenda::Agenda;
+use crate::calendar::entry::DateOrder;
+use crate::calendar::event::ZoneRef;
+use crate::calendar::sync::Failure;
+
+/// The calendars, as far as the page shows them.
+#[derive(Clone, Copy)]
+pub struct Planner<'a> {
+    /// The days around the one that is looked at. Days outside it are
+    /// still being worked out: the page asks for them with
+    /// [`Look`](super::CalendarEffect::Look).
+    pub agenda: &'a Agenda<'a>,
+    /// The zone the user is in, and how dates are written there: what a
+    /// line that is typed is read against.
+    pub zone: &'a ZoneRef,
+    pub order: DateOrder,
+    /// The calendars that were added by their link.
+    pub calendars: &'a [Listed],
+    pub notice: Option<Notice<'a>>,
+}
+
+/// Counts, and never what is in the calendar.
+impl fmt::Debug for Planner<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Planner")
+            .field("days", &self.agenda.day_count())
+            .field("calendars", &self.calendars)
+            .field("notice", &self.notice)
+            .finish_non_exhaustive()
+    }
+}
+
+/// A calendar that was added by its link. The link itself stays out of
+/// the page.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub id: u32,
+    pub name: String,
+    pub colour: u8,
+    pub standing: Standing,
+}
+
+impl fmt::Debug for Listed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Listed")
+            .field("id", &self.id)
+            .field("standing", &self.standing)
+            .finish_non_exhaustive()
+    }
+}
+
+/// How fetching a calendar stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    /// What is shown is what the calendar had not long ago.
+    Fresh,
+    /// It is being fetched, and nothing of it is there yet.
+    Loading,
+    /// It could not be refreshed: what is shown may be old.
+    Failed(Failure),
+}
+
+/// What the page has to tell for a moment.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Notice<'a> {
+    /// This was deleted, and can still be put back.
+    Deleted(&'a str),
+    /// A change could not be made or kept, in a sentence.
+    Trouble(&'a str),
+}
+
+impl fmt::Debug for Notice<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Deleted(_) => f.write_str("Deleted(..)"),
+            Self::Trouble(sentence) => f.debug_tuple("Trouble").field(sentence).finish(),
+        }
+    }
+}

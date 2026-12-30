@@ -5,6 +5,7 @@
 
 #[cfg(test)]
 pub mod bench;
+mod calendar;
 mod home;
 pub mod media;
 mod panel;
@@ -60,6 +61,45 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         home::contrast_light,
+    ),
+    Scene::new("calendar", OPEN, Axes::LANG, calendar::usual),
+    Scene::new(
+        "calendar-unfolding-early",
+        OPEN,
+        Axes::NONE,
+        calendar::early,
+    ),
+    Scene::new(
+        "calendar-unfolding-halfway",
+        OPEN,
+        Axes::NONE,
+        calendar::halfway,
+    ),
+    Scene::new("calendar-unfolding-late", OPEN, Axes::NONE, calendar::late),
+    Scene::new("calendar-month", OPEN, Axes::LANG, calendar::month),
+    Scene::new("calendar-sliding", OPEN, Axes::NONE, calendar::sliding),
+    Scene::new("calendar-typing", OPEN, Axes::LANG, calendar::typing),
+    Scene::new(
+        "calendar-typing-in-month",
+        OPEN,
+        Axes::LANG,
+        calendar::typing_in_month,
+    ),
+    Scene::new("calendar-event", OPEN, Axes::LANG, calendar::event),
+    Scene::new("calendar-meeting", OPEN, Axes::LANG, calendar::meeting),
+    Scene::new("calendar-deleted", OPEN, Axes::LANG, calendar::deleted),
+    Scene::new("calendar-nothing", OPEN, Axes::LANG, calendar::nothing),
+    Scene::new("calendar-waiting", OPEN, Axes::LANG, calendar::waiting),
+    Scene::new("calendar-failing", OPEN, Axes::LANG, calendar::failing),
+    Scene::new("calendar-busy", OPEN, Axes::LANG, calendar::busy),
+    Scene::new("calendar-text-150", OPEN, Axes::LANG, calendar::text_150),
+    Scene::new("calendar-text-225", OPEN, Axes::LANG, calendar::text_225),
+    Scene::new("calendar-contrast", OPEN, Axes::LANG, calendar::contrast),
+    Scene::new(
+        "calendar-contrast-light",
+        OPEN,
+        Axes::LANG,
+        calendar::contrast_light,
     ),
     Scene::new("media", OPEN, Axes::LANG, media::usual),
     Scene::new("media-all-controls", OPEN, Axes::LANG, media::all_controls),

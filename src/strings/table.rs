@@ -955,4 +955,67 @@ texts! {
     LiveProtected => "Beveiligde video blijft zwart.", "Protected video stays black.";
     /// Button after something failed.
     TryAgain => "Opnieuw proberen", "Try again";
+    /// What a screen reader calls the days of the calendar page.
+    CalendarDays => "Dagen", "Days";
+    /// Unfolds the strip of days into the month, and folds it up again.
+    CalendarUnfold => "Hele maand", "Whole month";
+    CalendarFold => "Alleen de dagen", "Only the days";
+    /// Brings the calendar back to today.
+    CalendarToToday => "Naar vandaag", "Back to today";
+    /// The month before the one that shows, and the one after.
+    CalendarEarlier => "Vorige maand", "Previous month";
+    CalendarLater => "Volgende maand", "Next month";
+    /// A day with nothing on it: today, and any other.
+    CalendarNothingToday => "Niets vandaag", "Nothing for today";
+    CalendarNothingThatDay => "Niets op deze dag", "Nothing on this day";
+    /// Leads to the settings while no calendar was added by its link.
+    CalendarAdd => "Agenda toevoegen", "Add a calendar";
+    /// Fetches the calendars now.
+    CalendarRefresh => "Nu bijwerken", "Refresh now";
+    /// From one event back to the agenda of the day.
+    CalendarBack => "Terug", "Back";
+    /// The line in which an event is typed, and an example in it.
+    EntryName => "Nieuwe afspraak", "New event";
+    EntryExample => "morgen 14u30 tandarts", "tomorrow 2:30pm dentist";
+    /// What a screen reader calls what the line is read as.
+    EntryPreview => "Zo komt het in je agenda", "This is what goes in your calendar";
+    /// In place of the title while the line only says when.
+    EntryNoTitle => "Wat ga je doen?", "What is it?";
+    EntryAdd => "Toevoegen", "Add";
+    EntrySave => "Bewaren", "Save";
+    /// In place of the title of an event that has none.
+    EventUntitled => "Zonder titel", "No title";
+    EventEdit => "Aanpassen", "Edit";
+    EventDelete => "Verwijderen", "Delete";
+    /// What of a repeating event to delete.
+    EventDeleteOne => "Alleen deze", "Only this one";
+    EventDeleteAll => "Hele reeks", "Whole series";
+    /// Before the title of what was just deleted, and the way back.
+    EventDeleted => "Verwijderd:", "Deleted:";
+    EventUndo => "Herstellen", "Undo";
+    /// The time something that is going on still takes, in the place of {}.
+    TimeLeft => "nog {}", "{} left";
+    /// How often something repeats.
+    RepeatDay => "elke dag", "every day";
+    RepeatWeek => "elke week", "every week";
+    RepeatMonth => "elke maand", "every month";
+    RepeatYear => "elk jaar", "every year";
+    /// Before a number of those: "elke 2 weken".
+    RepeatEvery => "elke", "every";
+    RepeatDays => "dagen", "days";
+    RepeatWeeks => "weken", "weeks";
+    RepeatMonths => "maanden", "months";
+    RepeatYears => "jaar", "years";
+    /// After how many times it takes place in all.
+    RepeatTimes => "keer", "times";
+    /// When to warn before an event. The first is for not at all.
+    ReminderName => "Herinnering", "Reminder";
+    ReminderNone => "Uit", "Off";
+    ReminderAtStart => "Bij start", "At start";
+    ReminderTenMinutes => "10 min", "10 min";
+    ReminderHour => "1 u", "1 h";
+    /// The same for a whole day: at nine that morning, or at nine in the
+    /// morning of the day before.
+    ReminderMorning => "Die ochtend", "That morning";
+    ReminderDayBefore => "Dag ervoor", "Day before";
 }
