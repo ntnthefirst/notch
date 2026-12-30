@@ -253,6 +253,8 @@ fn sharing_stops_by_itself_when_idle() {
     // not asked here: on a busy computer the time may already be up.
     let fixture = Fixture::start("idle-stop", limits);
     eventually("the session stops", || !fixture.server().is_running());
+    // The owner is told by the thread that stopped it, a moment later.
+    eventually("the owner is told", || !fixture.events().is_empty());
     assert_eq!(fixture.events(), [Event::Stopped(StopReason::Idle)]);
     eventually("the port is closed", || {
         TcpStream::connect_timeout(&fixture.address, PATIENCE).is_err()

@@ -37,6 +37,11 @@ struct Rig {
 
 impl Rig {
     fn new() -> Self {
+        Self::closing_within(SHORT_WAIT)
+    }
+
+    /// A rig that waits this long at most for its thread when it closes.
+    fn closing_within(stop_wait: Duration) -> Self {
         let (wake, woken) = mpsc::channel();
         let (report, asked) = mpsc::channel();
         let (gate, at_gate) = mpsc::channel::<()>();
@@ -52,7 +57,7 @@ impl Rig {
             let _ = wake.send(());
         });
         Self {
-            thumbnails: Thumbnails::start_with(make, wake, SHORT_WAIT).unwrap(),
+            thumbnails: Thumbnails::start_with(make, wake, stop_wait).unwrap(),
             woken,
             asked,
             gate,
@@ -250,7 +255,8 @@ fn a_path_that_is_not_whole_is_never_asked() {
 
 #[test]
 fn closing_ends_the_thread() {
-    let mut rig = Rig::new();
+    // Nothing hangs here, so a busy computer is all there is to wait for.
+    let mut rig = Rig::closing_within(PATIENCE);
     rig.let_through(1);
     assert_eq!(rig.thumbnails.get(&file("a.png"), 8), Found::Waiting);
     assert_eq!(rig.finish(1), 1);
@@ -284,8 +290,9 @@ fn closing_does_not_wait_for_a_maker_that_hangs_nor_make_what_was_waiting() {
     assert!(!maker_gone.load(Ordering::SeqCst));
 
     // Once it comes back, the thread ends without touching the rest.
+    // It may be gone already after the first of these.
     for _ in 0..3 {
-        gate.send(()).unwrap();
+        let _ = gate.send(());
     }
     let deadline = Instant::now() + PATIENCE;
     while !maker_gone.load(Ordering::SeqCst) {
