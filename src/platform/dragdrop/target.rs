@@ -3,17 +3,17 @@
 use std::cell::{Cell, RefCell};
 
 use windows::Win32::Foundation::{E_POINTER, HWND, POINT, POINTL, RPC_E_WRONG_THREAD};
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IDataObject};
+use windows::Win32::System::Com::IDataObject;
 use windows::Win32::System::Ole::{
     DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
     RegisterDragDrop, RevokeDragDrop,
 };
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
-use windows::Win32::UI::Shell::{CLSID_DragDropHelper, IDropTargetHelper};
 use windows::core::{Result, implement};
 
 use super::bound::ThreadBound;
 use super::ole::Ole;
+use super::picture::Picture;
 use super::read;
 use crate::shelf::payload::{Allowed, Feedback, Offer, Payload};
 
@@ -85,13 +85,6 @@ impl Drop for DropRegistration {
     }
 }
 
-/// Draws the picture that the program a drag came from gave it, while
-/// the drag is over our window.
-struct Picture {
-    helper: IDropTargetHelper,
-    window: HWND,
-}
-
 struct State {
     handler: RefCell<DropHandler>,
     /// The drag that is over the window carries something for the panel.
@@ -108,20 +101,10 @@ impl Target {
     /// A drop target that reports to `handler`. With a window it also
     /// shows the picture of the drag over that window.
     pub(super) fn create(handler: DropHandler, window: Option<HWND>) -> IDropTarget {
-        let picture = window.and_then(|window| {
-            // SAFETY: the class id is a valid GUID. Without COM on this
-            // thread the call fails, and the drag simply has no picture.
-            let helper =
-                unsafe { CoCreateInstance(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER) };
-            Some(Picture {
-                helper: helper.ok()?,
-                window,
-            })
-        });
         let state = State {
             handler: RefCell::new(handler),
             accepting: Cell::new(false),
-            picture,
+            picture: window.and_then(Picture::over),
         };
         Self {
             state: ThreadBound::new(state),
@@ -221,8 +204,6 @@ unsafe fn slot<'a>(answer: *mut DROPEFFECT) -> Result<&'a mut DROPEFFECT> {
     unsafe { answer.as_mut() }.ok_or(E_POINTER.into())
 }
 
-// The answers of the picture helper are not looked at: a drag without
-// its picture still works.
 impl IDropTarget_Impl for Target_Impl {
     fn DragEnter(
         &self,
@@ -237,10 +218,7 @@ impl IDropTarget_Impl for Target_Impl {
         let at = screen(point);
         *answer = effect(state.entered(data, at), *answer);
         if let (Some(picture), Some(data)) = (&state.picture, data) {
-            let (helper, window) = (&picture.helper, picture.window);
-            // SAFETY: the helper and the data object are live COM
-            // objects, and the point outlives the call.
-            let _ = unsafe { helper.DragEnter(window, data, &corner(at), *answer) };
+            picture.entered(data, corner(at), *answer);
         }
         Ok(())
     }
@@ -257,9 +235,7 @@ impl IDropTarget_Impl for Target_Impl {
         let at = screen(point);
         *answer = effect(state.moved(at), *answer);
         if let Some(picture) = &state.picture {
-            // SAFETY: the helper is a live COM object, and the point
-            // outlives the call.
-            let _ = unsafe { picture.helper.DragOver(&corner(at), *answer) };
+            picture.moved(corner(at), *answer);
         }
         Ok(())
     }
@@ -268,8 +244,7 @@ impl IDropTarget_Impl for Target_Impl {
         let state = self.state()?;
         state.left();
         if let Some(picture) = &state.picture {
-            // SAFETY: the helper is a live COM object.
-            let _ = unsafe { picture.helper.DragLeave() };
+            picture.left();
         }
         Ok(())
     }
@@ -287,8 +262,7 @@ impl IDropTarget_Impl for Target_Impl {
         let at = screen(point);
         *answer = effect(state.dropped(data, at), *answer);
         if let (Some(picture), Some(data)) = (&state.picture, data) {
-            // SAFETY: as in `DragEnter`.
-            let _ = unsafe { picture.helper.Drop(data, &corner(at), *answer) };
+            picture.dropped(data, corner(at), *answer);
         }
         Ok(())
     }

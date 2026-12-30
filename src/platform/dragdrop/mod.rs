@@ -16,6 +16,7 @@ mod data;
 mod formats;
 mod memory;
 mod ole;
+mod picture;
 mod read;
 mod source;
 mod target;

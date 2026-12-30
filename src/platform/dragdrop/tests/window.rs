@@ -2,10 +2,11 @@
 //! on a desktop that is never shown, so nothing here can reach the screen.
 
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread;
 
 use windows::Win32::Foundation::{
-    DRAGDROP_E_ALREADYREGISTERED, DRAGDROP_E_NOTREGISTERED, HINSTANCE, HWND, LPARAM, LRESULT,
-    WPARAM,
+    DRAGDROP_E_ALREADYREGISTERED, DRAGDROP_E_NOTREGISTERED, ERROR_BUSY, HINSTANCE, HWND, LPARAM,
+    LRESULT, WPARAM,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Ole::{DROPEFFECT_COPY, RevokeDragDrop};
@@ -16,6 +17,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{HSTRING, PCWSTR};
 
 use super::super::ole::Ole;
+use super::super::picture;
 use super::super::read;
 use super::super::source::FileDrag;
 use super::super::target::{DropEvent, DropRegistration};
@@ -107,14 +109,19 @@ impl Drop for Window {
     }
 }
 
-/// Runs a test on a thread of a desktop that is never shown.
+/// Runs a test on a thread of a desktop that is never shown, while no
+/// other thread uses the drag picture of the shell.
 fn hidden(test: impl FnOnce() + Send) {
     let desktop = IsolatedDesktop::create().unwrap();
-    desktop.run(test).unwrap();
+    let in_turn = || {
+        let _turn = picture::wait_for_turn();
+        test();
+    };
+    desktop.run(in_turn).unwrap();
 }
 
 /// A picture whose pixels are not all alike.
-fn picture(width: u32, height: u32) -> Pixels {
+fn pixels(width: u32, height: u32) -> Pixels {
     let count = width as usize * height as usize;
     let bgra = (0..count).flat_map(|index| [index as u8 / 2, 40, 90, 255]);
     Pixels::new(width, height, bgra.collect()).unwrap()
@@ -178,7 +185,7 @@ fn the_shell_takes_a_picture_for_the_drag() {
         let dragged = files(&["a.png", "b.pdf"]);
         let drag = FileDrag::new(&dragged).unwrap();
         let before = listed(drag.data()).len();
-        drag.set_picture(&picture(48, 32), (24, 16)).unwrap();
+        drag.set_picture(&pixels(48, 32), (24, 16)).unwrap();
         // The shell keeps the picture in the data object of the drag, and
         // nothing else of it stays behind.
         assert!(listed(drag.data()).len() > before);
@@ -198,7 +205,7 @@ fn a_drag_with_a_picture_passes_over_a_window_and_drops() {
         let target = recorder.target_for(Some(window.handle));
         let dragged = files(&["a.png"]);
         let drag = FileDrag::new(&dragged).unwrap();
-        drag.set_picture(&picture(32, 32), (16, 16)).unwrap();
+        drag.set_picture(&pixels(32, 32), (16, 16)).unwrap();
         let data = drag.data();
 
         assert_eq!(
@@ -231,5 +238,34 @@ fn a_drag_with_a_picture_passes_over_a_window_and_drops() {
         drop(window);
         drop(ole);
         assert!(!thread_is_in_com());
+    });
+}
+
+/// Without turns this brings the process down: the shell copies the
+/// picture of one thread with the size of the other.
+#[test]
+fn two_threads_with_pictures_of_their_own_never_meet_in_the_shell() {
+    const PICTURES: usize = 50;
+    let desktop = IsolatedDesktop::create().unwrap();
+    let give = |side: u32| {
+        let picture = pixels(side, side);
+        let mut given = 0;
+        while given < PICTURES {
+            let drag = FileDrag::new(&files(&["a.png"])).unwrap();
+            match drag.set_picture(&picture, (0, 0)) {
+                Ok(()) => given += 1,
+                // The other thread, or another test, has the turn.
+                Err(refused) => {
+                    assert_eq!(refused.code(), ERROR_BUSY.to_hresult());
+                    drop(picture::wait_for_turn());
+                }
+            }
+        }
+    };
+    thread::scope(|scope| {
+        for side in [16, 216] {
+            let (desktop, give) = (&desktop, &give);
+            scope.spawn(move || desktop.run(|| give(side)).unwrap());
+        }
     });
 }

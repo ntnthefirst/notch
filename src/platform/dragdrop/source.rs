@@ -5,23 +5,25 @@
 //! default on every drive, and nothing the panel hands out can make a
 //! file leave the place where the user keeps it.
 
+use std::cell::OnceCell;
 use std::path::PathBuf;
 
 use windows::Win32::Foundation::{
     BOOL, COLORREF, DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, E_INVALIDARG,
     POINT, S_OK, SIZE,
 };
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IDataObject};
+use windows::Win32::System::Com::IDataObject;
 use windows::Win32::System::Ole::{
     DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE, DoDragDrop, IDropSource,
     IDropSource_Impl,
 };
 use windows::Win32::System::SystemServices::{MK_LBUTTON, MK_RBUTTON, MODIFIERKEYS_FLAGS};
-use windows::Win32::UI::Shell::{CLSID_DragDropHelper, IDragSourceHelper, SHDRAGIMAGE};
+use windows::Win32::UI::Shell::{IDragSourceHelper, SHDRAGIMAGE};
 use windows::core::{HRESULT, Result, implement};
 
 use super::data::FileData;
 use super::ole::Ole;
+use super::picture::Helper;
 use crate::platform::bitmap::{Bitmap, Pixels};
 use crate::strings::Text;
 use crate::theme::shelf::DRAG_IMAGE_MAX_EDGE_PX;
@@ -121,6 +123,9 @@ impl IDropSource_Impl for Source_Impl {
 pub struct FileDrag {
     data: IDataObject,
     source: IDropSource,
+    /// Kept from the moment there is a picture until the drag is over:
+    /// all that time the helper is about this drag.
+    helper: OnceCell<Helper<IDragSourceHelper>>,
     // Declared last, so OLE stays usable until the objects above are gone.
     _ole: Ole,
 }
@@ -133,6 +138,7 @@ impl FileDrag {
         Ok(Self {
             data: FileData::offering(paths)?,
             source: Source.into(),
+            helper: OnceCell::new(),
             _ole: ole,
         })
     }
@@ -140,16 +146,14 @@ impl FileDrag {
     /// Lets a picture follow the pointer during the drag, drawn by the
     /// shell. `hold` is the spot of the picture that sits under the
     /// pointer, in pixels from its top-left corner. A drag without a
-    /// picture works just the same.
+    /// picture works just the same, and that is what is left when this
+    /// fails, as it does while another thread is dragging.
     pub fn set_picture(&self, picture: &Pixels, hold: (u32, u32)) -> Result<()> {
         let sides = 1..=DRAG_IMAGE_MAX_EDGE_PX;
         if !sides.contains(&picture.width()) || !sides.contains(&picture.height()) {
             return Err(E_INVALIDARG.into());
         }
-        // SAFETY: the class id is a valid GUID and COM is initialised on
-        // this thread, by `_ole`.
-        let helper: IDragSourceHelper =
-            unsafe { CoCreateInstance(&CLSID_DragDropHelper, None, CLSCTX_INPROC_SERVER) }?;
+        let helper = Helper::<IDragSourceHelper>::get()?;
         let bitmap = Bitmap::from_pixels(picture)?;
         let image = SHDRAGIMAGE {
             sizeDragImage: SIZE {
@@ -165,10 +169,13 @@ impl FileDrag {
         };
         // SAFETY: the description and the bitmap in it are alive for the
         // call, and the data object is a live COM object.
-        unsafe { helper.InitializeFromBitmap(&image, &self.data) }?;
+        unsafe { helper.shell().InitializeFromBitmap(&image, &self.data) }?;
         // The shell took the bitmap over and deletes it. After a failure
         // it is still ours and was deleted on the way out above.
         bitmap.release();
+        // A second picture finds the first helper still here. Its own is
+        // the same object, so nothing is lost with it.
+        let _ = self.helper.set(helper);
         Ok(())
     }
 
