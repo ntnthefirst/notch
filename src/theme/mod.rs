@@ -14,10 +14,12 @@ pub mod edit;
 pub mod focus;
 pub mod handover;
 pub mod icons;
+pub mod kit;
 pub mod media;
 pub mod motion;
 pub mod notes;
 pub mod notifications;
+pub mod palette;
 pub mod phone;
 pub mod reveal;
 #[cfg(feature = "dev")]
@@ -30,5 +32,10 @@ pub mod smart;
 pub mod system;
 pub mod tray;
 pub mod widgets;
+// `type` is a keyword, so the module takes the name of the trade.
+#[path = "type.rs"]
+pub mod typography;
 
 pub use color::Color;
+pub use palette::Palette;
+pub use typography::TextStyle;

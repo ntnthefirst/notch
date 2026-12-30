@@ -48,3 +48,20 @@ pub const ROLL_STAGGER: f32 = 0.12;
 /// The most the stagger of all digits together may take from the roll, so
 /// each digit keeps at least the rest of it for its own movement.
 pub const ROLL_STAGGER_LIMIT: f32 = 0.5;
+
+/// A knob or a selection mark travelling to its new place: quick, and with
+/// a trace of overshoot so it lands instead of stopping.
+pub const CONTROL: Spring = Spring::new(0.26, 0.86);
+
+/// A bar or ring following the value it shows, and a list following a
+/// mouse wheel. No overshoot: a progress must not run past what it is.
+pub const FOLLOW: Spring = Spring::new(0.3, 1.0);
+
+/// Digits rolling to a new number.
+pub const ROLL: Spring = Spring::new(0.36, 1.0);
+
+/// A tooltip appearing and leaving.
+pub const TOOLTIP: Spring = Spring::new(0.2, 1.0);
+
+/// Scrolled content going back after it was pulled past its end.
+pub const SCROLL_RETURN: Spring = Spring::new(0.4, 1.0);
