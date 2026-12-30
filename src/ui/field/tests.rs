@@ -1,6 +1,8 @@
+use super::view::keep_in_view;
 use super::*;
 use crate::geometry::Size;
 use crate::render::Fade;
+use crate::render::text::Typesetter;
 use crate::theme::kit::FIELD_FADE;
 
 const ROOM: Size = Size::new(100.0, 20.0);

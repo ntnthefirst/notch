@@ -161,7 +161,7 @@ of an editor.
 | `progress_bar`, `progress_ring` | A share done, or busy when it is `None` |
 | `row`, `section_header` | A list row with slots at both ends; a title over a hairline |
 | `scroll_area` | Longer content, with fading edges and a bar while it moves |
-| `text_field` | One or several lines of an editor |
+| `text_field` | One or several lines of an editor. `.plain()` leaves the surface out, `.style()` sets the text in another style, `.ticks()` draws checklist boxes (`Kit::box_at` says which one is under the pointer); `Kit::scroll_field` moves a long text with the wheel |
 | `icon`, `image` | An icon of the family in a tone; a picture, or what stands in for it |
 | `status` | A zone that is empty, loading or failed |
 | `number` | A `Rolling` number whose digits roll when it changes |

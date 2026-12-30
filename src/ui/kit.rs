@@ -135,6 +135,21 @@ impl Kit {
         memory.index_at(&self.text, text, point)
     }
 
+    /// Where in the text the checklist box under `point` stands, in the
+    /// field `id` as it was drawn last.
+    pub fn box_at(&self, id: Id, point: Point) -> Option<usize> {
+        self.fields.peek(id)?.box_at(point)
+    }
+
+    /// Moves the text of the field `id` down by `by` DIPs, as the wheel
+    /// does, until the user does something with the text again. Returns
+    /// whether it moved.
+    pub fn scroll_field(&mut self, id: Id, by: f32) -> bool {
+        self.fields
+            .peek_mut(id)
+            .is_some_and(|memory| memory.scroll(by))
+    }
+
     /// Where the caret of the text field `id` was drawn in the last
     /// frame, for the window of an input method to stand next to.
     pub fn caret_rect(&self, id: Id) -> Option<Rect> {

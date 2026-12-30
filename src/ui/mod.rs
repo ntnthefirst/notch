@@ -36,7 +36,7 @@ mod visuals;
 
 pub use button::{Button, Emphasis};
 pub use context::{Env, Needs, Ui};
-pub use field::{Field, Stroke, Typed};
+pub use field::{Field, Stroke, Tick, Ticks, Typed};
 pub use frame::{Adding, Element, Frame, Role, Value};
 pub use icon::Symbol;
 pub use id::Id;

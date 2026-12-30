@@ -95,6 +95,10 @@ pub const HEADER: f32 = 24.0;
 /// it in a field of several lines.
 pub const FIELD_PAD: f32 = 10.0;
 pub const FIELD_PAD_VERTICAL: f32 = 4.0;
+
+/// The most of its line a checklist box fills, and its corners.
+pub const TICK_SHARE: f32 = 0.6;
+pub const TICK_RADIUS: f32 = 3.0;
 /// How far from its edge a field starts to fade when text is hidden
 /// past that edge.
 pub const FIELD_FADE: f32 = 12.0;

@@ -5,7 +5,8 @@
 //! here: which place a click means, and where "one line up" is in text
 //! that wraps and whose letters differ in width.
 
-use super::{Goal, Memory};
+use super::Memory;
+use super::memory::Goal;
 use crate::edit::{Editor, Mode, Motion, cluster, lines};
 use crate::geometry::Point;
 use crate::render::Result;
