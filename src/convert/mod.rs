@@ -10,6 +10,7 @@
 
 pub mod format;
 pub mod job;
+pub mod libre;
 pub mod media;
 pub mod office;
 pub mod output;

@@ -109,3 +109,6 @@ pub const OFFICE_START_TIMEOUT: Duration = Duration::from_secs(60);
 /// Longest one document may take. An office program that shows a
 /// question nobody can see never finishes; this is when it is ended.
 pub const OFFICE_DOCUMENT_TIMEOUT: Duration = Duration::from_secs(180);
+/// Longest LibreOffice may take over one document before it is stopped.
+/// Its first run also sets up a profile of its own.
+pub const LIBRE_TIMEOUT: Duration = Duration::from_secs(5 * 60);

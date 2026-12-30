@@ -392,6 +392,10 @@ texts! {
     ConvertMediaFailed =>
         "Windows kon dit bestand niet omzetten.",
         "Windows could not convert this file.";
+    /// Office documents need Office or LibreOffice to become a PDF.
+    ConvertNoOffice =>
+        "Hiervoor heb je Office of LibreOffice nodig.",
+        "You need Office or LibreOffice for this.";
     /// The office program did not answer in time, most often because it
     /// waits for an answer to a question that nobody can see.
     ConvertOfficeBusy =>
