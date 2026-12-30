@@ -2,6 +2,7 @@ use super::*;
 use crate::ai::Tool;
 use crate::ai::hub::{Change, Client, EventKind, NoAnswer, Outcome, SessionReport, State};
 use crate::json::Object;
+use crate::shelf::targets::Target;
 use crate::theme::clock::SECOND_MS;
 
 const START: u64 = 1_000_000;
@@ -345,4 +346,19 @@ fn a_client_that_says_goodbye_takes_its_questions_along() {
     assert_eq!(handle(&mut hub, &mut shelf, bye, START), Response::Done);
     assert!(hub.questions(START).is_empty());
     assert!(hub.sessions(START).is_empty());
+}
+
+#[test]
+fn files_are_not_for_this_side_and_leave_no_trace_on_it() {
+    let (mut hub, mut shelf) = (Hub::new(), Shelf::default());
+    let files = Request::Files {
+        action: Target::Keep,
+        files: vec![r"C:\a.txt".to_owned()],
+    };
+    assert_eq!(
+        handle(&mut hub, &mut shelf, files, START),
+        Response::Refused(NO_FILES_HERE.to_owned())
+    );
+    assert!(hub.sessions(START).is_empty());
+    assert!(hub.notices(START).is_empty());
 }

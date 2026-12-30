@@ -67,6 +67,9 @@ pub fn of(response: &Response) -> ToolResult {
         }
         Response::Events(batch) => ToolResult::ok(json::to_compact(&events(batch))),
         Response::Refused(why) => ToolResult::failed(why.as_str()),
+        // No tool hands files to the panel, so this answers nothing that
+        // a tool asked.
+        Response::Taken { .. } => unreachable(IpcError::Broken),
     }
 }
 
@@ -152,6 +155,13 @@ mod tests {
             )),
             ToolResult::failed("There is no widget with that id.")
         );
+    }
+
+    #[test]
+    fn an_answer_about_files_is_no_answer_to_a_tool() {
+        let result = of(&Response::Taken { files: 3 });
+        assert!(result.failed);
+        assert_eq!(result.text, IpcError::Broken.sentence());
     }
 
     #[test]

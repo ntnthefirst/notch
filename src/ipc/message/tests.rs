@@ -2,6 +2,7 @@ use super::*;
 use crate::ai::Tool;
 use crate::ai::hub::{Change, Event, EventKind, NoAnswer};
 use crate::json;
+use crate::shelf::targets::Target;
 use crate::theme::ai as limits;
 
 fn client() -> Client {
@@ -81,6 +82,26 @@ fn requests() -> Vec<Request> {
             message: (number % 3 == 0).then(|| "laatste bericht".to_owned()),
         }));
     }
+    all.extend(file_requests());
+    all
+}
+
+/// Files for every action, with what a path can hold, and none at all.
+fn file_requests() -> Vec<Request> {
+    let mut all: Vec<Request> = Target::ALL
+        .into_iter()
+        .map(|action| Request::Files {
+            action,
+            files: vec![
+                "C:\\Users\\Ada\\Mijn documenten\\caf\u{e9} \"plan\" (1).pdf".to_owned(),
+                r"\\nas\foto's\zomer\".to_owned(),
+            ],
+        })
+        .collect();
+    all.push(Request::Files {
+        action: Target::Keep,
+        files: Vec::new(),
+    });
     all
 }
 
@@ -130,6 +151,8 @@ fn responses() -> Vec<Response> {
                 event(4, EventKind::Dismissed { notice: 3 }),
             ],
         }),
+        Response::Taken { files: 0 },
+        Response::Taken { files: 2_000 },
         Response::Refused("No such widget.".to_owned()),
     ];
     for reason in NoAnswer::ALL {
@@ -253,6 +276,30 @@ fn a_session_report_with_an_unknown_change_or_tool_is_turned_down() {
         (r#""tool":"codex""#, r#""tool":"cursor""#),
         (r#""session":"s""#, r#""session":null"#),
         (r#""cwd":"""#, r#""cwd":"","message":7"#),
+    ] {
+        let text = ok.replace(from, to);
+        assert_ne!(text, ok);
+        assert_eq!(Request::from_bytes(text.as_bytes()), None, "{text}");
+    }
+}
+
+#[test]
+fn files_with_an_unknown_action_or_a_path_that_is_no_text_are_turned_down() {
+    let ok = r#"{"v":1,"kind":"files","action":"convert","files":["C:\\a.png"]}"#;
+    assert_eq!(
+        Request::from_bytes(ok.as_bytes()),
+        Some(Request::Files {
+            action: Target::Convert,
+            files: vec![r"C:\a.png".to_owned()],
+        })
+    );
+    for (from, to) in [
+        (r#""action":"convert""#, r#""action":"delete""#),
+        (r#""action":"convert""#, r#""action":1"#),
+        (r#""action":"convert","#, ""),
+        (r#"["C:\\a.png"]"#, r#""C:\\a.png""#),
+        (r#"["C:\\a.png"]"#, r#"["C:\\a.png",7]"#),
+        (r#","files":["C:\\a.png"]"#, ""),
     ] {
         let text = ok.replace(from, to);
         assert_ne!(text, ok);

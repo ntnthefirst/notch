@@ -12,6 +12,7 @@ const INDEX: &str = "index";
 const OPTION: &str = "option";
 const REASON: &str = "reason";
 const TYPE: &str = "type";
+const FILES: &str = "files";
 
 pub(super) fn encode(response: &Response) -> Object {
     match response {
@@ -41,6 +42,11 @@ pub(super) fn encode(response: &Response) -> Object {
             message.insert("missed", batch.missed);
             let events: Vec<Value> = batch.events.iter().map(event_to_json).collect();
             message.insert("events", events);
+            message
+        }
+        Response::Taken { files } => {
+            let mut message = envelope("taken");
+            message.insert(FILES, *files);
             message
         }
         Response::Refused(why) => {
@@ -165,6 +171,9 @@ pub(super) fn decode(message: &Object) -> Option<Response> {
                 .collect::<Option<_>>()?,
             missed: fields::whole(message, "missed")?,
         }),
+        "taken" => Response::Taken {
+            files: fields::whole(message, FILES)?,
+        },
         "refused" => Response::Refused(fields::text(message, "why")?),
         _ => return None,
     })

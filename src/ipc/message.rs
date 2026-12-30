@@ -4,6 +4,9 @@
 //! [`Request`]; the panel sends back a [`Response`], except to hooks, which
 //! do not wait for one.
 //!
+//! Most requests come from the AI side. [`Request::Files`] does not: it
+//! carries files from Explorer, and [`crate::handover`] takes it.
+//!
 //! Reading is strict. Whatever is on the other end runs as the same user
 //! but is otherwise not trusted: a message that is not exactly a known
 //! request is turned down as a whole, and what it carries is cut to size
@@ -15,6 +18,7 @@ mod response;
 
 use crate::ai::hub::{Batch, Client, Outcome, SessionReport, State};
 use crate::json::Value;
+use crate::shelf::targets::Target;
 
 /// The version of this message format. Both ends come from the same
 /// program file, so a different number means a stale helper or panel.
@@ -71,6 +75,12 @@ pub enum Request {
     Bye {
         client: Client,
     },
+    /// Files from Explorer or a command line, and what to do with them.
+    /// They come as whole paths. Not from an AI tool, so without a client.
+    Files {
+        action: Target,
+        files: Vec<String>,
+    },
 }
 
 impl Request {
@@ -107,6 +117,10 @@ pub enum Response {
     /// The names of the widgets.
     Widgets(Vec<String>),
     Events(Batch),
+    /// The panel took this many files.
+    Taken {
+        files: u64,
+    },
     /// The panel will not do it. The sentence is for the tool that asked.
     Refused(String),
 }

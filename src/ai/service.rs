@@ -16,6 +16,7 @@ pub const BAD_WIDGET_ID: &str =
     "A widget id is 1 to 40 characters: lowercase letters, digits, - and _.";
 pub const WIDGET_TOO_LARGE: &str = "The widget is too large.";
 pub const NO_SUCH_WIDGET: &str = "There is no widget with that id.";
+pub const NO_FILES_HERE: &str = "This part of Notch does not take files.";
 
 /// Where widgets from tools are kept. A widget is data that the panel
 /// draws with its own parts; the keeper decides whether the data is a
@@ -101,6 +102,9 @@ pub fn handle(
             hub.client_gone(&client.id, now_ms);
             Response::Done
         }
+        // Files are not the AI side's to take, or to know of. The panel
+        // gives them to `handover::Inbox` before a request gets here.
+        Request::Files { .. } => refused(NO_FILES_HERE),
     }
 }
 

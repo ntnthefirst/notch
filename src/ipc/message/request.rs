@@ -4,10 +4,13 @@ use super::Request;
 use super::fields::{self, KIND, envelope};
 use crate::ai::hub::{Change, Client, SessionReport, State};
 use crate::json::{Object, Value};
+use crate::shelf::targets::Target;
 
 const CLIENT: &str = "client";
 const QUESTION: &str = "question";
 const ID: &str = "id";
+const ACTION: &str = "action";
+const FILES: &str = "files";
 
 pub(super) fn encode(request: &Request) -> Object {
     match request {
@@ -64,7 +67,16 @@ pub(super) fn encode(request: &Request) -> Object {
             message
         }
         Request::Bye { client } => from(client, "bye"),
+        Request::Files { action, files } => files_for(*action, files),
     }
+}
+
+/// Files for the panel. There is no client in it: no AI tool sends this.
+fn files_for(action: Target, files: &[String]) -> Object {
+    let mut message = envelope(FILES);
+    message.insert(ACTION, action_code(action));
+    message.insert(FILES, fields::list(files));
+    message
 }
 
 /// A message of this kind from this client.
@@ -113,19 +125,47 @@ fn change(code: &str) -> Option<Change> {
     })
 }
 
+/// The word in a message for what to do with files. Never change one: a
+/// helper and a panel of different builds may meet.
+const fn action_code(action: Target) -> &'static str {
+    match action {
+        Target::Keep => "keep",
+        Target::Convert => "convert",
+        Target::Phone => "phone",
+    }
+}
+
+fn action(code: &str) -> Option<Target> {
+    Target::ALL
+        .into_iter()
+        .find(|action| action_code(*action) == code)
+}
+
+fn session_report(message: &Object) -> Option<SessionReport> {
+    Some(SessionReport {
+        tool: fields::tool(message)?,
+        session: fields::text(message, "session")?,
+        cwd: fields::text(message, "cwd")?,
+        change: change(&fields::text(message, "change")?)?,
+        message: match message.get("message") {
+            None => None,
+            Some(said) => Some(said.as_str()?.to_owned()),
+        },
+    })
+}
+
 pub(super) fn decode(message: &Object) -> Option<Request> {
     let kind = message.get(KIND)?.as_str()?;
-    if kind == "session" {
-        return Some(Request::Session(SessionReport {
-            tool: fields::tool(message)?,
-            session: fields::text(message, "session")?,
-            cwd: fields::text(message, "cwd")?,
-            change: change(&fields::text(message, "change")?)?,
-            message: match message.get("message") {
-                None => None,
-                Some(said) => Some(said.as_str()?.to_owned()),
-            },
-        }));
+    // These two come from helpers that are no client of the AI side.
+    match kind {
+        "session" => return session_report(message).map(Request::Session),
+        FILES => {
+            return Some(Request::Files {
+                action: action(&fields::text(message, ACTION)?)?,
+                files: fields::texts(message, FILES)?,
+            });
+        }
+        _ => {}
     }
     let client = fields::client(message)?;
     let question = || fields::whole(message, QUESTION);

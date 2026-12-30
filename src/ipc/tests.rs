@@ -9,6 +9,7 @@ use super::*;
 use crate::ai::Tool;
 use crate::ai::hub::{Batch, Change, Client, SessionReport};
 use crate::platform::pipe;
+use crate::shelf::targets::Target;
 use crate::theme::ai as limits;
 
 const AMPLE: Duration = Duration::from_secs(5);
@@ -88,6 +89,39 @@ fn a_request_gets_its_answer() {
         Ok(Response::Asked { question: 41 })
     );
     assert_eq!(requests.recv_timeout(AMPLE).unwrap(), request);
+}
+
+#[test]
+fn files_go_over_the_pipe_of_the_user_and_get_their_own_answer() {
+    let endpoint = unique_endpoint("files");
+    let (seen, requests) = mpsc::channel();
+    let _server = Server::spawn(listen(&endpoint).unwrap(), move |request| {
+        let response = match &request {
+            Request::Files { files, .. } => Response::Taken {
+                files: files.len() as u64,
+            },
+            _ => Response::Done,
+        };
+        let _ = seen.send(request);
+        response
+    })
+    .unwrap();
+    let request = Request::Files {
+        action: Target::Convert,
+        files: vec![
+            r"C:\Mijn documenten\plan 2.pdf".to_owned(),
+            "D:\\caf\u{e9}\\foto.png".to_owned(),
+        ],
+    };
+
+    // The call connects only to a pipe that the signed-in user owns:
+    // `pipe::connect` turns any other down before a byte is sent.
+    assert_eq!(
+        client::call(&endpoint, &request),
+        Ok(Response::Taken { files: 2 })
+    );
+    assert_eq!(requests.recv_timeout(AMPLE).unwrap(), request);
+    assert!(request.wants_answer());
 }
 
 #[test]
