@@ -120,6 +120,7 @@ fn the_window_is_drawn_clicked_and_closed_and_remembers_its_place() {
         let window = create(&app, "notch-settings-place", &data, false);
         assert!(window.is_open());
         assert_eq!(window.section(), Some(Section::General));
+        assert_eq!(window.reader_name(), "Instellingen");
         let side = Id::new("settings.side");
         click(&window, side.item(1));
         assert_eq!(window.section(), Some(Section::Appearance));

@@ -9,6 +9,7 @@ use crate::platform::app_window as calls;
 use crate::platform::automation::Host;
 use crate::platform::window::WindowId;
 use crate::reveal::Target;
+use crate::strings::Text;
 
 /// The message the screen reader's side posts when it has requests.
 pub(super) const WAKE: u32 = 0;
@@ -18,7 +19,7 @@ impl Inner {
         self.reader.borrow().clone()
     }
 
-    fn tree(&self, window: WindowId) -> Tree {
+    pub(super) fn tree(&self, window: WindowId) -> Tree {
         let model = self.delegate.model();
         let scale = Self::scale(window);
         let size = calls::inside(window);
@@ -40,7 +41,7 @@ impl Inner {
             focus: kit.interaction().focused(),
             text: &text,
         };
-        Tree::build(kit.frame(), &view)
+        Tree::build(kit.frame(), &view).named(Text::PrefsTitle.get(view.lang))
     }
 
     /// Tells what changed, when someone listens.

@@ -162,6 +162,12 @@ impl SettingsWindow {
         Some(((at.x * scale) as i32, (at.y * scale) as i32))
     }
 
+    /// What a screen reader calls the window, for a test.
+    #[cfg(feature = "dev")]
+    pub fn reader_name(&self) -> &'static str {
+        self.inner.tree(self.window.id()).name()
+    }
+
     /// The section on screen, for a test.
     #[cfg(feature = "dev")]
     pub fn section(&self) -> Option<super::Section> {

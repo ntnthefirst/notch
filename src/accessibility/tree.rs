@@ -183,6 +183,12 @@ impl Tree {
         self.shown
     }
 
+    /// The same tree under another name, for a window that is not the
+    /// panel.
+    pub fn named(self, name: &'static str) -> Self {
+        Self { name, ..self }
+    }
+
     /// What a screen reader calls the panel as a whole.
     pub const fn name(&self) -> &'static str {
         self.name
