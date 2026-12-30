@@ -27,6 +27,7 @@ pub mod notify_icon;
 pub mod pdf;
 pub mod popup_menu;
 pub mod process;
+pub mod protect;
 pub mod random;
 pub mod registry;
 pub mod registry_value;
