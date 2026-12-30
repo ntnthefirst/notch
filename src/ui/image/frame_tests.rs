@@ -95,8 +95,10 @@ fn another_picture_in_the_same_place_replaces_the_first() {
     let image = Image::new("Hoes", Picture::Ready(&blue));
     let (_, middle) = frame(&offscreen, &mut kit, 0.1, image, MIDDLE);
     assert_eq!((middle.r, middle.g, middle.b), (0, 0, 255));
+    assert_eq!(kit.pictures(), 1);
     // After letting go of everything, the picture is handed over again.
     kit.release();
+    assert_eq!(kit.pictures(), 0);
     let (_, middle) = frame(&offscreen, &mut kit, 0.2, image, MIDDLE);
     assert_eq!((middle.r, middle.g, middle.b), (0, 0, 255));
 }

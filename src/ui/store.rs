@@ -70,6 +70,11 @@ impl<T> Store<T> {
         self.kept.clear();
     }
 
+    /// Every value that is kept, in no order that matters.
+    pub(super) fn values(&self) -> impl Iterator<Item = &T> {
+        self.kept.iter().map(|kept| &kept.value)
+    }
+
     #[cfg(test)]
     pub(super) fn len(&self) -> usize {
         self.kept.len()

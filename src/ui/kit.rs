@@ -141,6 +141,12 @@ impl Kit {
         Some(self.fields.peek(id)?.caret())
     }
 
+    /// How many pictures the render target holds for the kit: one for
+    /// every image that showed its picture in the last frame.
+    pub fn pictures(&self) -> usize {
+        self.pictures.values().flatten().count()
+    }
+
     /// Lets go of everything that is only needed while the panel shows:
     /// laid-out text, the last frame, pointer and keyboard, pictures.
     ///
