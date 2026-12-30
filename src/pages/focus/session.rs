@@ -8,18 +8,18 @@ use super::super::format;
 use super::super::layout::{Row, stack};
 use super::super::text;
 use super::parts::{self, caption, duration};
-use super::{FOCUS, FocusEffect};
+use super::{FOCUS, FocusEffect, nudge};
 use crate::calendar::date::Span;
-use crate::focus::{Nudge, Phase, Session, Stat, StatValue, Summary};
+use crate::focus::{Phase, Session, Stat, StatValue, Summary};
 use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
 use crate::render::Result;
 use crate::strings::Text;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
 use crate::theme::focus::{
-    BUTTON_GAP, CHOICES_WIDTH, GROUP_GAP, MARK, MARK_GAP, RING_GAP, SESSION_CHOICES_MIN,
+    BUTTON_GAP, CHOICES_WIDTH, GROUP_GAP, MARK, MARK_GAP, RING_GAP, RING_MARK, SESSION_CHOICES_MIN,
 };
-use crate::theme::kit::{CONTROL, RING_LARGE, SPACE_TIGHT};
+use crate::theme::kit::{CONTROL, SPACE_TIGHT};
 use crate::theme::typography::{BODY, DISPLAY, HEADLINE};
 use crate::ui::{Action, Button, Id, Label, Tone, Ui};
 
@@ -36,8 +36,6 @@ const UNDER: Id = SESSION.child("under");
 const HEAD: Id = SESSION.child("head");
 pub(super) const HELD: Id = SESSION.child("held");
 const HELD_HINT: Id = SESSION.child("held-hint");
-pub(super) const NUDGE: Id = SESSION.child("nudge");
-const NUDGE_APP: Id = SESSION.child("nudge-app");
 const LINE: Id = SESSION.child("line");
 
 /// What the view is about right now.
@@ -73,17 +71,30 @@ pub(super) fn draw(
     length: usize,
 ) -> Result<()> {
     let (body, row) = lead.split_bottom(CONTROL, GROUP_GAP);
+    // The buttons under the middle zone stand in line with these.
+    let (_, under) = middle.split_bottom(CONTROL, GROUP_GAP);
+    let nudge_row = Rect::new(middle.left(), row.top(), under.width(), row.height());
     match state(cx) {
         State::Idle => {
             let figure = format::remaining(chosen_ms(length));
             let under = Text::FocusReady.get(cx.lang);
-            clock(ui, body, cx, 0.0, &figure, under)?;
+            let face = Face {
+                done: 0.0,
+                mark: Icon::Focus,
+                tone: Tone::Tertiary,
+            };
+            clock(ui, body, cx, face, &figure, under)?;
             start(ui, row, cx, length)?;
             what_it_does(ui, middle, cx)
         }
         State::Running(session) => {
             running(ui, body, row, cx, session)?;
-            held(ui, middle, cx, session)
+            // A hint takes the place of the count while it shows.
+            let board = cx.models.focus_board;
+            match board.and_then(|board| board.nudge.as_ref().zip(Some(board))) {
+                Some((hint, board)) => nudge::draw(ui, middle, nudge_row, cx, hint, board),
+                None => held(ui, middle, cx, session),
+            }
         }
         State::Over(summary) => {
             let under = if summary.completed {
@@ -93,7 +104,12 @@ pub(super) fn draw(
             };
             let done = summary.focused_ms as f32 / summary.planned_ms.max(1) as f32;
             let figure = duration(cx.lang, summary.focused_ms);
-            clock(ui, body, cx, done, &figure, under.get(cx.lang))?;
+            let face = Face {
+                done,
+                mark: Icon::Check,
+                tone: Tone::Accent,
+            };
+            clock(ui, body, cx, face, &figure, under.get(cx.lang))?;
             let done = Button::new(Text::FocusDone.get(cx.lang)).primary();
             parts::buttons(ui, row, &[(DISMISS, done)])?;
             figures(ui, middle, cx, summary)
@@ -101,20 +117,31 @@ pub(super) fn draw(
     }
 }
 
-/// The ring with the one large figure beside it and a line under that.
+/// What the ring shows: how far along, and the mark inside it.
+#[derive(Clone, Copy)]
+struct Face {
+    done: f32,
+    mark: Icon,
+    tone: Tone,
+}
+
+/// The ring, as high as the room it has, with the one large figure beside
+/// it and a line under that.
 fn clock(
     ui: &mut Ui<'_>,
     area: Rect,
     cx: &Context<'_>,
-    done: f32,
+    face: Face,
     figure: &str,
     under: &str,
 ) -> Result<()> {
-    let side = RING_LARGE.min(area.height());
+    let side = area.height();
     let (ring, words) = area.split_left(side, RING_GAP);
     let ring = ring.centered(Size::new(side, side));
     let name = Text::FocusProgress.get(cx.lang);
-    ui.progress_ring(RING, ring, name, Some(done))?;
+    ui.progress_ring(RING, ring, name, Some(face.done))?;
+    let inside = ring.centered(Size::new(RING_MARK, RING_MARK));
+    ui.icon(inside, face.mark, Style::Outline, face.tone)?;
     let styles = [DISPLAY, HEADLINE, BODY].map(|style| text::name(ui, style).tabular());
     let style = text::fitting(ui, figure, styles, words.width())?;
     let rows = [
@@ -164,7 +191,16 @@ fn running(
         format!("{until} {}", format::clock(ends.time()))
     };
     let figure = format::remaining(left);
-    clock(ui, body, cx, session.progress(now), &figure, &under)?;
+    let face = Face {
+        done: session.progress(now),
+        mark: if paused { Icon::Pause } else { Icon::Focus },
+        tone: if paused {
+            Tone::Secondary
+        } else {
+            Tone::Accent
+        },
+    };
+    clock(ui, body, cx, face, &figure, &under)?;
     let label = if paused {
         Text::FocusResume
     } else {
@@ -207,26 +243,16 @@ fn what_it_does(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> {
     Ok(())
 }
 
-/// How many notifications wait, never what they say, and the hint when a
-/// distracting app has had the user for a while.
+/// How many notifications wait, never what they say.
 fn held(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, session: &Session) -> Result<()> {
-    let nudge = cx.models.focus_board.and_then(|board| board.nudge.as_ref());
     let small = text::line(ui, parts::style(ui));
     let count = text::name(ui, HEADLINE).tabular();
-    let body = text::line(ui, text::name(ui, BODY));
-    let (hint, gone) = match nudge {
-        Some(_) => (Row::new(small, 0.0, 3), Row::new(body, GROUP_GAP, 0)),
-        None => (Row::new(small, 0.0, 2), Row::NONE),
-    };
-    let app = nudge.map_or(Row::NONE, |_| Row::new(small, 0.0, 1));
     let rows = [
         Row::new(small, 0.0, 1),
         Row::new(text::line(ui, count), SPACE_TIGHT, 0),
-        hint,
-        gone,
-        app,
+        Row::new(small, 0.0, 2),
     ];
-    let [head, number, hint, question, app] = stack(zone, rows);
+    let [head, number, hint] = stack(zone, rows);
     if let Some(rect) = head {
         let words = Text::FocusHeld.get(cx.lang);
         caption(ui, rect, words, Tone::Secondary, HEAD)?;
@@ -239,25 +265,7 @@ fn held(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, session: &Session) -> Res
         let words = Text::FocusHeldLater.get(cx.lang);
         caption(ui, rect, words, Tone::Tertiary, HELD_HINT)?;
     }
-    if let (Some(rect), Some(nudge)) = (question, nudge) {
-        let label = Label::new(Nudge::TEXT.get(cx.lang))
-            .style(text::name(ui, BODY))
-            .tone(Tone::Accent)
-            .id(NUDGE);
-        ui.label(rect, label)?;
-        if let Some(rect) = app {
-            let name = spoken(&nudge.app);
-            caption(ui, rect, &name, Tone::Secondary, NUDGE_APP)?;
-        }
-    }
     Ok(())
-}
-
-/// The name of an app as it is remembered, with a capital.
-fn spoken(app: &str) -> String {
-    let mut letters = app.chars();
-    let first = letters.next().map(|first| first.to_uppercase());
-    first.into_iter().flatten().chain(letters).collect()
 }
 
 /// The summary of a session: a label and a number per line.
@@ -318,6 +326,9 @@ pub(super) fn act(
     let Action::Activate(id) = action else {
         return false;
     };
+    if nudge::act(id, cx, reply) {
+        return true;
+    }
     for index in 0..SESSION_CHOICES_MIN.len() {
         if id == LENGTHS.item(index as u64) {
             *length = index;

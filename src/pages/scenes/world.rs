@@ -7,6 +7,7 @@ mod lend;
 use std::sync::Arc;
 
 use super::tray_world::TrayWorld;
+use crate::appicons::{AppIdentity, Tile, brand};
 use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
 use crate::calendar::event::ZoneRef;
@@ -16,10 +17,10 @@ use crate::calls::mirror::CameraError;
 use crate::dev::sample::{Moment, State, calendar, calls, focus, media, system, widgets};
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
-use crate::media::{Controls, Playback, SessionId, Status, Update};
+use crate::media::{Controls, Playback, SessionId, Status, Update, source};
 use crate::motion::Pace;
 use crate::pages::calendar::{Listed, Notice, Standing};
-use crate::pages::focus::{Apps, FocusBoard, SystemBoard};
+use crate::pages::focus::{Apps, FocusBoard, Named, SystemBoard};
 use crate::pages::media::Live;
 use crate::pages::{Sound, Wall};
 use crate::platform::bitmap::Pixels;
@@ -280,7 +281,7 @@ impl World {
         let sample = known(focus::sample(State::Busy, self.lang));
         self.focus_board = Some(FocusBoard {
             summary: sample.ended,
-            nudge: None,
+            ..FocusBoard::default()
         });
         self
     }
@@ -289,9 +290,12 @@ impl World {
     #[must_use]
     pub fn with_nudge(mut self) -> Self {
         let sample = known(focus::sample(State::Busy, self.lang));
+        let tile = sample.nudge.as_ref().map(|nudge| mark_of(&nudge.app));
         self.focus_board = Some(FocusBoard {
-            summary: None,
             nudge: sample.nudge,
+            nudge_tile: tile,
+            back: Some(crate::calls::WindowId(1)),
+            ..FocusBoard::default()
         });
         self
     }
@@ -309,7 +313,21 @@ impl World {
             Some(catalog) => Apps::Ready(catalog),
             None => Apps::Failed(launcher::LIST_FAILED.get(self.lang).to_owned()),
         };
+        let tiles = match &apps {
+            Apps::Ready(catalog) => catalog
+                .apps()
+                .iter()
+                .map(|app| (app.id.clone(), Tile::Generic))
+                .collect(),
+            Apps::Loading | Apps::Failed(_) => Vec::new(),
+        };
+        let process = sample.front.process;
         self.system = Some(SystemBoard {
+            tiles,
+            front: Some(Named {
+                name: source::name(process),
+                tile: mark_of(process),
+            }),
             battery: sample.power.battery,
             saver: sample.power.saver,
             screens: sample.screens.clone(),
@@ -443,4 +461,10 @@ fn board(state: State, lang: Lang, now_ms: u64) -> Board {
 /// Minutes as the milliseconds [`World::at`] takes.
 pub const fn minutes(count: i64) -> i64 {
     count * MINUTE_MS as i64
+}
+
+/// The tile a program has before Windows was asked for its icon.
+fn mark_of(process: &str) -> Tile {
+    let app = AppIdentity::Program(process.to_owned());
+    brand::find(&app).map_or(Tile::Generic, Tile::Brand)
 }

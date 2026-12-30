@@ -62,6 +62,12 @@ pub const LEVEL_ROW: f32 = CONTROL;
 pub const MARK: f32 = ICON;
 pub const MARK_GAP: f32 = 6.0;
 
+/// The tile of an app before its name: in the launcher, above the quick
+/// actions and in the nudge.
+pub const APP_TILE: f32 = 20.0;
+/// The icon inside the ring.
+pub const RING_MARK: f32 = 24.0;
+
 /// Free space between the parts of a zone.
 pub const GROUP_GAP: f32 = SPACE;
 /// The most lines a sentence about something that went wrong runs to.

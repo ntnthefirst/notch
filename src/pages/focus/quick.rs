@@ -6,11 +6,11 @@ use super::super::effect::{Effect, Reply};
 use super::super::text;
 use super::parts::{self, caption, sentence};
 use super::{FOCUS, FocusEffect, SystemBoard};
-use crate::geometry::Rect;
+use crate::geometry::{Rect, Size};
 use crate::render::Result;
 use crate::strings::Text;
 use crate::system::quick::{self, Action as Wish, Quick};
-use crate::theme::focus::GROUP_GAP;
+use crate::theme::focus::{APP_TILE, GROUP_GAP, MARK_GAP};
 use crate::theme::kit::{CONTROL, SPACE_TIGHT};
 use crate::ui::{Action, Button, Id, Tone, Ui};
 
@@ -43,10 +43,21 @@ fn actions(board: &SystemBoard) -> impl Iterator<Item = &Quick> {
 }
 
 pub(super) fn draw(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> {
-    let small = text::line(ui, parts::style(ui));
-    let (head, rest) = zone.split_top(small, GROUP_GAP);
-    caption(ui, head, quick::TITLE.get(cx.lang), Tone::Secondary, HEAD)?;
     let board = cx.models.system;
+    let small = text::line(ui, parts::style(ui));
+    let front = board.and_then(|board| board.front.as_ref());
+    // The app the actions are for, or what they are when there is none.
+    let head_height = front.map_or(small, |_| small.max(APP_TILE));
+    let (head, rest) = zone.split_top(head_height, GROUP_GAP);
+    match front {
+        Some(front) => {
+            let (mark, name) = head.split_left(APP_TILE, MARK_GAP);
+            parts::tile(ui, mark, Some(&front.tile))?;
+            let name = name.centered(Size::new(name.width(), small));
+            caption(ui, name, &front.name, Tone::Secondary, HEAD)?;
+        }
+        None => caption(ui, head, quick::TITLE.get(cx.lang), Tone::Secondary, HEAD)?,
+    }
     let list: Vec<&Quick> = board.into_iter().flat_map(actions).collect();
     let Some(board) = board.filter(|_| !list.is_empty()) else {
         let words = quick::NONE.get(cx.lang);

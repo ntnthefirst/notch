@@ -1218,6 +1218,10 @@ texts! {
     FocusDrift => "Een duwtje bij afleiding", "A nudge if you drift";
     /// Under the number of held notifications.
     FocusHeldLater => "Je ziet ze na je sessie.", "You see them afterwards.";
+    /// From a nudge, to the app that was in front before.
+    FocusBack => "Terug", "Back";
+    /// Puts a nudge away.
+    FocusIgnore => "Negeer", "Ignore";
     /// The timer while none runs.
     TimerPick => "Kies de minuten.", "Pick the minutes.";
     /// The timer that ran out.

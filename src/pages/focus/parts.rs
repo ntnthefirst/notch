@@ -3,12 +3,13 @@
 
 use super::super::context::Context;
 use super::super::text;
-use crate::geometry::Rect;
+use crate::appicons::{self, Tile};
+use crate::geometry::{Rect, Size};
 use crate::render::Result;
 use crate::strings::{Lang, Text};
 use crate::theme::TextStyle;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
-use crate::theme::focus::{BUTTON_GAP, NOTE_LINES};
+use crate::theme::focus::{APP_TILE, BUTTON_GAP, NOTE_LINES};
 use crate::theme::typography::CAPTION;
 use crate::ui::{Button, Id, Label, Tone, Ui};
 
@@ -71,6 +72,14 @@ pub(super) fn sentence(
         .id(id);
     ui.label(rect, label)?;
     Ok(height)
+}
+
+/// The tile of an app in the middle of `area`. Without one yet it is the
+/// neutral tile.
+pub(super) fn tile(ui: &mut Ui<'_>, area: Rect, tile: Option<&Tile>) -> Result<()> {
+    let square = area.centered(Size::new(APP_TILE, APP_TILE));
+    let tile = tile.unwrap_or(&Tile::Generic);
+    appicons::paint(ui.painter(), tile, square.origin, APP_TILE)
 }
 
 /// Buttons side by side from the left of `row`, each as wide as its label

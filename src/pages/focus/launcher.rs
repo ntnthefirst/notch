@@ -7,12 +7,12 @@ use super::super::effect::{Effect, Reply};
 use super::super::input::Loose;
 use super::super::text;
 use super::parts::{self, caption};
-use super::{AppId, Apps, FOCUS, Focus, FocusEffect};
+use super::{AppId, Apps, FOCUS, Focus, FocusEffect, Typed};
 use crate::geometry::{Rect, Size};
 use crate::render::Result;
 use crate::strings::Text;
 use crate::system::launcher::{self, Hit};
-use crate::theme::focus::{GROUP_GAP, MARK_GAP};
+use crate::theme::focus::{APP_TILE, GROUP_GAP, MARK_GAP};
 use crate::theme::kit::{CONTROL, FIELD_PAD_VERTICAL, RING_SMALL, ROW, SPACE_TIGHT};
 use crate::theme::typography::BODY;
 use crate::ui::{Action, Field, Id, Key, Label, Row, Tone, Ui};
@@ -76,14 +76,19 @@ fn list(ui: &mut Ui<'_>, area: Rect, cx: &Context<'_>, page: &mut Focus) -> Resu
     let length = hits.len() as f32 * height;
     let name = Text::SystemApps.get(cx.lang);
     let picked = page.picked;
+    let tiles = cx.models.system.map(|board| board.tiles.as_slice());
+    let tiles = tiles.unwrap_or_default();
     ui.scroll_area(LIST, area, name, &mut page.apps, length, |ui, content| {
         for (index, hit) in hits.iter().enumerate() {
             let top = content.top() + index as f32 * height;
             let rect = Rect::new(content.left(), top, content.width(), height);
             let row = Row::new(&hit.app.name)
+                .leading(APP_TILE)
                 .selected(index == picked)
                 .position(index, hits.len());
-            ui.row(row_id(&hit.app.id), rect, row)?;
+            let slots = ui.row(row_id(&hit.app.id), rect, row)?;
+            let tile = tiles.iter().find(|(id, _)| *id == hit.app.id);
+            parts::tile(ui, slots.leading, tile.map(|(_, tile)| tile))?;
         }
         Ok(())
     })
@@ -151,7 +156,7 @@ pub(super) fn loose(
         Loose::Text(typing) => {
             reply.kit.interaction_mut().set_focus(Some(SEARCH), false);
             typing.enter(&mut page.search);
-            found_anew(page);
+            found_anew(reply, page);
             true
         }
         Loose::Key(stroke) => {
@@ -161,7 +166,7 @@ pub(super) fn loose(
             let before = page.search.text().to_owned();
             let typed = reply.type_key(SEARCH, &mut page.search, stroke);
             if before != page.search.text() {
-                found_anew(page);
+                found_anew(reply, page);
             }
             typed || walk(stroke.key, cx, reply, page)
         }
@@ -170,9 +175,11 @@ pub(super) fn loose(
 }
 
 /// What is found changed: Enter opens the first again.
-fn found_anew(page: &mut Focus) {
+fn found_anew(reply: &mut Reply<'_>, page: &mut Focus) {
     page.picked = 0;
     page.apps = Default::default();
+    let typed = Typed(page.search.text().to_owned());
+    reply.ask(Effect::Focus(FocusEffect::Search(typed)));
 }
 
 fn walk(key: Key, cx: &Context<'_>, reply: &mut Reply<'_>, page: &mut Focus) -> bool {
@@ -195,7 +202,7 @@ fn walk(key: Key, cx: &Context<'_>, reply: &mut Reply<'_>, page: &mut Focus) -> 
         }
         Key::Escape if !page.search.text().is_empty() => {
             page.search = Focus::default().search;
-            found_anew(page);
+            found_anew(reply, page);
         }
         _ => return false,
     }

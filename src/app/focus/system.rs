@@ -36,6 +36,7 @@ impl FocusPart {
             self.worker.send(Job::Apps);
         }
         self.front_looked();
+        self.list_tiles();
     }
 
     /// Reads the volume and the microphone again.
@@ -144,6 +145,7 @@ impl FocusPart {
 
     /// Works out the quick actions for the window that is kept.
     fn offer(&mut self) {
+        self.name_front();
         self.system.quick = self.window.as_ref().map_or_else(Vec::new, |window| {
             quick::actions(&Foreground {
                 process: &window.process,
@@ -183,7 +185,7 @@ impl FocusPart {
 
     /// Takes in what the worker found. Returns whether anything changed.
     pub fn receive(&mut self) -> bool {
-        let mut changed = false;
+        let mut changed = self.icons_arrived();
         while let Some(done) = self.worker.next() {
             self.take_in(done);
             changed = true;
@@ -206,7 +208,10 @@ impl FocusPart {
                     self.system.level_note = Some(sentence.to_owned());
                 }
             }
-            Done::Apps(Ok(apps)) => self.system.apps = Apps::Ready(Catalog::new(apps)),
+            Done::Apps(Ok(apps)) => {
+                self.system.apps = Apps::Ready(Catalog::new(apps));
+                self.list_tiles();
+            }
             Done::Apps(Err(error)) => {
                 self.system.apps = Apps::Failed(error.sentence(self.lang));
             }

@@ -162,8 +162,10 @@ Many beamers, televisions and docks do not let a PC set their brightness,
 and Windows offers no other way to dim them. Such a screen gets no slider;
 change it with its own buttons.
 
-## The app list shows names without icons
+## The app in front may show a plain tile
 
-The list on the system page is for typing a few letters and pressing Enter,
-so it shows names only. The order of apps you use often is kept while Notch
-runs and starts fresh after a restart.
+Windows gives the panel only the file name of the program in front, and an
+icon can be read only from the whole path. Above the quick actions and in a
+nudge such an app shows its maker's mark where Notch has it, and a plain
+tile otherwise. The order of apps you use often is kept while Notch runs
+and starts fresh after a restart.

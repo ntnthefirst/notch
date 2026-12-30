@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use super::{FocusPart, FocusPorts, Handed};
+use crate::appicons::fake::FakeIcons;
 use crate::dev::offscreen::Offscreen;
 use crate::focus::Phase;
 use crate::notifications::OpenError;
@@ -36,6 +37,7 @@ struct Pc {
     opener: FakeOpener,
     front: FakeFront,
     sound: FakeSound,
+    icons: FakeIcons,
 }
 
 impl Pc {
@@ -65,6 +67,7 @@ impl Pc {
             installed: Arc::new(self.installed.clone()),
             opener: Arc::new(self.opener.clone()),
             front: Arc::new(self.front.clone()),
+            icons: self.icons.maker(),
         };
         FocusPart::new(ports, Lang::Nl, Arc::new(|| {}))
     }
@@ -326,4 +329,60 @@ fn a_meeting_app_can_be_muted_from_here() {
             .contains(&Call::SetMicrophoneMuted(true))
     );
     assert_eq!(run.part.system().microphone_muted, Some(true));
+}
+
+#[test]
+fn the_launcher_has_tiles_for_what_it_lists() {
+    let offscreen = Offscreen::new().unwrap();
+    let pc = Pc::new();
+    pc.installed.put(Ok(["Kladblok", "Klok", "Verkenner"]
+        .map(|name| App {
+            name: name.to_owned(),
+            id: format!("Sample.{name}"),
+        })
+        .to_vec()));
+    let mut run = Run::new(&offscreen, pc);
+    run.system();
+    let listed = |run: &Run<'_>| -> Vec<String> {
+        let tiles = run.part.system().tiles.iter();
+        tiles.map(|(id, _)| id.clone()).collect()
+    };
+    assert_eq!(listed(&run).len(), 3);
+
+    run.bench.click(ids::SEARCH);
+    let effects = run.bench.enter("kl");
+    run.carry_out(effects);
+    assert_eq!(listed(&run), ["Sample.Kladblok", "Sample.Klok"]);
+
+    run.part.release();
+    assert!(listed(&run).is_empty());
+}
+
+#[test]
+fn a_nudge_knows_the_app_and_the_way_back() {
+    let offscreen = Offscreen::new().unwrap();
+    let pc = Pc::new();
+    pc.bring("Code.exe", "Chrome_WidgetWin_1");
+    let mut run = Run::new(&offscreen, pc);
+    run.click(ids::START);
+    run.pc.bring("Discord.exe", "Chrome_WidgetWin_1");
+    run.part.front_changed(run.bench.world.now_ms());
+    run.later(MINUTE_MS).unwrap();
+    assert!(run.part.board().nudge_tile.is_some());
+    assert_eq!(run.part.board().back, Some(crate::calls::WindowId(7)));
+
+    let ignore = crate::pages::focus::FocusEffect::IgnoreNudge;
+    run.carry_out(vec![Effect::Focus(ignore)]);
+    assert_eq!(run.part.board().nudge, None);
+}
+
+#[test]
+fn the_app_in_front_is_named_above_its_actions() {
+    let offscreen = Offscreen::new().unwrap();
+    let pc = Pc::new();
+    pc.bring("explorer.exe", "CabinetWClass");
+    let mut run = Run::new(&offscreen, pc);
+    run.system();
+    let front = run.part.system().front.clone().unwrap();
+    assert!(!front.name.is_empty());
 }

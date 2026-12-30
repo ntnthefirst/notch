@@ -5,6 +5,7 @@
 mod launcher;
 mod levels;
 mod model;
+mod nudge;
 mod parts;
 mod quick;
 mod session;
@@ -14,7 +15,7 @@ mod timer;
 #[cfg(feature = "dev")]
 mod tests;
 
-pub use model::{AppId, Apps, FocusBoard, FocusEffect, SystemBoard};
+pub use model::{AppId, Apps, FocusBoard, FocusEffect, Named, SystemBoard, Typed};
 
 use super::context::Context;
 use super::effect::Reply;

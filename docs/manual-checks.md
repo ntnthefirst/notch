@@ -1734,8 +1734,9 @@ is running normally (`target\release\notch.exe`).
 - Pass:
   - Step 2: the page counts it under `Bewaarde meldingen` and shows nothing
     of what it says.
-  - Step 3: `Terug naar je focus?` appears once. Nothing is closed, hidden
-    or blocked.
+  - Step 3: the app is named with `Terug naar je focus?` under it, once.
+    Nothing is closed, hidden or blocked. `Terug` brings the app you
+    worked in before to the front, `Negeer` puts the hint away.
   - Step 4: the time left is shorter by the time the PC slept.
   - Step 5: a summary appears and goes away.
   - Step 6: the page says `Tijd!` without a sound.

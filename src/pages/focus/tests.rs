@@ -6,6 +6,7 @@ use super::super::scenes::bench::Bench;
 use super::super::scenes::review::{review, review_after};
 use super::launcher::{SEARCH, row_id};
 use super::levels::{MUTE, SCREEN, VOLUME};
+use super::nudge;
 use super::quick::button_id;
 use super::{Apps, FocusEffect, VIEWS, session, timer};
 use crate::dev::offscreen::Offscreen;
@@ -276,7 +277,8 @@ fn typing_searches_and_enter_opens_the_first() {
 
     // Escape empties the search before it closes anything.
     bench.click(SEARCH);
-    assert!(bench.key(Key::Escape).is_empty());
+    let nothing = super::Typed(String::new());
+    assert_eq!(asks(bench.key(Key::Escape)), [FocusEffect::Search(nothing)]);
     assert!(!bench.has(second) || bench.has(row_id("Sample.Agenda")));
     assert_eq!(bench.key(Key::Escape), [Effect::Close]);
 }
@@ -295,4 +297,34 @@ fn a_quick_action_that_cannot_be_done_yet_asks_for_nothing() {
     let keep = button_id(Wish::KeepSelection);
     assert!(bench.has(keep));
     assert!(bench.click(keep).is_empty());
+}
+
+#[test]
+fn a_nudge_takes_the_place_of_the_count_and_offers_the_way_back() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = open(&offscreen, nudged(Lang::Nl));
+    assert!(!bench.has(session::HELD));
+    assert_eq!(bench.name(nudge::APP), "Discord");
+
+    let ignored = Effect::Focus(FocusEffect::IgnoreNudge);
+    let back = bench.click(nudge::BACK);
+    assert!(matches!(back.as_slice(), [Effect::ShowApp(_), last] if *last == ignored));
+    assert_eq!(asks(bench.click(nudge::IGNORE)), [FocusEffect::IgnoreNudge]);
+
+    // With nowhere to go back to there is only the one way.
+    if let Some(board) = bench.world.focus_board.as_mut() {
+        board.back = None;
+    }
+    bench.draw();
+    assert!(!bench.has(nudge::BACK));
+}
+
+#[test]
+fn every_change_of_the_search_is_told() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = system(&offscreen, full(Lang::Nl));
+    bench.click(SEARCH);
+    let typed = asks(bench.enter("kl"));
+    let words = super::Typed("kl".to_owned());
+    assert_eq!(typed.last(), Some(&FocusEffect::Search(words)));
 }

@@ -6,6 +6,9 @@
 //!
 //! - make one [`FocusPart`] with the ports and a `wake` that posts a
 //!   message to the window; on that message call [`FocusPart::receive`];
+//! - tell it the scale of the display with [`FocusPart::set_scale`], and
+//!   call [`FocusPart::release`] when the panel is gone from the screen;
+//! - carry out [`Effect::ShowApp`] as for any page: the nudge sends it;
 //! - lend [`FocusPart::session`], [`FocusPart::timer`],
 //!   [`FocusPart::board`] and [`FocusPart::system`] to the pages, and
 //!   [`FocusPart::sound`] unless another part already lends the volume;
@@ -28,6 +31,7 @@
 //! `now_ms` is the clock the pages are lent. It has to go on while the PC
 //! sleeps.
 
+mod apps;
 mod system;
 mod worker;
 
@@ -38,6 +42,7 @@ mod tests;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::appicons::system::MakeFetch;
 use crate::focus::{Countdown, HeldNotification, Nudge, NudgeRules, Phase, Session};
 use crate::pages::Effect;
 use crate::pages::context::Sound as Level;
@@ -51,6 +56,7 @@ use crate::system::installed::Installed;
 use crate::system::meters::Meters;
 use crate::system::quick::Action;
 use crate::theme::focus::EXTEND_MS;
+use apps::Tiles;
 use worker::Worker;
 
 /// Has the run loop look at what a worker found.
@@ -64,6 +70,7 @@ pub struct FocusPorts {
     pub installed: Arc<dyn Installed>,
     pub opener: Arc<dyn crate::opener::Opener>,
     pub front: Arc<dyn Front>,
+    pub icons: Arc<MakeFetch>,
 }
 
 /// A quick action another part of the app has to carry out.
@@ -105,11 +112,15 @@ pub struct FocusPart {
     video_playing: bool,
     /// The system view is on screen.
     showing: bool,
+    tiles: Tiles,
+    /// The last window in front that does not distract.
+    work: Option<crate::calls::WindowId>,
     worker: Worker,
 }
 
 impl FocusPart {
     pub fn new(ports: FocusPorts, lang: Lang, wake: Wake) -> Self {
+        let tiles = Tiles::new(ports.icons, Arc::clone(&wake));
         let worker = Worker::start(
             ports.dimmer,
             ports.installed,
@@ -133,6 +144,8 @@ impl FocusPart {
             selected: Vec::new(),
             video_playing: false,
             showing: false,
+            tiles,
+            work: None,
             worker,
         }
     }
@@ -202,6 +215,8 @@ impl FocusPart {
             }
             FocusEffect::Stop => self.finish(now_ms),
             FocusEffect::Dismiss => self.board.summary = None,
+            FocusEffect::IgnoreNudge => self.board.nudge = None,
+            FocusEffect::Search(typed) => self.search(&typed.0),
             FocusEffect::StartTimer(length) => {
                 self.timer = Some(Countdown::start(*length, now_ms));
             }
@@ -240,7 +255,7 @@ impl FocusPart {
             self.released.extend(ended.released);
             self.board = FocusBoard {
                 summary: Some(ended.summary),
-                nudge: None,
+                ..FocusBoard::default()
             };
         }
     }
@@ -273,8 +288,16 @@ impl FocusPart {
             }
         }
         let nudge = session.foreground(process, now_ms);
+        if let Some(front) = &current {
+            if !front.process.is_empty() && !self.rules.is_distracting(&front.process) {
+                self.work = Some(crate::calls::WindowId(front.window.raw()));
+            }
+        }
         if let Some(nudge) = &nudge {
             self.board.nudge = Some(nudge.clone());
+            self.board.back = self.work;
+            let process = process.unwrap_or_default();
+            self.board.nudge_tile = Some(self.tiles.program(process));
         }
         nudge
     }
