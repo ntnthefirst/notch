@@ -1,8 +1,9 @@
-//! Single values in the registry of the signed-in user.
+//! Single values in the registry.
 //!
-//! Every function here works under `HKEY_CURRENT_USER`, on one named value
-//! in a key that already exists. Nothing creates or removes a key, and
-//! nothing touches a value other than the one that is named.
+//! Every function that changes something works under `HKEY_CURRENT_USER`,
+//! on one named value in a key that already exists. Nothing creates or
+//! removes a key, and nothing touches a value other than the one that is
+//! named. What holds for the whole PC can only be read.
 //!
 //! This is the one place that can write a value to the registry. Making
 //! and removing keys is in [`super::registry_keys`]. Walking and watching
@@ -10,9 +11,9 @@
 
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_ROUTINE_FLAGS, REG_SZ, RRF_NOEXPAND,
-    RRF_RT_REG_DWORD, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ, RegCloseKey, RegDeleteValueW,
-    RegGetValueW, RegOpenKeyExW, RegSetValueExW,
+    HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_SET_VALUE,
+    REG_ROUTINE_FLAGS, REG_SZ, RRF_NOEXPAND, RRF_RT_REG_DWORD, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+    RegCloseKey, RegDeleteValueW, RegGetValueW, RegOpenKeyExW, RegSetValueExW,
 };
 use windows::core::HSTRING;
 
@@ -31,6 +32,20 @@ const READ_ATTEMPTS: u32 = 3;
 /// value is not there; an error holds the Windows error code.
 pub fn read_text(key: &str, name: &str) -> Result<Option<String>, u32> {
     read_text_in(HKEY_CURRENT_USER, key, name)
+}
+
+/// The text in a value that holds for every user of this PC, such as
+/// where a program was installed. `None` when it is not there or cannot
+/// be read.
+pub fn read_machine_text(key: &str, name: &str) -> Option<String> {
+    read_text_in(HKEY_LOCAL_MACHINE, key, name).ok().flatten()
+}
+
+/// The text in a value of the registered classes: the programs behind
+/// file types and automation names, the user's own before those of the
+/// PC. `None` when it is not there or cannot be read.
+pub fn read_class_text(key: &str, name: &str) -> Option<String> {
+    read_text_in(HKEY_CLASSES_ROOT, key, name).ok().flatten()
 }
 
 /// The number in a value of the signed-in user. `None` when it is not

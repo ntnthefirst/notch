@@ -151,3 +151,21 @@ fn an_empty_text_is_stored_as_an_empty_text() {
     assert_eq!(read_text_in(hive.0, "", "Empty"), Ok(Some(String::new())));
     assert_eq!(read_number_in(hive.0, "", "Empty"), None);
 }
+
+#[test]
+fn what_holds_for_the_whole_pc_can_be_read() {
+    let build = read_machine_text(
+        r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+        "CurrentBuild",
+    );
+    assert!(build.is_some_and(|build| build.parse::<u32>().is_ok()));
+    assert_eq!(
+        read_machine_text(r"SOFTWARE\Notch\NoSuchKey", "Nothing"),
+        None
+    );
+
+    // The scripting objects come with every Windows.
+    let class = read_class_text(r"Scripting.Dictionary\CLSID", "");
+    assert!(class.is_some_and(|class| class.starts_with('{') && class.ends_with('}')));
+    assert_eq!(read_class_text(r"Notch.NoSuchClass\CLSID", ""), None);
+}

@@ -39,6 +39,7 @@ pub mod message;
 pub mod module;
 pub mod notification_listener;
 pub mod notify_icon;
+pub mod office;
 pub mod pdf;
 pub mod picture;
 pub mod png;
