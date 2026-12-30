@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use super::{Content, State, Words, cast};
 use crate::convert::format::{ImageFormat, Kind};
 use crate::convert::job::Outcome;
-use crate::convert::plan::{self, Target};
+use crate::convert::plan::{self, Abilities, Target};
 use crate::smart::counters::Used;
 use crate::strings::{Lang, Text};
 
@@ -170,8 +170,13 @@ pub fn sample(state: State, lang: Lang) -> Option<Sample> {
         name: jpeg.key().to_owned(),
         uses: JPEG_USES,
     }];
+    // A PC with Word on it.
+    let can = Abilities {
+        pdf_word: true,
+        ..Abilities::default()
+    };
     Some(Sample {
-        targets: plan::targets(&kinds, &used),
+        targets: plan::targets(&kinds, &used, &can),
         inputs,
         stage,
         lang,

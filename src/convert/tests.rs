@@ -4,14 +4,16 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::format::{ImageFormat, Kind, PageFormat};
+use super::format::{AudioFormat, ImageFormat, Kind, PageFormat};
 use super::job::{Job, Outcome};
-use super::plan::{self, Target};
-use super::{engine, kind_of};
+use super::plan::{self, Abilities, Target};
+use super::{abilities, engine, kind_of, libre};
+use crate::platform::office::{Program, installed};
 use crate::platform::scratch::Scratch;
+use crate::platform::transcode::testing::Clip;
 use crate::platform::wic::Container;
 use crate::platform::wic::testing::{Sample, write};
-use crate::strings::Lang;
+use crate::strings::{Lang, Text};
 
 fn picture(path: &Path, container: Container) {
     let pixels: Vec<u8> = (0..16 * 16).flat_map(|_| [40, 90, 200, 255]).collect();
@@ -43,7 +45,7 @@ fn everything_offered_for_pictures_can_be_made() {
     let jpeg = Kind::Picture(Some(ImageFormat::Jpeg));
     assert_eq!(kinds, [Kind::Picture(Some(ImageFormat::Png)), jpeg]);
 
-    let targets = plan::targets(&kinds, &[]);
+    let targets = plan::targets(&kinds, &[], &Abilities::default());
     assert_eq!(targets[0], Target::PicturesToPdf);
     assert_eq!(targets.len(), 7);
     for target in targets {
@@ -94,7 +96,7 @@ fn everything_offered_for_pdfs_can_be_made() {
     let kinds: Vec<Kind> = inputs.iter().map(|input| kind_of(input)).collect();
     assert_eq!(kinds, [Kind::Pdf, Kind::Pdf]);
 
-    let both = plan::targets(&kinds, &[]);
+    let both = plan::targets(&kinds, &[], &Abilities::default());
     assert_eq!(both[0], Target::MergePdf);
     for target in both {
         let results = file_names(&made(target, &inputs));
@@ -115,9 +117,81 @@ fn everything_offered_for_pdfs_can_be_made() {
     );
 
     let merged = folder.join("Merged.pdf");
-    let one = plan::targets(&[kind_of(&merged)], &[]);
+    let one = plan::targets(&[kind_of(&merged)], &[], &Abilities::default());
     assert!(one.contains(&Target::SplitPdf) && one.contains(&Target::PdfPages(PageFormat::Png)));
     let parts = made(Target::SplitPdf, &[merged]);
     assert_eq!(file_names(&parts), ["Merged"]);
     assert_eq!(fs::read_dir(&parts[0]).unwrap().count(), 4);
+}
+
+/// What this PC can do with sound and video. The office programs are
+/// left out: no test may ever start one.
+fn media_abilities() -> Abilities {
+    Abilities {
+        text_pdf: false,
+        sheet_pdf: false,
+        slides_pdf: false,
+        pdf_word: false,
+        ..abilities()
+    }
+}
+
+#[test]
+fn everything_offered_for_sound_and_video_can_be_made() {
+    let scratch = Scratch::new("convert-media");
+    let can = media_abilities();
+    let tone = scratch.path().join("tone.wav");
+    Clip::sound().write_wav(&tone);
+    let kind = kind_of(&tone);
+    assert_eq!(kind, Kind::Audio(Some(AudioFormat::Wav)));
+    for target in plan::targets(&[kind], &[], &can) {
+        let Target::Audio(format) = target else {
+            assert_eq!(target, Target::Zip);
+            continue;
+        };
+        assert_ne!(format, AudioFormat::Wav);
+        let result = made(target, std::slice::from_ref(&tone)).remove(0);
+        assert_eq!(kind_of(&result), Kind::Audio(Some(format)));
+    }
+
+    let clip = scratch.path().join("clip.avi");
+    Clip::video(64, 48).write_avi(&clip);
+    assert_eq!(kind_of(&clip), Kind::Video);
+    for target in plan::targets(&[Kind::Video], &[], &can) {
+        let result = match target {
+            Target::Zip => continue,
+            _ => made(target, std::slice::from_ref(&clip)).remove(0),
+        };
+        let expected = match target {
+            Target::Video => Kind::Video,
+            Target::Sound(format) => Kind::Audio(Some(format)),
+            other => panic!("{other:?} for a video"),
+        };
+        assert_eq!(kind_of(&result), expected, "{target:?}");
+    }
+}
+
+#[test]
+fn what_this_pc_can_do_follows_from_what_is_installed() {
+    let can = abilities();
+    // Nothing is started to find out, and the answer holds together.
+    let libre = libre::installed().is_some();
+    assert_eq!(can.text_pdf, libre || installed(Program::Word));
+    assert_eq!(can.sheet_pdf, libre || installed(Program::Excel));
+    assert_eq!(can.slides_pdf, libre || installed(Program::PowerPoint));
+    assert_eq!(can.pdf_word, can.text_pdf);
+    assert!(!can.mp4 || can.m4a);
+    assert!(can.wav || !(can.mp3 || can.m4a || can.flac));
+}
+
+#[test]
+fn a_document_target_without_a_document_says_so_and_starts_nothing() {
+    let scratch = Scratch::new("convert-documents");
+    let notes = scratch.path().join("notes.txt");
+    fs::write(&notes, "nothing an office program is needed for").unwrap();
+    for target in [Target::DocumentPdf, Target::PdfToWord] {
+        let job = Job::start(engine(target, vec![notes.clone()], Lang::En), || {});
+        assert_eq!(job.wait(), Outcome::Failed(Text::ConvertNothing));
+    }
+    assert_eq!(fs::read_dir(scratch.path()).unwrap().count(), 1);
 }

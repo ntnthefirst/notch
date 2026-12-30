@@ -331,6 +331,18 @@ texts! {
     ConvertMerge => "Samenvoegen", "Merge";
     /// Every page of a PDF becomes a PDF of its own.
     ConvertSplit => "Splitsen", "Split";
+    /// A PDF becomes a document that Word can change.
+    ConvertToWord => "Word", "Word";
+    ConvertToMp4 => "MP4", "MP4";
+    ConvertToMp3 => "MP3", "MP3";
+    ConvertToM4a => "M4A", "M4A";
+    ConvertToWav => "WAV", "WAV";
+    ConvertToFlac => "FLAC", "FLAC";
+    /// Only the sound of a video is kept.
+    ConvertSoundToMp3 => "Geluid als MP3", "Sound as MP3";
+    ConvertSoundToM4a => "Geluid als M4A", "Sound as M4A";
+    ConvertSoundToWav => "Geluid als WAV", "Sound as WAV";
+    ConvertSoundToFlac => "Geluid als FLAC", "Sound as FLAC";
 
     /// A conversion that went wrong without a clearer reason.
     ConvertFailed => "Omzetten is mislukt.", "The conversion failed.";

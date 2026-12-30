@@ -30,7 +30,10 @@ use std::path::{Path, PathBuf};
 
 use self::format::{HEADER_BYTES, Kind};
 use self::job::Engine;
-use self::plan::Target;
+use self::office::{Program, Wanted};
+use self::plan::{Abilities, Target};
+use crate::platform::com::{Apartment, Threading};
+use crate::platform::{office as installed_office, transcode};
 use crate::strings::Lang;
 
 /// What the file at this path is to the converter, from its extension
@@ -57,6 +60,52 @@ pub fn engine(target: Target, inputs: Vec<PathBuf>, lang: Lang) -> Box<dyn Engin
         Target::PdfPages(format) => Box::new(pdf::render::PdfToImages::new(inputs, format)),
         Target::MergePdf => Box::new(pdf::merge::Merge::new(inputs, lang)),
         Target::SplitPdf => Box::new(pdf::split::Split::new(inputs)),
+        Target::Video => Box::new(media::Media::video(inputs)),
+        Target::Audio(format) | Target::Sound(format) => {
+            Box::new(media::Media::sound(inputs, format))
+        }
         Target::Zip => Box::new(zip::Zip::new(inputs)),
+        Target::DocumentPdf => documents(inputs, Wanted::Pdf),
+        Target::PdfToWord => documents(inputs, Wanted::Word),
+    }
+}
+
+/// The user's own Office when it has a program for every one of these
+/// files, and LibreOffice otherwise.
+fn documents(inputs: Vec<PathBuf>, wanted: Wanted) -> Box<dyn Engine> {
+    if office::can_convert(&inputs, wanted) {
+        Box::new(office::Documents::new(inputs, wanted))
+    } else {
+        Box::new(libre::Libre::new(inputs, wanted))
+    }
+}
+
+/// What this PC can convert beyond what every Windows can, for
+/// [`plan::targets`]. It asks Windows for its codecs and looks up
+/// whether Office or LibreOffice is installed, without starting either.
+///
+/// This takes a moment and waits for Windows: call it away from the
+/// thread that draws.
+pub fn abilities() -> Abilities {
+    // Windows is asked on a thread of its own, because the caller may
+    // be in a kind of COM apartment in which waiting for it would hang.
+    let asked = std::thread::Builder::new().spawn(|| {
+        let _com = Apartment::enter(Threading::Multi).ok()?;
+        Some(transcode::encoders())
+    });
+    let encoders = asked.ok().and_then(|asked| asked.join().ok()).flatten();
+    let encoders = encoders.unwrap_or_default();
+    let libre = libre::installed().is_some();
+    let has = |program| libre || installed_office::installed(program);
+    Abilities {
+        mp4: encoders.h264 && encoders.aac,
+        mp3: encoders.mp3,
+        m4a: encoders.aac,
+        wav: encoders.transcoder,
+        flac: encoders.flac,
+        text_pdf: has(Program::Word),
+        sheet_pdf: has(Program::Excel),
+        slides_pdf: has(Program::PowerPoint),
+        pdf_word: has(Program::Word),
     }
 }
