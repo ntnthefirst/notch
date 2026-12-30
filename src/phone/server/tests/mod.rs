@@ -22,6 +22,7 @@ use crate::phone::session::{Event, Limits};
 use crate::phone::token::Token;
 use crate::platform::scratch::Scratch;
 use crate::strings::Lang;
+use crate::testing::noise;
 
 const LOOPBACK: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0);
 /// How long a test waits for something that must happen. No computer is
@@ -41,17 +42,6 @@ fn roomy() -> Limits {
         max_file_bytes: (1024 * KIB) as u64,
         max_total_bytes: (1536 * KIB) as u64,
     }
-}
-
-/// Repeatable bytes that cover every value.
-fn noise(len: usize, seed: u32) -> Vec<u8> {
-    let mut state = seed.wrapping_mul(2_654_435_761).wrapping_add(1);
-    (0..len)
-        .map(|_| {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (state >> 24) as u8
-        })
-        .collect()
 }
 
 struct Response {

@@ -3,6 +3,7 @@
 
 use super::reader::{self, ALIGNMENT, TOTAL_CODEWORDS};
 use super::{Level, Matrix, TooLong, build, codewords, encode, layout, mask, reference, tables};
+use crate::testing::noise;
 
 const LEVELS: [Level; 4] = [Level::L, Level::M, Level::Q, Level::H];
 
@@ -101,17 +102,6 @@ const BLOCK_ROWS: [BlockRow; 10] = [
     (40, Level::L, 30, &[(19, 118), (6, 119)]),
     (40, Level::H, 30, &[(20, 15), (61, 16)]),
 ];
-
-/// Repeatable bytes that cover every value.
-fn noise(len: usize, seed: u32) -> Vec<u8> {
-    let mut state = seed.wrapping_mul(2_654_435_761).wrapping_add(1);
-    (0..len)
-        .map(|_| {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (state >> 24) as u8
-        })
-        .collect()
-}
 
 fn rows(matrix: &Matrix) -> Vec<String> {
     (0..matrix.size())

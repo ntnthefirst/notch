@@ -3,24 +3,11 @@
 
 use super::*;
 use crate::json;
+use crate::testing::Dice;
 use crate::theme::widgets::{CARD_PADDING, GRID, ROW_DEPTH_MAX};
 use crate::widgets::local::checklist;
 use crate::widgets::model::Widget;
 use crate::widgets::parse::testing::read;
-
-/// A small generator of numbers that look random and are the same on
-/// every run.
-struct Dice(u64);
-
-impl Dice {
-    fn roll(&mut self, sides: usize) -> usize {
-        self.0 = self
-            .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        ((self.0 >> 33) as usize) % sides
-    }
-}
 
 fn element(dice: &mut Dice, depth: usize, checks: &mut usize) -> String {
     let long = "A fairly long piece of text that will not fit on one line of a card";

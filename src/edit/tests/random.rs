@@ -2,6 +2,7 @@
 //! undo leads all the way back.
 
 use super::*;
+use crate::testing::Dice;
 
 /// Pieces a session types and pastes: plain words, accents written both
 /// ways, emoji sequences, flags, loose marks and every kind of line break.
@@ -41,36 +42,15 @@ const MOTIONS: [Motion; 10] = [
     Motion::TextEnd,
 ];
 
-/// A small generator of numbers that gives the same session every run.
-struct Dice(u64);
-
-impl Dice {
-    fn roll(&mut self, sides: usize) -> usize {
-        self.0 = self
-            .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        ((self.0 >> 33) as usize) % sides
-    }
-
-    fn piece(&mut self) -> &'static str {
-        PIECES[self.roll(PIECES.len())]
-    }
-
-    fn motion(&mut self) -> Motion {
-        MOTIONS[self.roll(MOTIONS.len())]
-    }
-}
-
 /// Does one random thing to the field.
 fn act(editor: &mut Editor, dice: &mut Dice) {
     let anywhere = editor.len() + 2;
     match dice.roll(16) {
         0..=3 => {
-            editor.insert(dice.piece());
+            editor.insert(dice.pick(&PIECES));
         }
         4 => {
-            editor.paste(&[dice.piece(), dice.piece(), dice.piece()].concat());
+            editor.paste(&[dice.pick(&PIECES), dice.pick(&PIECES), dice.pick(&PIECES)].concat());
         }
         5 => {
             editor.backspace();
@@ -79,11 +59,11 @@ fn act(editor: &mut Editor, dice: &mut Dice) {
             editor.delete();
         }
         7 => {
-            let motion = dice.motion();
+            let motion = dice.pick(&MOTIONS);
             editor.delete_to(motion);
         }
-        8..=9 => editor.move_caret(dice.motion(), false),
-        10 => editor.move_caret(dice.motion(), true),
+        8..=9 => editor.move_caret(dice.pick(&MOTIONS), false),
+        10 => editor.move_caret(dice.pick(&MOTIONS), true),
         11 => editor.set_caret(dice.roll(anywhere), dice.roll(2) == 0),
         12 => editor.select_word_at(dice.roll(anywhere)),
         13 => {
@@ -92,7 +72,7 @@ fn act(editor: &mut Editor, dice: &mut Dice) {
         14 => {
             let from = dice.roll(anywhere);
             let to = dice.roll(anywhere);
-            editor.replace(from..to, dice.piece());
+            editor.replace(from..to, dice.pick(&PIECES));
         }
         _ => compose(editor, dice),
     }
@@ -102,13 +82,13 @@ fn act(editor: &mut Editor, dice: &mut Dice) {
 /// whatever comes next.
 fn compose(editor: &mut Editor, dice: &mut Dice) {
     for _ in 0..=dice.roll(3) {
-        let text = dice.piece();
+        let text = dice.pick(&PIECES);
         editor.set_composition(text, Some(dice.roll(text.len() + 2)));
         assert_sound(editor);
     }
     match dice.roll(4) {
         0 => {
-            editor.commit_composition(Some(dice.piece()));
+            editor.commit_composition(Some(dice.pick(&PIECES)));
         }
         1 => {
             editor.commit_composition(None);

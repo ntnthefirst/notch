@@ -3,26 +3,10 @@
 //! never get stuck.
 
 use super::*;
+use crate::testing::Dice;
 
 const ZONES: [Zone; 4] = [Zone::Edge, Zone::Notch, Zone::Panel, Zone::Away];
 const TIMERS: [Timer; 4] = [Timer::Dwell, Timer::Rest, Timer::Close, Timer::Hide];
-
-/// A small fixed-seed generator, so every run is the same.
-struct Dice(u64);
-
-impl Dice {
-    fn roll(&mut self, sides: u64) -> u64 {
-        self.0 = self
-            .0
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        (self.0 >> 33) % sides
-    }
-
-    fn pick<T: Copy>(&mut self, from: &[T]) -> T {
-        from[self.roll(from.len() as u64) as usize]
-    }
-}
 
 /// What a correct host would hold after carrying out every effect.
 struct Host {
@@ -169,7 +153,7 @@ impl Run {
     }
 
     fn random_event(&mut self, dice: &mut Dice) {
-        self.now += dice.roll(400);
+        self.now += dice.roll(400) as u64;
         let event = match dice.roll(40) {
             0..=11 => Event::Cursor(dice.pick(&ZONES)),
             12..=17 => Event::RawMotion {

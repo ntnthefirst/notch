@@ -46,6 +46,8 @@ pub mod smart;
 pub mod storage;
 pub mod strings;
 pub mod system;
+#[cfg(test)]
+mod testing;
 pub mod theme;
 pub mod tray;
 pub mod ui;
