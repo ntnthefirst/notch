@@ -1214,3 +1214,119 @@ exact clicks.
   notices on a hidden desktop and ask Explorer for its windows, but a real
   change of the window in front and a real selection are covered by none
   of them.
+
+## Files from Explorer
+
+The entries in the menu of Explorer are tested against a stand-in for the
+registry, and the helpers that Explorer starts are tested as hidden
+processes that talk to a stand-in for the panel: a test never writes your
+registry and never reaches your panel. The checks below are the first time
+both meet the real Explorer. They need a build in which the settings have
+the switch `Notch in het menu van Verkenner` and the panel takes the files
+that come in, and Notch running normally (`target\release\notch.exe`).
+Until that build exists they cannot be done. Do them on Windows 11 and on
+Windows 10.
+
+The entries are classic menu entries. On Windows 11 they sit under `Meer
+opties weergeven` (or Shift+F10), never on the first level of the menu:
+only a packaged app with an identity can add entries there, and Notch is
+not one. That is expected and not a failure.
+
+### The switch adds three entries and takes away exactly those
+
+- Status: unverified
+- Appears: nothing, apart from the settings of Notch.
+- Steps:
+  1. With the switch off, run:
+     ```powershell
+     New-Item -ItemType Directory -Force target\manual | Out-Null
+     reg query 'HKCU\Software\Classes\*' /s | Out-File target\manual\menu-before.txt
+     ```
+     An error that the key was not found is fine: the file is then empty.
+  2. Start Notch, use it for a while, and run the command again with
+     `menu-first.txt`.
+  3. Turn `Notch in het menu van Verkenner` on and run the command again
+     with `menu-on.txt`. Look in the data folder of Notch for
+     `explorer-menu.json`.
+  4. Turn the switch off and run the command again with `menu-off.txt`.
+  5. Compare the files, for example with
+     `Compare-Object (Get-Content target\manual\menu-before.txt) (Get-Content target\manual\menu-on.txt)`.
+- Pass: `menu-first.txt` equals `menu-before.txt`: running Notch alone
+  writes nothing. `menu-on.txt` differs by exactly three keys under
+  `*\shell`, named `Notch.Keep`, `Notch.Convert` and `Notch.Send` (and by
+  `shell` itself when it was not there before). Each holds its text, an
+  `Icon` and `MultiSelectModel`, and a key `command` with the full path of
+  `notch.exe` between quotes, the option and `"%1"`. While the switch is
+  on, `explorer-menu.json` lists those same keys. `menu-off.txt` equals
+  `menu-before.txt` again, the file is gone, and every other key is as it
+  was throughout.
+- Why by hand: the tests write to a stand-in and to a private registry
+  file, never to your own classes.
+
+### Each entry brings one file to Notch
+
+- Status: unverified
+- Appears: the menu of Explorer while you have it open, and the panel of
+  Notch when a file arrives.
+- Steps:
+  1. Turn the switch on. Do not restart Explorer or sign out.
+  2. In Explorer, right-click a file with a space and an accent in its
+     name, for example `café plan (2).pdf`. On Windows 11 choose `Meer
+     opties weergeven`.
+  3. Choose `Vastmaken in Notch`.
+  4. Do the same and choose `Omzetten met Notch`, then `Naar je telefoon
+     met Notch`.
+  5. Repeat step 3 with a file on another drive or a network share, and
+     with a file in a folder whose name holds `&` or `%`.
+  6. Quit Notch and choose one of the entries again.
+  7. Turn the switch off and right-click a file again.
+- Pass: the three entries are there right after the switch, each with the
+  logo of Notch in front of it and its text in the display language. Each
+  one brings exactly that file to Notch, on the shelf, in Convert and
+  ready to send to your phone. No console window flashes and nothing
+  takes the focus away apart from the panel. With Notch not running,
+  nothing happens and nothing appears; write that down, it is how this
+  version behaves. After the switch is off the entries are gone, again
+  without restarting Explorer. Write down if they only appear or
+  disappear after Explorer restarts.
+- Why by hand: which entries Explorer shows, with which icon, and what it
+  puts on the command line, only shows in the real Explorer.
+
+### Several files arrive as one selection
+
+- Status: unverified
+- Appears: the menu of Explorer and the panel of Notch, as above.
+- Steps:
+  1. Turn the switch on. Select five files in Explorer, right-click one of
+     them and choose `Vastmaken in Notch`.
+  2. Do the same with thirty files and `Omzetten met Notch`.
+  3. Do the same with exactly a hundred files, and then with more than a
+     hundred.
+  4. Select two files and a folder and open the menu.
+- Pass: the files of one selection arrive together, as one group and
+  once, a moment after the last one: five on the shelf, thirty in Convert.
+  Nothing flashes while Explorer starts a helper for each file, and the PC
+  stays usable. Write down what happens from a hundred files on: Windows
+  documents a limit of a hundred for this kind of entry and may leave the
+  entries out of the menu above it. Write down whether the entries show
+  when a folder is part of the selection.
+- Why by hand: how Explorer starts the helpers for a selection, and up to
+  how many files, is its own behaviour.
+
+### A moved Notch repairs its entries only on the switch
+
+- Status: unverified
+- Appears: the menu of Explorer and the settings of Notch.
+- Steps:
+  1. Turn the switch on and quit Notch. Run the command of the first check
+     with `menu-here.txt`.
+  2. Move the folder of `notch.exe` to another place and start it from
+     there. Run the command again with `menu-moved.txt`.
+  3. Turn the switch off and on again and run the command with
+     `menu-repaired.txt`. Choose one of the entries on a file.
+  4. Turn the switch off and run the command with `menu-gone.txt`.
+- Pass: `menu-moved.txt` equals `menu-here.txt`: starting Notch from the
+  new place changes nothing by itself. `menu-repaired.txt` names the new
+  place in every `command` and `Icon`, and the entry reaches the Notch
+  that runs. `menu-gone.txt` equals `menu-before.txt` of the first check.
+- Why by hand: the tests move the program on paper only.
