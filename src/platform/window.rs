@@ -13,8 +13,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetMessageW, GetWindowLongPtrW, HMENU, HWND_TOPMOST, IDC_ARROW, IsWindowVisible, KillTimer,
     LoadCursorW, MSG, PostMessageW, PostQuitMessage, RegisterClassExW, SW_HIDE, SW_SHOWNOACTIVATE,
     SWP_NOACTIVATE, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage,
-    UnregisterClassW, WM_APP, WM_CLOSE, WM_NCDESTROY, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    UnregisterClassW, WINDOW_EX_STYLE, WM_APP, WM_CLOSE, WM_NCDESTROY, WNDCLASSEXW, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{Error, HSTRING, PCWSTR, Result};
 
@@ -136,8 +136,26 @@ impl Window {
     /// out of Alt+Tab.
     pub fn overlay(class: Class, handler: Rc<dyn Handler>) -> Result<Self> {
         let style = WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        // SAFETY: the class is registered and its name outlives the call.
-        // The window has no title, parent or menu, and starts hidden.
+        Self::create(class, handler, style, HWND::default())
+    }
+
+    /// Creates a hidden window that Windows keeps directly above `owner`,
+    /// a window of this thread, and destroys along with it. Like the
+    /// overlay, but opaque: for what Windows itself draws in a window.
+    pub fn above(class: Class, owner: WindowId, handler: Rc<dyn Handler>) -> Result<Self> {
+        let style = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        Self::create(class, handler, style, owner.hwnd())
+    }
+
+    fn create(
+        class: Class,
+        handler: Rc<dyn Handler>,
+        style: WINDOW_EX_STYLE,
+        owner: HWND,
+    ) -> Result<Self> {
+        // SAFETY: the class is registered and its name outlives the call,
+        // which checks the owner itself. The window has no title or menu,
+        // and starts hidden.
         let hwnd = unsafe {
             CreateWindowExW(
                 style,
@@ -148,7 +166,7 @@ impl Window {
                 0,
                 0,
                 0,
-                HWND::default(),
+                owner,
                 HMENU::default(),
                 class.module,
                 None,
@@ -175,7 +193,7 @@ impl Window {
 
 impl Drop for Window {
     fn drop(&mut self) {
-        // SAFETY: the slot was allocated in `overlay` and is freed only
+        // SAFETY: the slot was allocated in `create` and is freed only
         // here. While the window is alive its user data is cleared first,
         // so the messages that destroying it sends no longer reach the
         // slot. A window that Windows already destroyed is left alone: its
@@ -197,7 +215,7 @@ unsafe extern "system" fn trampoline(
     lparam: LPARAM,
 ) -> LRESULT {
     // SAFETY: Windows calls this for a live window of our class. Its user
-    // data is null until `Window::overlay` stores a pointer to a slot, and
+    // data is null until `Window::create` stores a pointer to a slot, and
     // that slot stays allocated until `Window::drop` has cleared the user
     // data again. Both happen on this thread.
     let slot = unsafe { (GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const Slot).as_ref() };
