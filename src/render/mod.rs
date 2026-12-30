@@ -8,6 +8,7 @@ mod bitmap;
 mod canvas;
 mod convert;
 mod factory;
+mod glow;
 mod layers;
 mod painter;
 mod path;

@@ -92,6 +92,9 @@ pub struct Palette {
 
     /// The dates of Saturday and Sunday in a calendar.
     pub weekend: Color,
+    /// How strongly the colours of a picture may light up the shell
+    /// around it, from 0 to 1.
+    pub glow: f32,
 }
 
 /// The dark panel: white on black, with one blue.
@@ -129,6 +132,7 @@ pub const DARK: Palette = Palette {
     warning: Color::rgb(255, 204, 0),
     negative: Color::rgb(255, 105, 97),
     weekend: WEEKEND,
+    glow: 0.4,
 };
 
 /// The colours of the contrast theme the user picked in Windows.
@@ -201,6 +205,8 @@ impl Palette {
             negative: system.window_text,
             // A weekend is told by its place in the week.
             weekend: system.window_text,
+            // Nothing but the colours of the theme.
+            glow: 0.0,
         }
     }
 }

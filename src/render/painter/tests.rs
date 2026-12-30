@@ -215,3 +215,16 @@ fn scaling_shrinks_around_the_point_given() {
     assert_eq!(alpha(&pixels, 30, 30), 0);
     assert_eq!(alpha(&pixels, 1, 1), 255);
 }
+
+#[test]
+fn a_glow_runs_out_to_nothing_on_all_sides() {
+    let pixels = drawn(|painter| painter.glow(Point::new(20.0, 20.0), 16.0, RED));
+    let from_middle: Vec<u8> = (20..40).map(|x| alpha(&pixels, x, 20)).collect();
+    assert!(from_middle[0] > 230, "{from_middle:?}");
+    assert!(from_middle.windows(2).all(|pair| pair[1] <= pair[0]));
+    // Halfway a quarter of it is left.
+    assert!((55..=75).contains(&from_middle[8]), "{from_middle:?}");
+    for (x, y) in [(37, 20), (20, 37), (2, 20), (32, 32)] {
+        assert!(alpha(&pixels, x, y) <= 1, "{x},{y}");
+    }
+}
