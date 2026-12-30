@@ -2,6 +2,7 @@
 //! in here, in [`crate::render`] and in the dev tooling, behind functions
 //! that cannot be misused.
 
+pub mod accessibility;
 pub mod adapters;
 pub mod app_bar;
 pub mod app_launch;

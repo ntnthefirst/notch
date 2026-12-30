@@ -8,8 +8,8 @@ use std::ffi::c_void;
 use windows::Win32::Foundation::{ERROR_NO_MORE_ITEMS, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_READ, REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME,
-    REG_NOTIFY_THREAD_AGNOSTIC, RRF_RT_REG_QWORD, RegCloseKey, RegEnumKeyExW, RegGetValueW,
-    RegNotifyChangeKeyValue, RegOpenKeyExW,
+    REG_NOTIFY_THREAD_AGNOSTIC, RRF_RT_REG_DWORD, RRF_RT_REG_QWORD, RegCloseKey, RegEnumKeyExW,
+    RegGetValueW, RegNotifyChangeKeyValue, RegOpenKeyExW,
 };
 use windows::core::{HSTRING, PWSTR, Result};
 
@@ -97,6 +97,32 @@ impl Key {
                 &subkey,
                 &value,
                 RRF_RT_REG_QWORD,
+                None,
+                Some(target.cast::<c_void>()),
+                Some(&mut size),
+            )
+        };
+        result.is_ok().then_some(number)
+    }
+
+    /// The 32-bit number stored as `value` in the key `subkey` below this
+    /// one. `None` when it is missing or is something else.
+    pub fn dword(&self, subkey: &str, value: &str) -> Option<u32> {
+        let subkey = HSTRING::from(subkey);
+        let value = HSTRING::from(value);
+        let mut number = 0_u32;
+        let mut size = size_of::<u32>() as u32;
+        let target: *mut u32 = &mut number;
+        // SAFETY: the key is open, both names are null-terminated strings
+        // that outlive the call, and `target` points to `size` writable
+        // bytes. The type restriction makes anything but a 32-bit number
+        // fail without writing.
+        let result = unsafe {
+            RegGetValueW(
+                self.0,
+                &subkey,
+                &value,
+                RRF_RT_REG_DWORD,
                 None,
                 Some(target.cast::<c_void>()),
                 Some(&mut size),
