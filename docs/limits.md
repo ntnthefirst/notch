@@ -169,3 +169,12 @@ icon can be read only from the whole path. Above the quick actions and in a
 nudge such an app shows its maker's mark where Notch has it, and a plain
 tile otherwise. The order of apps you use often is kept while Notch runs
 and starts fresh after a restart.
+
+## A settings file made by linking stays after unlinking
+
+Linking an AI tool that has no settings file yet has to create one. Notch
+never deletes a settings file, also not one it created: by then the tool may
+count on it.
+
+Instead unlinking takes everything Notch added out of the file, so it stays
+behind, empty of anything from Notch.
