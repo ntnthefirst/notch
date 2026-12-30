@@ -1330,3 +1330,81 @@ not one. That is expected and not a failure.
   place in every `command` and `Icon`, and the entry reaches the Notch
   that runs. `menu-gone.txt` equals `menu-before.txt` of the first check.
 - Why by hand: the tests move the program on paper only.
+## UI kit
+
+These need a build in which a page made from the kit shows in the panel.
+Until then the kit is only checked on the `kit-*` pictures, which are
+drawn without a window.
+
+### The kit reads well over glass
+
+- Status: unverified
+- Needs: a page with labels, buttons, a list and a text field in the
+  panel.
+- Appears: the panel at the top centre of the screen, until you close it.
+- Steps:
+  1. Open the panel over a bright wallpaper or a white window, and look at
+     the small grey text, the hairlines and a disabled control.
+  2. Do the same over a dark wallpaper.
+  3. If you have a display at another scaling, look there too.
+- Pass: every text is easy to read on both, also the grey second lines.
+  Hairlines and the edges of controls are one sharp pixel, text is sharp
+  and has no coloured fringes, and nothing is blurred at 100 percent.
+- Why by hand: the pictures show the kit on the black shell and on a solid
+  card. Glass over a wallpaper cannot be drawn off screen.
+
+### Pointer, keyboard and touchpad drive the kit
+
+- Status: unverified
+- Needs: a page with buttons, a switch, a slider, a segmented control, a
+  list longer than its room and a text field. A touchpad for step 5.
+- Appears: the panel, until you close it.
+- Steps:
+  1. Move the pointer over the controls, press a button, drag off it and
+     let go, then click it.
+  2. Rest the pointer on an icon button for a second.
+  3. Press Tab through the page, use the arrow keys in the segmented
+     control and in the list, and press Space and Enter on a button.
+  4. Drag the slider, and press Escape while dragging.
+  5. Scroll the list with two fingers, flick it, and pull it past its end.
+     Then scroll it with a mouse wheel.
+  6. Click in the text field, type, select a word, and leave the panel
+     alone for a minute with the caret in the field.
+- Pass:
+  - Step 1: controls lighten under the pointer and more when held; a
+    button let go beside itself does nothing.
+  - Step 2: its tooltip appears after about half a second and goes when
+    the pointer leaves.
+  - Step 3: a ring shows which control has the keyboard, only after a key
+    was used; arrows move within a group; Space and Enter press.
+  - Step 4: the knob stays under the pointer; Escape puts it back.
+  - Step 5: the list follows the fingers, coasts after a flick, gives and
+    comes back at its ends, fades at an edge that hides rows, and all of
+    it is smooth.
+  - Step 6: the caret blinks, never disappears while typing, and Task
+    Manager shows Notch at 0% CPU while it only blinks.
+- Why by hand: tests never send real input, and smoothness and processor
+  use only mean something on a visible display.
+
+### Contrast themes, text size and animations off are followed
+
+- Status: unverified
+- Needs: the same page. This changes three settings of Windows; put each
+  back afterwards.
+- Appears: the panel and the Settings app.
+- Steps:
+  1. In Settings, Accessibility, Contrast themes, apply Night sky, look at
+     the panel, then apply Desert, look again, and set it back to None.
+  2. In Settings, Accessibility, Text size, set 150 percent, look, and set
+     it back.
+  3. In Settings, Accessibility, Visual effects, turn Animation effects
+     off, use a switch and scroll the list, and turn them on again.
+- Pass:
+  - Step 1: the panel takes the colours of the theme, every control has
+    an outline, what is chosen or under the pointer has the highlight
+    colour with readable text on it, and nothing is told by colour alone.
+  - Step 2: all text is larger, nothing overlaps, and what no longer fits
+    ends in an ellipsis.
+  - Step 3: states change at once, nothing slides or fades, and the
+    loading ring stands still.
+- Why by hand: a test never changes a real setting of Windows.
