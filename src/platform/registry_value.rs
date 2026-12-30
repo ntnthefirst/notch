@@ -4,8 +4,9 @@
 //! in a key that already exists. Nothing creates or removes a key, and
 //! nothing touches a value other than the one that is named.
 //!
-//! This is the one place that can write to the registry. Walking and
-//! watching keys is in [`super::registry`], which only reads.
+//! This is the one place that can write a value to the registry. Making
+//! and removing keys is in [`super::registry_keys`]. Walking and watching
+//! keys is in [`super::registry`], which only reads.
 
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
@@ -48,7 +49,8 @@ pub fn remove_value(key: &str, name: &str) -> Result<(), u32> {
     remove_value_in(HKEY_CURRENT_USER, key, name)
 }
 
-fn read_text_in(root: HKEY, key: &str, name: &str) -> Result<Option<String>, u32> {
+/// The same below any open key: the text in the value `name` of `key`.
+pub(super) fn read_text_in(root: HKEY, key: &str, name: &str) -> Result<Option<String>, u32> {
     let key = HSTRING::from(key);
     let name = HSTRING::from(name);
     for _ in 0..READ_ATTEMPTS {
@@ -114,7 +116,7 @@ fn read_number_in(root: HKEY, key: &str, name: &str) -> Option<u32> {
     (read == ERROR_SUCCESS).then_some(number)
 }
 
-fn write_text_in(root: HKEY, key: &str, name: &str, text: &str) -> Result<(), u32> {
+pub(super) fn write_text_in(root: HKEY, key: &str, name: &str, text: &str) -> Result<(), u32> {
     let key = OpenKey::for_writing(root, key)?;
     let name = HSTRING::from(name);
     // Stored with its closing null, as Windows expects of text.
@@ -133,7 +135,7 @@ fn write_text_in(root: HKEY, key: &str, name: &str, text: &str) -> Result<(), u3
     }
 }
 
-fn remove_value_in(root: HKEY, key: &str, name: &str) -> Result<(), u32> {
+pub(super) fn remove_value_in(root: HKEY, key: &str, name: &str) -> Result<(), u32> {
     let key = match OpenKey::for_writing(root, key) {
         Ok(key) => key,
         Err(code) if code == ERROR_FILE_NOT_FOUND.0 => return Ok(()),
@@ -179,4 +181,4 @@ impl Drop for OpenKey {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

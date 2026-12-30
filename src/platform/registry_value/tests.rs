@@ -17,10 +17,10 @@ const SESSION_TEXT: &str = "USERNAME";
 
 /// The top of a private registry file. Its values are reached with an
 /// empty key name.
-struct PrivateHive(HKEY);
+pub(in crate::platform) struct PrivateHive(pub(in crate::platform) HKEY);
 
 impl PrivateHive {
-    fn load(file: &Path) -> Self {
+    pub(in crate::platform) fn load(file: &Path) -> Self {
         let file = HSTRING::from(file.as_os_str());
         let mut root = HKEY::default();
         // SAFETY: the file name is a null-terminated string that outlives

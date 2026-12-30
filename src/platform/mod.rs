@@ -36,6 +36,7 @@ pub mod process;
 pub mod protect;
 pub mod random;
 pub mod registry;
+pub mod registry_keys;
 pub mod registry_value;
 pub mod service_window;
 pub mod sockets;
