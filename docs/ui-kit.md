@@ -64,6 +64,7 @@ keeps belong to the render target they were handed to.
 - **Motion.** With `Pace::Reduced` in `env.pace` every state changes at once.
 - **Text size.** Hand `platform::accessibility::text_scale()` to
   `kit.typesetter().set_text_scale` at start and when the setting changes.
+  Controls keep their height: a label in one grows until it fills it.
 - **Scrolling.** The page owns a `Scroll` per area and hands it the wheel
   (`wheel`) and the touchpad (`pan`, `release`). `kit.frame().scroll_area_at`
   finds the area under the pointer.
@@ -84,6 +85,9 @@ keeps belong to the render target they were handed to.
   That making smaller happens while the frame is drawn, so decode and
   scale large artwork on a worker and hand the kit a picture of about
   the size it shows.
+- **Light.** `ui.painter().glow(center, radius, color)` lights the shell
+  around something, with the strength of `palette.glow`, which is none
+  under a contrast theme.
 - **Own drawing.** Use `ui.painter()`, and `ui.record(id, role, rect)` so
   pointer, keyboard and screen reader know what was drawn. `ui.levels(id,
   on)` says how far such an element is into hover, press, focus and on,

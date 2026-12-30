@@ -7,7 +7,9 @@ use super::{Id, Role, Ui, Value};
 use crate::geometry::{Rect, Size};
 use crate::render::Result;
 use crate::render::text::TextAlign;
-use crate::theme::kit::{BUTTON_MIN_WIDTH, BUTTON_PAD, CHIP_PAD, DISABLED_FILL, ICON, PRESS_SCALE};
+use crate::theme::kit::{
+    BUTTON_MIN_WIDTH, BUTTON_PAD, CHIP, CHIP_PAD, CONTROL, DISABLED_FILL, ICON, PRESS_SCALE,
+};
 use crate::theme::typography::{BODY, CAPTION};
 use crate::theme::{Color, Palette, TextStyle};
 
@@ -149,9 +151,12 @@ impl Ui<'_> {
         self.capsule(id, rect, button, BODY)
     }
 
-    /// The width a button takes to show `label` in full.
+    /// The width a button of the usual height takes to show `label` in
+    /// full. In less it sets the label smaller, as long as large text
+    /// leaves something to give, and only then cuts it off.
     pub fn button_width(&self, label: &str) -> Result<f32> {
-        let width = self.width_of(label, BODY)? + 2.0 * BUTTON_PAD;
+        let style = self.label_style(label, BODY, Size::new(f32::INFINITY, CONTROL))?;
+        let width = self.width_of(label, style)? + 2.0 * BUTTON_PAD;
         Ok(width.ceil().max(BUTTON_MIN_WIDTH))
     }
 
@@ -170,7 +175,8 @@ impl Ui<'_> {
 
     /// The width a chip takes to show `label` in full.
     pub fn chip_width(&self, label: &str) -> Result<f32> {
-        Ok((self.width_of(label, CAPTION)? + 2.0 * CHIP_PAD).ceil())
+        let style = self.label_style(label, CAPTION, Size::new(f32::INFINITY, CHIP))?;
+        Ok((self.width_of(label, style)? + 2.0 * CHIP_PAD).ceil())
     }
 
     /// A round button around an icon, or around one of the icons that
@@ -213,6 +219,7 @@ impl Ui<'_> {
                 (rect.width() - 2.0 * pad).max(0.0),
                 rect.height(),
             );
+            let style = self.label_style(button.label, style, room.size)?;
             self.words(room, button.label, style, coat.ink, 1, TextAlign::Center)?;
             Ok(())
         })

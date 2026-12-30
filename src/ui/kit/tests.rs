@@ -204,3 +204,47 @@ fn what_is_cut_off_is_recorded_as_hidden_and_takes_no_pointer() {
     let pixels = target.pixels().unwrap();
     assert_eq!(pixels.get(60, 20).map(|pixel| pixel.a), Some(0));
 }
+
+/// Draws `page` at a text size of `text` and hands over the kit.
+fn enlarged(text: f32, page: impl Fn(&mut Ui<'_>) -> Result<()>) -> Kit {
+    let (offscreen, mut kit) = stage();
+    kit.typesetter().set_text_scale(text);
+    let target = offscreen.target(SIZE, 1.0).unwrap();
+    let env = Env::dark(1.0, 0.0);
+    target
+        .draw(|canvas| kit.paint(canvas, &env, &page))
+        .unwrap();
+    kit
+}
+
+#[test]
+fn a_button_never_asks_for_more_room_than_its_label_can_fill() {
+    // At the largest text size the label of a button of the usual height
+    // is as large as that height allows, and no larger.
+    let width = std::cell::Cell::new((0.0, 0.0));
+    enlarged(1.4, |ui| {
+        width.set((ui.button_width("Deelnemen")?, 0.0));
+        Ok(())
+    });
+    enlarged(2.25, |ui| {
+        width.set((width.get().0, ui.button_width("Deelnemen")?));
+        Ok(())
+    });
+    let (at_full_height, at_most) = width.get();
+    assert!((at_full_height - at_most).abs() <= 1.0, "{width:?}");
+}
+
+#[test]
+fn large_text_on_a_button_gives_way_before_it_is_cut_off() {
+    enlarged(2.25, |ui| {
+        let label = "Naar gesprek";
+        let room = Size::new(92.0, 28.0);
+        let style = ui.label_style(label, crate::theme::typography::BODY, room)?;
+        assert!(ui.width_of(label, style)? <= room.width);
+        assert!(ui.typesetter().scaled(style).size >= 14.0 - 0.01);
+        // What does not fit at 100% either is cut off, not made smaller.
+        let style = ui.label_style(label, crate::theme::typography::BODY, Size::new(20.0, 28.0))?;
+        assert!((ui.typesetter().scaled(style).size - 14.0).abs() < 0.01);
+        Ok(())
+    });
+}

@@ -6,7 +6,7 @@ use super::image::Held;
 use super::store::Store;
 use super::visuals::{Levels, Visuals};
 use super::{Adding, Frame, Id, Interaction, Pointing, Role, layout};
-use crate::geometry::{Point, Rect};
+use crate::geometry::{Point, Rect, Size};
 use crate::motion::Pace;
 use crate::render::text::{Fit, Lines, TextAlign, Typesetter};
 use crate::render::{Fade, Painter, Result};
@@ -256,6 +256,33 @@ impl<'a> Ui<'a> {
         let origin = Point::new(self.snap(rect.left()), self.snap(top));
         self.painter.text(&layout, origin, color);
         Ok(layout.bounds().moved(origin.x, origin.y))
+    }
+
+    /// The style the label of a control is set in. It grows with the text
+    /// size setting until its line fills the `room` the control has, and
+    /// when it is still too wide it gives way before it is cut off. It
+    /// never gets smaller than it is at 100%.
+    pub(super) fn label_style(
+        &self,
+        label: &str,
+        style: TextStyle,
+        room: Size,
+    ) -> Result<TextStyle> {
+        let scale = self.text.text_scale();
+        if scale <= 1.0 {
+            return Ok(style);
+        }
+        let least = 1.0 / scale;
+        let most = (room.height / (style.line * scale)).clamp(least, 1.0);
+        let wide = self.width_of(label, style.resized(most))?;
+        if wide <= room.width {
+            return Ok(style.resized(most));
+        }
+        let factor = (most * room.width / wide).max(least);
+        // A font may have a wider cut for smaller sizes: measure again.
+        let wide = self.width_of(label, style.resized(factor))?;
+        let slack = (room.width / wide.max(f32::MIN_POSITIVE)).min(1.0);
+        Ok(style.resized((factor * slack).max(least)))
     }
 
     /// How wide `text` is on one line.

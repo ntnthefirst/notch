@@ -57,6 +57,16 @@ impl TextStyle {
         self.weight(Weight::Semibold)
     }
 
+    /// The same style, `factor` times as large, lines and all: for the
+    /// few places that cannot follow the text size setting to its end.
+    pub fn resized(self, factor: f32) -> Self {
+        Self {
+            size: self.size * factor,
+            line: self.line * factor,
+            ..self
+        }
+    }
+
     /// The same style with digits of equal width.
     pub const fn tabular(self) -> Self {
         Self {

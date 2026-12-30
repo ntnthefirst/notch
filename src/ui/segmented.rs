@@ -3,7 +3,7 @@
 use super::context::Shown;
 use super::layout::equal_columns;
 use super::{Id, Role, Ui};
-use crate::geometry::Rect;
+use crate::geometry::{Rect, Size};
 use crate::render::Result;
 use crate::render::text::TextAlign;
 use crate::theme::kit::{DISABLED_FILL, SEGMENT_INSET, SPACE_TIGHT};
@@ -110,7 +110,9 @@ impl Ui<'_> {
                 rest.mix(palette.ink(palette.on_fill, 1.0), on.max(levels.press))
             };
             let room = rect.grown(-SPACE_TIGHT);
-            self.words(room, label, BODY, ink, 1, TextAlign::Center)?;
+            let across = Size::new(room.width(), rect.height());
+            let style = self.label_style(label, BODY, across)?;
+            self.words(room, label, style, ink, 1, TextAlign::Center)?;
         }
         Ok(())
     }
