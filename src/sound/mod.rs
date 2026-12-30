@@ -6,8 +6,10 @@
 
 #[cfg(any(test, feature = "dev"))]
 pub mod fake;
+mod shared;
 mod system;
 
+pub use shared::Shared;
 pub use system::SystemSound;
 
 pub use crate::platform::audio::{DeviceEvent, OutputDevice, VolumeChange};
