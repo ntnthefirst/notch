@@ -12,6 +12,10 @@ use std::path::{Path, PathBuf};
 use crate::storage;
 use crate::theme::ai as limits;
 
+/// What stands between the name of a file and the time in the name of a
+/// backup.
+const BACKUP: &str = ".notch-backup-";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum FileError {
     /// The file cannot be read, is too large, or is not what it should be.
@@ -71,13 +75,36 @@ pub(super) fn replace(original: &Original, content: &[u8], now_unix: u64) -> Res
     storage::replace_file(&original.path, content).map_err(|_| FileError::Write)
 }
 
+/// The backups kept beside `path`, the newest first. A folder that cannot
+/// be listed has none.
+pub(super) fn backups(path: &Path) -> impl Iterator<Item = PathBuf> {
+    let prefix = path.file_name().map(|name| {
+        let mut prefix = name.to_os_string();
+        prefix.push(BACKUP);
+        prefix.to_string_lossy().into_owned()
+    });
+    let entries = path.parent().and_then(|folder| fs::read_dir(folder).ok());
+    let mut found: Vec<PathBuf> = entries
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|entry| {
+            let name = entry.file_name().map(|name| name.to_string_lossy());
+            let starts = |prefix: &String| name.is_some_and(|name| name.starts_with(prefix));
+            prefix.as_ref().is_some_and(starts)
+        })
+        .collect();
+    found.sort_unstable_by(|a, b| b.cmp(a));
+    found.into_iter()
+}
+
 /// Writes `bytes` beside `path` under a name with the time in it.
 fn back_up(path: &Path, bytes: &[u8], now_unix: u64) -> Result<PathBuf, FileError> {
     let name = path.file_name().ok_or(FileError::Write)?;
     let stamp = stamp(now_unix);
     for attempt in 1..=limits::LINK_BACKUPS_PER_SECOND {
         let mut backup = name.to_os_string();
-        backup.push(format!(".notch-backup-{stamp}"));
+        backup.push(format!("{BACKUP}{stamp}"));
         if attempt > 1 {
             backup.push(format!("-{attempt}"));
         }

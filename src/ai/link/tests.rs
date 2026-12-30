@@ -175,6 +175,25 @@ fn every_changed_file_was_copied_aside_first() {
 }
 
 #[test]
+fn unlinking_keeps_a_layout_the_app_would_not_write_itself() {
+    let dir = TestDir::new("link-own-layout");
+    let folder = dir.path().join("roaming").join("Claude");
+    fs::create_dir_all(&folder).unwrap();
+    let settings = folder.join("claude_desktop_config.json");
+    let original = "{\n    \"a\": [1,2],\n\t\"mcpServers\":{}}";
+    fs::write(&settings, original).unwrap();
+    let roots = Roots::below(dir.path());
+    let places = places(Tool::ClaudeDesktop, &roots).unwrap();
+    let records = dir.data_dir();
+    let exe = dir.path().join("notch.exe");
+    link(Tool::ClaudeDesktop, &places, &exe, &records, 1_000).unwrap();
+    assert_eq!(linked(Tool::ClaudeDesktop, &records), Some(Linked::Full));
+    unlink(Tool::ClaudeDesktop, &records, 2_000).unwrap();
+    assert_eq!(fs::read_to_string(&settings).unwrap(), original);
+    assert_eq!(linked(Tool::ClaudeDesktop, &records), None);
+}
+
+#[test]
 fn unlinking_puts_the_files_back_exactly_as_they_were() {
     let fixture = Fixture::new("link-round-trip");
     fixture.link(Tool::ClaudeCode).unwrap();

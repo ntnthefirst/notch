@@ -19,6 +19,7 @@ pub use paths::{Places, Roots, places};
 use std::path::Path;
 
 use super::Tool;
+use crate::json::Value;
 use crate::json::patch::{self, Addition, PatchError};
 use crate::storage::DataDir;
 use crate::strings::Text;
@@ -117,6 +118,27 @@ impl From<RecordError> for LinkError {
 /// Whether a link to `tool` stands, going by the record in `records`.
 pub fn is_linked(tool: Tool, records: &DataDir) -> bool {
     record::load(records).is_ok_and(|all| all.of(tool).is_some())
+}
+
+/// How `tool` is linked, going by the record in `records`: in full, or
+/// without the part that reports sessions. Nothing when it is not.
+pub fn linked(tool: Tool, records: &DataDir) -> Option<Linked> {
+    let all = record::load(records).ok()?;
+    let files = all.of(tool)?;
+    let full = match tool {
+        Tool::ClaudeDesktop => true,
+        // The settings file with the hooks is the second one.
+        Tool::ClaudeCode => files.len() > 1,
+        // The signal of each turn goes in as a piece of its own.
+        Tool::Codex => files
+            .iter()
+            .any(|file| matches!(&file.added, Added::Toml(pieces) if pieces.len() > 1)),
+    };
+    Some(if full {
+        Linked::Full
+    } else {
+        Linked::WithoutHooks
+    })
 }
 
 /// Links `tool`: adds `exe` as an MCP server to its settings at `places`,
@@ -294,7 +316,8 @@ fn take_out(file: &FileRecord, now_unix: u64) -> Result<bool, LinkError> {
             let (mut settings, shape) = json_file::parse(Some(bytes))?;
             let report = patch::undo(&mut settings, undo);
             if report.removed > 0 {
-                let content = json_file::render(&settings, shape);
+                let content = as_before(original.path(), &settings)
+                    .unwrap_or_else(|| json_file::render(&settings, shape));
                 file::replace(&original, &content, now_unix)?;
             }
             Ok(report.kept.is_empty())
@@ -308,6 +331,17 @@ fn take_out(file: &FileRecord, now_unix: u64) -> Result<bool, LinkError> {
             Ok(removed.kept == 0)
         }
     }
+}
+
+/// The bytes of the newest backup beside `path` that says exactly what
+/// `settings` says. Writing those back keeps the user's own layout, which
+/// rendering the file anew would not.
+fn as_before(path: &Path, settings: &Value) -> Option<Vec<u8>> {
+    file::backups(path).find_map(|backup| {
+        let bytes = file::read(&backup).ok()?.bytes()?.to_vec();
+        let (before, _) = json_file::parse(Some(&bytes)).ok()?;
+        (before == *settings).then_some(bytes)
+    })
 }
 
 #[cfg(test)]
