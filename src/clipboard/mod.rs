@@ -13,9 +13,11 @@
 pub mod calc;
 pub mod classify;
 pub mod dib;
+pub mod formats;
 pub mod history;
 pub mod item;
 pub mod keys;
+pub mod outgoing;
 pub mod paste;
 pub mod pixels;
 pub mod port;

@@ -65,3 +65,7 @@ pub const PICTURE_MAX_PIXELS: usize = 7680 * 2160;
 
 /// Files one copy holds at most. A larger selection is not kept.
 pub const FILES_MAX: usize = 2_000;
+
+/// Formats one clipboard change is expected to offer at most. Listing them
+/// stops there, and a change with more is not kept.
+pub const FORMATS_MAX: usize = 512;
