@@ -15,6 +15,7 @@ use crate::theme;
 /// Every scene. A module that has scenes adds one line here.
 const CATALOGUE: &[&[Scene]] = &[
     crate::shell::scenes::SCENES,
+    crate::panel::scenes::SCENES,
     super::logo::scenes::SCENES,
     crate::icons::scenes::SCENES,
     crate::ui::scenes::SCENES,

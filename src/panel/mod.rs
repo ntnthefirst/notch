@@ -15,6 +15,8 @@ pub mod placement;
 pub mod presenter;
 #[cfg(feature = "dev")]
 pub mod rig;
+#[cfg(feature = "dev")]
+pub mod scenes;
 pub mod watch;
 
 pub use host::{Panel, mode_of, reveal_running};
