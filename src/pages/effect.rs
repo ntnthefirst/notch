@@ -11,6 +11,7 @@ use std::fmt;
 use super::calendar::CalendarEffect;
 use super::calls::CallsEffect;
 use super::drops::Carried;
+use super::focus::FocusEffect;
 use super::media::MediaEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
@@ -69,6 +70,8 @@ pub enum Effect {
     Carry(Carried),
     /// Something only the tray page asks for.
     Tray(TrayEffect),
+    /// What the focus and system page asks for.
+    Focus(FocusEffect),
 }
 
 /// How the user got at an element: with how many presses of the button or

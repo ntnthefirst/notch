@@ -15,6 +15,7 @@ pub mod context;
 pub mod days;
 pub mod drops;
 pub mod effect;
+pub mod focus;
 pub mod format;
 pub mod home;
 pub mod host;

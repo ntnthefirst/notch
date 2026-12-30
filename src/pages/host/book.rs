@@ -4,6 +4,7 @@
 use super::super::calendar::Calendar;
 use super::super::calls::Calls;
 use super::super::context::Context;
+use super::super::focus::Focus;
 use super::super::home::Home;
 use super::super::media::MediaPage;
 use super::super::notifications::Notifications;
@@ -29,6 +30,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Calls, make::<Calls>),
     (PageId::Notifications, make::<Notifications>),
     (PageId::Widgets, make::<Widgets>),
+    (PageId::Focus, make::<Focus>),
 ];
 
 pub(super) struct Book {

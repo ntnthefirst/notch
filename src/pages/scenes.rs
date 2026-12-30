@@ -7,6 +7,7 @@
 pub mod bench;
 mod calendar;
 mod calls;
+mod focus;
 mod home;
 pub mod media;
 pub mod notifications;
@@ -274,5 +275,46 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         widgets::contrast_light,
+    ),
+    Scene::new("focus", OPEN, Axes::LANG, focus::usual),
+    Scene::new("focus-idle", OPEN, Axes::LANG, focus::idle),
+    Scene::new("focus-paused", OPEN, Axes::LANG, focus::paused),
+    Scene::new("focus-nudge", OPEN, Axes::LANG, focus::nudge),
+    Scene::new("focus-summary", OPEN, Axes::LANG, focus::summary),
+    Scene::new("focus-system", OPEN, Axes::LANG, focus::system),
+    Scene::new("focus-system-empty", OPEN, Axes::LANG, focus::system_empty),
+    Scene::new(
+        "focus-system-loading",
+        OPEN,
+        Axes::LANG,
+        focus::system_loading,
+    ),
+    Scene::new(
+        "focus-system-failed",
+        OPEN,
+        Axes::LANG,
+        focus::system_failed,
+    ),
+    Scene::new("focus-system-long", OPEN, Axes::LANG, focus::system_long),
+    Scene::new("focus-text-150", OPEN, Axes::LANG, focus::text_150),
+    Scene::new("focus-text-225", OPEN, Axes::LANG, focus::text_225),
+    Scene::new(
+        "focus-system-text-150",
+        OPEN,
+        Axes::LANG,
+        focus::system_text_150,
+    ),
+    Scene::new(
+        "focus-system-text-225",
+        OPEN,
+        Axes::LANG,
+        focus::system_text_225,
+    ),
+    Scene::new("focus-contrast", OPEN, Axes::LANG, focus::contrast),
+    Scene::new(
+        "focus-system-contrast",
+        OPEN,
+        Axes::LANG,
+        focus::system_contrast,
     ),
 ];

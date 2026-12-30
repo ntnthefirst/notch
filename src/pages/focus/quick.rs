@@ -1,0 +1,95 @@
+//! The right zone of the system view: the few things the panel can do for
+//! the window in front.
+
+use super::super::context::Context;
+use super::super::effect::{Effect, Reply};
+use super::super::text;
+use super::parts::{self, caption, sentence};
+use super::{FOCUS, FocusEffect, SystemBoard};
+use crate::geometry::Rect;
+use crate::render::Result;
+use crate::strings::Text;
+use crate::system::quick::{self, Action as Wish, Quick};
+use crate::theme::focus::GROUP_GAP;
+use crate::theme::kit::{CONTROL, SPACE_TIGHT};
+use crate::ui::{Action, Button, Id, Tone, Ui};
+
+const QUICK: Id = FOCUS.child("quick");
+pub(super) const BUTTON: Id = QUICK.child("button");
+const HEAD: Id = QUICK.child("head");
+const REASON: Id = QUICK.child("reason");
+const NONE: Id = QUICK.child("none");
+
+/// The id of the button of an action.
+pub(super) fn button_id(wish: Wish) -> Id {
+    let place = Wish::ALL.iter().position(|known| *known == wish);
+    BUTTON.item(place.unwrap_or_default() as u64)
+}
+
+fn label(wish: Wish, board: &SystemBoard) -> Text {
+    let muted = board.microphone_muted == Some(true);
+    match wish {
+        Wish::MuteMicrophone if muted => Text::SystemUnmuteMicrophone,
+        other => other.label(),
+    }
+}
+
+/// The actions to show. Muting is left out on a PC without a microphone.
+fn actions(board: &SystemBoard) -> impl Iterator<Item = &Quick> {
+    board
+        .quick
+        .iter()
+        .filter(|quick| quick.action != Wish::MuteMicrophone || board.microphone_muted.is_some())
+}
+
+pub(super) fn draw(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> {
+    let small = text::line(ui, parts::style(ui));
+    let (head, rest) = zone.split_top(small, GROUP_GAP);
+    caption(ui, head, quick::TITLE.get(cx.lang), Tone::Secondary, HEAD)?;
+    let board = cx.models.system;
+    let list: Vec<&Quick> = board.into_iter().flat_map(actions).collect();
+    let Some(board) = board.filter(|_| !list.is_empty()) else {
+        let words = quick::NONE.get(cx.lang);
+        return sentence(ui, rest, words, Tone::Tertiary, NONE).map(drop);
+    };
+    let mut rest = rest;
+    for (index, quick) in list.iter().enumerate() {
+        let (button, under) = rest.split_top(CONTROL, SPACE_TIGHT);
+        let wording = label(quick.action, board).get(cx.lang);
+        let look = Button::new(wording).disabled(!quick.is_ready());
+        ui.button(button_id(quick.action), button, look)?;
+        rest = under;
+        // One sentence under the last of those that miss the same thing.
+        let next = list.get(index + 1).and_then(|next| next.blocked);
+        if let Some(why) = quick.blocked.filter(|why| Some(*why) != next) {
+            let words = why.get(cx.lang);
+            let id = REASON.item(index as u64);
+            let used = sentence(ui, rest, words, Tone::Tertiary, id)?;
+            rest = rest.split_top(used, SPACE_TIGHT).1;
+        }
+    }
+    if let Some(note) = board.quick_note.as_deref() {
+        sentence(ui, rest, note, Tone::Warning, REASON)?;
+    }
+    Ok(())
+}
+
+/// A button of this zone was used. Returns whether `action` was for it.
+pub(super) fn act(action: Action, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
+    let Action::Activate(id) = action else {
+        return false;
+    };
+    let Some(wish) = Wish::ALL.into_iter().find(|wish| button_id(*wish) == id) else {
+        return false;
+    };
+    // Only what can still be done for the window that is in front now.
+    let board = cx.models.system;
+    let ready = board
+        .into_iter()
+        .flat_map(actions)
+        .any(|quick| quick.action == wish && quick.is_ready());
+    if ready {
+        reply.ask(Effect::Focus(FocusEffect::Quick(wish)));
+    }
+    true
+}

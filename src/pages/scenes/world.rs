@@ -13,17 +13,20 @@ use crate::calendar::event::ZoneRef;
 use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::calls::mirror::CameraError;
-use crate::dev::sample::{Moment, State, calendar, calls, focus, media, widgets};
+use crate::dev::sample::{Moment, State, calendar, calls, focus, media, system, widgets};
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
 use crate::media::{Controls, Playback, SessionId, Status, Update};
 use crate::motion::Pace;
 use crate::pages::calendar::{Listed, Notice, Standing};
+use crate::pages::focus::{Apps, FocusBoard, SystemBoard};
 use crate::pages::media::Live;
 use crate::pages::{Sound, Wall};
 use crate::platform::bitmap::Pixels;
 use crate::platform::px::PxSize;
 use crate::strings::Lang;
+use crate::system::brightness::Refusal;
+use crate::system::launcher;
 use crate::theme::Palette;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
 use crate::theme::media_page::WAVE_BANDS as SPECTRUM;
@@ -109,6 +112,8 @@ pub struct World {
     pub call_trouble: Option<crate::pages::calls::CallTrouble>,
     pub picture_trouble: Option<crate::live_view::NotShown>,
     pub widgets: Option<Board>,
+    pub focus_board: Option<FocusBoard>,
+    pub system: Option<SystemBoard>,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -165,6 +170,8 @@ impl World {
             call_trouble: None,
             picture_trouble: None,
             widgets: None,
+            focus_board: None,
+            system: None,
             covers: Vec::new(),
         }
     }
@@ -264,6 +271,54 @@ impl World {
     pub fn with_widgets(mut self, state: State) -> Self {
         let now = self.now_ms();
         self.widgets = Some(board(state, self.lang, now));
+        self
+    }
+
+    /// How a long session went, and the last hint it gave.
+    #[must_use]
+    pub fn with_summary(mut self) -> Self {
+        let sample = known(focus::sample(State::Busy, self.lang));
+        self.focus_board = Some(FocusBoard {
+            summary: sample.ended,
+            nudge: None,
+        });
+        self
+    }
+
+    /// The hint that an app has been in front for a while.
+    #[must_use]
+    pub fn with_nudge(mut self) -> Self {
+        let sample = known(focus::sample(State::Busy, self.lang));
+        self.focus_board = Some(FocusBoard {
+            summary: None,
+            nudge: sample.nudge,
+        });
+        self
+    }
+
+    /// The screens, battery, apps and window in front of a sample, with a
+    /// microphone and the volume of the world.
+    #[must_use]
+    pub fn with_system(mut self, state: State) -> Self {
+        let sample = known(system::sample(state, self.lang));
+        let failed = sample.screens.iter().find_map(|screen| {
+            let refusal = screen.brightness.err()?;
+            (refusal == Refusal::Failed).then(|| refusal.text().get(self.lang).to_owned())
+        });
+        let apps = match sample.catalog.clone() {
+            Some(catalog) => Apps::Ready(catalog),
+            None => Apps::Failed(launcher::LIST_FAILED.get(self.lang).to_owned()),
+        };
+        self.system = Some(SystemBoard {
+            battery: sample.power.battery,
+            saver: sample.power.saver,
+            screens: sample.screens.clone(),
+            microphone_muted: Some(false),
+            apps,
+            quick: sample.quick(),
+            level_note: failed,
+            ..SystemBoard::default()
+        });
         self
     }
 
