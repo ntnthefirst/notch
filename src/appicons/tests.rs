@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
+use super::fake::FakeIcons;
 use super::gray::Picture;
+use super::system::Fetch;
 use super::*;
 
 /// Longest wait for the worker before a test gives up.
@@ -38,7 +40,7 @@ fn harness() -> Harness {
         let asked = Arc::clone(&asked);
         move || Box::new(White(Arc::clone(&asked))) as Box<dyn Fetch>
     };
-    let icons = AppIcons::with_fetch(Arc::new(make), move || {
+    let icons = AppIcons::new(Arc::new(make), move || {
         let _ = tell.send(());
     });
     Harness {
@@ -222,3 +224,24 @@ fn a_scale_that_makes_no_sense_still_gives_an_area() {
 
 #[cfg(feature = "dev")]
 mod painted;
+
+#[test]
+fn a_scripted_icon_shows_and_an_app_without_one_stays_generic() {
+    let scene = FakeIcons::new();
+    let (tell, ready) = mpsc::channel();
+    let mut icons = AppIcons::new(scene.maker(), move || {
+        let _ = tell.send(());
+    });
+    let [known, other] = [r"C:\Sample\known.exe", r"C:\Sample\other.exe"].map(program);
+    let source = Source::of(&known).unwrap();
+    scene.put(source.clone(), Picture::new(1, 1, vec![255; 4]).unwrap());
+    for app in [&known, &other] {
+        assert_eq!(icons.resolve(app, 32.0, 1.0), Tile::Generic);
+        ready.recv_timeout(PATIENCE).unwrap();
+    }
+    assert!(matches!(icons.resolve(&known, 32.0, 1.0), Tile::Icon(_)));
+    assert_eq!(icons.resolve(&other, 32.0, 1.0), Tile::Generic);
+    let asked = scene.asked();
+    assert_eq!(asked.len(), 2);
+    assert_eq!(asked[0].source, source);
+}

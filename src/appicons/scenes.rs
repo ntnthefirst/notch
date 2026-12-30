@@ -1,22 +1,19 @@
-//! App tiles as a scene for the dev renderer: every mark and a few icons
-//! of Windows itself, on tiles of every size.
+//! App tiles as a scene for the dev renderer: every mark and a few
+//! painted icons, on tiles of every size.
 //!
-//! The icons come from the shell of the PC the scene is drawn on, so this
-//! sheet is the one scene that differs a little between Windows versions.
-//! What a PC does not have shows as the icon for any app.
-
-use std::env;
-use std::path::PathBuf;
-use std::thread;
+//! The icons are painted here and go the way every icon goes, so the
+//! gray, the size and the place on the tile are the real ones. The icons
+//! of the PC are left alone: a scene looks the same everywhere, and shows
+//! nothing of what the user has installed.
 
 use windows::core::Result;
 
 use super::cache::Found;
-use super::system::{Fetch, Source, Wanted, prepare};
-use super::{AppIdentity, Tile, glyph, icon_pixels, paint};
+use super::gray::Picture;
+use super::system::prepare;
+use super::{Tile, glyph, icon_pixels, paint};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Point, Size, Step};
-use crate::platform::app_icon::ShellIcons;
 use crate::render::{Canvas, Painter};
 use crate::theme::appicons::{BADGE_SIDE, LAUNCH_SIDE, ROW_SIDE};
 use crate::theme::color::SHELL;
@@ -34,8 +31,9 @@ pub const SCENES: &[Scene] = &[Scene::new(
 /// on the tiles.
 const SIDES: [f32; 4] = [BADGE_SIDE, ROW_SIDE, LAUNCH_SIDE, APP_TILE_LARGE];
 
-/// The apps on a row whose icon comes from Windows.
-const APPS: usize = 9;
+/// The apps on a row with an icon of their own: every shape in every
+/// colour.
+const APPS: usize = SHAPES.len() * COLOURS.len();
 /// The tiles of a row: the icon for any app, every mark, then the apps.
 /// Every row starts at the left; the widest one sets the width of the
 /// sheet.
@@ -43,65 +41,79 @@ const COLUMNS: usize = 1 + glyph::ALL.len() + APPS;
 const WIDTH: f32 = GAP + COLUMNS as f32 * (APP_TILE_LARGE + GAP);
 const HEIGHT: f32 = BADGE_SIDE + ROW_SIDE + LAUNCH_SIDE + APP_TILE_LARGE + 5.0 * GAP;
 
-/// An app whose mark is not shipped, when it is installed, and programs,
-/// apps and a shortcut that come with Windows.
-fn apps() -> [AppIdentity; APPS] {
-    let windows = env::var_os("SystemRoot")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let roaming = env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let path = |folder: &PathBuf, file: &str| folder.join(file).to_string_lossy().into_owned();
-    let program = |file: &str| AppIdentity::Program(path(&windows, file));
-    [
-        AppIdentity::AppId("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify".to_owned()),
-        program("explorer.exe"),
-        program("regedit.exe"),
-        program(r"System32\notepad.exe"),
-        program(r"System32\cmd.exe"),
-        program(r"System32\Taskmgr.exe"),
-        AppIdentity::AppId("Microsoft.Windows.Explorer".to_owned()),
-        AppIdentity::Family("Microsoft.WindowsCalculator_8wekyb3d8bbwe".to_owned()),
-        AppIdentity::Shortcut(path(
-            &roaming,
-            r"Microsoft\Windows\Start Menu\Programs\File Explorer.lnk",
-        )),
-    ]
+/// The outline of a painted icon.
+#[derive(Clone, Copy)]
+enum Shape {
+    Disc,
+    Ring,
+    Square,
 }
 
-/// The tile of an app without a mark, waiting for its icon. The panel
-/// never waits; a sheet has nothing to draw again later.
-fn tile(shell: &mut ShellIcons, app: &AppIdentity, side: f32, scale: f32) -> Tile {
-    let found = Source::of(app).map(|source| {
-        let wanted = Wanted {
-            source,
-            side: icon_pixels(side, scale),
-        };
-        prepare(shell.fetch(&wanted))
-    });
-    match found {
-        Some(Found::Icon(picture)) => Tile::Icon(picture),
-        Some(Found::Nothing) | None => Tile::Generic,
+const SHAPES: [Shape; 3] = [Shape::Disc, Shape::Ring, Shape::Square];
+/// The colours of a painted icon, as blue, green and red: at its top and
+/// at its bottom.
+type Shade = [[u8; 3]; 2];
+/// One bright, one nearly black and one nearly white, which the gray has
+/// to keep apart from the tile.
+const COLOURS: [Shade; 3] = [
+    [[196, 214, 88], [84, 92, 29]],
+    [[92, 84, 80], [30, 22, 20]],
+    [[250, 250, 250], [196, 204, 212]],
+];
+/// The hole of a ring and the empty border of a square, as parts of half
+/// the side.
+const HOLE: f32 = 0.5;
+const SQUARE: f32 = 0.86;
+
+impl Shape {
+    /// How much of the pixel at this distance from the centre is covered,
+    /// with a soft edge of one pixel.
+    fn covers(self, x: f32, y: f32, half: f32) -> f32 {
+        let inside = |edge: f32, at: f32| (edge - at + 0.5).clamp(0.0, 1.0);
+        match self {
+            Self::Disc => inside(half, x.hypot(y)),
+            Self::Ring => inside(half, x.hypot(y)) * (1.0 - inside(half * HOLE, x.hypot(y))),
+            Self::Square => inside(half * SQUARE, x.abs().max(y.abs())),
+        }
+    }
+
+    fn paint(self, [top, bottom]: Shade, side: u32) -> Option<Picture> {
+        let half = side as f32 / 2.0;
+        let from_centre = |at: u32| at as f32 + 0.5 - half;
+        let mut pixels = Vec::new();
+        for y in 0..side {
+            let down = y as f32 / side as f32;
+            for x in 0..side {
+                let covered = self.covers(from_centre(x), from_centre(y), half);
+                let colour = top.iter().zip(bottom).map(|(top, bottom)| {
+                    let channel = f32::from(*top) * (1.0 - down) + f32::from(bottom) * down;
+                    (channel * covered) as u8
+                });
+                pixels.extend(colour);
+                pixels.push((f32::from(u8::MAX) * covered) as u8);
+            }
+        }
+        Picture::new(side, side, pixels)
     }
 }
 
-/// Every tile of the sheet, row by row.
-fn tiles(scale: f32) -> Vec<Vec<Tile>> {
-    let apps = apps();
-    let all = || {
-        let mut shell = ShellIcons::new();
-        let row = |side: f32, shell: &mut ShellIcons| -> Vec<Tile> {
-            let marks = glyph::ALL.iter().map(|mark| Tile::Brand(mark));
-            let mut row: Vec<Tile> = [Tile::Generic].into_iter().chain(marks).collect();
-            row.extend(apps.iter().map(|app| tile(shell, app, side, scale)));
-            row
-        };
-        SIDES.iter().map(|side| row(*side, &mut shell)).collect()
-    };
-    // The shell is asked on a thread of its own, as the panel does it. The
-    // thread that draws scenes takes part in COM in another way.
-    thread::scope(|scope| scope.spawn(all).join()).unwrap_or_default()
+/// The tile of an app without a mark, once its icon is there.
+fn tile(shape: Shape, shade: Shade, pixels: u32) -> Tile {
+    match prepare(shape.paint(shade, pixels)) {
+        Found::Icon(picture) => Tile::Icon(picture),
+        Found::Nothing => Tile::Generic,
+    }
+}
+
+/// Every tile of a row.
+fn tiles(side: f32, scale: f32) -> Vec<Tile> {
+    let marks = glyph::ALL.iter().map(|mark| Tile::Brand(mark));
+    let mut row: Vec<Tile> = [Tile::Generic].into_iter().chain(marks).collect();
+    let pixels = icon_pixels(side, scale);
+    for shape in SHAPES {
+        row.extend(COLOURS.map(|shade| tile(shape, shade, pixels)));
+    }
+    row
 }
 
 fn sheet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
@@ -114,10 +126,10 @@ fn sheet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     let scale = variant.scale.factor();
     let painter = Painter::new(canvas)?;
     let mut top = GAP;
-    for (side, row) in SIDES.iter().zip(tiles(scale)) {
+    for side in SIDES {
         let mut left = GAP;
-        for tile in &row {
-            paint(&painter, tile, Point::new(left, top), *side)?;
+        for tile in &tiles(side, scale) {
+            paint(&painter, tile, Point::new(left, top), side)?;
             left += side + GAP;
         }
         top += side + GAP;

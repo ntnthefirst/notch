@@ -12,21 +12,25 @@
 
 pub mod brand;
 pub mod cache;
+#[cfg(any(test, feature = "dev"))]
+pub mod fake;
 pub mod glyph;
 pub mod gray;
 pub mod plate;
 #[cfg(feature = "dev")]
 pub mod scenes;
+mod shell;
 pub mod system;
+
+pub use shell::SystemIcons;
 
 use std::sync::Arc;
 
 use glyph::Glyph;
-use system::{Answer, Fetch, Icons, MakeFetch, Source, Wanted};
+use system::{Answer, Icons, MakeFetch, Source, Wanted};
 
 use crate::geometry::{Point, Rect, Size, Step};
 use crate::icons::{self, Icon, Style};
-use crate::platform::app_icon::ShellIcons;
 use crate::platform::bitmap::Pixels;
 use crate::render::{Canvas, Figure, Paint, Painter, Result};
 use crate::theme::appicons as tokens;
@@ -64,19 +68,11 @@ pub struct AppIcons {
 }
 
 impl AppIcons {
-    /// With the icons Windows has. `on_ready` is called, on another
-    /// thread, each time an icon that was asked for has been looked up:
-    /// the tiles should then be resolved and drawn again.
-    pub fn new(on_ready: impl Fn() + Send + Sync + 'static) -> Self {
-        let from_shell = || Box::new(ShellIcons::new()) as Box<dyn Fetch>;
-        Self::with_fetch(Arc::new(from_shell), on_ready)
-    }
-
-    /// With icons from somewhere else, for tests.
-    pub fn with_fetch(
-        make_fetch: Arc<MakeFetch>,
-        on_ready: impl Fn() + Send + Sync + 'static,
-    ) -> Self {
+    /// With icons from `make_fetch`: the ones Windows has, or a script.
+    /// `on_ready` is called, on another thread, each time an icon that was
+    /// asked for has been looked up: the tiles should then be resolved and
+    /// drawn again.
+    pub fn new(make_fetch: Arc<MakeFetch>, on_ready: impl Fn() + Send + Sync + 'static) -> Self {
         Self {
             icons: Icons::new(make_fetch, on_ready),
         }
