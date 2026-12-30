@@ -10,6 +10,7 @@
 //! input. `docs/pages.md` is the guide to building a page.
 
 pub mod context;
+pub mod days;
 pub mod effect;
 pub mod format;
 pub mod home;

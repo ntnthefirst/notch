@@ -2,6 +2,7 @@
 //! under it what is next in the calendar.
 
 use super::super::context::{CalendarState, Context};
+use super::super::days::{self, Day};
 use super::super::format;
 use super::super::smart::Showing;
 use super::super::text;
@@ -9,14 +10,11 @@ use super::{HOME, next};
 use crate::calendar::date::Date;
 use crate::geometry::{Point, Rect};
 use crate::render::Result;
-use crate::render::text::Fit;
-use crate::strings::{Lang, Text};
-use crate::theme::home::{
-    DAY_PAD, DAYS, DOT, DOT_GAP, DOT_PAST, DOTS_ABOVE, DOTS_MAX, MONTH_GAP, STRIP_GAP,
-    STRIP_GAP_TIGHT,
-};
-use crate::theme::typography::{BODY, CAPTION, HEADLINE, Weight};
-use crate::theme::{Color, TextStyle, calendar};
+use crate::strings::Lang;
+use crate::theme::TextStyle;
+use crate::theme::days::{DAY_PAD, DOT, DOTS_ABOVE};
+use crate::theme::home::{DAYS, MONTH_GAP, STRIP_GAP, STRIP_GAP_TIGHT};
+use crate::theme::typography::{BODY, HEADLINE, Weight};
 use crate::ui::{Id, Label, Role, Ui};
 
 const MONTH: Id = HOME.child("month");
@@ -42,28 +40,18 @@ pub(super) fn window(today: Date, days: usize) -> Window {
     Window { first, days }
 }
 
-/// The styles of the strip. It frames what is planned, and grows with
-/// the text size setting only a little.
+/// The styles of the strip: those of its days, and of the month.
 struct Styles {
-    letter: TextStyle,
-    date: TextStyle,
-    today: TextStyle,
+    day: days::Styles,
     month: TextStyle,
 }
 
 impl Styles {
     fn new(ui: &Ui<'_>) -> Self {
         Self {
-            letter: text::frame(ui, CAPTION),
-            date: text::frame(ui, BODY.tabular()),
-            today: text::frame(ui, HEADLINE.tabular()),
+            day: days::Styles::new(ui),
             month: text::frame(ui, HEADLINE.weight(Weight::Bold)),
         }
-    }
-
-    /// How high the strip is: the letter of the day, the date, the dots.
-    fn height(&self, ui: &Ui<'_>) -> f32 {
-        text::line(ui, self.letter) + text::line(ui, self.today) + DOTS_ABOVE + DOT
     }
 }
 
@@ -77,13 +65,13 @@ struct Columns {
 impl Columns {
     fn measure(ui: &Ui<'_>, cx: &Context<'_>, styles: &Styles, today: Date) -> Result<Self> {
         let weekday = format::weekday_short(cx.lang, today.weekday());
-        let name = text::width(ui, weekday, styles.letter.strong())?;
-        let figure = text::width(ui, "00", styles.today)?;
+        let name = text::width(ui, weekday, styles.day.letter.strong())?;
+        let figure = text::width(ui, "00", styles.day.today)?;
         let month = format::month_short(cx.lang, today);
         Ok(Self {
             month: text::width(ui, month, styles.month)?,
             today: name.max(figure) + 2.0 * DAY_PAD,
-            other: text::width(ui, "00", styles.date)? + 2.0 * DAY_PAD,
+            other: text::width(ui, "00", styles.day.date)? + 2.0 * DAY_PAD,
         })
     }
 
@@ -111,7 +99,7 @@ pub(super) fn draw(
     beside: &Showing<'_>,
 ) -> Result<()> {
     let styles = Styles::new(ui);
-    let height = styles.height(ui).min(zone.height());
+    let height = styles.day.height(ui).min(zone.height());
     let strip = Rect::new(zone.left(), zone.top(), zone.width(), height);
     draw_strip(ui, strip, cx, &styles)?;
     // Under large text the strip takes most of the zone; what is left
@@ -127,8 +115,8 @@ fn draw_strip(ui: &mut Ui<'_>, strip: Rect, cx: &Context<'_>, styles: &Styles) -
     ui.wake_at(cx.next_day());
     let columns = Columns::measure(ui, cx, styles, today)?;
     let window = window(today, columns.days_in(strip.width()));
-    let letters = text::line(ui, styles.letter);
-    let figures = text::line(ui, styles.today);
+    let letters = text::line(ui, styles.day.letter);
+    let figures = text::line(ui, styles.day.today);
     let dates = Rect::new(strip.left(), strip.top() + letters, strip.width(), figures);
 
     let with_month = columns.strip(window.days) <= strip.width();
@@ -142,7 +130,10 @@ fn draw_strip(ui: &mut Ui<'_>, strip: Rect, cx: &Context<'_>, styles: &Styles) -
     // What is left over is shared out, so the last day ends at the edge.
     let used = columns.today + (window.days - 1) as f32 * columns.other;
     let spare = ((strip.right() - left - used) / window.days as f32).max(0.0);
-    let dots = dots_of(cx);
+    let dots = match cx.models.calendar {
+        CalendarState::Ready { agenda, .. } => days::dots_of(agenda),
+        CalendarState::None | CalendarState::Loading => Vec::new(),
+    };
     for index in 0..window.days {
         let date = window.first.add_days(index as i64);
         let is_today = date == today;
@@ -154,126 +145,32 @@ fn draw_strip(ui: &mut Ui<'_>, strip: Rect, cx: &Context<'_>, styles: &Styles) -
             };
         let column = ui.snap_rect(Rect::new(left, strip.top(), width, strip.height()));
         left += width;
-        let colours = dots.iter().find(|(day, _)| *day == date);
-        let day = Day {
-            date,
-            is_today,
-            is_past: date < today,
-            colours: colours.map_or(&[][..], |(_, colours)| colours.as_slice()),
-            letters,
-            figures,
-        };
-        draw_day(ui, column, cx.lang, &day, styles)?;
+        let day = Day::new(date, today, &dots);
+        draw_day(ui, column, cx.lang, &day, &styles.day)?;
     }
     Ok(())
 }
 
-/// One day of the strip, and the heights of its two lines.
-struct Day<'a> {
-    date: Date,
-    is_today: bool,
-    is_past: bool,
-    /// The colours of the calendars that have something on it.
-    colours: &'a [u8],
-    letters: f32,
-    figures: f32,
-}
-
-/// The calendars that have something on each day, as colours.
-fn dots_of(cx: &Context<'_>) -> Vec<(Date, Vec<u8>)> {
-    match cx.models.calendar {
-        CalendarState::Ready { agenda, .. } => agenda
-            .dots()
-            .into_iter()
-            .map(|dots| (dots.day, dots.colours))
-            .collect(),
-        CalendarState::None | CalendarState::Loading => Vec::new(),
-    }
-}
-
-/// Writes `words` in the middle of `rect`.
-fn centred(ui: &Ui<'_>, rect: Rect, words: &str, style: TextStyle, color: Color) -> Result<()> {
-    let layout = ui.typesetter().layout(words, style, Fit::FREE)?;
-    let size = layout.size();
-    let origin = Point::new(
-        ui.snap(rect.center().x - size.width / 2.0),
-        ui.snap(rect.center().y - size.height / 2.0),
-    );
-    ui.painter().text(&layout, origin, color);
-    Ok(())
-}
-
-/// One day: the letter of its weekday, its date, and a dot for each
-/// calendar that has something on it. Today is larger, in the accent,
-/// under the short name of its weekday.
+/// One day in its column: the weekday, the date, the dots.
 fn draw_day(
     ui: &mut Ui<'_>,
     column: Rect,
     lang: Lang,
     day: &Day<'_>,
-    styles: &Styles,
+    styles: &days::Styles,
 ) -> Result<()> {
-    let Day {
-        date,
-        is_today,
-        colours,
-        letters,
-        figures,
-        ..
-    } = *day;
-    let palette = ui.palette();
-    let mut name = format::date_long(lang, date);
-    if is_today {
-        name = format!("{name}, {}", Text::TileToday.get(lang).to_lowercase());
-    }
-    let index = u64::from(date.weekday().days_from_monday());
+    let index = u64::from(day.date.weekday().days_from_monday());
     ui.record(DAY.item(index), Role::Text, column)
-        .name(&name)
-        .selected(is_today);
-
+        .name(&day.name(lang))
+        .selected(day.is_today);
+    let (letters, figures) = (text::line(ui, styles.letter), text::line(ui, styles.today));
     let top = Rect::new(column.left(), column.top(), column.width(), letters);
     let middle = Rect::new(column.left(), top.bottom(), column.width(), figures);
-    let weekday = date.weekday();
-    if is_today {
-        let short = format::weekday_short(lang, weekday);
-        centred(ui, top, short, styles.letter.strong(), palette.accent)?;
-    } else {
-        let letter = format::weekday_letter(lang, weekday);
-        centred(ui, top, letter, styles.letter, palette.text_tertiary)?;
-    }
-    let figure = format::two_digits(date.day());
-    let (style, color) = if is_today {
-        (styles.today, palette.accent)
-    } else if weekday.is_weekend() {
-        (styles.date, palette.weekend)
-    } else if day.is_past {
-        (styles.date, palette.text_tertiary)
-    } else {
-        (styles.date, palette.text)
-    };
-    centred(ui, middle, &figure, style, color)?;
+    days::draw_weekday(ui, top, lang, day, styles)?;
+    days::draw_date(ui, middle, day, styles)?;
     let center = Point::new(column.center().x, middle.bottom() + DOTS_ABOVE + DOT / 2.0);
-    draw_dots(
-        ui,
-        center,
-        colours,
-        if day.is_past { DOT_PAST } else { 1.0 },
-    );
+    days::draw_dots(ui, center, day.colours, day.dot_share());
     Ok(())
-}
-
-/// The dots under a day, around `center`: one for each of its calendars,
-/// each with this `share` of its colour.
-fn draw_dots(ui: &Ui<'_>, center: Point, colours: &[u8], share: f32) {
-    let shown = colours.len().min(DOTS_MAX);
-    let width = shown as f32 * (DOT + DOT_GAP) - DOT_GAP;
-    let mut left = center.x - width / 2.0;
-    for colour in &colours[..shown] {
-        let dot = Point::new(ui.snap(left) + DOT / 2.0, ui.snap(center.y));
-        let color = calendar::colour(*colour).faded(share);
-        ui.painter().fill_circle(dot, DOT / 2.0, color);
-        left += DOT + DOT_GAP;
-    }
 }
 
 #[cfg(test)]

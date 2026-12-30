@@ -42,19 +42,10 @@ pub const TITLE_LINES: u32 = 2;
 pub const HINT_LINES: u32 = 2;
 pub const HINT_GAP: f32 = SPACE_TIGHT;
 
-/// The week strip: free space between the month and the first day, the
-/// least free space beside a date in its column, the dots under a date
-/// (their diameter, the space between two, the space above them, and
-/// the most that are shown), and the space under the strip: the usual
-/// one, and the one for when large text leaves little room.
+/// The week strip: free space between the month and the first day, and
+/// the space under the strip: the usual one, and the one for when large
+/// text leaves little room.
 pub const MONTH_GAP: f32 = SPACE;
-pub const DAY_PAD: f32 = SPACE_TIGHT;
-pub const DOT: f32 = 4.0;
-pub const DOT_GAP: f32 = 2.0;
-pub const DOTS_ABOVE: f32 = SPACE_TIGHT;
-pub const DOTS_MAX: usize = 3;
-/// How much is left of the colour of a dot under a day that is over.
-pub const DOT_PAST: f32 = 0.45;
 pub const STRIP_GAP: f32 = SPACE_ZONE;
 pub const STRIP_GAP_TIGHT: f32 = SPACE;
 /// Days in the strip when there is room for all of them.
