@@ -17,6 +17,13 @@ impl Id {
         Self(hash(OFFSET, name.as_bytes()))
     }
 
+    /// The id of words that go by nothing but themselves. Whatever they
+    /// are, also when the user wrote them, it is not the id of something
+    /// named in the code.
+    pub const fn of_words(words: &str) -> Self {
+        Self::new("words").child(words)
+    }
+
     /// The id of a named part of this element.
     pub const fn child(self, name: &str) -> Self {
         // A byte that no name contains keeps "a" + "bc" apart from
@@ -59,6 +66,14 @@ mod tests {
         assert_eq!(PLAY, Id::new("media.play"));
         assert_ne!(PLAY, Id::new("media.pause"));
         assert_ne!(Id::new(""), Id::new(" "));
+    }
+
+    #[test]
+    fn words_are_not_mistaken_for_what_the_code_names() {
+        assert_eq!(Id::of_words("Lunch"), Id::of_words("Lunch"));
+        assert_ne!(Id::of_words("Lunch"), Id::of_words("lunch"));
+        assert_ne!(Id::of_words("media.play"), PLAY);
+        assert_ne!(Id::of_words(""), Id::new("words"));
     }
 
     #[test]

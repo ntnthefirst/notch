@@ -254,7 +254,7 @@ impl Ui<'_> {
         let palette = self.env.palette;
         let line = self.hairline();
         self.frame
-            .add(Id::new(title), Role::Header, rect)
+            .add(Id::of_words(title), Role::Header, rect)
             .name(title);
         let room = Rect::new(
             rect.left() + ROW_PAD,

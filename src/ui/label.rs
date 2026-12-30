@@ -51,8 +51,8 @@ pub struct Label<'t> {
     pub lines: u32,
     pub align: TextAlign,
     /// Its name among the elements. Without one it is named after its
-    /// text, which is right as long as the same words do not stand twice
-    /// in one group.
+    /// text, which is right as long as that stays the same: other words
+    /// are then another element.
     pub id: Option<Id>,
 }
 
@@ -117,7 +117,7 @@ impl Ui<'_> {
             label.lines,
             label.align,
         )?;
-        let id = label.id.unwrap_or(Id::new(label.text));
+        let id = label.id.unwrap_or(Id::of_words(label.text));
         let place = rect.union(&covered);
         self.frame.add(id, Role::Text, place).name(label.text);
         Ok(covered)
