@@ -21,6 +21,7 @@ pub mod edit;
 pub mod focus;
 #[cfg(feature = "dev")]
 pub mod gallery;
+pub mod glass;
 pub mod handover;
 pub mod home;
 pub mod icons;

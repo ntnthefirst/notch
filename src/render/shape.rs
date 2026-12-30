@@ -78,7 +78,7 @@ impl Canvas<'_> {
         Ok(())
     }
 
-    fn brush(&self, paint: Paint<'_>) -> Result<ID2D1Brush> {
+    pub(super) fn brush(&self, paint: Paint<'_>) -> Result<ID2D1Brush> {
         match paint {
             Paint::Solid(color) => {
                 // SAFETY: the render target is a live COM object and the

@@ -296,6 +296,10 @@ impl<'a> Ui<'a> {
         if fill.a > 0.0 {
             self.painter.fill_rounded(rect, radius, fill);
         }
+        // Should the light fail, the plain rim still shows the control.
+        if rim.a > 0.0 && self.env.palette.glass && self.shine(rect, radius, rim).is_ok() {
+            return;
+        }
         if rim.a > 0.0 {
             let width = layout::pixels(RIM_PX, self.env.scale);
             let inside = rect.grown(-width / 2.0);

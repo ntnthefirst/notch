@@ -1,0 +1,127 @@
+//! The light on a piece of glass: a soft glow from above, a faint shadow
+//! along the lower edge, and a thin line that is brightest at the top.
+//!
+//! It lies over the surface of a control. What the control is filled with
+//! says how it stands; pressing it makes that fill lighter, and the light
+//! goes with it.
+
+use super::Ui;
+use super::layout;
+use crate::geometry::{Point, Rect};
+use crate::render::{GradientStop, Paint, Painter, Result};
+use crate::theme::Color;
+use crate::theme::glass::{
+    RIM_BOTTOM, RIM_MIDDLE, RIM_TOP, SHADE, SHADE_REACH, SHADE_SHARE, SHEEN, SHEEN_REACH,
+    SHEEN_SHARE,
+};
+use crate::theme::kit::RIM_PX;
+
+/// The glow and the shadow on a surface `height` high, as stops from its
+/// top to its bottom.
+fn light(height: f32, strength: f32) -> [GradientStop; 4] {
+    let height = height.max(f32::MIN_POSITIVE);
+    let glow = SHEEN_SHARE.min(SHEEN_REACH / height);
+    let shadow = 1.0 - SHADE_SHARE.min(SHADE_REACH / height);
+    [
+        stop(0.0, SHEEN.faded(strength)),
+        stop(glow, SHEEN.alpha(0.0)),
+        stop(shadow, SHADE.alpha(0.0)),
+        stop(1.0, SHADE.faded(strength)),
+    ]
+}
+
+/// The line around it, in the colour of the rim.
+fn edge(rim: Color) -> [GradientStop; 3] {
+    let times = |factor: f32| rim.alpha((rim.a * factor).min(1.0));
+    [
+        stop(0.0, times(RIM_TOP)),
+        stop(0.5, times(RIM_MIDDLE)),
+        stop(1.0, times(RIM_BOTTOM)),
+    ]
+}
+
+const fn stop(offset: f32, color: Color) -> GradientStop {
+    GradientStop { offset, color }
+}
+
+fn downwards(rect: Rect, stops: &[GradientStop]) -> Paint<'_> {
+    Paint::Linear {
+        from: rect.origin,
+        to: Point::new(rect.left(), rect.bottom()),
+        stops,
+    }
+}
+
+impl Ui<'_> {
+    /// Draws a card: the surface that groups what belongs together. It is
+    /// a piece of glass in the glass look, and otherwise the solid surface
+    /// with its rim.
+    pub fn card(&self, rect: Rect, radius: f32) {
+        let palette = self.env.palette;
+        self.surface(rect, radius, palette.surface, palette.rim);
+    }
+
+    /// Draws the light on the glass in `rect`. `rim` is the colour of its
+    /// edge, and as faint as the control itself is right now.
+    pub(super) fn shine(&self, rect: Rect, radius: f32, rim: Color) -> Result<()> {
+        let whole = self.env.palette.rim.a.max(f32::MIN_POSITIVE);
+        let strength = (rim.a / whole).min(1.0);
+        let width = layout::pixels(RIM_PX, self.env.scale);
+        shine(self.painter, rect, radius, rim, strength, width)
+    }
+}
+
+fn shine(
+    painter: &Painter<'_>,
+    rect: Rect,
+    radius: f32,
+    rim: Color,
+    strength: f32,
+    width: f32,
+) -> Result<()> {
+    let light = light(rect.height(), strength);
+    painter.paint_rounded(rect, radius, downwards(rect, &light))?;
+    let edge = edge(rim);
+    let inside = rect.grown(-width / 2.0);
+    painter.trace_rounded(inside, radius - width / 2.0, width, downwards(rect, &edge))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::glass::GLASS;
+
+    #[test]
+    fn the_light_never_crosses_the_shadow() {
+        for height in [0.0, 2.0, 6.0, 28.0, 64.0, 160.0] {
+            let stops = light(height, 1.0);
+            assert!(
+                stops
+                    .windows(2)
+                    .all(|pair| pair[0].offset <= pair[1].offset),
+                "{height}: {stops:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_tall_card_keeps_the_light_near_its_edges() {
+        let stops = light(200.0, 1.0);
+        assert!((stops[1].offset * 200.0 - SHEEN_REACH).abs() < 0.01);
+        assert!(((1.0 - stops[2].offset) * 200.0 - SHADE_REACH).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_control_that_fades_takes_its_light_along() {
+        let stops = light(28.0, 0.0);
+        assert!(stops.iter().all(|stop| stop.color.a == 0.0));
+        let faint = edge(GLASS.rim.faded(0.5));
+        assert!(faint[0].color.a < edge(GLASS.rim)[0].color.a);
+    }
+
+    #[test]
+    fn the_edge_is_brightest_at_the_top() {
+        let [top, middle, bottom] = edge(GLASS.rim).map(|stop| stop.color.a);
+        assert!(top > bottom && bottom > middle);
+    }
+}

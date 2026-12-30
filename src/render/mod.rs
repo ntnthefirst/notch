@@ -10,6 +10,7 @@ mod convert;
 mod factory;
 mod glow;
 mod layers;
+mod light;
 mod painter;
 mod path;
 mod shape;

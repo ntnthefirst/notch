@@ -15,7 +15,9 @@ use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Rect, Size};
 use crate::motion::Pace;
 use crate::render::{Canvas, Result};
+use crate::theme::color::WHITE;
 use crate::theme::gallery::{DESERT, NIGHT_SKY, PAD, SETTLED};
+use crate::theme::glass::{GLASS, TINT};
 use crate::theme::kit::{CARET_BLINK, RADIUS_CARD};
 use crate::theme::palette::DARK;
 use crate::theme::scene::MARGIN;
@@ -28,6 +30,12 @@ pub const SCENES: &[Scene] = &[
         controls::SIZE,
         Axes::NONE,
         controls_solid,
+    ),
+    Scene::new(
+        "kit-controls-glass",
+        controls::SIZE,
+        Axes::NONE,
+        controls_glass,
     ),
     Scene::new("kit-content", content::SIZE, Axes::NONE, content),
     Scene::new(
@@ -64,6 +72,15 @@ fn controls(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 
 fn controls_solid(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     controls::draw(canvas, variant, &SOLID).map(drop)
+}
+
+/// On the glass of the panel over a white page: the lightest it gets.
+fn controls_glass(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let sheet = Sheet {
+        palette: GLASS,
+        ground: TINT.over(WHITE),
+    };
+    controls::draw(canvas, variant, &sheet).map(drop)
 }
 
 fn content(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {

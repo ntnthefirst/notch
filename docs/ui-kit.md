@@ -67,9 +67,15 @@ keeps belong to the render target they were handed to.
   `split_left` and its siblings, `row`, `column`, `Grid`, `place`. Elements
   snap themselves to the pixels of the display. Every number comes from
   `theme::kit`.
-- **Colours.** By role from `env.palette`: `palette::DARK`, or
-  `Palette::high_contrast` with what `platform::accessibility::contrast_theme`
-  returned. An element never asks which of the two it has.
+- **Colours.** By role from `env.palette`: `palette::DARK`, `glass::GLASS`,
+  or `Palette::high_contrast` with what
+  `platform::accessibility::contrast_theme` returned. `look::Chooser::palette`
+  says which. An element never asks which of the three it has. Do not lay a
+  surface of the glass palette on another one more than once: each lets more
+  light through, and the contrast was checked for a control on a card.
+- **Glass.** Every control is a piece of glass by itself when the palette is.
+  For a card, draw its surface with `ui.card(rect, radius)`: it has the
+  light of glass on it, and in the solid look the plain surface and rim.
 - **Motion.** With `Pace::Reduced` in `env.pace` every state changes at once.
 - **Text size.** Hand `platform::accessibility::text_scale()` to
   `kit.typesetter().set_text_scale` at start and when the setting changes.
@@ -171,7 +177,8 @@ of an editor.
 `powershell -NoProfile -File scripts/low.ps1 run -q --features dev -- --render target/scenes`
 writes every scene as a picture, without a window. The `kit-*` pictures
 show each element in each state at 100, 150 and 200 percent, on the shell,
-on a solid card and in two contrast themes.
+on a solid card, on glass and in two contrast themes. The `glass-*`
+pictures show pages as glass over a few wallpapers.
 
 ## For everyone
 

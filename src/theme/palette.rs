@@ -95,6 +95,9 @@ pub struct Palette {
     /// How strongly the colours of a picture may light up the shell
     /// around it, from 0 to 1.
     pub glow: f32,
+    /// Whether surfaces are pieces of glass: they catch light along their
+    /// edges, and what lies behind the panel shimmers through them.
+    pub glass: bool,
 }
 
 /// The dark panel: white on black, with one blue.
@@ -133,6 +136,7 @@ pub const DARK: Palette = Palette {
     negative: Color::rgb(255, 105, 97),
     weekend: WEEKEND,
     glow: 0.4,
+    glass: false,
 };
 
 /// The colours of the contrast theme the user picked in Windows.
@@ -207,6 +211,7 @@ impl Palette {
             weekend: system.window_text,
             // Nothing but the colours of the theme.
             glow: 0.0,
+            glass: false,
         }
     }
 }
