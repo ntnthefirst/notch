@@ -266,6 +266,23 @@ fn a_node_holds_what_its_element_holds() {
 }
 
 #[test]
+fn only_a_switch_is_called_something_of_its_own() {
+    let tree = open(&page());
+    for node in tree.nodes() {
+        let kind = if node.key == MUTE { "schakelaar" } else { "" };
+        assert_eq!(node.kind, kind, "{:?}", node.role);
+    }
+}
+
+#[test]
+fn what_can_be_set_is_not_read_only() {
+    let tree = open(&page());
+    let settable = tree.nodes().iter().filter(|node| !node.is_read_only());
+    let settable: Vec<Key> = settable.map(|node| node.key).collect();
+    assert_eq!(settable, [VOLUME, FIELD]);
+}
+
+#[test]
 fn a_range_that_makes_no_sense_is_not_passed_on() {
     let held = |now, min, max, step| {
         let value = Value::Range {

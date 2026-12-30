@@ -126,6 +126,9 @@ pub struct Node {
     pub key: Key,
     pub role: Role,
     pub control: Control,
+    /// What a screen reader calls this kind of control, for one that UI
+    /// Automation has no kind of its own for. Empty for all others.
+    pub kind: &'static str,
     pub patterns: Patterns,
     /// What a screen reader says for it. Never empty for a control the
     /// keyboard can reach.
@@ -153,6 +156,13 @@ pub struct Node {
     pub parent: Option<usize>,
     /// The nodes that are part of it, in the order they were drawn.
     pub children: Vec<usize>,
+}
+
+impl Node {
+    /// Whether what it holds can only be read, now or ever.
+    pub const fn is_read_only(&self) -> bool {
+        !(self.enabled && matches!(self.role, Role::Slider | Role::TextField))
+    }
 }
 
 impl fmt::Debug for Node {

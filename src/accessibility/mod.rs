@@ -6,7 +6,10 @@
 //! element is, what it is called, what it holds and what can be done with
 //! it. Two trees after each other become the [`Change`]s a screen reader
 //! needs to keep up, and what it asks for becomes a [`Request`] the panel
-//! already knows how to carry out. Nothing here calls Windows.
+//! already knows how to carry out.
+//!
+//! Nothing here calls Windows. The objects Windows talks to are in
+//! [`platform::automation`](crate::platform::automation).
 
 #[cfg(any(test, feature = "dev"))]
 mod audit;

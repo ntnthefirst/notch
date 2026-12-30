@@ -159,6 +159,7 @@ impl Tree {
             key: Self::NEWS,
             role: Role::Status,
             control: Control::Text,
+            kind: "",
             patterns: Patterns::NONE,
             name: words.to_owned(),
             help: String::new(),
@@ -298,6 +299,12 @@ fn node(
         key,
         role: element.role,
         control: Control::of(element.role),
+        kind: match element.role {
+            // To UI Automation a switch is a button that can be toggled,
+            // and that is what would be said.
+            Role::Switch => Text::ReaderSwitchKind.get(view.lang),
+            _ => "",
+        },
         patterns: Patterns::NONE,
         name,
         help,
