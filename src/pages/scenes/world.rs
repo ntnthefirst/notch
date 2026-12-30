@@ -7,6 +7,7 @@ mod lend;
 
 use std::sync::Arc;
 
+use super::clip_world::ClipWorld;
 use super::tray_world::TrayWorld;
 use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
@@ -105,6 +106,7 @@ pub struct World {
     listed: Vec<Listed>,
     zone: ZoneRef,
     pub tray: Option<TrayWorld>,
+    pub clipboard: Option<ClipWorld>,
     pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
     pub mirror: Option<Arc<Pixels>>,
@@ -164,6 +166,7 @@ impl World {
             blind: false,
             live: LiveSample::None,
             tray: None,
+            clipboard: None,
             notifications: None,
             microphone: Some(false),
             mirror: None,
@@ -246,6 +249,12 @@ impl World {
         if let Some(sample) = self.media.as_mut() {
             sample.levels = media::levels(SPECTRUM);
         }
+        self
+    }
+
+    #[must_use]
+    pub fn with_clipboard(mut self, clipboard: ClipWorld) -> Self {
+        self.clipboard = Some(clipboard);
         self
     }
 

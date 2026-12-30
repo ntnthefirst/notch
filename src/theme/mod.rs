@@ -12,6 +12,7 @@ pub mod calendar;
 pub mod calendar_page;
 pub mod calls;
 pub mod clipboard;
+pub mod clipboard_page;
 pub mod clock;
 pub mod color;
 pub mod convert;

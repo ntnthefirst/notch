@@ -11,6 +11,7 @@ use std::fmt;
 use super::ai::AiEffect;
 use super::calendar::CalendarEffect;
 use super::calls::CallsEffect;
+use super::clipboard::ClipEffect;
 use super::drops::Carried;
 use super::focus::FocusEffect;
 use super::media::MediaEffect;
@@ -71,6 +72,11 @@ pub enum Effect {
     Carry(Carried),
     /// Something only the tray page asks for.
     Tray(TrayEffect),
+    /// Something only the clipboard page asks for.
+    Clipboard(ClipEffect),
+    /// Let the user drag this text out of the panel, as with
+    /// [`Effect::Carry`].
+    CarryText(Copied),
     /// What the focus and system page asks for.
     Focus(FocusEffect),
     /// What only the AI page asks for.

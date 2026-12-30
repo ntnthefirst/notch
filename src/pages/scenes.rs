@@ -8,6 +8,8 @@ pub mod ai;
 pub mod bench;
 mod calendar;
 mod calls;
+mod clip_world;
+mod clipboard;
 mod focus;
 mod home;
 pub mod media;
@@ -26,6 +28,7 @@ pub mod world;
 
 use crate::dev::scenes::{Axes, Scene};
 
+pub use clip_world::ClipWorld;
 pub use stage::{OPEN, Stage};
 pub use stand_in::shelf;
 pub use tray_world::TrayWorld;
@@ -178,6 +181,39 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         tray::contrast_light,
+    ),
+    Scene::new("clipboard", OPEN, Axes::LANG, clipboard::usual),
+    Scene::new("clipboard-empty", OPEN, Axes::LANG, clipboard::empty),
+    Scene::new("clipboard-paused", OPEN, Axes::LANG, clipboard::paused),
+    Scene::new("clipboard-failed", OPEN, Axes::LANG, clipboard::failed),
+    Scene::new("clipboard-busy", OPEN, Axes::LANG, clipboard::busy),
+    Scene::new(
+        "clipboard-searching",
+        OPEN,
+        Axes::LANG,
+        clipboard::searching,
+    ),
+    Scene::new(
+        "clipboard-nothing-found",
+        OPEN,
+        Axes::LANG,
+        clipboard::nothing_found,
+    ),
+    Scene::new("clipboard-waiting", OPEN, Axes::LANG, clipboard::waiting),
+    Scene::new("clipboard-picture", OPEN, Axes::LANG, clipboard::picture),
+    Scene::new("clipboard-link", OPEN, Axes::LANG, clipboard::link),
+    Scene::new("clipboard-colour", OPEN, Axes::LANG, clipboard::colour),
+    Scene::new("clipboard-sum", OPEN, Axes::LANG, clipboard::sum),
+    Scene::new("clipboard-date", OPEN, Axes::LANG, clipboard::date),
+    Scene::new("clipboard-files", OPEN, Axes::LANG, clipboard::files),
+    Scene::new("clipboard-text-150", OPEN, Axes::LANG, clipboard::text_150),
+    Scene::new("clipboard-text-225", OPEN, Axes::LANG, clipboard::text_225),
+    Scene::new("clipboard-contrast", OPEN, Axes::LANG, clipboard::contrast),
+    Scene::new(
+        "clipboard-contrast-light",
+        OPEN,
+        Axes::LANG,
+        clipboard::contrast_light,
     ),
     Scene::new("calls", OPEN, Axes::LANG, calls::usual),
     Scene::new("calls-none", OPEN, Axes::LANG, calls::none),

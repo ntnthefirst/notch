@@ -3,6 +3,7 @@
 
 use super::calendar::Planner;
 use super::calls::CallsState;
+use super::clipboard::ClipModel;
 use super::notifications::NotificationsState;
 use super::tray::TrayModel;
 use crate::appicons::Tile;
@@ -116,6 +117,8 @@ pub struct Models<'a> {
     /// The kept files, the conversion and the phone. `None` while the
     /// list of files is still being read.
     pub tray: Option<TrayModel<'a>>,
+    /// The clipboard history; `None` while the app does not have it.
+    pub clipboard: Option<ClipModel<'a>>,
     /// The microphone and the camera, for the calls page.
     pub calls: CallsState<'a>,
     /// The notifications, once the app follows them.
@@ -146,6 +149,7 @@ impl Default for Models<'_> {
             around: Around::default(),
             planner: None,
             tray: None,
+            clipboard: None,
             calls: CallsState::default(),
             notifications: None,
             widgets: None,

@@ -83,6 +83,8 @@ pub enum Want {
     Thumbnails,
     /// Sharing with a phone. It stops the moment this is not wanted.
     Sharing,
+    /// The pictures of the clipboard history, decoded to the size shown.
+    Clippings,
     /// The pictures of the camera. It is on for exactly as long as this
     /// is wanted.
     Camera,

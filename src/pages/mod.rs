@@ -12,6 +12,7 @@
 pub mod ai;
 pub mod calendar;
 pub mod calls;
+pub mod clipboard;
 pub mod context;
 pub mod days;
 pub mod drops;
@@ -35,6 +36,7 @@ pub mod tray;
 pub mod typing;
 pub mod widgets;
 
+pub use clipboard::{ClipEffect, ClipModel};
 pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
 pub use drops::{Carried, Hover};
 pub use effect::{Copied, Effect, How, Link, Reply};

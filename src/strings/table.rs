@@ -158,6 +158,36 @@ texts! {
     /// Windows gave.
     ClipFailed => "Het klembord gebruiken lukt niet.", "The clipboard could not be used.";
 
+    /// The search field of the clipboard page.
+    ClipSearch => "Zoek in je klembord", "Search your clipboard";
+    ClipSearchPaused => "Gepauzeerd: niets wordt bewaard", "Paused: nothing is kept";
+    ClipPause => "Niets meer bewaren", "Stop keeping copies";
+    ClipResume => "Weer bewaren", "Keep copies again";
+    ClipClearAll => "Alles wissen", "Clear all";
+    ClipClearAllHint => "Alles wissen, behalve wat je vastzette", "Clear all except what you pinned";
+    ClipPin => "Vastzetten", "Pin";
+    ClipUnpin => "Losmaken", "Unpin";
+    ClipDelete => "Verwijderen", "Delete";
+    ClipDeleteHint => "Verwijderen (Delete)", "Delete (Delete)";
+    ClipList => "Gekopieerd", "Copied";
+    /// The page before the app has the history.
+    ClipLoading => "Klembord laden", "Loading clipboard";
+    ClipEmpty => "Nog niets gekopieerd", "Nothing copied yet";
+    ClipEmptyHint => "Wat je kopieert, staat hier.", "What you copy shows up here.";
+    ClipPausedEmpty => "Klembord gepauzeerd", "Clipboard paused";
+    ClipPausedHint => "Druk op afspelen om weer te bewaren.", "Press play to keep copies again.";
+    ClipNothingFound => "Niets gevonden", "Nothing found";
+    ClipNothingFoundHint => "Probeer een ander woord.", "Try another word.";
+    ClipFailedTitle => "Klembord", "Clipboard";
+    /// A copied picture, followed by its size.
+    ClipPicture => "Afbeelding", "Picture";
+    ClipJustNow => "zojuist", "just now";
+    /// After a number of minutes or hours: how long ago.
+    ClipAgo => "geleden", "ago";
+    /// The title of a calendar entry made from a copied date.
+    ClipAppointment => "Afspraak", "Appointment";
+    ClipAdded => "Toegevoegd aan je agenda", "Added to your calendar";
+
     /// Title of the page a phone opens to exchange files.
     PhoneTitle => "Bestanden delen met je pc", "Share files with your PC";
     /// Warning on the phone page. The link is plain http.

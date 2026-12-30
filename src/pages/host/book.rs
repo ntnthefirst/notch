@@ -4,6 +4,7 @@
 use super::super::ai::AiPage;
 use super::super::calendar::Calendar;
 use super::super::calls::Calls;
+use super::super::clipboard::Clipboard;
 use super::super::context::Context;
 use super::super::focus::Focus;
 use super::super::home::Home;
@@ -28,6 +29,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Media, make::<MediaPage>),
     (PageId::Calendar, make::<Calendar>),
     (PageId::Tray, make::<Tray>),
+    (PageId::Clipboard, make::<Clipboard>),
     (PageId::Calls, make::<Calls>),
     (PageId::Notifications, make::<Notifications>),
     (PageId::Ai, make::<AiPage>),
