@@ -31,6 +31,10 @@ const NOTCH: &str = env!("CARGO_BIN_EXE_notch");
 /// machine that is busy with something else.
 const PATIENCE: Duration = Duration::from_secs(30);
 
+/// The same for drawing every scene there is: far more than one thing,
+/// and more with every page.
+const RENDER_PATIENCE: Duration = Duration::from_secs(180);
+
 /// How long the tests let a child hang before they stop it.
 const SHORT: Duration = Duration::from_millis(600);
 
@@ -413,7 +417,7 @@ fn the_render_command_saves_every_scene() {
         .on_desktop(isolated.startup_name())
         .start()
         .unwrap();
-    assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));
+    assert_eq!(child.wait(RENDER_PATIENCE).unwrap(), Outcome::Exited(0));
 
     let mut expected = 0;
     for scene in scenes::all() {
