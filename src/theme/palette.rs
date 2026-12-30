@@ -18,6 +18,10 @@ const ACCENT_FILL: Color = Color::rgb(10, 104, 222);
 const ACCENT_FILL_HOVER: Color = Color::rgb(20, 113, 230);
 const ACCENT_FILL_PRESSED: Color = Color::rgb(8, 88, 190);
 
+/// A muted red for the weekend: clearly not white, and quieter than the
+/// red that says something failed.
+const WEEKEND: Color = Color::rgb(222, 112, 108);
+
 /// A colour for every role.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
@@ -85,6 +89,9 @@ pub struct Palette {
     pub positive: Color,
     pub warning: Color,
     pub negative: Color,
+
+    /// The dates of Saturday and Sunday in a calendar.
+    pub weekend: Color,
 }
 
 /// The dark panel: white on black, with one blue.
@@ -121,6 +128,7 @@ pub const DARK: Palette = Palette {
     positive: Color::rgb(50, 215, 75),
     warning: Color::rgb(255, 204, 0),
     negative: Color::rgb(255, 105, 97),
+    weekend: WEEKEND,
 };
 
 /// The colours of the contrast theme the user picked in Windows.
@@ -191,6 +199,8 @@ impl Palette {
             positive: system.window_text,
             warning: system.window_text,
             negative: system.window_text,
+            // A weekend is told by its place in the week.
+            weekend: system.window_text,
         }
     }
 }
@@ -225,6 +235,7 @@ mod tests {
             assert_reads("negative", DARK.negative, ground, TEXT);
             assert_reads("positive", DARK.positive, ground, TEXT);
             assert_reads("warning", DARK.warning, ground, TEXT);
+            assert_reads("weekend", DARK.weekend, ground, TEXT);
         }
     }
 

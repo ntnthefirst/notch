@@ -6,6 +6,7 @@
 pub mod ai;
 pub mod appicons;
 pub mod brand;
+pub mod calendar;
 pub mod calls;
 pub mod clipboard;
 pub mod clock;
