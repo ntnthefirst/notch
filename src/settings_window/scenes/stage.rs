@@ -129,7 +129,7 @@ fn entry(id: u32, name: &str, host: &str, stale: bool) -> CalendarEntry {
 pub(super) fn model(lang: Lang) -> Model {
     let mut model = Model {
         windows_lang: LangChoice(lang),
-        data_folder: r"C:\Users\Sam\AppData\Roaming\Notch".to_owned(),
+        data_folder: r"C:\Users\Sam\AppData\Local\Notch".to_owned(),
         calendars: vec![
             entry(1, "Werk", "calendar.example.com", false),
             entry(2, "Lessen", "rooster.example.org", true),
@@ -170,7 +170,7 @@ fn lengthen(model: &mut Model) {
         true,
     )];
     model.data_folder =
-        r"C:\Users\Anne-Sophie van den Broeck\AppData\Roaming\Notch\profiles\second".to_owned();
+        r"C:\Users\Anne-Sophie van den Broeck\AppData\Local\Notch\profiles\second".to_owned();
 }
 
 /// The window, what it is lent and the time it is at.
