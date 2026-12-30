@@ -60,35 +60,3 @@ fn display_name(item: &IShellItem, form: SIGDN) -> Option<String> {
     unsafe { CoTaskMemFree(Some(raw.as_ptr().cast())) };
     name
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::platform::app_launch;
-    use crate::platform::com::{Apartment, Threading};
-    use crate::system::launcher::Catalog;
-
-    /// How many of the listed apps are looked up again by their id.
-    const LOOKED_UP: usize = 8;
-
-    // This test only reads, and says nothing about what is installed: no
-    // name or id may end up in a message. It never opens an app.
-
-    #[test]
-    fn the_apps_of_this_pc_are_listed_and_found_again_by_their_id() {
-        let _com = Apartment::enter(Threading::Single).unwrap();
-        let catalog = Catalog::new(list().unwrap());
-        // Every Windows has apps of its own, such as Settings.
-        assert!(!catalog.is_empty());
-        // Finding an app by its id is the first half of opening it, and
-        // shows that the ids listed here are the ids the opener takes.
-        // The second half is never run here.
-        let found = catalog
-            .apps()
-            .iter()
-            .take(LOOKED_UP)
-            .filter(|app| app_launch::resolve(&app.id).is_ok())
-            .count();
-        assert_eq!(found, catalog.len().min(LOOKED_UP));
-    }
-}

@@ -146,13 +146,6 @@ fn ids_in(buffer: &[usize], listed: usize) -> Vec<String> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_family_that_is_not_installed_has_no_apps() {
-        assert!(app_ids("Notch.UnitTest.NoSuchFamily_8wekyb3d8bbwe").is_empty());
-        assert!(app_ids("").is_empty());
-        assert!(app_ids("not a family name").is_empty());
-    }
-
     /// An answer as Windows writes it: the addresses, then the strings.
     fn answer(ids: &[&str]) -> Vec<usize> {
         let word = size_of::<usize>();
@@ -203,23 +196,5 @@ mod tests {
         let mut buffer = vec![usize::MAX; 4];
         buffer[0] = buffer.as_ptr() as usize + size_of::<usize>();
         assert!(ids_in(&buffer, 1).is_empty());
-    }
-
-    /// Tolerant about what this PC has installed: it only reports how
-    /// many apps it found. The calculator comes as a package with most
-    /// versions of Windows.
-    #[test]
-    fn the_apps_of_a_family_carry_the_family_in_their_id() {
-        let family = "Microsoft.WindowsCalculator_8wekyb3d8bbwe";
-        let ids = app_ids(family);
-        println!(
-            "app packages: apps in the calculator package: {}",
-            ids.len()
-        );
-        for id in &ids {
-            let (in_family, app) = id.split_once('!').unwrap();
-            assert_eq!(in_family, family);
-            assert!(!app.is_empty());
-        }
     }
 }

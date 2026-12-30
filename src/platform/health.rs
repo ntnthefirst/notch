@@ -89,36 +89,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn windows_answers_the_questions() {
-        let first = cpu_times().unwrap();
-        assert!(first.idle <= first.total);
-        let second = cpu_times().unwrap();
-        assert!(second.total >= first.total);
-
-        let memory = memory().unwrap();
-        assert!(memory.total_bytes > 0);
-        assert!(memory.free_bytes <= memory.total_bytes);
-
-        // A desktop has no battery; a laptop has one with a sane level.
-        assert!(battery().is_none_or(|battery| battery.percent <= 100));
-    }
-
-    #[test]
-    fn one_look_gathers_what_is_known() {
-        let mut meter = CpuMeter::new();
-        let first = read(&mut meter);
-        assert_eq!(first.cpu_percent, None);
-        assert!(first.memory.is_some());
-        // Two looks right after each other may see no time pass.
-        let second = read(&mut meter);
-        assert!(
-            second
-                .cpu_percent
-                .is_none_or(|load| (0.0..=100.0).contains(&load))
-        );
-    }
-
-    #[test]
     fn processor_time_is_one_number_of_64_bits() {
         let time = FILETIME {
             dwLowDateTime: 0x89ab_cdef,

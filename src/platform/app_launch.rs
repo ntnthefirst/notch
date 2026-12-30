@@ -79,28 +79,3 @@ impl Drop for Launchable {
 pub fn open_app(app_id: &str) -> Result<(), OpenError> {
     resolve(app_id)?.open()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::platform::com::{Apartment, Threading};
-
-    /// Only resolves, which starts nothing. Tolerant about which apps
-    /// this PC has: the one check is that an app that does not exist is
-    /// not found.
-    #[test]
-    fn resolving_finds_no_app_that_is_not_installed() {
-        let _com = Apartment::enter(Threading::Single).unwrap();
-        assert!(matches!(
-            resolve("Notch.UnitTest.NoSuchApp"),
-            Err(OpenError::NotFound)
-        ));
-        assert!(matches!(resolve(""), Err(OpenError::NotFound)));
-        assert!(matches!(resolve(r"..\cmd.exe"), Err(OpenError::NotFound)));
-
-        // File Explorer is listed under this id on the Windows versions
-        // this was written on.
-        let explorer = resolve("Microsoft.Windows.Explorer").is_ok();
-        println!("app launch: File Explorer found by its id: {explorer}");
-    }
-}

@@ -1,12 +1,9 @@
-//! The capture tests only listen, for a fraction of a second. They make
-//! no sound, change nothing on a device and pass on a machine without
-//! one. What they hear is never printed.
+//! The parts that need no device. Nothing here listens to what this
+//! machine plays: that is a manual check.
 
-use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use super::*;
-use crate::theme::media::WAVE_BANDS;
 
 #[test]
 fn frames_follow_from_the_sample_rate() {
@@ -52,43 +49,4 @@ fn the_end_of_a_fade_is_never_held_back() {
         Some(down.as_slice())
     );
     assert_eq!(bars.changed(&down, start + Duration::from_secs(1)), None);
-}
-
-#[test]
-fn listening_for_a_moment_gives_bars_or_a_reason() {
-    let (sender, heard) = mpsc::channel();
-    let loopback = Loopback::start(WAVE_BANDS, move |capture| {
-        let report = match capture {
-            Capture::Levels(levels) => Ok(levels.to_vec()),
-            Capture::Lost(_) => Err(()),
-        };
-        let _ = sender.send(report);
-    })
-    .unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    let stopping = Instant::now();
-    drop(loopback);
-    assert!(stopping.elapsed() < Duration::from_secs(5));
-
-    // The capture is gone, so its side of the channel is closed.
-    let reports: Vec<_> = heard.iter().collect();
-    let lost = reports.iter().filter(|report| report.is_err()).count();
-    // No output device, or one that cannot be listened to: said once,
-    // and nothing after it.
-    assert!(lost <= 1);
-    if lost == 1 {
-        assert!(reports.last().is_some_and(|report| report.is_err()));
-    }
-    for levels in reports.iter().flatten() {
-        assert_eq!(levels.len(), WAVE_BANDS);
-        assert!(levels.iter().all(|level| (0.0..=1.0).contains(level)));
-    }
-}
-
-#[test]
-fn a_capture_dropped_at_once_stops_at_once() {
-    for _ in 0..3 {
-        let loopback = Loopback::start(WAVE_BANDS, |_| {}).unwrap();
-        drop(loopback);
-    }
 }

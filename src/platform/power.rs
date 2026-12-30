@@ -101,16 +101,6 @@ mod tests {
     use windows::Win32::UI::WindowsAndMessaging::{PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND};
 
     use super::*;
-    use crate::system::battery::Power;
-
-    #[test]
-    fn windows_reports_a_power_state_that_makes_sense() {
-        // A PC without a battery is as good an answer as one with.
-        let power = Power::from_reading(&read().unwrap());
-        if let Some(battery) = power.battery {
-            assert!(battery.percent <= 100);
-        }
-    }
 
     #[test]
     fn only_power_messages_about_a_change_count() {

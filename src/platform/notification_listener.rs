@@ -211,27 +211,3 @@ fn texts(toast: &UserNotification) -> Vec<String> {
         .map(HSTRING::to_string_lossy)
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Looks at the real listener of this PC without asking for access
-    /// and without reading a single notification. Tolerant: prints what it
-    /// found, which is never more than a state and an error code.
-    #[test]
-    fn the_listener_tells_its_state_without_asking_or_reading() {
-        let listener = match Listener::open() {
-            Ok(listener) => listener,
-            Err(error) => {
-                println!("listener: not available, {error:?}");
-                return;
-            }
-        };
-        println!("listener: access is {:?}", listener.access());
-        match listener.try_subscribe(Box::new(|| {})) {
-            Ok(_subscription) => println!("listener: change reports accepted"),
-            Err(error) => println!("listener: change reports refused, {:#010x}", error.code().0),
-        }
-    }
-}

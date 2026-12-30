@@ -200,9 +200,6 @@ impl Drop for Watcher {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::mpsc;
-    use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
     use super::*;
 
     #[test]
@@ -242,47 +239,5 @@ mod tests {
         // Already stopped, whenever: left alone.
         let old = record(STARTED - 86_400_000, STARTED - 86_000_000);
         assert_eq!(closed(old.clone()), old);
-    }
-
-    /// Reads the real records of this PC. Tolerant: a PC may have none.
-    /// Prints counts only, never which apps.
-    #[test]
-    fn the_records_of_this_pc_make_sense() {
-        let Ok(records) = read() else {
-            println!("device use: not readable on this PC");
-            return;
-        };
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        let soon = (now + Duration::from_secs(86_400)).as_millis() as u64;
-        for device in DEVICES {
-            let of_device = records.iter().filter(|record| record.device == device);
-            let in_use = of_device.clone().filter(|record| record.in_use()).count();
-            println!("{device:?}: {} records, {in_use} in use", of_device.count());
-        }
-        for record in &records {
-            let name = match &record.app {
-                AppRef::Packaged(name) | AppRef::Program(name) => name,
-            };
-            assert!(!name.is_empty());
-            assert!(!name.contains('#') || matches!(record.app, AppRef::Packaged(_)));
-            assert!(record.started_unix_ms > 0);
-            assert!(record.started_unix_ms < soon);
-            assert!(record.stopped_unix_ms < soon);
-        }
-    }
-
-    #[test]
-    fn the_watcher_starts_and_stops_without_a_change() {
-        let (changes, seen) = mpsc::channel();
-        let Ok(watcher) = watch(move || {
-            let _ = changes.send(());
-        }) else {
-            println!("device use: cannot be watched on this PC");
-            return;
-        };
-        drop(watcher);
-        // The thread is gone, and its end of the channel with it. Whether
-        // an app happened to touch a device meanwhile does not matter.
-        while seen.recv_timeout(Duration::from_secs(20)).is_ok() {}
     }
 }

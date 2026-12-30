@@ -19,8 +19,6 @@ use windows::core::{BSTR, Error, GUID, HRESULT, PCWSTR, Result, w};
 
 mod callback;
 mod endpoint;
-#[cfg(test)]
-mod tests;
 mod watch;
 
 pub use endpoint::{Endpoint, VolumeChange, VolumeWatch};

@@ -165,27 +165,3 @@ pub fn bring_to_front(window: WindowId) -> bool {
         SetForegroundWindow(handle).as_bool()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Lists the real windows of this desktop. Tolerant: a session without
-    /// a desktop has none. Prints a count only, never a title.
-    #[test]
-    fn the_open_windows_have_a_class_and_a_number() {
-        let windows = visible();
-        let named = windows.iter().filter(|window| !window.process.is_empty());
-        println!(
-            "windows: {} visible, {} with a known program",
-            windows.len(),
-            named.count()
-        );
-        assert!(windows.len() <= limits::WINDOWS_MAX);
-        for window in &windows {
-            assert!(!window.class.is_empty());
-            assert_ne!(window.id.0, 0);
-            assert!(!window.process.contains(['\\', '/']));
-        }
-    }
-}

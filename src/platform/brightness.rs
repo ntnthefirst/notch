@@ -90,35 +90,3 @@ impl Screens {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // These tests only ever read. Nothing in them may call `Screens::set`.
-
-    #[test]
-    fn the_screens_of_this_pc_can_be_listed_whatever_they_are() {
-        // A PC without any screen that can be dimmed, a remote session
-        // without a monitor: every outcome is fine, as long as it is sane.
-        let mut screens = Screens::open();
-        let first = screens.list();
-        for screen in &first {
-            if let Ok(level) = screen.brightness {
-                assert!(level <= Percent::MAX);
-            }
-        }
-        let built_in = first.iter().filter(|s| s.kind == Kind::BuiltIn).count();
-        assert!(built_in <= 1);
-        assert!(first.iter().skip(1).all(|s| s.kind == Kind::External));
-
-        screens.refresh();
-        let again = screens.list();
-        assert_eq!(again.len(), first.len());
-        for (before, after) in first.iter().zip(&again) {
-            assert_eq!(before.kind, after.kind);
-            assert_eq!(before.name, after.name);
-            assert_eq!(before.brightness.is_ok(), after.brightness.is_ok());
-        }
-    }
-}

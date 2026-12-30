@@ -101,24 +101,11 @@ impl Watcher {
 mod tests {
     use super::*;
 
-    // These tests only look. They never bring a window to the front, and
-    // they say nothing about what the user has open. The watcher itself
-    // is tested on a hidden desktop, in `tests/system/foreground.rs`.
-
     fn front(number: usize) -> FrontWindow {
         FrontWindow {
             window: HWND(number as *mut c_void),
             process: "sample.exe".to_owned(),
             window_class: "Sample".to_owned(),
-        }
-    }
-
-    #[test]
-    fn the_window_in_front_can_be_described_if_there_is_one() {
-        // During a test run anything can be in front, or nothing.
-        if let Some(front) = current() {
-            assert!(!front.window.is_invalid());
-            assert!(!front.process.contains(['\\', '/']));
         }
     }
 

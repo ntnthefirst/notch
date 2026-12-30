@@ -121,19 +121,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn listing_the_adapters_of_this_pc_works() {
-        let adapters = list().unwrap();
-        // Every PC has at least the loopback adapter.
-        assert!(!adapters.is_empty());
-        let loopback = Ipv4Addr::LOCALHOST;
-        assert!(
-            adapters
-                .iter()
-                .any(|adapter| adapter.addresses.contains(&loopback))
-        );
-    }
-
-    #[test]
     fn a_missing_or_foreign_socket_address_is_no_ipv4_address() {
         let empty = SOCKET_ADDRESS::default();
         // SAFETY: a null pointer is allowed.

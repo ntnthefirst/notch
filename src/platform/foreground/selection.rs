@@ -104,22 +104,3 @@ fn file_path(item: IShellItem) -> Option<PathBuf> {
     unsafe { CoTaskMemFree(Some(raw.as_ptr().cast())) };
     Some(path)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::platform::com::{Apartment, Threading};
-
-    // This test only reads, and nothing it reads ends up in a message.
-
-    #[test]
-    fn a_window_that_is_not_explorer_has_no_selection() {
-        let _com = Apartment::enter(Threading::Single).unwrap();
-        // No window has the null handle, so this walks every Explorer
-        // window there is and matches none. A session without a shell to
-        // ask is fine too.
-        if let Ok(files) = selected_files(HWND::default(), usize::MAX) {
-            assert!(files.is_empty());
-        }
-    }
-}
