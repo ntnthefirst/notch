@@ -21,17 +21,12 @@ pub const COLUMN: f32 = 280.0;
 
 /// Height of the list, of a field of several lines, and of the place an
 /// empty, loading or failed state is shown in.
-pub const LIST: f32 = 300.0;
+pub const LIST: f32 = 364.0;
 pub const NOTE: f32 = 68.0;
 pub const STATE: f32 = 140.0;
 
 /// The widths that long words have to fit in on the sheet about trimming.
 pub const NARROW: f32 = 132.0;
-
-/// The marks that stand in for icons on the sheets: the length of their
-/// arms and the thickness of their lines.
-pub const MARK_ARM: f32 = 12.0;
-pub const MARK_LINE: f32 = 1.5;
 
 /// Seconds between the two frames a sheet is drawn in: long enough for
 /// everything that moves to have arrived.

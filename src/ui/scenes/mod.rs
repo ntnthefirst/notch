@@ -10,8 +10,8 @@ use super::{Env, Interaction, Kit, Ui};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Rect, Size};
 use crate::motion::Pace;
-use crate::render::{Canvas, Painter, Result};
-use crate::theme::gallery::{DESERT, MARK_ARM, MARK_LINE, NIGHT_SKY, PAD, SETTLED};
+use crate::render::{Canvas, Result};
+use crate::theme::gallery::{DESERT, NIGHT_SKY, PAD, SETTLED};
 use crate::theme::kit::{CARET_BLINK, RADIUS_CARD};
 use crate::theme::palette::DARK;
 use crate::theme::scene::MARGIN;
@@ -139,31 +139,5 @@ fn show(
             page(ui, panel.grown(-PAD))
         })?;
     }
-    Ok(())
-}
-
-/// A plus, standing in for an icon.
-fn plus(painter: &Painter<'_>, square: Rect, color: Color) -> Result<()> {
-    let center = square.center();
-    let (arm, line) = (MARK_ARM, MARK_LINE);
-    let across = Rect::new(center.x - arm / 2.0, center.y - line / 2.0, arm, line);
-    let down = Rect::new(center.x - line / 2.0, center.y - arm / 2.0, line, arm);
-    painter.fill_rounded(across, line / 2.0, color);
-    painter.fill_rounded(down, line / 2.0, color);
-    Ok(())
-}
-
-/// A ring with a bar through it, standing in for the icon of a failure.
-fn stop(painter: &Painter<'_>, square: Rect, color: Color) -> Result<()> {
-    let center = square.center();
-    let radius = (square.width() - MARK_LINE) / 2.0;
-    painter.stroke_circle(center, radius, MARK_LINE, color);
-    let bar = Rect::new(
-        center.x - radius / 2.0,
-        center.y - MARK_LINE / 2.0,
-        radius,
-        MARK_LINE,
-    );
-    painter.fill_rounded(bar, MARK_LINE / 2.0, color);
     Ok(())
 }

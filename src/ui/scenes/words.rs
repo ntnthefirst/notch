@@ -1,9 +1,10 @@
 //! Words that are too long for their place, in both languages, and the
 //! sizes and weights of the type.
 
-use super::{SHELL, plus, show, stage, stop};
+use super::{SHELL, show, stage};
 use crate::dev::scenes::Variant;
 use crate::geometry::{Rect, Size};
+use crate::icons::Icon;
 use crate::render::text::TextAlign;
 use crate::render::{Canvas, Result};
 use crate::strings::Lang;
@@ -169,7 +170,7 @@ fn controls(ui: &mut Ui<'_>, area: Rect, words: &Words) -> Result<()> {
         Align::Center,
     );
     let add = Button::new("Toevoegen").detail(words.tooltip);
-    ui.icon_button(HELP, button, add, plus)
+    ui.icon_button(HELP, button, add, Icon::Add)
 }
 
 /// Text of one, two and three lines, and a state with much to say.
@@ -192,7 +193,7 @@ fn reading(ui: &mut Ui<'_>, area: Rect, words: &Words) -> Result<()> {
     ui.label(three, small.lines(3))?;
     let (what, why, action) = words.failed;
     let wrong = Status::failed(what, why)
-        .glyph(&stop, Tone::Negative)
+        .icon(Icon::Error, Tone::Negative)
         .action(Id::new("retry"), action);
     ui.status(Id::new("failed"), failed, wrong)
 }

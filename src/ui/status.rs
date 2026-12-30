@@ -5,9 +5,9 @@ use super::button::Button;
 use super::label::Tone;
 use super::{Id, Role, Ui};
 use crate::geometry::{Point, Rect, Size};
+use crate::icons::{Icon, Style};
+use crate::render::Result;
 use crate::render::text::Fit;
-use crate::render::{Painter, Result};
-use crate::theme::Color;
 use crate::theme::kit::{CONTROL, SPACE, SPACE_TIGHT, SPACE_WIDE, STATE_ICON, STATE_WIDTH};
 use crate::theme::typography::{BODY, CAPTION};
 
@@ -16,26 +16,23 @@ use crate::theme::typography::{BODY, CAPTION};
 const TITLE_LINES: u32 = 2;
 const DETAIL_LINES: u32 = 3;
 
-/// Draws a mark in the square and the colour it is given.
-pub type Glyph<'g> = &'g dyn Fn(&Painter<'_>, Rect, Color) -> Result<()>;
-
 /// What stands above the words of a state.
-#[derive(Clone, Copy)]
-pub enum Mark<'g> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
     None,
     /// A ring that goes round: still loading.
     Busy,
     /// An icon in a tone: quiet for "nothing here", loud for "failed".
-    Glyph(Glyph<'g>, Tone),
+    Icon(Icon, Tone),
 }
 
 /// The state of a whole zone, in one short sentence and, when there is
 /// more to say, a second one.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Status<'t> {
     pub title: &'t str,
     pub detail: &'t str,
-    pub mark: Mark<'t>,
+    pub mark: Mark,
     /// A button under the words: try again, add the first one.
     pub action: Option<(Id, &'t str)>,
 }
@@ -66,9 +63,9 @@ impl<'t> Status<'t> {
         Self::empty(title, detail)
     }
 
-    pub const fn glyph(self, glyph: Glyph<'t>, tone: Tone) -> Self {
+    pub const fn icon(self, icon: Icon, tone: Tone) -> Self {
         Self {
-            mark: Mark::Glyph(glyph, tone),
+            mark: Mark::Icon(icon, tone),
             ..self
         }
     }
@@ -123,7 +120,7 @@ impl Ui<'_> {
         let square = Rect::new(middle - STATE_ICON / 2.0, top, STATE_ICON, STATE_ICON);
         match status.mark {
             Mark::Busy => self.progress_ring(id.child("busy"), square, status.title, None)?,
-            Mark::Glyph(glyph, tone) => glyph(self.painter, square, tone.color(palette))?,
+            Mark::Icon(icon, tone) => self.icon(square, icon, Style::Outline, tone)?,
             Mark::None => {}
         }
         top += heights[0];
@@ -163,8 +160,10 @@ mod tests {
 
     #[test]
     fn the_kinds_of_state_differ_in_their_mark() {
-        assert!(matches!(Status::empty("a", "b").mark, Mark::None));
-        assert!(matches!(Status::loading("a").mark, Mark::Busy));
+        assert_eq!(Status::empty("a", "b").mark, Mark::None);
+        assert_eq!(Status::loading("a").mark, Mark::Busy);
+        let quiet = Status::empty("a", "b").icon(Icon::Note, Tone::Tertiary);
+        assert_eq!(quiet.mark, Mark::Icon(Icon::Note, Tone::Tertiary));
         let failed = Status::failed("a", "b").action(Id::new("again"), "c");
         assert_eq!(failed.action, Some((Id::new("again"), "c")));
     }

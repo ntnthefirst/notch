@@ -1,9 +1,10 @@
 //! A list in a scroll area, text fields, progress, rolling numbers, a
 //! tooltip, and the three states of a zone without content.
 
-use super::{Sheet, plus, show, stage, stop};
+use super::{Sheet, show, stage};
 use crate::dev::scenes::Variant;
 use crate::geometry::{Rect, Size};
+use crate::icons::Icon;
 use crate::motion::Pace;
 use crate::render::text::TextAlign;
 use crate::render::{Canvas, Result};
@@ -34,17 +35,20 @@ const HELP: Id = Id::new("help");
 const EVENTS: [(&str, &str, &str); 6] = [
     ("Standup", "", "09:30"),
     ("Lunch met Sanne", "", "12:00"),
-    ("Tandarts", "", "14:15"),
+    ("Tandarts", "Controle", "14:15"),
     ("Sporten", "", "18:00"),
     ("Verjaardag Mila", "Hele dag", ""),
     ("Vergaderruimte", "Niet beschikbaar", "15:00"),
 ];
-/// Rows that end in a switch, and whether it is on.
-const SETTINGS: [(&str, bool); 3] = [
-    ("Meldingen", true),
-    ("Weeknummers", false),
-    ("Geluid bij een afspraak", true),
+/// Rows that start with an icon and end in a switch, and whether it is
+/// on.
+const SETTINGS: [(&str, Icon, bool); 4] = [
+    ("Meldingen", Icon::Bell, true),
+    ("Weeknummers", Icon::Calendar, false),
+    ("Geluid bij een afspraak", Icon::VolumeHigh, true),
+    ("Niet storen", Icon::Moon, false),
 ];
+const SETTINGS_HEADER: &str = "Instellingen";
 const SELECTED: usize = 4;
 const UNAVAILABLE: usize = 5;
 
@@ -126,7 +130,7 @@ fn row_height(index: usize) -> f32 {
 }
 
 fn list_length() -> f32 {
-    (0..EVENTS.len()).map(row_height).sum::<f32>() + SETTINGS.len() as f32 * ROW
+    (0..EVENTS.len()).map(row_height).sum::<f32>() + HEADER + SETTINGS.len() as f32 * ROW
 }
 
 fn list(ui: &mut Ui<'_>, area: Rect, scroll: &mut Scroll) -> Result<()> {
@@ -143,18 +147,26 @@ fn list(ui: &mut Ui<'_>, area: Rect, scroll: &mut Scroll) -> Result<()> {
             for (index, (title, subtitle, value)) in EVENTS.into_iter().enumerate() {
                 let rect = Rect::new(content.left(), top, content.width(), row_height(index));
                 top += rect.height();
-                let event = Row::new(title)
+                let mut event = Row::new(title)
                     .subtitle(subtitle)
                     .value(value)
                     .selected(index == SELECTED)
                     .disabled(index == UNAVAILABLE);
+                if !subtitle.is_empty() {
+                    // There is more to read behind a row with two lines.
+                    event = event.accessory(Icon::ChevronRight);
+                }
                 ui.row(LIST_ID.item(index as u64), rect, event)?;
             }
-            for (index, (name, on)) in SETTINGS.into_iter().enumerate() {
+            let header = Rect::new(content.left(), top, content.width(), HEADER);
+            ui.section_header(header, SETTINGS_HEADER)?;
+            top += HEADER;
+            for (index, (name, icon, on)) in SETTINGS.into_iter().enumerate() {
                 let rect = Rect::new(content.left(), top, content.width(), ROW);
                 top += ROW;
                 let id = LIST_ID.child("settings").item(index as u64);
-                let slots = ui.row(id, rect, Row::new(name).trailing(SWITCH.width))?;
+                let setting = Row::new(name).icon(icon).trailing(SWITCH.width);
+                let slots = ui.row(id, rect, setting)?;
                 ui.switch(id.child("switch"), slots.trailing, name, on, false)?;
             }
             Ok(())
@@ -233,20 +245,21 @@ fn progress(ui: &mut Ui<'_>, area: Rect, count: &Rolling) -> Result<()> {
         Align::End,
     );
     let add = Button::new("Toevoegen").detail("Nieuwe notitie");
-    ui.icon_button(HELP, button, add, plus)
+    ui.icon_button(HELP, button, add, Icon::Add)
 }
 
 fn zone_states(ui: &mut Ui<'_>, area: Rect) -> Result<()> {
     let [empty, loading, failed]: [Rect; COLUMNS] = row(area, PAD, [Track::Flex(1.0); COLUMNS]);
     let id = Id::new("state");
-    let nothing = Status::empty("Nog geen notities", "Wat je opschrijft, staat hier.");
+    let nothing = Status::empty("Nog geen notities", "Wat je opschrijft, staat hier.")
+        .icon(Icon::Note, Tone::Tertiary);
     ui.status(id.item(0), empty, nothing)?;
     ui.status(id.item(1), loading, Status::loading("Agenda laden"))?;
     let wrong = Status::failed(
         "Agenda niet bereikbaar",
         "Controleer je verbinding en probeer het opnieuw.",
     )
-    .glyph(&stop, Tone::Negative)
+    .icon(Icon::Error, Tone::Negative)
     .action(id.child("retry"), "Opnieuw");
     ui.status(id.item(2), failed, wrong)
 }

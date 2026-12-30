@@ -1,12 +1,15 @@
 //! A row of a list, and the header above a group of rows.
 
 use super::context::{Shown, pressable};
+use super::icon::{self, Symbol};
 use super::layout::Insets;
 use super::{Id, Role, Ui};
-use crate::geometry::Rect;
+use crate::geometry::{Rect, Size};
+use crate::icons::Icon;
 use crate::render::Result;
 use crate::render::text::TextAlign;
-use crate::theme::kit::{RADIUS_SMALL, ROW_GAP, ROW_PAD};
+use crate::theme::Color;
+use crate::theme::kit::{ICON, RADIUS_SMALL, ROW_GAP, ROW_PAD};
 use crate::theme::typography::{BODY, CAPTION};
 
 /// The widest share of a row its value takes; the title gets the rest.
@@ -23,7 +26,13 @@ pub struct Row<'t> {
     pub value: &'t str,
     pub selected: bool,
     pub disabled: bool,
-    /// Width kept free before the title, for an icon or a picture.
+    /// An icon before the title. It shows its filled drawing while the
+    /// row is selected.
+    pub icon: Option<Icon>,
+    /// An icon at the far end that says what choosing the row does: a
+    /// chevron, an arrow out, a check.
+    pub accessory: Option<Icon>,
+    /// Width kept free before the title, for a picture.
     pub leading: f32,
     /// Width kept free at the far end, for a switch or a button.
     pub trailing: f32,
@@ -39,6 +48,8 @@ impl<'t> Row<'t> {
             value: "",
             selected: false,
             disabled: false,
+            icon: None,
+            accessory: None,
             leading: 0.0,
             trailing: 0.0,
             detail: "",
@@ -61,6 +72,20 @@ impl<'t> Row<'t> {
         Self { disabled, ..self }
     }
 
+    pub const fn icon(self, icon: Icon) -> Self {
+        Self {
+            icon: Some(icon),
+            ..self
+        }
+    }
+
+    pub const fn accessory(self, icon: Icon) -> Self {
+        Self {
+            accessory: Some(icon),
+            ..self
+        }
+    }
+
     pub const fn leading(self, width: f32) -> Self {
         Self {
             leading: width,
@@ -77,6 +102,19 @@ impl<'t> Row<'t> {
 
     pub const fn detail(self, detail: &'t str) -> Self {
         Self { detail, ..self }
+    }
+
+    /// The widths kept free at both ends: what the page asked for, and at
+    /// least the room of an icon where the row shows one itself.
+    fn free(&self) -> (f32, f32) {
+        let with = |icon: Option<Icon>, width: f32| match icon {
+            Some(_) => width.max(ICON),
+            None => width,
+        };
+        (
+            with(self.icon, self.leading),
+            with(self.accessory, self.trailing),
+        )
     }
 }
 
@@ -152,8 +190,26 @@ impl Ui<'_> {
                     .mix(palette.on_tint_secondary, on),
             )
         };
-        let parts = parts(rect, row.leading, row.trailing);
-        let mut words = parts.words;
+        let (leading, trailing) = row.free();
+        let parts = parts(rect, leading, trailing);
+        let canvas = self.painter.canvas();
+        let square = Size::new(ICON, ICON);
+        if let Some(leads) = row.icon {
+            let place = parts.slots.leading.centered(square);
+            icon::paint(canvas, Symbol::Icon(leads), place, first, on)?;
+        }
+        if let Some(ends) = row.accessory {
+            let place = parts.slots.trailing.centered(square);
+            icon::paint(canvas, Symbol::Icon(ends), place, second, 0.0)?;
+        }
+        self.row_words(parts.words, &row, first, second)?;
+        Ok(parts.slots)
+    }
+
+    /// The words of a row: its value at the far end, and its title with
+    /// the second line under it.
+    fn row_words(&mut self, room: Rect, row: &Row<'_>, first: Color, second: Color) -> Result<()> {
+        let mut words = room;
         if !row.value.is_empty() {
             let most = (words.width() * VALUE_SHARE).floor();
             let width = self.width_of(row.value, BODY)?.ceil().min(most);
@@ -171,7 +227,7 @@ impl Ui<'_> {
             self.words(title, row.title, BODY, first, 1, TextAlign::Start)?;
             self.words(under, row.subtitle, CAPTION, second, 1, TextAlign::Start)?;
         }
-        Ok(parts.slots)
+        Ok(())
     }
 
     /// The name of the group of rows below it, over a hairline.
@@ -223,6 +279,17 @@ mod tests {
         assert_eq!(parts.slots.leading, Rect::new(8.0, 100.0, 16.0, ROW));
         assert_eq!(parts.slots.trailing, Rect::new(256.0, 100.0, 36.0, ROW));
         assert_eq!(parts.words, Rect::new(32.0, 100.0, 216.0, ROW));
+    }
+
+    #[test]
+    fn a_row_keeps_room_for_the_icons_it_shows_itself() {
+        assert_eq!(Row::new("a").free(), (0.0, 0.0));
+        let row = Row::new("a").icon(Icon::Calendar);
+        assert_eq!(row.free(), (ICON, 0.0));
+        let row = row.accessory(Icon::ChevronRight).trailing(36.0);
+        assert_eq!(row.free(), (ICON, 36.0));
+        // A picture that is wider than an icon keeps its own width.
+        assert_eq!(row.leading(40.0).free(), (40.0, 36.0));
     }
 
     #[test]

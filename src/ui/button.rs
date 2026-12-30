@@ -1,11 +1,12 @@
 //! Buttons with a label, with an icon, and chips.
 
 use super::context::{Shown, pressable};
+use super::icon::{self, Symbol};
 use super::visuals::Levels;
 use super::{Id, Role, Ui, Value};
 use crate::geometry::{Rect, Size};
+use crate::render::Result;
 use crate::render::text::TextAlign;
-use crate::render::{Painter, Result};
 use crate::theme::kit::{BUTTON_MIN_WIDTH, BUTTON_PAD, CHIP_PAD, DISABLED_FILL, ICON, PRESS_SCALE};
 use crate::theme::typography::{BODY, CAPTION};
 use crate::theme::{Color, Palette, TextStyle};
@@ -172,14 +173,14 @@ impl Ui<'_> {
         Ok((self.width_of(label, CAPTION)? + 2.0 * CHIP_PAD).ceil())
     }
 
-    /// A round button around an icon. `glyph` draws the icon in the
-    /// square and the colour it is given.
+    /// A round button around an icon, or around one of the icons that
+    /// change shape while the button goes in: see [`Symbol`].
     pub fn icon_button(
         &mut self,
         id: Id,
         rect: Rect,
         button: Button<'_>,
-        glyph: impl FnOnce(&Painter<'_>, Rect, Color) -> Result<()>,
+        symbol: impl Into<Symbol>,
     ) -> Result<()> {
         // Without words on it, its name is what there is to explain.
         let detail = if button.detail.is_empty() {
@@ -191,7 +192,8 @@ impl Ui<'_> {
         let painter = self.painter;
         painter.scaled(rect.center(), press_scale(&levels), || {
             self.surface(rect, rect.height() / 2.0, coat.fill, coat.rim);
-            glyph(painter, rect.centered(Size::new(ICON, ICON)), coat.ink)
+            let square = rect.centered(Size::new(ICON, ICON));
+            icon::paint(painter.canvas(), symbol.into(), square, coat.ink, levels.on)
         })
     }
 

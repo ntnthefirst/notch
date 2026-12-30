@@ -1,14 +1,15 @@
 //! The table of controls: one row per control, one column per state.
 
-use super::{Sheet, plus, show, stage};
+use super::{Sheet, show, stage};
 use crate::dev::scenes::Variant;
 use crate::geometry::{Rect, Size};
+use crate::icons::Icon;
 use crate::render::{Canvas, Result};
 use crate::theme::gallery::{CELL_HEIGHT, CELL_WIDTH, HEAD, NAME_WIDTH};
 use crate::theme::kit::{CHIP, CONTROL, ICON_BUTTON, SLIDER, SPACE_ZONE};
 use crate::theme::typography::CAPTION;
 use crate::ui::layout::{Align, equal_columns, place, stacked_row};
-use crate::ui::{Button, Id, Interaction, Label, Pointing, SWITCH, Slider, Tone, Ui};
+use crate::ui::{Button, Id, Interaction, Label, Pointing, SWITCH, Slider, Symbol, Tone, Ui};
 
 const STATES: [&str; 6] = [
     "Rust",
@@ -25,12 +26,14 @@ const CHOSEN: usize = 5;
 /// column of the disabled or of the chosen state.
 type Cell = fn(&mut Ui<'_>, Id, Rect, bool, bool) -> Result<()>;
 
-const ROWS: [(&str, Cell); 9] = [
+const ROWS: [(&str, Cell); 11] = [
     ("Knop", plain),
     ("Hoofdknop", primary),
     ("Stille knop", quiet),
     ("Wissen", danger),
-    ("Pictogram", icon),
+    ("Pictogram", pin),
+    ("Afspelen", play),
+    ("Microfoon", mute),
     ("Chip", chip),
     ("Schakelaar", switch_off),
     ("Schakelaar aan", switch_on),
@@ -183,13 +186,32 @@ fn danger(ui: &mut Ui<'_>, id: Id, cell: Rect, disabled: bool, chosen: bool) -> 
     )
 }
 
-fn icon(ui: &mut Ui<'_>, id: Id, cell: Rect, disabled: bool, chosen: bool) -> Result<()> {
-    let mut button = Button::new("Toevoegen").disabled(disabled);
-    if chosen {
-        button = button.toggled(true);
-    }
+/// A round button that stays in, around `symbol`.
+fn round(
+    ui: &mut Ui<'_>,
+    id: Id,
+    cell: Rect,
+    button: Button<'_>,
+    symbol: impl Into<Symbol>,
+) -> Result<()> {
     let rect = centered(cell, ICON_BUTTON, ICON_BUTTON);
-    ui.icon_button(id, rect, button, plus)
+    ui.icon_button(id, rect, button, symbol)
+}
+
+fn pin(ui: &mut Ui<'_>, id: Id, cell: Rect, disabled: bool, chosen: bool) -> Result<()> {
+    let button = Button::new("Vastzetten").disabled(disabled);
+    round(ui, id, cell, button.toggled(chosen), Icon::Pin)
+}
+
+fn play(ui: &mut Ui<'_>, id: Id, cell: Rect, disabled: bool, chosen: bool) -> Result<()> {
+    let button = Button::new("Afspelen").disabled(disabled);
+    round(ui, id, cell, button.toggled(chosen), Symbol::PlayPause)
+}
+
+fn mute(ui: &mut Ui<'_>, id: Id, cell: Rect, disabled: bool, chosen: bool) -> Result<()> {
+    let button = Button::new("Microfoon uit").disabled(disabled);
+    let symbol = Symbol::Struck(Icon::MicrophoneOff);
+    round(ui, id, cell, button.toggled(chosen), symbol)
 }
 
 fn chip(ui: &mut Ui<'_>, id: Id, cell: Rect, disabled: bool, chosen: bool) -> Result<()> {
