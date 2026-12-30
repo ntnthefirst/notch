@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use super::backlog::Backlog;
 use super::clock::{Clock, Tick};
 use super::controller::{Command, Controller};
 use super::desk::Desk;
@@ -51,6 +52,7 @@ impl Panel {
     ) -> Result<Self> {
         let core = Rc::new(Core {
             controller: RefCell::new(Controller::new(mode)),
+            backlog: Backlog::default(),
             presenter: RefCell::new(presenter),
             keyboard: RefCell::new(Borrowed::default()),
             intents: RefCell::new(None),

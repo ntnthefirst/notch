@@ -4,6 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use super::backlog::Backlog;
 use super::clock::{Clock, Tick};
 use super::controller::{Command, Controller, TimerId};
 use super::desk::Desk;
@@ -58,6 +59,8 @@ pub struct FrameStats {
 /// calls it with messages, and the [`Panel`], which calls it with requests.
 pub(super) struct Core {
     pub(super) controller: RefCell<Controller>,
+    /// What the controller asked for and is still to be done.
+    pub(super) backlog: Backlog<Command>,
     pub(super) presenter: RefCell<Box<dyn Presenter>>,
     pub(super) keyboard: RefCell<Borrowed>,
     pub(super) intents: RefCell<Option<Rc<dyn Intents>>>,
@@ -73,14 +76,17 @@ pub(super) struct Core {
 impl Core {
     /// Lets the controller act and carries out what it asks. The controller
     /// is let go of first: carrying out a command can make Windows send the
-    /// next message before it returns.
+    /// next message before it returns. What the controller asks for then
+    /// waits until the older commands are done.
     pub(super) fn drive(
         &self,
         window: WindowId,
         act: impl FnOnce(&mut Controller, Tick, &dyn Desk) -> Vec<Command>,
     ) {
-        for command in self.ask(act) {
-            self.carry_out(window, command);
+        let carry = |command| self.carry_out(window, command);
+        if !self.backlog.work_off(self.ask(act), carry) {
+            // A call further out is at work and finishes this one too.
+            return;
         }
         if self.mouse_refused.take() {
             // Without the reports of the mouse nothing would end its rest.
@@ -89,9 +95,7 @@ impl Core {
             let stirred = self.ask(|controller, now, desk| {
                 controller.raw_mouse(now, desk, rawinput::RawMouse::default())
             });
-            for command in stirred {
-                self.carry_out(window, command);
-            }
+            self.backlog.work_off(stirred, carry);
         }
     }
 

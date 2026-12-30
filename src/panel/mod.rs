@@ -1,6 +1,7 @@
 //! The panel window: the shell that hangs from the top of the screen, how
 //! it comes out and goes back, and what the pointer does on it.
 
+mod backlog;
 pub mod clock;
 pub mod controller;
 pub mod desk;
