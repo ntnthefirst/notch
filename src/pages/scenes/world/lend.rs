@@ -106,6 +106,7 @@ impl World {
                     picture_trouble: self.picture_trouble,
                 },
                 widgets: self.widgets.as_ref(),
+                ai: self.ai.as_ref(),
                 focus_board: self.focus_board.as_ref(),
                 system: self.system.as_ref(),
             },

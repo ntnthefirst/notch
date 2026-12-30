@@ -5,6 +5,7 @@ use std::cmp::Reverse;
 
 use super::context::{CalendarState, Context};
 use super::tray::model::Finished;
+use crate::ai::hub::QuestionView;
 use crate::calendar::agenda::Entry;
 use crate::calendar::event::Status as EventStatus;
 use crate::calls::Call;
@@ -28,6 +29,8 @@ pub struct Meeting<'a> {
 /// What one of the two places shows.
 #[derive(Clone, Copy, Debug)]
 pub enum Showing<'a> {
+    /// A tool waits for an answer. The answers are on the AI page only.
+    Question(&'a QuestionView),
     Meeting(Meeting<'a>),
     Call(&'a Call),
     Focus(&'a FocusSession),
@@ -121,11 +124,15 @@ fn job<'a>(cx: &Context<'a>) -> Option<Finished<'a>> {
     cx.models.tray?.finished
 }
 
-/// The signals of this moment, from the models a page is lent. There is
-/// no model yet for a waiting question, so that one stays silent.
+/// The oldest question that still waits for an answer.
+fn question<'a>(cx: &Context<'a>) -> Option<&'a QuestionView> {
+    cx.models.ai.and_then(|ai| ai.open(cx.now_ms()).next())
+}
+
+/// The signals of this moment, from the models a page is lent.
 pub fn signals(cx: &Context<'_>) -> Signals {
     Signals {
-        question_waiting: false,
+        question_waiting: question(cx).is_some(),
         meeting_in_ms: nearest_meeting(cx).map(|meeting| meeting.starts_in_ms),
         call_active: cx.models.call.is_some(),
         finished_job_age_ms: job(cx).map(|job| cx.now_ms().saturating_sub(job.at_ms)),
@@ -144,8 +151,8 @@ fn behind<'a>(topic: Topic, cx: &Context<'a>) -> Option<Showing<'a>> {
             .or_else(|| timer(cx).map(Showing::Timer)),
         Topic::Music => music(cx).map(|(session, _)| Showing::Music(session)),
         Topic::Clock => Some(Showing::Clock),
+        Topic::Question => question(cx).map(Showing::Question),
         Topic::FinishedJob => job(cx).map(Showing::Job),
-        Topic::Question => None,
     }
 }
 
@@ -239,7 +246,10 @@ impl Ranking {
             .finished_job_age_ms
             .and_then(until_job_changes)
             .map(|wait| now_ms.saturating_add(wait));
-        let at_ms = [recheck, meeting, paused, job]
+        let asked = question(cx)
+            .zip(cx.models.ai)
+            .map(|(question, ai)| now_ms.saturating_add(ai.remaining_ms(question, now_ms)));
+        let at_ms = [recheck, meeting, paused, job, asked]
             .into_iter()
             .flatten()
             .min()?;

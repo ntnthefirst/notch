@@ -12,6 +12,7 @@ use crate::calendar::sync::Failure;
 use crate::calls::Call;
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::media::Media;
+use crate::pages::ai::AiView;
 use crate::pages::focus::{FocusBoard, SystemBoard};
 use crate::pages::media::Around;
 use crate::strings::Lang;
@@ -121,6 +122,8 @@ pub struct Models<'a> {
     pub notifications: Option<NotificationsState<'a>>,
     /// The widgets, once the folder has been read.
     pub widgets: Option<&'a Board>,
+    /// What the AI tools do and ask.
+    pub ai: Option<&'a AiView>,
     /// What a focus session left behind: its summary and its last hint.
     pub focus_board: Option<&'a FocusBoard>,
     /// What the system view shows: screens, battery, apps and the quick
@@ -146,6 +149,7 @@ impl Default for Models<'_> {
             calls: CallsState::default(),
             notifications: None,
             widgets: None,
+            ai: None,
             focus_board: None,
             system: None,
         }

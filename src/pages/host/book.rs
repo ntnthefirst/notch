@@ -1,6 +1,7 @@
 //! The pages the host has: which there are, in what order they stand,
 //! and the ones that live while the panel is open.
 
+use super::super::ai::AiPage;
 use super::super::calendar::Calendar;
 use super::super::calls::Calls;
 use super::super::context::Context;
@@ -29,6 +30,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Tray, make::<Tray>),
     (PageId::Calls, make::<Calls>),
     (PageId::Notifications, make::<Notifications>),
+    (PageId::Ai, make::<AiPage>),
     (PageId::Widgets, make::<Widgets>),
     (PageId::Focus, make::<Focus>),
 ];

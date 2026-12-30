@@ -10,6 +10,7 @@ use super::super::smart::{Meeting, Showing};
 use super::super::text;
 use super::super::tray::model::Finished;
 use super::HOME;
+use crate::ai::hub::QuestionView;
 use crate::calendar::date::Span;
 use crate::calendar::join;
 use crate::calls::{Call, WindowId};
@@ -42,6 +43,8 @@ enum Mark {
 
 /// What the button of the tile does.
 enum Act {
+    /// Turns to the page where the question is answered.
+    Ai,
     Join(Link),
     Return(WindowId),
     Show(PageId),
@@ -127,6 +130,31 @@ fn meeting(cx: &Context<'_>, meeting: Meeting<'_>) -> Content {
         ],
         action,
         tick_ms: MINUTE_MS,
+    }
+}
+
+/// A question that waits: who asks and where. It is answered on its own
+/// page, never here.
+fn asked(cx: &Context<'_>, question: &QuestionView) -> Content {
+    let lang = cx.lang;
+    let left = cx
+        .models
+        .ai
+        .map_or(0, |ai| ai.remaining_ms(question, cx.now_ms()));
+    let tool = question
+        .tool
+        .map_or(Text::AiUnknownTool.get(lang), |t| t.name());
+    Content {
+        kind: 7,
+        mark: Mark::Icon(Icon::Waiting, Style::Outline, Tone::Warning),
+        label: Text::AiQuestion.get(lang),
+        figure: format::remaining(left),
+        lines: [
+            Some((tool.to_owned(), true)),
+            Some((question.project.clone(), false)),
+        ],
+        action: Some((Text::AiLook.get(lang), "", true, Act::Ai)),
+        tick_ms: SECOND_MS,
     }
 }
 
@@ -217,6 +245,7 @@ fn finished(cx: &Context<'_>, job: Finished<'_>) -> Content {
 fn content(cx: &Context<'_>, showing: Showing<'_>) -> Content {
     let now = cx.now_ms();
     match showing {
+        Showing::Question(question) => asked(cx, question),
         Showing::Meeting(coming) => meeting(cx, coming),
         Showing::Call(call) => in_call(cx, call),
         Showing::Focus(session) => {
@@ -295,6 +324,7 @@ impl Tile {
             return false;
         }
         match content(cx, showing).action {
+            Some((.., Act::Ai)) => reply.ask(Effect::GoTo(PageId::Ai)),
             Some((.., Act::Join(link))) => reply.ask(Effect::OpenLink(link)),
             Some((.., Act::Return(window))) => reply.ask(Effect::ShowApp(window)),
             Some((.., Act::Show(page))) => reply.ask(Effect::GoTo(page)),

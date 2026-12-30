@@ -1238,4 +1238,43 @@ texts! {
     /// The list of the launcher, for a screen reader.
     SystemApps => "Apps", "Apps";
     SystemAppsLoading => "Apps laden", "Loading apps";
+    AiNoSessions => "Geen sessies", "No sessions";
+    AiNoSessionsHint => "Koppel hiernaast Claude of Codex.", "Link Claude or Codex beside this.";
+    AiNothingYet => "Wat je tools doen, zie je hier.", "What your tools do shows up here.";
+    AiSessions => "Sessies", "Sessions";
+    AiWaiting => "Wacht op jou", "Waiting for you";
+    AiWorking => "Bezig", "Working";
+    AiDone => "Klaar", "Done";
+    /// Elapsed time of less than a minute.
+    AiJustNow => "net", "just now";
+    /// Behind the name of a tool that has a question.
+    AiAsks => "vraagt iets", "asks something";
+    AiUnknownTool => "Een programma", "A program";
+    AiQuestion => "Vraag", "Question";
+    AiAnswers => "Antwoorden", "Answers";
+    AiOverview => "Overzicht", "Overview";
+    AiNoAnswer => "Niet antwoorden", "Do not answer";
+    AiCloseNotice => "Melding sluiten", "Close notice";
+    /// On the home page and the small notch: opens the question.
+    AiLook => "Bekijk", "Look";
+    AiLinks => "Koppelingen", "Links";
+    AiLinkName => "Koppeling met", "Link to";
+    AiStateOff => "Niet gekoppeld", "Not linked";
+    AiStateOn => "Gekoppeld", "Linked";
+    AiStateNoHooks => "Zonder sessiestatus", "No session states";
+    AiStateNotFound => "Niet gevonden", "Not found";
+    AiStateBusy => "Even geduld", "One moment";
+    /// Above the list of what linking changes, followed by the tool.
+    AiConfirmTitle => "Dit voegt Notch toe aan", "Notch adds this to";
+    AiAddsServer => "De MCP-server van Notch", "The MCP server of Notch";
+    AiAddsHooks => "Hooks die melden wat een sessie doet", "Hooks that report what a session does";
+    AiAddsNotify =>
+        "De MCP-server, en een melding na elke beurt als je die nog niet hebt",
+        "The MCP server, and a signal after each turn unless you have one";
+    AiBackupNote =>
+        "Eerst komt er een kopie naast elk bestand. Ontkoppelen haalt precies dit weer weg.",
+        "A copy is put beside each file first. Unlinking takes exactly this out again.";
+    AiDoLink => "Koppelen", "Link";
+    AiCancel => "Annuleren", "Cancel";
+    AiLoading => "Laden", "Loading";
 }

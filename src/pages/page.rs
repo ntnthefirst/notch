@@ -88,6 +88,8 @@ pub enum Want {
     Camera,
     /// The widgets: their folder, and the sources that have data due.
     Widgets,
+    /// How the AI tools are linked, looked up anew.
+    AiTools,
     /// Volume, screens, battery, apps and the window in front.
     System,
 }

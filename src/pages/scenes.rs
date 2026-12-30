@@ -3,6 +3,7 @@
 //! the open panel on an image, and for tests a bench to click and type
 //! on, and a review that every page has to pass.
 
+pub mod ai;
 #[cfg(test)]
 pub mod bench;
 mod calendar;
@@ -317,4 +318,20 @@ pub const SCENES: &[Scene] = &[
         Axes::LANG,
         focus::system_contrast,
     ),
+    Scene::new("ai", OPEN, Axes::LANG, ai::usual),
+    Scene::new("ai-question", OPEN, Axes::LANG, ai::question),
+    Scene::new("ai-many-answers", OPEN, Axes::LANG, ai::many_answers),
+    Scene::new("ai-overview", OPEN, Axes::LANG, ai::overview),
+    Scene::new("ai-confirm", OPEN, Axes::LANG, ai::confirm),
+    Scene::new("ai-empty", OPEN, Axes::LANG, ai::empty),
+    Scene::new("ai-unlinked", OPEN, Axes::LANG, ai::failing),
+    Scene::new("ai-loading", OPEN, Axes::LANG, ai::loading),
+    Scene::new("ai-busy", OPEN, Axes::LANG, ai::busy),
+    Scene::new("ai-text-150", OPEN, Axes::LANG, ai::text_150),
+    Scene::new("ai-text-225", OPEN, Axes::LANG, ai::text_225),
+    Scene::new("ai-question-text-225", OPEN, Axes::LANG, ai::question_225),
+    Scene::new("ai-contrast", OPEN, Axes::LANG, ai::contrast),
+    Scene::new("ai-contrast-light", OPEN, Axes::LANG, ai::contrast_light),
+    Scene::new("ai-home-question", OPEN, Axes::LANG, ai::home_question),
+    Scene::new("ai-small-question", OPEN, Axes::LANG, ai::small_question),
 ];

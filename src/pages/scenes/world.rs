@@ -19,6 +19,7 @@ use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
 use crate::media::{Controls, Playback, SessionId, Status, Update};
 use crate::motion::Pace;
+use crate::pages::ai::AiView;
 use crate::pages::calendar::{Listed, Notice, Standing};
 use crate::pages::focus::{FocusBoard, SystemBoard};
 use crate::pages::media::Live;
@@ -113,11 +114,12 @@ pub struct World {
     pub widgets: Option<Board>,
     pub focus_board: Option<FocusBoard>,
     pub system: Option<SystemBoard>,
+    pub ai: Option<AiView>,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
 /// The sample of a feature in a state it is known to have.
-fn known<T>(sample: Option<T>) -> T {
+pub(super) fn known<T>(sample: Option<T>) -> T {
     match sample {
         Some(sample) => sample,
         None => panic!("the samples have no such state"),
@@ -171,6 +173,7 @@ impl World {
             widgets: None,
             focus_board: None,
             system: None,
+            ai: None,
             covers: Vec::new(),
         }
     }

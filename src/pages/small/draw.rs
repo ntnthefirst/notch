@@ -8,6 +8,7 @@ use super::super::smart::{Meeting, Showing};
 use super::super::text;
 use super::super::tray::model::Finished;
 use super::NOTCH;
+use crate::ai::hub::QuestionView;
 use crate::calls::Call;
 use crate::focus::Phase;
 use crate::geometry::{Rect, Size};
@@ -91,6 +92,7 @@ pub(in super::super) fn draw(
         return volume(ui, inner, cx, sound);
     }
     match showing {
+        Showing::Question(question) => asked(ui, inner, cx, question),
         Showing::Clock => clock(ui, inner, cx),
         Showing::Music(session) => music(ui, place, inner, cx, session),
         Showing::Call(call) => in_call(ui, inner, cx, call),
@@ -108,6 +110,15 @@ pub(in super::super) fn draw(
         Showing::Meeting(meeting) => coming_up(ui, inner, cx, meeting),
         Showing::Job(job) => finished(ui, inner, cx, job),
     }
+}
+
+/// A tool waits: a mark, who and where, and the word.
+fn asked(ui: &mut Ui<'_>, inner: Rect, cx: &Context<'_>, question: &QuestionView) -> Result<()> {
+    let (lead, rest) = slot(inner);
+    mark(ui, lead, Icon::Waiting, Style::Outline, Tone::Warning)?;
+    let word = Text::AiQuestion.get(cx.lang);
+    let left = trailing(ui, rest, FIGURE, word, Tone::Warning)?;
+    words(ui, left, WORDS, &question.project, Tone::Secondary, false)
 }
 
 /// The quiet state: the day at the start, the time at the end.

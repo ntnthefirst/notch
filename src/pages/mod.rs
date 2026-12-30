@@ -9,6 +9,7 @@
 //! window has it draw the small notch or the open panel and hands it the
 //! input. `docs/pages.md` is the guide to building a page.
 
+pub mod ai;
 pub mod calendar;
 pub mod calls;
 pub mod context;

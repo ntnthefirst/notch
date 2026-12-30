@@ -61,6 +61,17 @@ fn states(lang: Lang) -> [(World, Gesture); COLUMNS * ROWS] {
     ]
 }
 
+/// One state on its own, on the stage of an open page.
+pub(super) fn one(canvas: &Canvas<'_>, variant: &Variant, world: &World) -> Result<()> {
+    let body = Rect::new(MARGIN, SPACE_ZONE, SMALL_WIDTH, SMALL_HEIGHT);
+    Painter::new(canvas)?.fill_rounded(body, SMALL_CORNER, SHELL);
+    let mut host = Host::new()?;
+    world.lend(variant.scale.factor(), |cx| {
+        host.draw_small(canvas, cx, body)
+    })?;
+    Ok(())
+}
+
 pub(super) fn states_sheet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     sheet(canvas, variant, 1.0)
 }

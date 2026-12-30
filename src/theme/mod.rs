@@ -5,6 +5,7 @@
 
 pub mod accessibility;
 pub mod ai;
+pub mod ai_page;
 pub mod appicons;
 pub mod brand;
 pub mod calendar;

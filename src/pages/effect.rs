@@ -8,6 +8,7 @@
 
 use std::fmt;
 
+use super::ai::AiEffect;
 use super::calendar::CalendarEffect;
 use super::calls::CallsEffect;
 use super::drops::Carried;
@@ -72,6 +73,8 @@ pub enum Effect {
     Tray(TrayEffect),
     /// What the focus and system page asks for.
     Focus(FocusEffect),
+    /// What only the AI page asks for.
+    Ai(AiEffect),
 }
 
 /// How the user got at an element: with how many presses of the button or
