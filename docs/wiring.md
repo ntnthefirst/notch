@@ -1,0 +1,160 @@
+# How the app is wired
+
+For whoever connects a part of the app to the panel, or wants to know what
+calls what. Building a page is in `docs/pages.md`.
+
+## Who owns what
+
+| | Where | Owns |
+|---|---|---|
+| The panel | `src/panel` | The window, the shell, when a frame is due, what a press on the shell means, the keyboard it borrows |
+| The stage | `src/app/stage` | The host of the pages, the parts, the settings, the last frame, the one timer of the parts |
+| The host | `src/pages/host` | The pages, their order, where the user is in them |
+| A part | `src/app/parts/<name>.rs` | Its ports, its models, its workers, its files |
+| The run loop | `src/app/running.rs` | The panel, the hidden window, tray icon, shortcuts, full-screen watch, the pipe; who hears which message is in `running/reports.rs` |
+
+Everything runs on the thread of the window, except the workers of a part.
+A worker touches nothing: it leaves its news in a channel and calls its
+`Wake`.
+
+## One thing at a time
+
+Whatever happens goes through `Stage::enter`:
+
+1. The parts and the host are held.
+2. Something happens: an input, a wake, a tick, the end of a frame.
+3. The host says what it wants, and every part follows: `Part::follow`.
+4. The timer is set to the earliest `Part::due`. Nothing due: no timer.
+5. Everything is let go of.
+6. What was asked for with `With::ask` is done, and what follows from that.
+
+Never do anything in a part that makes Windows call the window again
+before it returns: showing another window, taking the keyboard, dragging.
+Ask for it. An `Ask` is done in step 6, when nobody is held. If something
+does come in during steps 1 to 5, the end of a press, a wake and the
+panel leaving the screen are kept and done in step 6. The rest is lost, as
+it would have been a moment earlier.
+
+### A frame
+
+| | |
+|---|---|
+| The panel | asks the presenter for a frame and draws the shell |
+| `Stage::draw` | new canvas: `Host::renew`. The panel starts to open: `Host::open`. It starts to shrink: `Part::closing` |
+| | every part lends: `Set::lend`, which makes the `Models` |
+| The host | draws the small notch, the open panel, or what is between, and returns its `Needs` |
+| The panel | hands the frame to Windows, and sets its own timer from the `Needs` |
+| `Stage::drawn` | first frame of opening: `Part::opening`. Then `Part::drawn`, and steps 3 to 6 |
+
+The keyboard is taken in step 6, so after `opening`: a part that has to
+know which window the user came from asks `With::desk` there.
+
+A frame that fails is tried again after a while, on a new canvas.
+
+### An input
+
+| | |
+|---|---|
+| The window | gets a message, `src/panel/input.rs` makes an `Input` of it in DIPs |
+| `Stage::input` | the host resolves it against the last frame and returns effects |
+| `Set::carry_out` | hands each `Effect` to its part: `src/app/parts/route.rs`, the only place that knows |
+| | steps 3 to 6; the panel is drawn when something changed |
+| The panel | hears whether the press belongs to something. If not, it may open the panel or put it away |
+
+### Out of sight
+
+When the panel leaves the screen every part hears `hidden`, the host drops
+its pages, the wants become `NONE` and the parts follow that. From then on
+no frame is drawn. The only timer that can be left is the one of a part
+that has something due, such as a reminder.
+
+At the end each part hears `close`, once: when the app ends, and also when
+Windows signs out or shuts down, where the process is gone as soon as it
+returns. So `close` writes first, and never waits for a network.
+
+## The shape of a part
+
+```rust
+pub struct Tools { pub inbox: Box<dyn Inbox> }      // exactly its ports
+pub struct Notifications { app: NotificationsApp }
+
+impl Notifications {
+    pub fn connect(tools: Tools, start: &mut Start<'_>) -> Self { .. }
+    pub fn carry_out(&mut self, effect: &Effect, with: &mut With<'_>) { .. }
+}
+
+impl Part for Notifications {                       // only what it needs
+    fn heard(&mut self, with: &mut With<'_>) { .. }
+    fn follow(&mut self, with: &mut With<'_>) { .. }
+    fn due(&self) -> Option<u64> { .. }
+    fn close(&mut self) { .. }
+}
+
+impl Lends for Notifications {
+    type Lent<'a> = &'a NotificationsApp;
+    fn lend(&self) -> Self::Lent<'_> { &self.app }
+}
+impl Lend for &NotificationsApp {
+    fn fill<'a>(&'a self, models: &mut Models<'a>) { .. }
+}
+```
+
+`Start` has the hidden window, the data folder, the settings, the hub of
+the AI tools and `wake(Name)`. `With` has the time, the settings, how
+Windows is set up, what the pages want, the last frame, the port of the
+windows and calls, and `ask`. Every method of `Part` says in its own
+comment when it is called.
+
+Home, media and calendar are connected. `calendar.rs` is the one to look
+at: it has a worker, a timer, and a reminder nobody asked for.
+
+## Connecting one
+
+1. Fill in its file in `src/app/parts`. The app behind it, in `src/app`,
+   says in its module doc what it has to be told. Its ports arrive
+   already, its effects are routed already, and what it lends is asked for
+   already: `Set`, `route.rs` and `tools.rs` stay as they are.
+2. Change its line in the table of `src/app/parts/mod.rs`.
+3. Give `src/dev/stress.rs` its page.
+4. Test it as below, and go through its section in `docs/manual-checks.md`.
+
+What each of the other parts finds ready for it:
+
+| Part | |
+|---|---|
+| tray | `take` for drops and for files from Explorer, `takes_files` to open the door for both, `dragged_out` |
+| clipboard | `opening` before the keyboard is taken, `Ask::Close`, `Ask::Type`, `copy_text` and `paste_text` for every page |
+| notes | `take`, `takes_text`, `Ask::Do` for what its own effects lead to, `close` to write |
+| calls | Its own port in `With::calls`, a sound port, `shares_screen` |
+| notifications, focus | `neighbours::calls_and_focus`; `Focus::is_running` keeps reminders away, `Ask::Saving` tells the calendar that Windows saves the battery, `Focus::volume` is asked before media while the system page shows |
+| ai | `Start::hub`, `Changed::Answered` after a tool was answered |
+| widgets | `widgets::host`, which answers the tools |
+| settings | `show`, `Ask::Settings` and `Changed::Settings`, `neighbours::settings` |
+| smart | `With::situation` for the rule on what nobody asked for |
+| accessibility | `object` for `WM_GETOBJECT`, `drawn`, `announce`, `hidden` |
+| glass | `presenter()` |
+
+The sound port is shared: each part has one of its own and hears every
+change. Until focus is connected nobody asks Windows about battery saver,
+and the calendar fetches as if it is off.
+
+## Testing
+
+A part is tested without a window beside its app in `src/app`. That it is
+wired is tested in `tests/app`, with the whole app on a desktop nobody
+sees, a test profile and the fakes:
+
+```rust
+let app = App::with_pages("name");       // a folder of its own
+app.fakes().players.tell(song());
+app.open(Page::Media);                   // with the pointer on it
+app.click(PLAY);                         // by the id of the element
+assert!(app.fakes().players.calls()...);
+app.leave();
+app.assert_asleep();                     // no frame, no want, no timer
+```
+
+`until` lets workers do their work, `stage().timer()` is what the timer is
+set to, `look` shows the host and the models. `cargo run --features dev --
+--stress <file>` opens every connected page a few hundred times and writes
+down memory and handles; `--idle-cost <file>` what the hidden app costs.

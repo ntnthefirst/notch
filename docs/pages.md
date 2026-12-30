@@ -388,8 +388,8 @@ for no frames (`!bench.draw().animating`).
 
 ## For the app
 
-What the window and the run loop do with the host. A page worker can skip
-this.
+What the window and the app do with the host. A page worker can skip this.
+It is done in `src/app/stage`; the order of things is in `docs/wiring.md`.
 
 | The app | The host |
 |---|---|

@@ -112,7 +112,8 @@ break a check that passed sets it back to `unverified`.
 Every check here runs the test panel on the visible desktop. Start it with
 the command below and close it afterwards with `taskkill /PID $run.Id`. It
 shows a black shape at the top centre of the main screen, only while a
-check asks for it. The shape is empty: pages come later.
+check asks for it, with the pages on it. A test profile talks to stand-ins:
+no player, no calendar and no clipboard of yours is behind them.
 
 ```powershell
 $run = Start-Process target\debug\notch.exe -PassThru `
@@ -237,17 +238,83 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 ### Swipes, the wheel and the middle button on the shell
 
 - Status: unverified
-- Needs: pages and media controls, which do not exist yet. The panel
-  already recognises a two-finger swipe, a tilt of the wheel, a turn of the
-  wheel and a middle click on the shell, and passes them on; nothing
-  listens yet.
-- Appears: to be written with the first page that reacts.
-- Steps: to be written then. They must cover a touchpad swipe and a wheel
-  tilt on the open panel (next and previous page), and on the small notch
-  a swipe (next and previous track), a turn of the wheel (volume) and a
-  middle click (mute).
-- Pass: to be written then.
+- Needs: Notch in normal use, a player with music on a low volume, a
+  touchpad, and a mouse with a wheel that tilts if there is one.
+- Appears: Notch and the player. The volume changes and tracks change.
+- Steps:
+  1. On the open panel, swipe sideways with two fingers: slowly halfway and
+     back, then on to the next page. Swipe once, fast.
+  2. Tilt the wheel left and right on the open panel.
+  3. Press beside every button, drag sideways with the button down, let go.
+  4. On the small notch, swipe sideways, turn the wheel, and click with the
+     middle button.
+- Pass: in step 1 the page follows the fingers, falls back when let go
+  before halfway, and a fast swipe turns exactly one page. In step 2 each
+  tilt turns one page. In step 3 the page follows the pointer. In step 4
+  the track changes, the volume follows the wheel and the sound mutes, each
+  with a short sign on the notch.
 - Why by hand: real touchpad and wheel input.
+
+### A finger does what the mouse does
+
+- Status: unverified
+- Needs: a screen that can be touched, or a pen.
+- Appears: Notch.
+- Steps:
+  1. Tap the small notch. Tap a tab, then a button on the page.
+  2. Drag a page sideways with a finger, and a list up and down.
+  3. Tap outside the panel.
+- Pass: everything answers as it does to the mouse, nothing stays lit up
+  where the finger was, and a tap outside lets the panel go.
+- Why by hand: the tests make up the messages of a touch; whether Windows
+  sends them in that order only shows on a real screen.
+
+### Text through an input method
+
+- Status: unverified
+- Needs: Notch in normal use, the emoji panel of Windows (Win and the full
+  stop), and a Japanese keyboard, which you can add in its settings.
+- Appears: the panel on the calendar, and the window of the input method.
+- Steps:
+  1. Click the field on the calendar page and type a word with an accent
+     that takes two keys.
+  2. Open the emoji panel and pick one.
+  3. With the Japanese keyboard type `nihon`, press Space, pick a word and
+     press Enter. Start once more and press Escape.
+- Pass: the text is in the field once, nothing double. While composing it
+  is marked in the field, the window of the input method stands right under
+  the caret, and Escape leaves the field as it was.
+- Why by hand: an input method belongs to the real desktop.
+
+### A reminder shows on the small notch
+
+- Status: unverified
+- Needs: Notch in normal use, and an event of your own a few minutes from
+  now with a reminder.
+- Appears: the small notch, by itself, at the time of the reminder.
+- Steps:
+  1. Go on typing in another window until it comes. Press the timer on it.
+  2. Wait until it comes back, and leave it alone.
+  3. Make another one, and let it come while a video is full-screen. Leave
+     full-screen.
+  4. Let one come while the PC is asleep, and wake it.
+- Pass: in step 1 it comes without taking a single key from you, and
+  returns five minutes later. In step 2 it leaves after a minute. In step 3
+  nothing shows over the video, and the reminder comes after it. In step 4
+  it is there soon after waking.
+- Why by hand: the tests do the same with a clock that they set.
+
+### A contrast theme and the text size are followed at once
+
+- Status: unverified
+- Needs: Notch in normal use, set to always show.
+- Appears: the settings of Windows and Notch; the colours of everything
+  change for a while.
+- Steps: turn on a contrast theme, turn it off, then set the text size to
+  150% and back.
+- Pass: the small notch follows within a second each time, without a
+  restart.
+- Why by hand: it changes real settings.
 
 ### A file dragged to the top edge brings the panel out
 
@@ -255,8 +322,9 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Needs: a dev build, the test panel running as described above, an
   Explorer window with a file in it, a browser with a few tabs maximised
   on the main screen, and a line of text selected in Notepad.
-- Appears: the notch and then the open panel, empty, while you hold a
-  file at the top edge. Nothing takes the file yet: pages come later.
+- Appears: the notch and then the open panel, while you hold a file at the
+  top edge. Nothing takes the file until the tray and the notes are
+  connected.
 - Steps:
   1. Drag the file from Explorer to the middle of the top edge of the
      screen and hold it there. Do not let go.
@@ -289,13 +357,19 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 ### A page that needs typing borrows the keyboard and gives it back
 
 - Status: unverified
-- Needs: a page with a text field, which does not exist yet. The panel has
-  the two calls for it, tested against a made-up desktop only.
-- Appears: to be written with that page.
-- Steps: to be written then. They must cover: typing in an editor, opening
-  the page and typing there, closing the panel, and typing on in the
-  editor without clicking it first.
-- Pass: to be written then.
+- Needs: the test panel running as described above, and Notepad.
+- Appears: Notepad and the panel on the calendar page.
+- Steps:
+  1. Type a word in Notepad. Rest the pointer on the notch until the panel
+     opens, go to the calendar, click its field and type a word there.
+  2. Move the pointer away and wait until the panel has gone. Type on
+     without clicking anything.
+  3. Click the field again, then click in Notepad while the panel is still
+     open, and type.
+- Pass: in step 1 the second word is in the field and nothing of it in
+  Notepad; the panel stays open while you type. In step 2 the text goes on
+  in Notepad. In step 3 it goes to Notepad at once, and the panel does not
+  take the keyboard back.
 - Why by hand: which window has the keyboard on the real desktop may not
   be touched by a test.
 
@@ -639,9 +713,7 @@ the panel is hidden, and not at all while notifications are switched off
 ## Media
 
 All checks in this section need a build in which the panel opens on the
-media page: the tab with the note. The page and the part of the app behind
-it are there and are tested with made-up players; the run loop does not
-use them yet. On the page the picture is on the left, the controls are in
+media page: the tab with the note. On the page the picture is on the left, the controls are in
 the middle, and the players, the output and the volume are on the right.
 
 These checks play sound and change the volume. Do them with the volume low.
@@ -2706,7 +2778,7 @@ show its own start window the first time.
 ### A question from a real tool is answered
 
 - Status: unverified
-- Needs: the run loop wired to the AI part, and Claude Code linked from the
+- Needs: the AI part connected (`docs/wiring.md`), and Claude Code linked from the
   switch by the user themselves.
 - Appears: the question on the small notch and, once opened, on the AI page.
 - Steps: let Claude Code ask a question through Notch. Look at the small
@@ -2719,7 +2791,7 @@ show its own start window the first time.
 ### Linking and unlinking the real tools
 
 - Status: unverified
-- Needs: the run loop wired to the AI part; the user's own decision to link.
+- Needs: the AI part connected; the user's own decision to link.
 - Appears: the list of files that will change, before anything changes.
 - Steps: note the contents of the files it names. Turn the switch on, confirm,
   start the tool once and see that it lists Notch. Turn the switch off.
@@ -2734,7 +2806,7 @@ Run these together with the checks under "Clipboard" above.
 ### Pasting from the panel into the app you were in
 
 - Status: unverified
-- Needs: the run loop to carry the page; Notepad and Word.
+- Needs: the clipboard part connected (`docs/wiring.md`); Notepad and Word.
 - Appears: the panel over Notepad or Word, and pasted text in it.
 - Steps:
   1. Copy three lines of text, one of them formatted in Word.
@@ -2756,7 +2828,7 @@ Run these together with the checks under "Clipboard" above.
 ### A text and files are dragged out of the history
 
 - Status: unverified
-- Needs: the run loop to carry the page; Explorer and a text editor.
+- Needs: the clipboard part connected; Explorer and a text editor.
 - Appears: the panel, and what is dropped.
 - Steps:
   1. Copy a line of text and two files.
