@@ -4,10 +4,10 @@
 //! rights, so they are safe to ask as often as a widget refreshes.
 
 use windows::Win32::Foundation::FILETIME;
-use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::GetSystemTimes;
 
+use super::power;
 use crate::widgets::local::system::{Battery, CpuMeter, CpuTimes, Health, Memory};
 
 /// `ACLineStatus` when the computer runs on mains power.
@@ -62,15 +62,10 @@ pub fn memory() -> Option<Memory> {
 
 /// The battery, or nothing on a computer without one.
 pub fn battery() -> Option<Battery> {
-    let mut status = SYSTEM_POWER_STATUS::default();
-    // SAFETY: `status` is a local that is valid for writes for the length
-    // of the call.
-    unsafe { GetSystemPowerStatus(&mut status) }.ok()?;
-    battery_from(
-        status.ACLineStatus,
-        status.BatteryFlag,
-        status.BatteryLifePercent,
-    )
+    // Windows is asked about power in one place, shared with the system
+    // page.
+    let reading = power::read().ok()?;
+    battery_from(reading.ac_line, reading.battery_flag, reading.percent)
 }
 
 fn ticks(time: FILETIME) -> u64 {
