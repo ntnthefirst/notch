@@ -34,11 +34,11 @@ mod visuals;
 
 pub use button::{Button, Emphasis};
 pub use context::{Env, Needs, Ui};
-pub use field::Field;
+pub use field::{Field, Stroke, Typed};
 pub use frame::{Adding, Element, Frame, Role, Value};
 pub use icon::Symbol;
 pub use id::Id;
-pub use interaction::{Action, Event, Interaction, Key, Phase, Pointing};
+pub use interaction::{Action, Event, Interaction, Key, Phase, Pointed, Pointing};
 pub use kit::Kit;
 pub use label::{Label, Tone};
 pub use number::Rolling;

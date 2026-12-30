@@ -3,27 +3,37 @@
 
 use super::*;
 use crate::dev::offscreen::Offscreen;
+use crate::edit::Mode;
 use crate::geometry::Size;
 use crate::motion::Pace;
-use crate::ui::{Button, Field, Role};
+use crate::ui::{Button, Field, Key, Phase, Role};
 
 const SIZE: Size = Size::new(200.0, 80.0);
 const BUTTON: Id = Id::new("button");
 const FIELD: Id = Id::new("field");
 const ON_BUTTON: Point = Point::new(40.0, 20.0);
 
-fn page(ui: &mut Ui<'_>) -> Result<()> {
+const FIELD_RECT: Rect = Rect::new(8.0, 44.0, 160.0, 28.0);
+
+fn page(ui: &mut Ui<'_>, title: &Editor) -> Result<()> {
     let button = Rect::new(8.0, 8.0, 80.0, 28.0);
     ui.button(BUTTON, button, Button::new("Klaar"))?;
-    let field = Rect::new(8.0, 44.0, 160.0, 28.0);
-    ui.text_field(FIELD, field, &Field::new("Titel", "Melk"))
+    ui.text_field(FIELD, FIELD_RECT, &Field::new("Titel", title))
 }
 
-/// Draws one frame of the page and says what it still asks for.
-fn frame(offscreen: &Offscreen, kit: &mut Kit, env: &Env<'_>) -> Needs {
+/// Draws one frame of the page around `title` and says what it still
+/// asks for.
+fn frame_with(offscreen: &Offscreen, kit: &mut Kit, env: &Env<'_>, title: &Editor) -> Needs {
     let target = offscreen.target(SIZE, env.scale).unwrap();
-    let (_, needs) = target.draw(|canvas| kit.paint(canvas, env, page)).unwrap();
+    let (_, needs) = target
+        .draw(|canvas| kit.paint(canvas, env, |ui| page(ui, title)))
+        .unwrap();
     needs
+}
+
+fn frame(offscreen: &Offscreen, kit: &mut Kit, env: &Env<'_>) -> Needs {
+    let title = Editor::with_text(Mode::SingleLine, "Melk");
+    frame_with(offscreen, kit, env, &title)
 }
 
 fn stage() -> (Offscreen, Kit) {
@@ -111,4 +121,58 @@ fn releasing_lets_go_of_text_frame_and_pointer() {
     assert_eq!(kit.typesetter().cached(), 0);
     assert!(kit.frame().elements().is_empty());
     assert_eq!(kit.interaction().hovered(), None);
+}
+
+#[test]
+fn the_pointer_and_the_keys_reach_the_editor_of_a_field() {
+    let (offscreen, mut kit) = stage();
+    let mut title = Editor::with_text(Mode::SingleLine, "Melk en brood");
+    let env = Env::dark(1.0, 0.0);
+    frame_with(&offscreen, &mut kit, &env, &title);
+    // A press at the far left of the field puts the caret before the text.
+    let start = Point::new(FIELD_RECT.left() + 2.0, FIELD_RECT.center().y);
+    let Action::Point { id, pointed } = kit.handle(Event::Down(start), 1.0) else {
+        panic!("the press is on the field");
+    };
+    assert_eq!((id, pointed.phase, pointed.clicks), (FIELD, Phase::Down, 1));
+    kit.point_text(id, &mut title, pointed, false);
+    assert_eq!(title.selection(), 0..0);
+    assert_eq!(kit.interaction().focused(), Some(FIELD));
+    // Dragging to the far right selects everything.
+    let end = Point::new(FIELD_RECT.right() - 2.0, start.y);
+    let Action::Point { pointed, .. } = kit.handle(Event::Move(end), 1.1) else {
+        panic!("the field follows the pointer");
+    };
+    kit.point_text(FIELD, &mut title, pointed, false);
+    assert_eq!(title.selection(), 0..title.len());
+    kit.handle(Event::Up(end), 1.2);
+    // A second press on the same spot takes the word there.
+    kit.handle(Event::Down(start), 2.0);
+    kit.handle(Event::Up(start), 2.05);
+    let Action::Point { pointed, .. } = kit.handle(Event::Down(start), 2.1) else {
+        panic!("the press is on the field");
+    };
+    kit.point_text(FIELD, &mut title, pointed, false);
+    assert_eq!(title.selection(), 0..4);
+    let end_key = Stroke::new(Key::End);
+    assert_eq!(kit.type_key(FIELD, &mut title, end_key), Typed::Used);
+    assert_eq!(title.caret(), title.len());
+    // What a field of one line has no use for goes back to the page.
+    let up = Stroke::new(Key::Up);
+    assert_eq!(kit.type_key(FIELD, &mut title, up), Typed::Unused);
+}
+
+#[test]
+fn the_caret_of_a_field_is_known_after_it_was_drawn() {
+    let (offscreen, mut kit) = stage();
+    assert_eq!(kit.caret_rect(FIELD), None);
+    let mut title = Editor::with_text(Mode::SingleLine, "Melk");
+    frame_with(&offscreen, &mut kit, &Env::dark(1.0, 0.0), &title);
+    let at_end = kit.caret_rect(FIELD).unwrap();
+    assert!(FIELD_RECT.contains(Point::new(at_end.left(), at_end.center().y)));
+    title.set_caret(0, false);
+    frame_with(&offscreen, &mut kit, &Env::dark(1.0, 0.1), &title);
+    let at_start = kit.caret_rect(FIELD).unwrap();
+    assert!(at_start.left() < at_end.left());
+    assert_eq!(at_start.height(), at_end.height());
 }

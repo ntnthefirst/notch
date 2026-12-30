@@ -157,6 +157,21 @@ fn carets_stand_between_letters_from_left_to_right() {
 }
 
 #[test]
+fn a_caret_after_a_line_break_stands_on_the_next_line() {
+    let text = typesetter();
+    let layout = text.layout("een\n", BODY, Fit::wrap(200.0)).unwrap();
+    assert_eq!(layout.lines(), 2);
+    let caret = layout.caret(4).unwrap();
+    assert_eq!((caret.left(), caret.top()), (0.0, BODY.line));
+    // Before the break it is still at the end of the first line.
+    let before = layout.caret(3).unwrap();
+    assert!(before.left() > 0.0);
+    assert_eq!(before.top(), 0.0);
+    let layout = text.layout("een\ntwee", BODY, Fit::wrap(200.0)).unwrap();
+    assert_eq!(layout.caret(4).unwrap().top(), BODY.line);
+}
+
+#[test]
 fn a_point_finds_the_nearest_gap_between_letters() {
     let text = typesetter();
     let string = "tandarts";

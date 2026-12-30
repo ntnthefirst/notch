@@ -3,6 +3,7 @@
 
 use super::{SHELL, show, stage};
 use crate::dev::scenes::Variant;
+use crate::edit::{Editor, Mode};
 use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
 use crate::render::text::TextAlign;
@@ -162,7 +163,8 @@ fn controls(ui: &mut Ui<'_>, area: Rect, words: &Words) -> Result<()> {
         Row::new(words.setting).trailing(SWITCH.width),
     )?;
     ui.switch(id.item(6), slots.trailing, words.setting, true, false)?;
-    ui.text_field(FIELD, field, &Field::new("Notitie", words.field))?;
+    let note = Editor::with_text(Mode::SingleLine, words.field);
+    ui.text_field(FIELD, field, &Field::new("Notitie", &note))?;
     let button = place(
         Size::new(ICON_BUTTON, ICON_BUTTON),
         help,

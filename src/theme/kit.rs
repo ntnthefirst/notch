@@ -107,6 +107,11 @@ pub const COMPOSITION_DROP: f32 = -2.0;
 /// How long the caret is on, and then off, when Windows does not say.
 pub const CARET_BLINK: f32 = 0.53;
 
+/// The longest time between the presses of a double click when Windows
+/// does not say, and how far the pointer may have moved between them.
+pub const DOUBLE_CLICK: f32 = 0.5;
+pub const CLICK_SLOP: f32 = 4.0;
+
 /// A tooltip: free space inside, distance to what it explains, the widest
 /// it gets, and how long the pointer rests before it shows.
 pub const TOOLTIP_PAD_X: f32 = 8.0;

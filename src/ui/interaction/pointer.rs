@@ -1,9 +1,9 @@
 //! What the pointer does.
 
-use super::{Action, Hold, Interaction, Phase, Press, tracks_pointer};
+use super::{Action, Click, Hold, Interaction, Phase, Pointed, Press, tracks_pointer};
 use crate::geometry::Point;
-use crate::theme::kit::SLIDER_KNOB_ACTIVE;
-use crate::ui::{Element, Frame, Role, Value};
+use crate::theme::kit::{CLICK_SLOP, SLIDER_KNOB_ACTIVE};
+use crate::ui::{Element, Frame, Id, Role, Value};
 
 impl Interaction {
     pub(super) fn moved(&mut self, frame: &Frame, at: Point, now: f64) -> Action {
@@ -20,7 +20,7 @@ impl Interaction {
         };
         let over = tracks_pointer(element.role) || element.visible.contains(at);
         self.press = Some(Press { over, ..press });
-        track(element, at, Phase::Drag)
+        track(element, at, Phase::Drag, self.clicks())
     }
 
     pub(super) fn down(&mut self, frame: &Frame, at: Point, now: f64) -> Action {
@@ -33,19 +33,21 @@ impl Interaction {
             // the one that had it. What else it means is for the window
             // to say.
             self.set_focus(None, false);
+            self.click = None;
             return Action::Unused;
         };
         if !element.is_usable() {
             return Action::None;
         }
         self.set_focus(Some(element.id), false);
+        self.count_click(element.id, at, now);
         self.press = Some(Press {
             id: element.id,
             hold: Hold::Pointer,
             over: true,
             start: range_now(element),
         });
-        track(element, at, Phase::Down)
+        track(element, at, Phase::Down, self.clicks())
     }
 
     pub(super) fn up(&mut self, frame: &Frame, at: Point, now: f64) -> Action {
@@ -59,7 +61,7 @@ impl Interaction {
             return Action::None;
         };
         if tracks_pointer(element.role) {
-            track(element, at, Phase::Up)
+            track(element, at, Phase::Up, self.clicks())
         } else if element.visible.contains(at) {
             Action::Activate(element.id)
         } else {
@@ -73,6 +75,34 @@ impl Interaction {
             self.hover = None;
         }
         Action::None
+    }
+
+    /// Counts a press on `id` at `at`: one more than the last when it
+    /// follows it soon enough on the same spot, and after a third the
+    /// count starts over.
+    fn count_click(&mut self, id: Id, at: Point, now: f64) {
+        let follows = |last: &Click| {
+            let (dx, dy) = (at.x - last.at.x, at.y - last.at.y);
+            last.id == id
+                && (0.0..=self.double_click()).contains(&(now - last.time))
+                && dx.abs() <= CLICK_SLOP
+                && dy.abs() <= CLICK_SLOP
+        };
+        let count = match self.click.filter(follows) {
+            Some(last) if last.count < 3 => last.count + 1,
+            _ => 1,
+        };
+        self.click = Some(Click {
+            id,
+            at,
+            time: now,
+            count,
+        });
+    }
+
+    /// Which press in a row the last one was.
+    fn clicks(&self) -> u8 {
+        self.click.map_or(1, |click| click.count)
     }
 
     /// Lets go of what is held without using it. A slider goes back to
@@ -99,7 +129,7 @@ impl Interaction {
 }
 
 /// What a held pointer at `at` means to an element that follows it.
-fn track(element: &Element, at: Point, phase: Phase) -> Action {
+fn track(element: &Element, at: Point, phase: Phase, clicks: u8) -> Action {
     match element.role {
         Role::Slider => Action::Adjust {
             id: element.id,
@@ -108,8 +138,7 @@ fn track(element: &Element, at: Point, phase: Phase) -> Action {
         },
         Role::TextField => Action::Point {
             id: element.id,
-            at,
-            phase,
+            pointed: Pointed { at, phase, clicks },
         },
         _ => Action::None,
     }

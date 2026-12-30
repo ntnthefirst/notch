@@ -71,14 +71,16 @@ fn a_caret_that_does_not_blink_asks_for_no_frame() {
 }
 
 #[test]
-fn a_selection_runs_from_the_lower_end_to_the_higher() {
-    let field = Field::new("Zoeken", "notities").selected(6, 2);
-    assert_eq!(field.selection(), 2..6);
-    assert_eq!((field.caret, field.anchor), (2, 6));
-    let plain = Field::new("Zoeken", "notities");
-    assert!(plain.selection().is_empty());
-    assert_eq!(plain.caret, 8);
-    assert_eq!(plain.caret(3).selection(), 3..3);
+fn a_field_has_one_line_or_several_as_its_editor_says() {
+    let title = Editor::with_text(Mode::SingleLine, "notities");
+    let note = Editor::new(Mode::MultiLine);
+    let one = Field::new("Titel", &title);
+    let several = Field::new("Notitie", &note).placeholder("Schrijf iets");
+    assert!(!one.multiline());
+    assert_eq!(one.fit(120.0), Fit::FREE);
+    assert!(several.multiline());
+    assert_eq!(several.fit(120.0), Fit::wrap(120.0));
+    assert_eq!(several.placeholder, "Schrijf iets");
 }
 
 #[test]

@@ -1,8 +1,11 @@
 //! A list in a scroll area, text fields, progress, rolling numbers, a
 //! tooltip, and the three states of a zone without content.
 
-use super::{Sheet, show, stage};
+use std::cell::RefCell;
+
+use super::{Sheet, show_acting, stage};
 use crate::dev::scenes::Variant;
+use crate::edit::{Editor, Mode};
 use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
 use crate::motion::Pace;
@@ -16,7 +19,8 @@ use crate::theme::kit::{
 use crate::theme::typography::{CAPTION, DISPLAY, HEADLINE};
 use crate::ui::layout::{Align, Track, column, equal_columns, place, row, stacked_row};
 use crate::ui::{
-    Button, Field, Id, Interaction, Label, Pointing, Rolling, Row, SWITCH, Scroll, Status, Tone, Ui,
+    Button, Field, Id, Interaction, Key, Kit, Label, Pointing, Rolling, Row, SWITCH, Scroll,
+    Status, Stroke, Tone, Ui,
 };
 
 const COLUMNS: usize = 3;
@@ -52,30 +56,92 @@ const SETTINGS_HEADER: &str = "Instellingen";
 const SELECTED: usize = 4;
 const UNAVAILABLE: usize = 5;
 
+/// The fields of one line: the name of each and what is in it.
+const TITLES: [(&str, &str); 6] = [
+    ("Zoeken", ""),
+    ("Titel", "Boodschappen"),
+    ("Titel", "Melk, brood"),
+    ("Titel", "Melk, brood, kaas"),
+    ("Titel", "Tokio "),
+    ("Titel", "Alleen lezen"),
+];
+const SEARCH: usize = 0;
+const SELECTING: usize = 3;
+const COMPOSING: usize = 4;
+const READ_ONLY: usize = 5;
+/// What an input method is still composing in the field for it.
+const COMPOSED: &str = "\u{306b}\u{307b}\u{3093}";
+/// A note that wraps, and one with line breaks of its own.
+const NOTE_TEXT: &str =
+    "Bel de loodgieter over de kraan in de keuken en vraag wanneer hij kan komen.";
+const LINES_TEXT: &str = "Melk\nBrood van de bakker\nKaas";
+const NOTE_FIELD: u64 = TITLES.len() as u64;
+const LINES_FIELD: u64 = NOTE_FIELD + 1;
+
 /// What moves on this sheet, kept from the first frame to the second.
 struct Moving {
     scroll: Scroll,
     count: Rolling,
+    titles: [Editor; TITLES.len()],
+    note: Editor,
+    lines: Editor,
+}
+
+impl Moving {
+    fn new() -> Self {
+        let mut titles = TITLES.map(|(_, text)| Editor::with_text(Mode::SingleLine, text));
+        titles[COMPOSING].set_composition(COMPOSED, None);
+        let mut lines = Editor::with_text(Mode::MultiLine, LINES_TEXT);
+        lines.set_caret(0, false);
+        let mut moving = Self {
+            scroll: Scroll::default(),
+            count: Rolling::new("1.279"),
+            titles,
+            note: Editor::with_text(Mode::MultiLine, NOTE_TEXT),
+            lines,
+        };
+        // The list is on its way when the first frame is drawn, so its
+        // bar shows.
+        moving
+            .scroll
+            .set_extent(list_length(), LIST, -UNDER_WAY, Pace::Full);
+        moving.scroll.wheel(0.25, -UNDER_WAY, Pace::Full);
+        moving
+    }
+
+    /// What happens between the two frames: the number changes, and the
+    /// fields get keys through the kit, which knows from the first frame
+    /// where their lines are.
+    fn act(&mut self, kit: &mut Kit) {
+        self.count.set("1.284", SETTLED - UNDER_WAY, Pace::Full);
+        // The last word, selected as Ctrl+Shift+Left does.
+        let word = Stroke::new(Key::Left).ctrl().shift();
+        kit.type_key(
+            FIELDS.item(SELECTING as u64),
+            &mut self.titles[SELECTING],
+            word,
+        );
+        // One line up in text that wraps.
+        let up = Stroke::new(Key::Up);
+        kit.type_key(FIELDS.item(NOTE_FIELD), &mut self.note, up);
+        // The first two lines, selected with Shift and the arrow down.
+        let down = Stroke::new(Key::Down).shift();
+        for _ in 0..2 {
+            kit.type_key(FIELDS.item(LINES_FIELD), &mut self.lines, down);
+        }
+    }
 }
 
 pub(super) fn draw(canvas: &Canvas<'_>, variant: &Variant, sheet: &Sheet) -> Result<()> {
-    let mut moving = Moving {
-        scroll: Scroll::default(),
-        count: Rolling::new("1.279"),
-    };
-    // The list is on its way when the first frame is drawn, so its bar
-    // shows; the number changes just before the second one.
-    moving
-        .scroll
-        .set_extent(list_length(), LIST, -UNDER_WAY, Pace::Full);
-    moving.scroll.wheel(0.25, -UNDER_WAY, Pace::Full);
-    let mut first = true;
-    show(canvas, variant, sheet, pose, |ui, area| {
-        if !std::mem::take(&mut first) {
-            moving.count.set("1.284", SETTLED - UNDER_WAY, Pace::Full);
-        }
-        page(ui, area, &mut moving)
-    })
+    let moving = RefCell::new(Moving::new());
+    show_acting(
+        canvas,
+        variant,
+        sheet,
+        pose,
+        |kit| moving.borrow_mut().act(kit),
+        |ui, area| page(ui, area, &mut moving.borrow_mut()),
+    )
 }
 
 fn pose(input: &mut Interaction) {
@@ -98,7 +164,13 @@ fn pose(input: &mut Interaction) {
         },
     );
     input.pose(LIST_ID.item(3), focus);
-    for field in [2, 3, 4, 6] {
+    for field in [
+        2,
+        SELECTING as u64,
+        COMPOSING as u64,
+        NOTE_FIELD,
+        LINES_FIELD,
+    ] {
         input.pose(FIELDS.item(field), focus);
     }
     // The real keyboard focus, so the tooltip of this button shows.
@@ -116,7 +188,7 @@ fn page(ui: &mut Ui<'_>, area: Rect, moving: &mut Moving) -> Result<()> {
         bodies[index] = body;
     }
     list(ui, bodies[0], &mut moving.scroll)?;
-    fields(ui, bodies[1])?;
+    fields(ui, bodies[1], moving)?;
     progress(ui, bodies[2], &moving.count)?;
     zone_states(ui, states)
 }
@@ -174,24 +246,24 @@ fn list(ui: &mut Ui<'_>, area: Rect, scroll: &mut Scroll) -> Result<()> {
     )
 }
 
-fn fields(ui: &mut Ui<'_>, area: Rect) -> Result<()> {
-    let fields = [
-        Field::new("Zoeken", "").placeholder("Zoek in notities"),
-        Field::new("Titel", "Boodschappen"),
-        Field::new("Titel", "Melk, brood"),
-        Field::new("Titel", "Melk, brood, kaas").selected(6, 11),
-        Field::new("Titel", "Tokio \u{306b}\u{307b}\u{3093}").composing(6..15),
-        Field::new("Titel", "Alleen lezen").disabled(true),
-    ];
-    for (index, field) in fields.iter().enumerate() {
+fn fields(ui: &mut Ui<'_>, area: Rect, moving: &Moving) -> Result<()> {
+    // Wide apart: several fields have the focus here, which never happens
+    // in a page, and their rings should not touch.
+    for (index, ((name, _), editor)) in TITLES.iter().zip(&moving.titles).enumerate() {
         let rect = stacked_row(area, CONTROL, SPACE_WIDE, index);
-        ui.text_field(FIELDS.item(index as u64), rect, field)?;
+        let mut field = Field::new(name, editor).disabled(index == READ_ONLY);
+        if index == SEARCH {
+            field = field.placeholder("Zoek in notities");
+        }
+        ui.text_field(FIELDS.item(index as u64), rect, &field)?;
     }
-    let note = "Bel de loodgieter over de kraan in de keuken en vraag wanneer hij kan komen.";
-    let rect = stacked_row(area, CONTROL, SPACE_WIDE, fields.len());
-    let rect = Rect::new(rect.left(), rect.top(), rect.width(), NOTE);
-    let field = Field::new("Notitie", note).caret(18).multiline();
-    ui.text_field(FIELDS.item(fields.len() as u64), rect, &field)
+    let below = stacked_row(area, CONTROL, SPACE_WIDE, TITLES.len());
+    let rect = Rect::new(below.left(), below.top(), below.width(), NOTE);
+    let field = Field::new("Notitie", &moving.note);
+    ui.text_field(FIELDS.item(NOTE_FIELD), rect, &field)?;
+    let rect = rect.moved(0.0, NOTE + SPACE_WIDE);
+    let field = Field::new("Lijst", &moving.lines);
+    ui.text_field(FIELDS.item(LINES_FIELD), rect, &field)
 }
 
 fn progress(ui: &mut Ui<'_>, area: Rect, count: &Rolling) -> Result<()> {

@@ -15,11 +15,11 @@ mod tests;
 
 use super::{Frame, Id, Role};
 use crate::geometry::Point;
-use crate::theme::kit::TOOLTIP_DELAY;
+use crate::theme::kit::{DOUBLE_CLICK, TOOLTIP_DELAY};
 
-/// The keys that move through a page and use its controls. Typing is not
-/// among them: the window sends that straight to the field that has the
-/// keyboard.
+/// The keys that move through a page and use its controls, and the ones
+/// a text field acts on. The characters that are typed are not among
+/// them: those go to the editor of the field that has the keyboard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     Tab,
@@ -34,6 +34,15 @@ pub enum Key {
     Enter,
     Space,
     Escape,
+    Backspace,
+    Delete,
+    /// The letters that are a shortcut in a text field when Ctrl is held.
+    A,
+    C,
+    V,
+    X,
+    Y,
+    Z,
 }
 
 /// Something the user did, in DIPs from the top-left corner of the panel.
@@ -59,6 +68,17 @@ pub enum Phase {
     Up,
 }
 
+/// What the pointer did on a text field.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pointed {
+    pub at: Point,
+    pub phase: Phase,
+    /// Which press in a row on the same place this is: 1 for a click, 2
+    /// for the second press of a double click, 3 for the third. After
+    /// three it starts over.
+    pub clicks: u8,
+}
+
 /// What an event asks of the page.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
@@ -75,8 +95,9 @@ pub enum Action {
     /// dragged and true for the value it is let go at.
     Adjust { id: Id, value: f32, done: bool },
     /// The pointer went down on a text field, moved while held, or was let
-    /// go. The page turns the point into a place in its text.
-    Point { id: Id, at: Point, phase: Phase },
+    /// go. The page hands it to the editor of that field with
+    /// [`Kit::point_text`](super::Kit::point_text).
+    Point { id: Id, pointed: Pointed },
 }
 
 /// How the pointer and the keyboard stand to one element.
@@ -99,6 +120,15 @@ enum Hold {
     Key,
 }
 
+/// The last time the main button went down on an element.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Click {
+    id: Id,
+    at: Point,
+    time: f64,
+    count: u8,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Press {
     id: Id,
@@ -119,6 +149,10 @@ pub struct Interaction {
     /// When the pointer came onto the hovered element.
     hover_since: f64,
     press: Option<Press>,
+    click: Option<Click>,
+    /// The longest time between the presses of a double click, when
+    /// Windows has said what the user chose.
+    double_click: Option<f32>,
     focus: Option<Id>,
     /// Whether focus was last moved with the keyboard.
     ring: bool,
@@ -196,9 +230,22 @@ impl Interaction {
         }
     }
 
-    /// Forgets everything, as when the panel hides.
+    /// Forgets everything the user did, as when the panel hides.
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self {
+            double_click: self.double_click,
+            ..Self::default()
+        };
+    }
+
+    /// Takes over the longest time between the presses of a double click
+    /// that the user set in Windows, in seconds.
+    pub fn set_double_click(&mut self, seconds: f32) {
+        self.double_click = Some(seconds);
+    }
+
+    fn double_click(&self) -> f64 {
+        f64::from(self.double_click.unwrap_or(DOUBLE_CLICK))
     }
 
     /// The element whose tooltip shows at `now`: the one the pointer has

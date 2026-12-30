@@ -1,4 +1,5 @@
 use super::*;
+use crate::theme::kit::CLICK_SLOP;
 
 const NOWHERE: Point = Point::new(190.0, 100.0);
 
@@ -182,8 +183,11 @@ fn a_text_field_is_told_where_the_pointer_is_while_it_is_held() {
     let mut rig = Rig::new();
     let point = |x: f32, phase: Phase| Action::Point {
         id: FIELD,
-        at: Point::new(x, 120.0),
-        phase,
+        pointed: Pointed {
+            at: Point::new(x, 120.0),
+            phase,
+            clicks: 1,
+        },
     };
     assert_eq!(
         rig.send(Event::Down(Point::new(10.0, 120.0))),
@@ -205,6 +209,60 @@ fn a_text_field_is_told_where_the_pointer_is_while_it_is_held() {
     );
     // Moving without holding is only a hover.
     assert_eq!(rig.send(Event::Move(Point::new(20.0, 120.0))), Action::None);
+}
+
+/// The count of the press that a text field is told about when the main
+/// button goes down at `x` at the time `now`.
+fn clicks_at(rig: &mut Rig, x: f32, now: f64) -> u8 {
+    rig.now = now;
+    let at = Point::new(x, 120.0);
+    let down = rig.send(Event::Down(at));
+    let up = rig.send(Event::Up(at));
+    match (down, up) {
+        (Action::Point { pointed: down, .. }, Action::Point { pointed: up, .. }) => {
+            assert_eq!(down.clicks, up.clicks);
+            down.clicks
+        }
+        other => panic!("not on the field: {other:?}"),
+    }
+}
+
+#[test]
+fn presses_that_follow_each_other_on_one_spot_are_counted() {
+    let mut rig = Rig::new();
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.0), 1);
+    assert_eq!(clicks_at(&mut rig, 11.0, 1.2), 2);
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.4), 3);
+    // After the third the count starts over.
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.6), 1);
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.8), 2);
+}
+
+#[test]
+fn a_press_that_comes_late_or_elsewhere_counts_as_the_first() {
+    let mut rig = Rig::new();
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.0), 1);
+    let late = 1.0 + f64::from(DOUBLE_CLICK) + 0.1;
+    assert_eq!(clicks_at(&mut rig, 10.0, late), 1);
+    assert_eq!(clicks_at(&mut rig, 10.0 + CLICK_SLOP + 1.0, late + 0.1), 1);
+    // A press on something else in between breaks the row.
+    assert_eq!(clicks_at(&mut rig, 10.0, 5.0), 1);
+    rig.now = 5.1;
+    rig.click(SAVE);
+    assert_eq!(clicks_at(&mut rig, 10.0, 5.2), 1);
+}
+
+#[test]
+fn the_time_of_a_double_click_follows_what_windows_says() {
+    let mut rig = Rig::new();
+    rig.input.set_double_click(0.2);
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.0), 1);
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.3), 1);
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.4), 2);
+    // Hiding the panel forgets the presses, not the setting.
+    rig.input.reset();
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.5), 1);
+    assert_eq!(clicks_at(&mut rig, 10.0, 1.8), 1);
 }
 
 #[test]

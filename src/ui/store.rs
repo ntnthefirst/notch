@@ -52,6 +52,13 @@ impl<T> Store<T> {
         Some(&kept.value)
     }
 
+    /// The value kept for `id`, to change it between frames. It does not
+    /// count as asking for it in this frame.
+    pub(super) fn peek_mut(&mut self, id: Id) -> Option<&mut T> {
+        let kept = self.kept.iter_mut().find(|kept| kept.id == id)?;
+        Some(&mut kept.value)
+    }
+
     /// Ends a frame: forgets every element that was not asked for in it.
     pub(super) fn sweep(&mut self) {
         let frame = self.frame;

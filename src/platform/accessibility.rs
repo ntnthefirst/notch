@@ -1,6 +1,6 @@
-//! What the user set in Windows to make things easier to see: larger text,
-//! a contrast theme, a caret that does not blink. Everything here only
-//! reads.
+//! What the user set in Windows to make things easier to see and to use:
+//! larger text, a contrast theme, a caret that does not blink, more time
+//! for a double click. Everything here only reads.
 
 use std::ffi::c_void;
 
@@ -9,6 +9,7 @@ use windows::Win32::Graphics::Gdi::{
     COLOR_HOTLIGHT, COLOR_WINDOW, COLOR_WINDOWTEXT, GetSysColor, SYS_COLOR_INDEX,
 };
 use windows::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
+use windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCaretBlinkTime, SPI_GETHIGHCONTRAST, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
     SystemParametersInfoW,
@@ -112,6 +113,14 @@ fn caret_blink_from(milliseconds: u32) -> Option<f32> {
     }
 }
 
+/// The longest time between the two presses of a double click, in
+/// seconds.
+pub fn double_click() -> f32 {
+    // SAFETY: the call has no preconditions.
+    let milliseconds = unsafe { GetDoubleClickTime() };
+    milliseconds as f32 / 1000.0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,5 +161,6 @@ mod tests {
         if let Some(period) = caret_blink() {
             assert!(period > 0.0);
         }
+        assert!(double_click() > 0.0);
     }
 }

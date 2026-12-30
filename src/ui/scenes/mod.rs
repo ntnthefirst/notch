@@ -120,12 +120,27 @@ fn show(
     variant: &Variant,
     sheet: &Sheet,
     pose: impl FnOnce(&mut Interaction),
+    page: impl FnMut(&mut Ui<'_>, Rect) -> Result<()>,
+) -> Result<()> {
+    show_acting(canvas, variant, sheet, pose, |_| {}, page)
+}
+
+/// Draws a sheet as [`show`] does, with `act` using the kit between the
+/// two frames, as a user does between seeing one frame and the next:
+/// keys for the field that was just drawn, a value that changes.
+fn show_acting(
+    canvas: &Canvas<'_>,
+    variant: &Variant,
+    sheet: &Sheet,
+    pose: impl FnOnce(&mut Interaction),
+    act: impl FnOnce(&mut Kit),
     mut page: impl FnMut(&mut Ui<'_>, Rect) -> Result<()>,
 ) -> Result<()> {
     let mut kit = Kit::new()?;
     pose(kit.interaction_mut());
     let size = canvas.size();
     let panel = Rect::new(0.0, 0.0, size.width, size.height).grown(-MARGIN);
+    let mut act = Some(act);
     for now in [0.0, SETTLED] {
         let env = Env {
             scale: variant.scale.factor(),
@@ -138,6 +153,9 @@ fn show(
             ui.painter().fill_rounded(panel, RADIUS_CARD, sheet.ground);
             page(ui, panel.grown(-PAD))
         })?;
+        if let Some(act) = act.take() {
+            act(&mut kit);
+        }
     }
     Ok(())
 }

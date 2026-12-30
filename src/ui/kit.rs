@@ -1,11 +1,12 @@
 //! The kit a page is drawn with, and what it keeps between frames.
 
 use super::context::{Env, Needs, Ui};
-use super::field::Memory;
+use super::field::{self, Memory, Stroke, Typed};
 use super::store::Store;
 use super::tooltip::Tip;
 use super::visuals::Visuals;
-use super::{Action, Event, Frame, Id, Interaction};
+use super::{Action, Event, Frame, Id, Interaction, Pointed};
+use crate::edit::Editor;
 use crate::geometry::{Point, Rect};
 use crate::render::text::Typesetter;
 use crate::render::{Canvas, Painter, Result};
@@ -104,11 +105,33 @@ impl Kit {
         &self.text
     }
 
+    /// Hands a key to the editor behind the text field `id`, and says
+    /// what is left for the page to do. The field translates: lines are
+    /// the ones it showed in the last frame.
+    pub fn type_key(&mut self, id: Id, editor: &mut Editor, stroke: Stroke) -> Typed {
+        field::key(self.fields.peek_mut(id), &self.text, editor, stroke)
+    }
+
+    /// Hands what the pointer did on the text field `id`, as an
+    /// [`Action::Point`] reports it, to the editor behind it. `shift` is
+    /// whether Shift is held, which stretches the selection to the press.
+    pub fn point_text(&mut self, id: Id, editor: &mut Editor, pointed: Pointed, shift: bool) {
+        if let Some(memory) = self.fields.peek(id) {
+            field::point(memory, &self.text, editor, pointed, shift);
+        }
+    }
+
     /// The place in `text` that a point of the panel is nearest to, when
     /// `text` is what the text field `id` showed in the last frame.
     pub fn text_index_at(&self, id: Id, text: &str, point: Point) -> Option<usize> {
         let memory = self.fields.peek(id)?;
         memory.index_at(&self.text, text, point)
+    }
+
+    /// Where the caret of the text field `id` was drawn in the last
+    /// frame, for the window of an input method to stand next to.
+    pub fn caret_rect(&self, id: Id) -> Option<Rect> {
+        Some(self.fields.peek(id)?.caret())
     }
 
     /// Lets go of everything that is only needed while the panel shows:
