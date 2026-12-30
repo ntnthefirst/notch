@@ -106,12 +106,69 @@ fn the_taskbar_message_has_a_number_windows_registered() {
     assert_ne!(registered_message("Notch.UnitTest.Other").unwrap(), number);
 }
 
-#[test]
-fn the_app_messages_differ_from_each_other() {
-    let all = [message::TRAY, message::APP_BAR, message::FOREGROUND];
-    for (index, one) in all.iter().enumerate() {
-        assert!(!all[..index].contains(one));
+/// The names a module of the service window declares, read from the
+/// source: a number that is added there and not here fails the test.
+fn declared_in(module: &str) -> Vec<&'static str> {
+    let source = include_str!("../service_window.rs");
+    let start = source.find(&format!("pub mod {module} {{")).unwrap();
+    source[start..]
+        .lines()
+        .take_while(|line| *line != "}")
+        .filter_map(|line| {
+            let line = line.trim();
+            let own = line.strip_prefix("pub const ");
+            let own = own.and_then(|rest| rest.split(':').next());
+            let of_windows = line.strip_prefix("pub use ");
+            let of_windows = of_windows.and_then(|rest| rest.split(" as ").nth(1));
+            own.or(of_windows.map(|name| name.trim_end_matches(';')))
+        })
+        .collect()
+}
+
+fn all_differ<T: Copy + PartialEq + std::fmt::Debug>(module: &str, numbers: &[(&str, T)]) {
+    let names: Vec<&str> = numbers.iter().map(|(name, _)| *name).collect();
+    assert_eq!(
+        declared_in(module),
+        names,
+        "a number of `{module}` is missing"
+    );
+    for (index, (name, number)) in numbers.iter().enumerate() {
+        for (other, taken) in &numbers[..index] {
+            assert_ne!(number, taken, "{name} and {other} share a number");
+        }
     }
+}
+
+#[test]
+fn every_message_has_a_number_of_its_own() {
+    all_differ(
+        "message",
+        &[
+            ("CLIPBOARD_CHANGE", message::CLIPBOARD_CHANGE),
+            ("CLOSE", message::CLOSE),
+            ("DISPLAY_CHANGE", message::DISPLAY_CHANGE),
+            ("HOTKEY", message::HOTKEY),
+            ("POWER", message::POWER),
+            ("SETTING_CHANGE", message::SETTING_CHANGE),
+            ("TIMER", message::TIMER),
+            ("TRAY", message::TRAY),
+            ("APP_BAR", message::APP_BAR),
+            ("FOREGROUND", message::FOREGROUND),
+            ("REQUESTS", message::REQUESTS),
+        ],
+    );
+}
+
+#[test]
+fn every_timer_has_a_number_of_its_own() {
+    all_differ(
+        "timer",
+        &[
+            ("TRAY_RETRY", timer::TRAY_RETRY),
+            ("CLIPBOARD_RETRY", timer::CLIPBOARD_RETRY),
+            ("HANDOVER", timer::HANDOVER),
+        ],
+    );
 }
 
 #[test]
