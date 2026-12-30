@@ -4,6 +4,7 @@
 //! Each area of the design has its own file in this module.
 
 pub mod ai;
+pub mod appicons;
 pub mod brand;
 pub mod calls;
 pub mod clipboard;
