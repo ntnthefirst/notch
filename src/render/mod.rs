@@ -7,12 +7,16 @@
 mod canvas;
 mod convert;
 mod factory;
+mod layers;
+mod painter;
 mod path;
 mod shape;
 pub mod text;
 
 pub use canvas::{Canvas, draw};
 pub use factory::Factory;
+pub use layers::Fade;
+pub use painter::Painter;
 pub use path::Group;
 pub use shape::{Figure, FillRule, GradientStop, Paint};
 pub use windows::core::Result;
