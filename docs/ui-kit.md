@@ -3,6 +3,8 @@
 Every page is built from `src/ui`. There is no tree of widgets that lives
 on: a page is a function that draws itself anew for every frame, one call
 per element, and the kit keeps the little that has to outlive a frame.
+How a page fits into the panel and how it is laid out is in
+`docs/pages.md`.
 
 ## One frame, one event
 
@@ -65,6 +67,8 @@ keeps belong to the render target they were handed to.
 - **Text size.** Hand `platform::accessibility::text_scale()` to
   `kit.typesetter().set_text_scale` at start and when the setting changes.
   Controls keep their height: a label in one grows until it fills it.
+  Everything else a page writes grows, and `docs/pages.md` says what gives
+  way to it.
 - **Scrolling.** The page owns a `Scroll` per area and hands it the wheel
   (`wheel`) and the touchpad (`pan`, `release`). `kit.frame().scroll_area_at`
   finds the area under the pointer.
