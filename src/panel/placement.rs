@@ -5,7 +5,7 @@
 //! and the shell is drawn inside it at whatever size it has at the moment.
 //! The parts of the window the shell does not cover are fully transparent.
 
-use crate::geometry::{Point, Size};
+use crate::geometry::{Point, Rect, Size};
 use crate::platform::display::{BASE_DPI, Monitor};
 use crate::platform::px::{PxPoint, PxRect, PxSize};
 use crate::reveal::Zone;
@@ -84,6 +84,26 @@ impl Placement {
         } else {
             Zone::Away
         }
+    }
+
+    /// The part of the edge strip that the window covers, in DIPs from the
+    /// corner of the window. Nothing when a taskbar along the top keeps
+    /// the window away from the edge of the screen.
+    pub fn edge_in_window(&self) -> Option<Rect> {
+        let left = self.edge.left.max(self.window.left);
+        let top = self.edge.top.max(self.window.top);
+        let right = self.edge.right.min(self.window.right);
+        let bottom = self.edge.bottom.min(self.window.bottom);
+        if left >= right || top >= bottom {
+            return None;
+        }
+        let dips = |pixels: i32| pixels as f32 / self.scale;
+        Some(Rect::new(
+            dips(left - self.window.left),
+            dips(top - self.window.top),
+            dips(right - left),
+            dips(bottom - top),
+        ))
     }
 
     /// X of the middle of the window, in DIPs from its left side.
@@ -252,6 +272,22 @@ mod tests {
         assert_eq!(placed.zone(PxPoint::new(960, 208)), Zone::Away);
         assert_eq!(placed.zone(PxPoint::new(100, 0)), Zone::Away);
         assert_eq!(placed.zone(PxPoint::new(960, -1)), Zone::Away);
+    }
+
+    #[test]
+    fn the_edge_inside_the_window_is_measured_from_its_corner() {
+        let wanted = Some(Rect::new(296.0, 0.0, 208.0, 2.0));
+        let plain = Placement::on(&monitor(PxRect::new(0, 0, 1920, 1080), 96));
+        assert_eq!(plain.edge_in_window(), wanted);
+        let scaled = Placement::on(&monitor(PxRect::new(-2560, -360, 0, 1080), 144));
+        assert_eq!(scaled.edge_in_window(), wanted);
+    }
+
+    #[test]
+    fn below_a_taskbar_at_the_top_the_window_has_no_part_of_the_edge() {
+        let mut screen = monitor(PxRect::new(0, 0, 1920, 1080), 96);
+        screen.work.top = 48;
+        assert_eq!(Placement::on(&screen).edge_in_window(), None);
     }
 
     #[test]

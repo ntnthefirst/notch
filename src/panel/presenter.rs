@@ -3,12 +3,13 @@
 //! so another way of presenting can replace this one without the rest of
 //! the panel noticing.
 
+use crate::geometry::{Point, Rect, Step};
 use crate::platform::layered::Surface;
 use crate::platform::px::{PxPoint, PxSize};
 use crate::platform::window::WindowId;
-use crate::render::{Factory, Result};
+use crate::render::{Canvas, Factory, Result};
 use crate::shell::{self, ShellGeometry};
-use crate::theme::panel::CLEAR;
+use crate::theme::panel::{CATCH, CLEAR};
 
 /// One picture of the panel.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,6 +22,11 @@ pub struct Frame {
     pub scale: f32,
     /// The shell as it is right now, in DIPs from the corner of the window.
     pub shell: ShellGeometry,
+    /// The strip along the edge of the screen, in DIPs from the corner of
+    /// the window, while something is dragged to it. Windows offers a drag
+    /// only to a window that is not see-through where the pointer is, so
+    /// the strip is filled with next to nothing.
+    pub catch: Option<Rect>,
 }
 
 /// Puts frames on screen.
@@ -73,6 +79,7 @@ impl LayeredPresenter {
 impl Presenter for LayeredPresenter {
     fn present(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
         let geometry = frame.shell;
+        let catch = frame.catch;
         let origin = frame.origin;
         self.surface_for(frame)?;
         let Some(surface) = &self.surface else {
@@ -80,6 +87,9 @@ impl Presenter for LayeredPresenter {
         };
         surface.draw(&self.factory, |canvas| {
             canvas.clear(CLEAR);
+            if let Some(strip) = catch {
+                fill(canvas, &strip)?;
+            }
             shell::paint(canvas, &geometry)
         })?;
         surface.show_on(window, origin)
@@ -87,5 +97,49 @@ impl Presenter for LayeredPresenter {
 
     fn release(&mut self) {
         self.surface = None;
+    }
+}
+
+/// Fills the strip that catches a drag.
+fn fill(canvas: &Canvas<'_>, strip: &Rect) -> Result<()> {
+    let right = strip.origin.x + strip.size.width;
+    let bottom = strip.origin.y + strip.size.height;
+    let corners = [
+        Step::Line(Point::new(right, strip.origin.y)),
+        Step::Line(Point::new(right, bottom)),
+        Step::Line(Point::new(strip.origin.x, bottom)),
+    ];
+    canvas.fill_path(strip.origin, &corners, CATCH)
+}
+
+// Reading a pixel back is part of the test tooling.
+#[cfg(all(test, feature = "dev"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_strip_is_next_to_nothing_but_not_see_through() {
+        let factory = Factory::new().unwrap();
+        for (scale, size) in [(1.0, PxSize::new(800, 224)), (1.5, PxSize::new(1200, 336))] {
+            let surface = Surface::new(&factory, size, scale).unwrap();
+            surface
+                .draw(&factory, |canvas| {
+                    canvas.clear(CLEAR);
+                    fill(canvas, &Rect::new(296.0, 0.0, 208.0, 2.0))
+                })
+                .unwrap();
+            let px = |dips: f32| (dips * scale) as i32;
+            for (x, y) in [(296.0, 0.0), (503.5, 0.0), (400.0, 1.5)] {
+                let opacity = surface.opacity_at(px(x), px(y)).unwrap();
+                assert!((1..=4).contains(&opacity), "{scale}: {x}, {y}: {opacity}");
+            }
+            for (x, y) in [(295.0, 0.0), (504.5, 0.0), (400.0, 2.5)] {
+                assert_eq!(
+                    surface.opacity_at(px(x), px(y)),
+                    Some(0),
+                    "{scale}: {x}, {y}"
+                );
+            }
+        }
     }
 }

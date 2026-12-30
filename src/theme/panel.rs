@@ -17,6 +17,16 @@ pub const CLEAR: Color = Color {
     a: 0.0,
 };
 
+/// What the edge is filled with while something is dragged to it: as good
+/// as nothing to the eye, and just enough for Windows to find the window
+/// there. A drag passes through whatever is fully see-through.
+pub const CATCH: Color = Color {
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
+    a: 2.0 / 255.0,
+};
+
 /// How deep the strip along the top of the screen is that counts as the
 /// edge. A cursor pushed against the top sits in its first row of pixels.
 pub const EDGE_DEPTH: f32 = 2.0;

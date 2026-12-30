@@ -4,6 +4,7 @@
 //! every rule can be tested with a made-up desktop and a made-up clock.
 
 mod command;
+mod output;
 #[cfg(test)]
 mod tests;
 
@@ -16,15 +17,14 @@ use super::hit;
 use super::intents::{MediaIntent, PageIntent};
 use super::morph::Morph;
 use super::placement::Placement;
-use super::presenter::Frame;
 use super::watch::Watcher;
+use crate::geometry::Rect;
 use crate::motion::Pace;
 use crate::platform::message::{Axis, PointerEvent};
 use crate::platform::px::PxPoint;
 use crate::platform::rawinput::RawMouse;
 use crate::reveal::{Effect, Event, Mode, Moment, Reveal, State, Target, Timer, Zone};
 use crate::settings::pages::Page;
-use crate::theme::panel::{CURSOR_POLL_MS, FRAME_MS};
 
 /// The state of the panel and the rules that move it.
 pub struct Controller {
@@ -43,6 +43,13 @@ pub struct Controller {
     animating: bool,
     visible: bool,
     capturing: bool,
+    /// A button of the mouse is down that was down before the pointer came
+    /// to the edge: whatever it holds is being carried there.
+    carried: bool,
+    /// A file or a piece of text is dragged over the window.
+    dragging: bool,
+    /// The strip of the window that is kept solid for a drag to land on.
+    catch: Option<Rect>,
 }
 
 impl Controller {
@@ -62,6 +69,9 @@ impl Controller {
             animating: false,
             visible: false,
             capturing: false,
+            carried: false,
+            dragging: false,
+            catch: None,
         }
     }
 
@@ -224,6 +234,33 @@ impl Controller {
         self.event(now, desk, Event::Focus(held))
     }
 
+    /// A file or a piece of text is dragged over the window, with the
+    /// pointer at this pixel of the desktop.
+    pub fn drag_over(&mut self, now: Tick, desk: &dyn Desk, at: PxPoint) -> Vec<Command> {
+        let mut out = Vec::new();
+        let zone = self.zone_of(Some(at));
+        // Windows repeats this for as long as the drag rests on the window.
+        if !self.dragging || zone != self.zone {
+            self.dragging = true;
+            self.zone = zone;
+            self.feed(now, Event::FileDrag(zone), &mut out);
+        }
+        self.sync(now, desk, &mut out);
+        out
+    }
+
+    /// That drag is over: dropped, called off, or gone elsewhere.
+    pub fn drag_ended(&mut self, now: Tick, desk: &dyn Desk) -> Vec<Command> {
+        let mut out = Vec::new();
+        if self.dragging {
+            self.dragging = false;
+            self.zone = self.zone_of(desk.cursor());
+            self.feed(now, Event::FileDragEnded(self.zone), &mut out);
+        }
+        self.sync(now, desk, &mut out);
+        out
+    }
+
     /// Someone started the app again: show the notch when nothing shows.
     pub fn reveal(&mut self, now: Tick, desk: &dyn Desk) -> Vec<Command> {
         if self.reveal.target() == Target::Hidden {
@@ -233,11 +270,15 @@ impl Controller {
         }
     }
 
-    /// Whether this pixel of the desktop is on the shell as it is drawn.
+    /// Whether this pixel of the desktop is on the shell as it is drawn,
+    /// or on the strip that waits for a drag.
     pub fn on_shell(&self, now: Tick, pixel: PxPoint) -> bool {
         let Some(placement) = self.placement.filter(|_| self.visible) else {
             return false;
         };
+        if self.catch.is_some() && placement.edge.contains(pixel) {
+            return true;
+        }
         let shell = self.morph.shape(now.seconds(), placement.centre());
         hit::on_shell(&shell, placement.to_stage(placement.to_window(pixel)))
     }
@@ -274,6 +315,10 @@ impl Controller {
         let cursor = desk.cursor();
         self.watcher.looked(cursor, now.millis());
         let zone = self.zone_of(cursor);
+        // A button pressed on the edge itself is a click for whatever lies
+        // under it. Only one that was down on the way there carries
+        // something.
+        self.carried = desk.primary_down() && (zone != Zone::Edge || self.carried);
         self.point(now, zone, out);
     }
 
@@ -308,78 +353,6 @@ impl Controller {
                     self.listening = on;
                 }
             }
-        }
-    }
-
-    fn show(&mut self, now: Tick, target: Target, out: &mut Vec<Command>) {
-        self.morph.go(now.seconds(), target, self.pace);
-        if target == Target::Hidden {
-            out.push(Command::ReturnKeyboard);
-        }
-        self.step(now, out);
-    }
-
-    /// Draws the shell as it is at `now`, and keeps the frame timer running
-    /// for exactly as long as the shell still moves.
-    fn step(&mut self, now: Tick, out: &mut Vec<Command>) {
-        let moving = !self.morph.is_settled(now.seconds());
-        let gone = !moving && self.reveal.target() == Target::Hidden;
-        let frame = self.placement.filter(|_| !gone).map(|placement| Frame {
-            origin: placement.window.origin(),
-            size: placement.window.size(),
-            scale: placement.scale,
-            shell: self.morph.shape(now.seconds(), placement.centre()),
-        });
-        match frame {
-            Some(frame) => {
-                self.visible = true;
-                out.push(Command::Present(frame));
-            }
-            None if self.visible => {
-                self.visible = false;
-                out.push(Command::Hide);
-            }
-            None => {}
-        }
-        let animate = moving && frame.is_some();
-        if animate != self.animating {
-            self.animating = animate;
-            out.push(if animate {
-                Command::StartTimer(TimerId::Frame, FRAME_MS)
-            } else {
-                Command::StopTimer(TimerId::Frame)
-            });
-        }
-    }
-
-    /// Brings the watching of the cursor in line with the state: on unless
-    /// the panel is put away where the cursor cannot bring it back.
-    fn sync(&mut self, now: Tick, desk: &dyn Desk, out: &mut Vec<Command>) {
-        let wanted = self.placement.is_some()
-            && !matches!(self.reveal.state(), State::Tucked | State::Suppressed);
-        let was_off = !self.watcher.polls() && !self.watcher.waits_for_mouse();
-        self.watcher.enable(wanted, now.millis());
-        if wanted && was_off {
-            // Whatever was known about the pointer is out of date, here and
-            // in the reveal rules: say where it is, changed or not.
-            let cursor = desk.cursor();
-            self.watcher.looked(cursor, now.millis());
-            self.zone = self.zone_of(cursor);
-            self.feed(now, Event::Cursor(self.zone), out);
-        }
-        let raw = self.listening || self.watcher.waits_for_mouse();
-        if raw != self.raw {
-            self.raw = raw;
-            out.push(Command::ListenRaw(raw));
-        }
-        let polling = self.watcher.polls();
-        if polling != self.polling {
-            self.polling = polling;
-            out.push(if polling {
-                Command::StartTimer(TimerId::Poll, CURSOR_POLL_MS)
-            } else {
-                Command::StopTimer(TimerId::Poll)
-            });
         }
     }
 }

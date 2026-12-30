@@ -2,17 +2,21 @@
 //! moves when told.
 
 mod desktop;
+mod dragging;
 mod pointer;
 mod revealing;
 
 use super::*;
 use crate::panel::desk::ScriptedDesk;
+use crate::panel::presenter::Frame;
 use crate::platform::display::Monitor;
 use crate::platform::message::Button;
 use crate::platform::px::{PxRect, PxSize};
 use crate::shell::ShellGeometry;
-use crate::theme::panel::CURSOR_IDLE_MS;
-use crate::theme::reveal::{CLOSE_MS, DWELL_MS, HIDE_MS, PUSH_SETTLE_MS, REST_MS};
+use crate::theme::panel::{CURSOR_IDLE_MS, CURSOR_POLL_MS, FRAME_MS};
+use crate::theme::reveal::{
+    CLOSE_MS, DRAG_DWELL_MS, DRAG_REST_MS, DWELL_MS, HIDE_MS, PUSH_SETTLE_MS, REST_MS,
+};
 
 /// A full HD monitor without scaling: the window is at 560..1360, the edge
 /// strip at 856..1064 and two pixels deep, the notch at 844..1076.
