@@ -22,6 +22,7 @@ pub mod join;
 pub mod limits;
 pub mod rrule;
 pub mod store;
+pub mod write;
 pub mod zone;
 
 #[cfg(test)]
