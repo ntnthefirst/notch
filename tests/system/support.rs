@@ -5,8 +5,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use notch::dev::desktop::{self, IsolatedDesktop};
 use notch::platform::service_window::{Message, ServiceWindow};
-use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SendMessageW,
+};
 
 /// Runs `work` on a thread that is attached to a new hidden desktop.
 pub fn on_hidden_desktop<T: Send>(work: impl FnOnce() -> T + Send) -> T {
@@ -52,4 +54,19 @@ pub fn deliver(window: &ServiceWindow, message: u32, wparam: usize, lparam: isiz
         .post(message, Message { wparam, lparam })
         .unwrap();
     pump();
+}
+
+/// Hands a message to the window at once, for the messages Windows only
+/// lets through that way. It goes to this window alone.
+pub fn send(window: &ServiceWindow, message: u32, wparam: usize, lparam: isize) {
+    // SAFETY: the window belongs to this thread, so the call runs its
+    // window procedure before it returns. The values are plain numbers.
+    unsafe {
+        SendMessageW(
+            window.handle().raw(),
+            message,
+            WPARAM(wparam),
+            LPARAM(lparam),
+        )
+    };
 }

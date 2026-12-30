@@ -412,4 +412,17 @@ texts! {
     AutostartNameTaken =>
         "Een ander programma start al op onder de naam Notch.",
         "Another program already starts under the name Notch.";
+
+    /// Menu of the tray icon: open the panel.
+    TrayOpen => "Openen", "Open";
+    /// Menu of the tray icon: tuck the panel away.
+    TrayHide => "Verbergen", "Hide";
+    /// Menu of the tray icon: bring a hidden panel back.
+    TrayRestore => "Weer tonen", "Show again";
+    TraySettings => "Instellingen", "Settings";
+    /// Menu of the tray icon: end the app.
+    TrayQuit => "Afsluiten", "Quit";
+    /// What the tray icon says when the mouse rests on it.
+    TrayTooltip => "Notch", "Notch";
+    TrayTooltipHidden => "Notch is verborgen", "Notch is hidden";
 }

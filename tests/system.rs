@@ -13,3 +13,5 @@ mod hotkeys;
 mod service_window;
 #[path = "system/support.rs"]
 mod support;
+#[path = "system/tray.rs"]
+mod tray;
