@@ -21,14 +21,16 @@ use super::input::Loose;
 use super::layout::hairline_between;
 use super::page::{Page, PageId};
 use super::shared::Place;
-use crate::geometry::Rect;
+use super::text;
+use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
 use crate::notifications::{Group, ListenError};
 use crate::render::Result;
 use crate::strings::Text;
-use crate::theme::kit::{CONTROL, SPACE};
-use crate::theme::notifications::APPS_WIDTH;
+use crate::theme::kit::{CONTROL, SPACE, STATE_WIDTH};
+use crate::theme::notifications::{APPS_WIDTH, ASK_BALANCE};
 use crate::theme::pages::ZONE_GAP;
+use crate::theme::typography::BODY;
 use crate::ui::{Action, Button, Id, Scroll, Status, Symbol, Tone, Ui};
 
 /// Every element of the page is named under this.
@@ -97,7 +99,18 @@ impl Notifications {
         let status = Status::failed(&sentence, "")
             .icon(Icon::Bell, Tone::Tertiary)
             .action(ALLOW, button.get(cx.lang));
-        ui.status(STATE, area, status)
+        // Broken evenly, so no single word is left on a second line.
+        let whole = text::width(ui, &sentence, BODY.strong())?;
+        let width = if whole > STATE_WIDTH {
+            (whole * ASK_BALANCE).min(STATE_WIDTH)
+        } else {
+            STATE_WIDTH
+        };
+        ui.status(
+            STATE,
+            area.centered(Size::new(width, area.height())),
+            status,
+        )
     }
 
     fn list(
@@ -138,7 +151,7 @@ fn privacy(
         Text::NotificationsHide
     };
     let button = Button::new(does.get(cx.lang)).toggled(hides);
-    ui.icon_button(PRIVACY, rect, button, Symbol::Struck(Icon::Eye))
+    ui.icon_button(PRIVACY, rect, button, Symbol::Struck(Icon::EyeOff))
 }
 
 fn empty(

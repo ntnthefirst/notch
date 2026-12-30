@@ -44,3 +44,6 @@ const _: () = assert!(POLL_MS < POLL_HIDDEN_MS && POLL_HIDDEN_MS <= SAFETY_POLL_
 pub const APPS_WIDTH: f32 = 208.0;
 /// The tile of an app before its name.
 pub const APP_TILE: f32 = 20.0;
+/// The share of its full length the sentence about access is broken at,
+/// which gives two lines of about the same length.
+pub const ASK_BALANCE: f32 = 0.7;

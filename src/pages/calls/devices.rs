@@ -78,7 +78,7 @@ fn microphone(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>) -> Result<()> {
     let button = Button::new(does.get(cx.lang))
         .toggled(muted == Some(true))
         .disabled(muted.is_none());
-    ui.icon_button(MUTE, square, button, Symbol::Struck(Icon::Microphone))
+    ui.icon_button(MUTE, square, button, Symbol::Struck(Icon::MicrophoneOff))
 }
 
 fn camera(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>, on: bool) -> Result<()> {

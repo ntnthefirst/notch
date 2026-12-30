@@ -9,8 +9,8 @@
 use std::fmt;
 
 use super::calendar::CalendarEffect;
-use super::media::MediaEffect;
 use super::calls::CallsEffect;
+use super::media::MediaEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
 use crate::calendar::join::JoinLink;
