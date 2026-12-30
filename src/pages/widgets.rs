@@ -9,6 +9,10 @@ mod effects;
 mod form;
 mod gallery;
 
+#[cfg(test)]
+#[cfg(feature = "dev")]
+mod tests;
+
 pub use effects::{Values, WidgetsEffect};
 
 use std::ops::Range;
