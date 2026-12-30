@@ -5,17 +5,17 @@ use super::*;
 use crate::notifications::item::Content;
 use crate::theme::notifications as tuning;
 
-const CALM: Option<u64> = Some(tuning::POLL_MS);
+pub(super) const CALM: Option<u64> = Some(tuning::POLL_MS);
 const RARE: Option<u64> = Some(tuning::SAFETY_POLL_MS);
-const TIMER: Wake = Wake {
+pub(super) const TIMER: Wake = Wake {
     event: false,
     refresh: false,
 };
-const EVENT: Wake = Wake {
+pub(super) const EVENT: Wake = Wake {
     event: true,
     refresh: false,
 };
-const REFRESH: Wake = Wake {
+pub(super) const REFRESH: Wake = Wake {
     event: false,
     refresh: true,
 };
@@ -31,40 +31,47 @@ fn note(id: u64) -> Notification {
     }
 }
 
-struct State {
-    access: Access,
-    list: Result<Vec<Notification>, ListenError>,
+pub(super) struct State {
+    pub(super) access: Access,
+    pub(super) list: Result<Vec<Notification>, ListenError>,
     /// Whether asking for change reports works.
-    reports: bool,
+    pub(super) reports: bool,
     subscriptions: usize,
+    /// How often the list was asked for.
+    fetches: usize,
     on_change: Option<Box<dyn Fn() + Send>>,
 }
 
 /// A source the test can change while the pump owns it.
 #[derive(Clone)]
-struct Fake(Arc<Mutex<State>>);
+pub(super) struct Fake(Arc<Mutex<State>>);
 
 impl Fake {
-    fn new(access: Access, reports: bool) -> Self {
+    pub(super) fn new(access: Access, reports: bool) -> Self {
         Self(Arc::new(Mutex::new(State {
             access,
             list: Ok(Vec::new()),
             reports,
             subscriptions: 0,
+            fetches: 0,
             on_change: None,
         })))
     }
 
-    fn set(&self, change: impl FnOnce(&mut State)) {
+    pub(super) fn set(&self, change: impl FnOnce(&mut State)) {
         change(&mut self.0.lock().unwrap());
     }
 
-    fn list(&self, ids: &[u64]) {
+    pub(super) fn list(&self, ids: &[u64]) {
         self.set(|state| state.list = Ok(ids.iter().copied().map(note).collect()));
     }
 
-    fn subscriptions(&self) -> usize {
+    pub(super) fn subscriptions(&self) -> usize {
         self.0.lock().unwrap().subscriptions
+    }
+
+    pub(super) fn fetches(&self) -> usize {
+        self.0.lock().unwrap().fetches
     }
 
     /// Reports a change, the way Windows would.
@@ -82,7 +89,9 @@ impl Source for Fake {
     }
 
     fn fetch(&self) -> Result<Vec<Notification>, ListenError> {
-        self.0.lock().unwrap().list.clone()
+        let mut state = self.0.lock().unwrap();
+        state.fetches += 1;
+        state.list.clone()
     }
 
     fn subscribe(&self, on_change: Box<dyn Fn() + Send>) -> Option<()> {
@@ -92,11 +101,40 @@ impl Source for Fake {
     }
 }
 
-fn pump(fake: &Fake) -> Pump<Fake> {
-    Pump::new(fake.clone(), || {})
+/// A pump with a clock. A round that nothing asked for comes when the
+/// wait of the round before is over, the way the thread runs it; a report
+/// or a refresh comes at once.
+pub(super) struct Timed {
+    pub(super) pump: Pump<Fake>,
+    pub(super) now_ms: u64,
+    wait_ms: Option<u64>,
 }
 
-fn notes(ids: &[u64]) -> Update {
+impl Timed {
+    pub(super) fn round(&mut self, wake: Wake) -> Round {
+        if wake == TIMER {
+            self.now_ms += self.wait_ms.unwrap_or(0);
+        }
+        let round = self.pump.round(wake, self.now_ms);
+        self.wait_ms = round.wait_ms;
+        round
+    }
+}
+
+/// A pump for notifications that are on screen.
+fn pump(fake: &Fake) -> Timed {
+    pump_for(fake, Demand::Shown)
+}
+
+pub(super) fn pump_for(fake: &Fake, demand: Demand) -> Timed {
+    Timed {
+        pump: Pump::new(fake.clone(), demand, || {}),
+        now_ms: 0,
+        wait_ms: None,
+    }
+}
+
+pub(super) fn notes(ids: &[u64]) -> Update {
     Update::Notifications(ids.iter().copied().map(note).collect())
 }
 
@@ -250,10 +288,10 @@ fn the_pump_wires_reports_to_its_owner() {
     let fake = Fake::new(Access::Allowed, true);
     let calls = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&calls);
-    let mut pump = Pump::new(fake.clone(), move || {
+    let mut pump = Pump::new(fake.clone(), Demand::Shown, move || {
         counter.fetch_add(1, Ordering::SeqCst);
     });
-    pump.round(TIMER);
+    pump.round(TIMER, 0);
     fake.report();
     fake.report();
     assert_eq!(calls.load(Ordering::SeqCst), 2);
@@ -261,13 +299,19 @@ fn the_pump_wires_reports_to_its_owner() {
 
 /// Long enough for a thread to answer on a busy machine. Only a failing
 /// test ever waits this long.
-const PATIENCE: Duration = Duration::from_secs(20);
+pub(super) const PATIENCE: Duration = Duration::from_secs(120);
 
+/// A thread for notifications that are on screen.
 fn watcher(fake: &Fake) -> (Watcher, Receiver<Update>) {
+    watcher_for(fake, Demand::Shown)
+}
+
+pub(super) fn watcher_for(fake: &Fake, demand: Demand) -> (Watcher, Receiver<Update>) {
     let (updates, received) = mpsc::channel();
     let source = fake.clone();
     let watcher = spawn(
         move || Ok(source),
+        demand,
         move |update| {
             let _ = updates.send(update);
         },
@@ -325,6 +369,7 @@ fn a_source_that_cannot_be_opened_is_reported_and_the_thread_ends() {
     let broken = ListenError::Unavailable(-7);
     let watcher = spawn(
         move || Err::<Fake, _>(broken),
+        Demand::Shown,
         move |update| {
             let _ = updates.send(update);
         },

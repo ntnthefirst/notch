@@ -4,8 +4,13 @@
 //! may refuse to, or agree and then stay silent. So its reports are only
 //! relied on once one has been seen to arrive. Until then, and whenever
 //! changes turn up that it did not report, the notifications are simply
-//! asked for at a calm pace. Nothing is asked at all while the user has
-//! not allowed reading them.
+//! asked for: at a calm pace while they are on screen, and slowly while
+//! the panel is out of sight. Nothing is asked at all while the user has
+//! notifications switched off or has not allowed reading them.
+//!
+//! Nothing here knows what time it is. The pace is a number of
+//! milliseconds, and the moment of the last look and the present one are
+//! handed in.
 
 use crate::strings::{Lang, Text};
 use crate::theme::notifications as tuning;
@@ -29,6 +34,20 @@ impl Access {
             Self::Denied => Some(ListenError::Denied),
         }
     }
+}
+
+/// How closely the notifications have to be followed. The host says so:
+/// it knows what the user switched on and what is on screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Demand {
+    /// The user has notifications switched off. Nothing is read.
+    #[default]
+    Off,
+    /// Switched on, with the panel out of sight.
+    Hidden,
+    /// The panel is open or a call is shown: what is on screen has to be
+    /// right.
+    Shown,
 }
 
 /// Why notifications could not be read.
@@ -105,14 +124,27 @@ impl Watch {
         self.subscribed && self.proven && self.misses < tuning::EVENT_MISSES_MAX
     }
 
-    /// How long to wait before looking again when nothing is reported.
-    /// `None` means not at all: there is nothing to read without access.
-    pub const fn next_look_in_ms(&self, access: Access) -> Option<u64> {
-        match access {
-            Access::Allowed if self.trusts_reports() => Some(tuning::SAFETY_POLL_MS),
-            Access::Allowed => Some(tuning::POLL_MS),
-            Access::NotAsked | Access::Denied => None,
+    /// How long after one look the next one comes when nothing is
+    /// reported. `None` means not at all: there is nothing to read without
+    /// access, and nothing is read while notifications are switched off.
+    pub const fn next_look_in_ms(&self, access: Access, demand: Demand) -> Option<u64> {
+        match (access, demand) {
+            (Access::NotAsked | Access::Denied, _) | (Access::Allowed, Demand::Off) => None,
+            (Access::Allowed, _) if self.trusts_reports() => Some(tuning::SAFETY_POLL_MS),
+            (Access::Allowed, Demand::Shown) => Some(tuning::POLL_MS),
+            (Access::Allowed, Demand::Hidden) => Some(tuning::POLL_HIDDEN_MS),
         }
+    }
+}
+
+/// How long from `now_ms` until a look is due that comes every `every_ms`,
+/// when the last one was at `looked_at_ms`. Zero means now, which it also
+/// is when there was no look yet. A clock that went backwards waits one
+/// whole turn at most.
+pub const fn due_in_ms(every_ms: u64, looked_at_ms: Option<u64>, now_ms: u64) -> u64 {
+    match looked_at_ms {
+        None => 0,
+        Some(at) => every_ms.saturating_sub(now_ms.saturating_sub(at)),
     }
 }
 
@@ -121,16 +153,88 @@ mod tests {
     use super::*;
 
     const CALM: Option<u64> = Some(tuning::POLL_MS);
+    const SLOW: Option<u64> = Some(tuning::POLL_HIDDEN_MS);
     const RARE: Option<u64> = Some(tuning::SAFETY_POLL_MS);
+
+    impl Watch {
+        /// The pace with access and the notifications on screen, which is
+        /// what most of these tests are about.
+        fn pace(&self) -> Option<u64> {
+            self.next_look_in_ms(Access::Allowed, Demand::Shown)
+        }
+    }
 
     #[test]
     fn nothing_is_asked_without_access() {
         for subscribed in [false, true] {
             let watch = Watch::new(subscribed);
-            assert_eq!(watch.next_look_in_ms(Access::NotAsked), None);
-            assert_eq!(watch.next_look_in_ms(Access::Denied), None);
-            assert_eq!(watch.next_look_in_ms(Access::Allowed), CALM);
+            for demand in [Demand::Off, Demand::Hidden, Demand::Shown] {
+                assert_eq!(watch.next_look_in_ms(Access::NotAsked, demand), None);
+                assert_eq!(watch.next_look_in_ms(Access::Denied, demand), None);
+            }
+            assert_eq!(watch.pace(), CALM);
         }
+    }
+
+    #[test]
+    fn nothing_is_asked_while_notifications_are_switched_off() {
+        let mut trusted = Watch::new(true);
+        trusted.on_event();
+        trusted.on_look(true);
+        for watch in [Watch::new(false), Watch::new(true), trusted] {
+            assert_eq!(watch.next_look_in_ms(Access::Allowed, Demand::Off), None);
+        }
+        // Off is what holds until the host says otherwise.
+        assert_eq!(Demand::default(), Demand::Off);
+    }
+
+    #[test]
+    fn out_of_sight_the_pace_is_slow() {
+        let mut watch = Watch::new(true);
+        assert_eq!(watch.next_look_in_ms(Access::Allowed, Demand::Hidden), SLOW);
+        assert_eq!(watch.pace(), CALM);
+
+        // Reports that work make the looks rare, on screen or not.
+        watch.on_event();
+        watch.on_look(true);
+        assert_eq!(watch.next_look_in_ms(Access::Allowed, Demand::Hidden), RARE);
+        assert_eq!(watch.pace(), RARE);
+    }
+
+    #[test]
+    fn a_look_is_due_when_its_time_has_passed() {
+        // The first look does not wait.
+        assert_eq!(due_in_ms(3_000, None, 0), 0);
+        assert_eq!(due_in_ms(3_000, None, 99_000), 0);
+
+        assert_eq!(due_in_ms(3_000, Some(10_000), 10_000), 3_000);
+        assert_eq!(due_in_ms(3_000, Some(10_000), 11_200), 1_800);
+        assert_eq!(due_in_ms(3_000, Some(10_000), 12_999), 1);
+        assert_eq!(due_in_ms(3_000, Some(10_000), 13_000), 0);
+        assert_eq!(due_in_ms(3_000, Some(10_000), 60_000), 0);
+    }
+
+    #[test]
+    fn a_pace_that_changes_counts_from_the_last_look() {
+        // Twelve seconds after a look with the panel out of sight, three
+        // more are left. When the panel opens then, the look is overdue.
+        let looked_at = Some(100_000);
+        let now = 112_000;
+        assert_eq!(due_in_ms(tuning::POLL_HIDDEN_MS, looked_at, now), 3_000);
+        assert_eq!(due_in_ms(tuning::POLL_MS, looked_at, now), 0);
+        // And one second after a look with the panel open, closing it
+        // leaves the rest of the slow turn.
+        assert_eq!(due_in_ms(tuning::POLL_MS, looked_at, 101_000), 2_000);
+        assert_eq!(
+            due_in_ms(tuning::POLL_HIDDEN_MS, looked_at, 101_000),
+            14_000
+        );
+    }
+
+    #[test]
+    fn a_clock_that_goes_backwards_waits_one_turn_at_most() {
+        assert_eq!(due_in_ms(3_000, Some(10_000), 4_000), 3_000);
+        assert_eq!(due_in_ms(u64::MAX, Some(0), u64::MAX), 0);
     }
 
     #[test]
@@ -140,21 +244,21 @@ mod tests {
         watch.on_event();
         watch.on_look(true);
         assert!(!watch.trusts_reports());
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), CALM);
+        assert_eq!(watch.pace(), CALM);
     }
 
     #[test]
     fn reports_are_relied_on_once_one_has_arrived() {
         let mut watch = Watch::new(true);
         watch.on_look(false);
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), CALM);
+        assert_eq!(watch.pace(), CALM);
         watch.on_event();
         watch.on_look(true);
         assert!(watch.trusts_reports());
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), RARE);
+        assert_eq!(watch.pace(), RARE);
         // Quiet looks keep it that way.
         watch.on_look(false);
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), RARE);
+        assert_eq!(watch.pace(), RARE);
     }
 
     #[test]
@@ -162,7 +266,7 @@ mod tests {
         let mut watch = Watch::new(true);
         for _ in 0..10 {
             watch.on_look(true);
-            assert_eq!(watch.next_look_in_ms(Access::Allowed), CALM);
+            assert_eq!(watch.pace(), CALM);
         }
     }
 
@@ -174,14 +278,14 @@ mod tests {
 
         // One change without a report is forgiven.
         watch.on_look(true);
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), RARE);
+        assert_eq!(watch.pace(), RARE);
         watch.on_look(true);
         assert!(!watch.trusts_reports());
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), CALM);
+        assert_eq!(watch.pace(), CALM);
 
         watch.on_event();
         watch.on_look(true);
-        assert_eq!(watch.next_look_in_ms(Access::Allowed), RARE);
+        assert_eq!(watch.pace(), RARE);
     }
 
     #[test]

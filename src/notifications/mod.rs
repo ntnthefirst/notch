@@ -15,4 +15,4 @@ pub use item::{Content, Notification, app_key};
 pub use launch::OpenError;
 pub use model::{Arrival, Center, Focus, Group, Line, Lines};
 pub use pump::{Pump, Source, Update, Watcher};
-pub use watch::{Access, ListenError, Watch};
+pub use watch::{Access, Demand, ListenError, Watch};

@@ -1,10 +1,11 @@
 //! Keeps the notifications coming, on a thread of its own.
 //!
 //! The thread sleeps until Windows reports a change, the host asks for a
-//! fresh list, or it is time for a look of its own (see
-//! [`super::watch`]). Every look that finds something different is passed
-//! on. Where the notifications come from is behind [`Source`], so all of
-//! this runs in tests without Windows.
+//! fresh list or says how closely it wants them followed, or it is time
+//! for a look of its own (see [`super::watch`]). Every look that finds
+//! something different is passed on. Where the notifications come from is
+//! behind [`Source`] and the time is handed to every round, so all of
+//! this runs in tests without Windows and without waiting.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -12,11 +13,13 @@ use std::io;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::item::Notification;
-use super::watch::{Access, ListenError, Watch};
+use super::watch::{Access, Demand, ListenError, Watch, due_in_ms};
 
+#[cfg(test)]
+mod pace_tests;
 #[cfg(test)]
 mod tests;
 
@@ -71,6 +74,9 @@ pub struct Pump<S: Source> {
     source: S,
     on_change: Arc<dyn Fn() + Send + Sync>,
     watch: Watch,
+    demand: Demand,
+    /// When the last look was, on the clock of whoever calls the rounds.
+    looked_at_ms: Option<u64>,
     subscribing_tried: bool,
     access: Option<Access>,
     /// A digest of the last list, to tell whether the next one differs
@@ -82,12 +88,14 @@ pub struct Pump<S: Source> {
 impl<S: Source> Pump<S> {
     /// `on_change` is called, from any thread, when the source reports a
     /// change. It should lead to another [`Pump::round`].
-    pub fn new(source: S, on_change: impl Fn() + Send + Sync + 'static) -> Self {
+    pub fn new(source: S, demand: Demand, on_change: impl Fn() + Send + Sync + 'static) -> Self {
         Self {
             subscription: None,
             source,
             on_change: Arc::new(on_change),
             watch: Watch::new(false),
+            demand,
+            looked_at_ms: None,
             subscribing_tried: false,
             access: None,
             digest: None,
@@ -95,7 +103,16 @@ impl<S: Source> Pump<S> {
         }
     }
 
-    pub fn round(&mut self, wake: Wake) -> Round {
+    /// How closely the notifications are followed from the next round on.
+    pub const fn set_demand(&mut self, demand: Demand) {
+        self.demand = demand;
+    }
+
+    /// Does what is due at `now_ms`, a time in milliseconds on any clock
+    /// that only goes forward. A report or a refresh is a reason to look
+    /// at once; without one, a look only happens when its time has come,
+    /// so a round that was woken for something else costs no look.
+    pub fn round(&mut self, wake: Wake, now_ms: u64) -> Round {
         if wake.event {
             self.watch.on_event();
         }
@@ -105,20 +122,36 @@ impl<S: Source> Pump<S> {
             self.access = Some(access);
             updates.push(Update::Access(access));
         }
-        if access == Access::Allowed {
-            self.subscribe_once();
-            self.look(wake, &mut updates);
-        } else {
-            // Start over when access comes back.
+        if access != Access::Allowed || self.demand == Demand::Off {
+            // Start over when reading is allowed and wanted again. That
+            // also asks for the change reports anew, which Windows may
+            // have come to give by then.
             self.subscription = None;
             self.subscribing_tried = false;
             self.watch = Watch::new(false);
             self.digest = None;
+            self.looked_at_ms = None;
+            return Round {
+                updates,
+                wait_ms: None,
+            };
+        }
+        self.subscribe_once();
+        if wake.event || wake.refresh || self.due_in_ms(now_ms) == Some(0) {
+            self.look(wake, &mut updates);
+            self.looked_at_ms = Some(now_ms);
         }
         Round {
             updates,
-            wait_ms: self.watch.next_look_in_ms(access),
+            // Asked again: the look may have changed the pace.
+            wait_ms: self.due_in_ms(now_ms),
         }
+    }
+
+    /// How long until the next look of its own. `None` means never.
+    fn due_in_ms(&self, now_ms: u64) -> Option<u64> {
+        let every_ms = self.watch.next_look_in_ms(Access::Allowed, self.demand)?;
+        Some(due_in_ms(every_ms, self.looked_at_ms, now_ms))
     }
 
     fn subscribe_once(&mut self) {
@@ -168,7 +201,16 @@ fn digest(list: &[Notification]) -> u64 {
 
 enum Signal {
     Wake(Wake),
+    Demand(Demand),
     Stop,
+}
+
+/// Why the thread stopped sleeping. Nothing set means its time had come.
+#[derive(Default)]
+struct Woken {
+    wake: Wake,
+    /// What the host last said about how closely to follow.
+    demand: Option<Demand>,
 }
 
 /// The running thread. Dropping it stops the thread and waits for it.
@@ -189,6 +231,15 @@ impl Watcher {
         // A thread that is gone has nothing to refresh.
         let _ = self.signals.send(Signal::Wake(wake));
     }
+
+    /// Says how closely the notifications have to be followed from now
+    /// on: whenever the user switches them on or off, the panel opens or
+    /// hides, or a call appears or goes. A look that is overdue at the new
+    /// pace happens at once.
+    pub fn set_demand(&self, demand: Demand) {
+        // A thread that is gone follows nothing.
+        let _ = self.signals.send(Signal::Demand(demand));
+    }
 }
 
 impl Drop for Watcher {
@@ -203,8 +254,9 @@ impl Drop for Watcher {
 
 /// Starts the thread. `open` runs on it and makes the source there, as a
 /// source may be tied to the thread it was made on. `on_update` runs on
-/// it too, so it should only hand the update over and return.
-pub fn spawn<S, O, U>(open: O, on_update: U) -> io::Result<Watcher>
+/// it too, so it should only hand the update over and return. `demand`
+/// holds until [`Watcher::set_demand`] says otherwise.
+pub fn spawn<S, O, U>(open: O, demand: Demand, on_update: U) -> io::Result<Watcher>
 where
     S: Source,
     O: FnOnce() -> Result<S, ListenError> + Send + 'static,
@@ -214,15 +266,20 @@ where
     let events = signals.clone();
     let thread = thread::Builder::new()
         .name("notifications".to_owned())
-        .spawn(move || run(open, on_update, &inbox, events))?;
+        .spawn(move || run(open, demand, on_update, &inbox, events))?;
     Ok(Watcher {
         signals,
         thread: Some(thread),
     })
 }
 
-fn run<S, O, U>(open: O, mut on_update: U, inbox: &Receiver<Signal>, events: Sender<Signal>)
-where
+fn run<S, O, U>(
+    open: O,
+    demand: Demand,
+    mut on_update: U,
+    inbox: &Receiver<Signal>,
+    events: Sender<Signal>,
+) where
     S: Source,
     O: FnOnce() -> Result<S, ListenError>,
     U: FnMut(Update),
@@ -234,7 +291,7 @@ where
             return;
         }
     };
-    let mut pump = Pump::new(source, move || {
+    let mut pump = Pump::new(source, demand, move || {
         let wake = Wake {
             event: true,
             refresh: false,
@@ -242,34 +299,45 @@ where
         // Reports that come after the thread stopped go nowhere.
         let _ = events.send(Signal::Wake(wake));
     });
-    let mut next = Some(Wake::default());
-    while let Some(wake) = next {
-        let round = pump.round(wake);
+    // The clock of the rounds: the time since the thread started.
+    let started = Instant::now();
+    let mut next = Some(Woken::default());
+    while let Some(woken) = next {
+        if let Some(demand) = woken.demand {
+            pump.set_demand(demand);
+        }
+        let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        let round = pump.round(woken.wake, now_ms);
         round.updates.into_iter().for_each(&mut on_update);
         next = sleep(inbox, round.wait_ms);
     }
 }
 
-/// Sleeps until there is a reason to look again. `None` means stop.
-fn sleep(inbox: &Receiver<Signal>, wait_ms: Option<u64>) -> Option<Wake> {
-    let first = match wait_ms {
+/// Sleeps until there is a reason for another round. `None` means stop.
+fn sleep(inbox: &Receiver<Signal>, wait_ms: Option<u64>) -> Option<Woken> {
+    let mut signal = match wait_ms {
         Some(ms) => match inbox.recv_timeout(Duration::from_millis(ms)) {
             Ok(signal) => signal,
-            Err(RecvTimeoutError::Timeout) => return Some(Wake::default()),
+            Err(RecvTimeoutError::Timeout) => return Some(Woken::default()),
             Err(RecvTimeoutError::Disconnected) => return None,
         },
         None => inbox.recv().ok()?,
     };
-    // A burst of reports is one reason to look, not many.
-    let mut wake = Wake::default();
-    let mut signal = Some(first);
-    while let Some(Signal::Wake(more)) = signal {
-        wake.event |= more.event;
-        wake.refresh |= more.refresh;
+    // A burst of reports is one reason to look, not many, and of several
+    // things the host said the last one stands.
+    let mut woken = Woken::default();
+    loop {
+        match signal {
+            Signal::Wake(more) => {
+                woken.wake.event |= more.event;
+                woken.wake.refresh |= more.refresh;
+            }
+            Signal::Demand(demand) => woken.demand = Some(demand),
+            Signal::Stop => return None,
+        }
         signal = match inbox.try_recv() {
-            Ok(signal) => Some(signal),
-            Err(_) => return Some(wake),
+            Ok(signal) => signal,
+            Err(_) => return Some(woken),
         };
     }
-    None
 }

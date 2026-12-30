@@ -22,11 +22,19 @@ pub const MUTED_MAX: usize = 256;
 pub const DISMISSED_MAX: usize = 1_024;
 
 /// How often Windows is asked for its notifications while it does not
-/// report changes by itself.
+/// report changes by itself and they are on screen: the panel is open or
+/// a call is shown.
 pub const POLL_MS: u64 = 3 * SECOND_MS;
+/// How often it is asked while the panel is out of sight. Every look wakes
+/// the processor for nothing most of the time, and nobody is waiting.
+pub const POLL_HIDDEN_MS: u64 = 15 * SECOND_MS;
 /// How often it is asked anyway while it does report changes, to notice
 /// when it stops doing so.
 pub const SAFETY_POLL_MS: u64 = MINUTE_MS;
 /// After this many changes in a row that Windows did not report, its
 /// reports are no longer relied on.
 pub const EVENT_MISSES_MAX: u8 = 2;
+
+// Out of sight the looks are further apart than on screen, and reports
+// that work never bring them closer together.
+const _: () = assert!(POLL_MS < POLL_HIDDEN_MS && POLL_HIDDEN_MS <= SAFETY_POLL_MS);

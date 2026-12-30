@@ -11,7 +11,9 @@
 //!   settings of Windows is expected to read as denied, which is handled.
 //! - Windows refuses to report changes: subscribing fails with 0x80070490,
 //!   "element not found". So the list is asked for at a calm pace instead,
-//!   as [`crate::notifications::watch`] decides.
+//!   and slowly while the panel is out of sight, as
+//!   [`crate::notifications::watch`] decides. The reports are asked for
+//!   again at every start, and used when Windows gives them.
 //!
 //! Neither is assumed. Nothing is read before access reads as allowed,
 //! and where reports are given they are used.
@@ -31,7 +33,7 @@ use windows::core::{Error, HSTRING, Result};
 use super::com::{Apartment, Threading};
 use super::time::filetime_to_unix_ms;
 use crate::notifications::{
-    Access, Content, ListenError, Notification, Source, Update, Watcher, pump,
+    Access, Content, Demand, ListenError, Notification, Source, Update, Watcher, pump,
 };
 
 /// The notification listener of Windows, usable on the thread that
@@ -141,8 +143,15 @@ impl Drop for Subscription {
 /// `on_update` informed: of whether reading is allowed, and of the list
 /// whenever it changes. It never asks the user for anything. `on_update`
 /// runs on that thread. Dropping the watcher stops it.
-pub fn watch(on_update: impl FnMut(Update) + Send + 'static) -> std::io::Result<Watcher> {
-    pump::spawn(Listener::open, on_update)
+///
+/// `demand` says how closely to follow them to begin with; nothing is
+/// read while it is [`Demand::Off`]. Keep it current through
+/// [`Watcher::set_demand`].
+pub fn watch(
+    demand: Demand,
+    on_update: impl FnMut(Update) + Send + 'static,
+) -> std::io::Result<Watcher> {
+    pump::spawn(Listener::open, demand, on_update)
 }
 
 fn unavailable(error: Error) -> ListenError {
