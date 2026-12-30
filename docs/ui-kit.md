@@ -74,6 +74,8 @@ keeps belong to the render target they were handed to.
   into pause, and `Symbol::Struck` draws a slash on. `Row::icon` puts one
   before the words, `Row::accessory` one behind them, `Status::icon` one
   over the title, and `ui.icon` draws one anywhere, in a tone.
+  A button whose icon has two forms without being on or off, such as play
+  and pause, is a plain `Button` with `.second_form(...)`.
 - **Pictures.** `ui.image(id, rect, Image::new(name, picture))` shows the
   `platform::bitmap::Pixels` of a thumbnail or of artwork with round
   corners. `Picture::Loading` is a quiet surface on which the picture fades

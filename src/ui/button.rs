@@ -36,6 +36,10 @@ pub struct Button<'t> {
     /// For a button that stays in: whether it is in. `None` for a button
     /// that only does something.
     pub toggled: Option<bool>,
+    /// For a button whose icon has two forms and whose name says what a
+    /// click does: whether it shows the second one. It is no toggle, so
+    /// its surface stays as it is.
+    pub second_form: Option<bool>,
     /// Shown as its tooltip. A button with an icon shows its label there
     /// when this is empty.
     pub detail: &'t str,
@@ -48,6 +52,7 @@ impl<'t> Button<'t> {
             emphasis: Emphasis::Plain,
             disabled: false,
             toggled: None,
+            second_form: None,
             detail: "",
         }
     }
@@ -79,6 +84,15 @@ impl<'t> Button<'t> {
         }
     }
 
+    /// Shows the second form of its icon, such as pause instead of play,
+    /// without looking switched on.
+    pub const fn second_form(self, second: bool) -> Self {
+        Self {
+            second_form: Some(second),
+            ..self
+        }
+    }
+
     pub const fn detail(self, detail: &'t str) -> Self {
         Self { detail, ..self }
     }
@@ -98,7 +112,10 @@ struct Coat {
 impl Button<'_> {
     fn coat(&self, palette: &Palette, levels: &Levels) -> Coat {
         let clear = palette.fill_hover.alpha(0.0);
-        let on = levels.on.clamp(0.0, 1.0);
+        let on = match self.second_form {
+            Some(_) => 0.0,
+            None => levels.on.clamp(0.0, 1.0),
+        };
         let (rest, hover, pressed, rim, ink) = match self.emphasis {
             Emphasis::Plain | Emphasis::Danger => (
                 palette.fill,
@@ -241,7 +258,7 @@ impl Ui<'_> {
             id,
             Shown {
                 disabled: button.disabled,
-                on: button.is_on(),
+                on: button.is_on() || button.second_form == Some(true),
                 ..Shown::default()
             },
         );
@@ -314,6 +331,16 @@ mod tests {
         let on = Levels { on: 1.0, ..REST };
         let coat = Button::new("Vast").toggled(true).coat(&DARK, &on);
         assert_eq!((coat.fill, coat.ink), (DARK.tint, DARK.on_tint));
+    }
+
+    #[test]
+    fn a_button_that_only_changes_its_icon_keeps_its_surface() {
+        let on = Levels { on: 1.0, ..REST };
+        for second in [false, true] {
+            let button = Button::new("Pauzeren").second_form(second);
+            assert_eq!(button.coat(&DARK, &on).fill, DARK.fill);
+            assert!(!button.is_on());
+        }
     }
 
     #[test]

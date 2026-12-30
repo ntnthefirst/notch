@@ -16,8 +16,8 @@ pub enum Symbol {
     /// One icon in its filled drawing, whatever the button does: the
     /// controls of a player.
     Solid(Icon),
-    /// Play, and pause while the button is in. The one changes into the
-    /// other.
+    /// Play, and pause while the button is in or shows its second form.
+    /// The one changes into the other.
     PlayPause,
     /// An icon with a slash, such as a muted microphone. The slash is
     /// drawn on while the button goes in, and taken off when it comes out.
