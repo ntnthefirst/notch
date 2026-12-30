@@ -64,3 +64,15 @@ pub const MAX_ENTRY_INTERVAL: u32 = 99;
 
 /// How long before a meeting starts its link is offered to join it.
 pub const JOIN_LEAD_MINUTES: i64 = 5;
+
+/// How often a calendar that is subscribed to is fetched again.
+pub const SYNC_INTERVAL_MINUTES: i64 = 30;
+/// How long to stay away from a calendar after a fetch that failed. The
+/// wait doubles with every failure in a row.
+pub const SYNC_RETRY_MINUTES: i64 = 2;
+/// The longest wait after failures.
+pub const SYNC_RETRY_MAX_MINUTES: i64 = 240;
+/// How long fetching one calendar may take.
+pub const SYNC_TIMEOUT_SECONDS: u64 = 30;
+/// Bytes kept of what a server calls a version of its feed.
+pub const MAX_VALIDATOR_BYTES: usize = 256;

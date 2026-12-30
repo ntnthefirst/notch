@@ -438,4 +438,18 @@ texts! {
         "The link of this calendar can no longer be read. Add the calendar again.";
     CalendarSaveFailed => "Je agenda kon niet bewaard worden.",
         "Your calendar could not be saved.";
+    /// A subscribed calendar could not be refreshed: no network.
+    CalendarSyncOffline => "Geen verbinding. Deze agenda wordt later bijgewerkt.",
+        "No connection. This calendar will update later.";
+    CalendarSyncTimeout => "Deze agenda reageert te traag.",
+        "This calendar takes too long to answer.";
+    CalendarSyncNotSecure => "Deze agenda is niet veilig te bereiken.",
+        "This calendar cannot be reached securely.";
+    /// The server no longer gives the calendar to whoever has this link.
+    CalendarSyncGone => "Deze agenda is niet meer te vinden. Kijk de link na.",
+        "This calendar can no longer be found. Check the link.";
+    CalendarSyncServer => "De server van deze agenda geeft een fout.",
+        "The server of this calendar reports an error.";
+    CalendarSyncFailed => "Deze agenda kon niet bijgewerkt worden.",
+        "This calendar could not be updated.";
 }
