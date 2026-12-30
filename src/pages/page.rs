@@ -77,6 +77,9 @@ pub enum Want {
     /// The bars of the waveform of the media page, of which there are
     /// more than on the small notch.
     Spectrum,
+    /// The pictures of the camera. It is on for exactly as long as this
+    /// is wanted.
+    Camera,
 }
 
 impl Want {

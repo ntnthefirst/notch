@@ -2,6 +2,7 @@
 //! and the ones that live while the panel is open.
 
 use super::super::calendar::Calendar;
+use super::super::calls::Calls;
 use super::super::context::Context;
 use super::super::home::Home;
 use super::super::media::MediaPage;
@@ -21,6 +22,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Home, make::<Home>),
     (PageId::Media, make::<MediaPage>),
     (PageId::Calendar, make::<Calendar>),
+    (PageId::Calls, make::<Calls>),
 ];
 
 pub(super) struct Book {

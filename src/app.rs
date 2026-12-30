@@ -1,6 +1,7 @@
 //! Process entry: reads the command line, picks the profile and runs.
 
 pub mod calendar;
+pub mod calls;
 pub mod media;
 pub mod requests;
 pub mod running;

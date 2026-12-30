@@ -2480,3 +2480,38 @@ show its own start window the first time.
   - Step 4: the link is nowhere to be found.
 - Why by hand: the tests contact nobody. A real calendar has things in it
   that no test thought of.
+## The calls page
+
+### The mirror shows you and lets go of the camera
+
+- Status: unverified
+- Appears: the panel and the light of your camera.
+- Steps:
+  1. Open the calls page while you are not in a call and press Spiegel.
+  2. Move your left hand.
+  3. Press Spiegel sluiten, open it again and turn to another page, open it
+     again and close the panel.
+  4. Turn the camera off in the privacy settings of Windows and press
+     Spiegel.
+  5. Start a call with your camera on and press Spiegel.
+- Pass:
+  - Step 1: your picture within two seconds, and no light for the
+    microphone.
+  - Step 2: the hand moves on the same side, as in a mirror, smoothly.
+  - Step 3: the light of the camera goes out each time within a second.
+  - Step 4: one sentence says the camera is off, and Notch stays usable.
+  - Step 5: the mirror shows you and the call keeps its picture.
+- Why by hand: no test switches a camera on.
+
+### The call page follows a real call
+
+- Status: unverified
+- Appears: the panel during a call in Teams, Zoom or Meet.
+- Steps: join a call, open the calls page, press the microphone button
+  twice, bring another window in front and press Naar gesprek, leave the
+  call.
+- Pass: the app and the running time are right; muting is heard by the
+  others and undone again; the call window comes in front, also when it was
+  minimised; after leaving, the page says there is no call.
+- Why by hand: it takes a real call. The small live video in the middle of
+  the page is checked with the video of the media page.

@@ -118,3 +118,11 @@ So Notch shows those events without a pencil or a bin, and fetches the
 calendar again every so often. Something that was just added elsewhere
 shows after the next time, or at once with the round arrow on the calendar
 page. Your own events live in Notch and can be changed there.
+
+## Muting inside a call app is not seen
+
+Windows says which app uses the microphone, but not whether you muted
+yourself in Teams, Zoom or Meet.
+
+Instead the button on the calls page mutes the microphone of Windows, which
+every app hears. The button of the app itself keeps its own state.

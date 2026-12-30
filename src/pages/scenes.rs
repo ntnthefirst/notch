@@ -6,6 +6,7 @@
 #[cfg(test)]
 pub mod bench;
 mod calendar;
+mod calls;
 mod home;
 pub mod media;
 mod panel;
@@ -120,4 +121,14 @@ pub const SCENES: &[Scene] = &[
         Axes::LANG,
         media::contrast_light,
     ),
+    Scene::new("calls", OPEN, Axes::LANG, calls::usual),
+    Scene::new("calls-none", OPEN, Axes::LANG, calls::none),
+    Scene::new("calls-mirror", OPEN, Axes::LANG, calls::mirror),
+    Scene::new("calls-no-camera", OPEN, Axes::LANG, calls::no_camera),
+    Scene::new("calls-failed", OPEN, Axes::LANG, calls::failed),
+    Scene::new("calls-unread", OPEN, Axes::LANG, calls::unread),
+    Scene::new("calls-long", OPEN, Axes::LANG, calls::long),
+    Scene::new("calls-text-150", OPEN, Axes::LANG, calls::text_150),
+    Scene::new("calls-text-225", OPEN, Axes::LANG, calls::text_225),
+    Scene::new("calls-contrast", OPEN, Axes::LANG, calls::contrast),
 ];

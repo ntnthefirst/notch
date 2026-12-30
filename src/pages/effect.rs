@@ -10,6 +10,7 @@ use std::fmt;
 
 use super::calendar::CalendarEffect;
 use super::media::MediaEffect;
+use super::calls::CallsEffect;
 use super::page::PageId;
 use crate::calendar::join::JoinLink;
 use crate::calls::WindowId;
@@ -49,6 +50,8 @@ pub enum Effect {
     MediaPage(MediaEffect),
     /// Something in the user's calendars.
     Calendar(CalendarEffect),
+    /// A wish of the calls page.
+    Calls(CallsEffect),
 }
 
 /// Text on its way to the clipboard.

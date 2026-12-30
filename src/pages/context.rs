@@ -2,6 +2,7 @@
 //! time, the language, and the models of the app, read-only.
 
 use super::calendar::Planner;
+use super::calls::CallsState;
 use crate::appicons::Tile;
 use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{DateTime, Timestamp};
@@ -107,6 +108,8 @@ pub struct Models<'a> {
     /// The calendars as the calendar page shows them; `None` until they
     /// have been read.
     pub planner: Option<Planner<'a>>,
+    /// The microphone and the camera, for the calls page.
+    pub calls: CallsState<'a>,
 }
 
 impl Default for Models<'_> {
@@ -123,6 +126,7 @@ impl Default for Models<'_> {
             timer: None,
             around: Around::default(),
             planner: None,
+            calls: CallsState::default(),
         }
     }
 }

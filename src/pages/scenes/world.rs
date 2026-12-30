@@ -11,6 +11,7 @@ use crate::calendar::date::Span;
 use crate::calendar::event::ZoneRef;
 use crate::calendar::sync::Failure;
 use crate::calls::Call;
+use crate::calls::mirror::CameraError;
 use crate::dev::sample::{Moment, State, calendar, calls, focus, media};
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
@@ -18,6 +19,7 @@ use crate::media::{Controls, Playback, SessionId, Status, Update, source};
 use crate::motion::Pace;
 use crate::pages::calendar::{Listed, Notice, Planner, Standing};
 use crate::pages::media::{Around, Live, Player};
+use crate::pages::calls::CallsState;
 use crate::pages::{AppMark, CalendarState, Context, Models, Sound, Wall};
 use crate::platform::bitmap::Pixels;
 use crate::platform::px::PxSize;
@@ -101,6 +103,10 @@ pub struct World {
     plan: Plan,
     listed: Vec<Listed>,
     zone: ZoneRef,
+    pub microphone: Option<bool>,
+    pub mirror: Option<Arc<Pixels>>,
+    pub camera_trouble: Option<CameraError>,
+    pub call_trouble: Option<crate::pages::calls::CallTrouble>,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -149,6 +155,10 @@ impl World {
             trouble: None,
             blind: false,
             live: LiveSample::None,
+            microphone: Some(false),
+            mirror: None,
+            camera_trouble: None,
+            call_trouble: None,
             covers: Vec::new(),
         }
     }
@@ -204,6 +214,14 @@ impl World {
     #[must_use]
     pub fn with_call(mut self, state: State) -> Self {
         self.call = known(calls::sample(state, self.lang)).call;
+        self
+    }
+
+    /// What the camera sees, for the mirror.
+    #[must_use]
+    pub fn with_mirror(mut self) -> Self {
+        let sample = known(calls::sample(State::Full, self.lang));
+        self.mirror = sample.camera.map(Arc::new);
         self
     }
 
@@ -367,6 +385,12 @@ impl World {
                     calendars: &self.listed,
                     notice: self.notice,
                 }),
+                calls: CallsState {
+                    microphone: self.microphone,
+                    mirror: self.mirror.as_ref(),
+                    camera_trouble: self.camera_trouble,
+                    trouble: self.call_trouble,
+                },
             },
         };
         draw(&cx)

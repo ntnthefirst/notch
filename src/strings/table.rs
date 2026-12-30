@@ -1021,6 +1021,8 @@ texts! {
     /// The calls page while nobody is in a call.
     CallsNone => "Geen gesprek", "No call";
     CallsNoneHint => "Als je belt, staat het hier.", "Your call shows up here.";
+    /// Above the sentence that says why Notch cannot tell.
+    CallsUnknown => "Onbekend", "Unknown";
     /// What a screen reader calls the place of the window of the call.
     CallWindow => "Gespreksvenster", "Call window";
     /// The microphone and the camera, and how they stand.
