@@ -3,9 +3,11 @@
 //! A Word, Excel or PowerPoint file that is protected with a password is
 //! no ZIP like its open siblings: it is a compound file, the container
 //! of the old formats, that holds the real document encrypted in a
-//! stream called `EncryptedPackage`. Finding that name takes reading a
-//! few sectors, and saves starting Office for a file it would only ask
-//! a question about.
+//! stream called `EncryptedPackage`. An old PowerPoint file with a
+//! password has a stream `EncryptedSummary`, and PowerPoint takes no
+//! password in advance as Word and Excel do. Finding these names takes
+//! reading a few sectors, and saves starting Office for a file it would
+//! only ask a question about.
 
 use std::io::{self, Read, Seek, SeekFrom};
 
@@ -30,7 +32,8 @@ const MARKS: u32 = 0xffff_fffa;
 /// with more streams than fit in these is no encrypted document.
 const DIRECTORY_SECTORS: usize = 64;
 
-const PACKAGE: &str = "EncryptedPackage";
+/// The streams only a file with a password has.
+const SEALS: [&str; 2] = ["EncryptedPackage", "EncryptedSummary"];
 
 /// Whether this is a document that only opens with a password. A file
 /// that cannot be read through is not.
@@ -56,7 +59,7 @@ fn sealed(file: &mut (impl Read + Seek)) -> io::Result<bool> {
             break;
         }
         read_sector(file, number, &mut sector)?;
-        if sector.chunks_exact(ENTRY).any(is_package) {
+        if sector.chunks_exact(ENTRY).any(is_seal) {
             return Ok(true);
         }
         // The allocation table says which sector follows this one.
@@ -86,12 +89,14 @@ fn read_sector(file: &mut (impl Read + Seek), number: u32, sector: &mut [u8]) ->
     file.read_exact(sector)
 }
 
-/// Whether a directory entry is the encrypted document. Its name is in
-/// UTF-16, and its length counts the closing zero.
-fn is_package(entry: &[u8]) -> bool {
-    let name: Vec<u8> = PACKAGE.encode_utf16().flat_map(u16::to_le_bytes).collect();
+/// Whether a directory entry has one of those names. A name is in UTF-16,
+/// and its length counts the closing zero.
+fn is_seal(entry: &[u8]) -> bool {
     let length = u16::from_le_bytes([entry[NAME_LENGTH_AT], entry[NAME_LENGTH_AT + 1]]);
-    usize::from(length) == name.len() + size_of::<u16>() && entry.starts_with(&name)
+    SEALS.iter().any(|seal| {
+        let name: Vec<u8> = seal.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        usize::from(length) == name.len() + size_of::<u16>() && entry.starts_with(&name)
+    })
 }
 
 #[cfg(test)]
@@ -145,7 +150,7 @@ pub mod testing {
 
     /// A document as Office writes it when it has a password.
     pub fn sealed_document() -> Vec<u8> {
-        compound_file(&["\u{6}DataSpaces", "EncryptionInfo", PACKAGE])
+        compound_file(&["\u{6}DataSpaces", "EncryptionInfo", SEALS[0]])
     }
 }
 
@@ -164,8 +169,11 @@ mod tests {
     fn a_document_with_a_password_is_told() {
         assert!(check(sealed_document()));
         // Also when its entry sits in a later sector of the directory.
-        let far = ["a", "b", "c", "d", "e", "f", "g", "h", "i", PACKAGE];
+        let far = ["a", "b", "c", "d", "e", "f", "g", "h", "i", SEALS[0]];
         assert!(check(compound_file(&far)));
+        // And an old presentation.
+        let old = ["PowerPoint Document", "Current User", SEALS[1]];
+        assert!(check(compound_file(&old)));
     }
 
     #[test]
