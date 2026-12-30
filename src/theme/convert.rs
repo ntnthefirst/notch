@@ -75,3 +75,28 @@ pub const PDF_UNITS_PER_INCH: f64 = 96.0;
 
 /// How often a running conversion of sound or video is looked at.
 pub const MEDIA_POLL: Duration = Duration::from_millis(50);
+/// The largest picture a video keeps at each quality, as its long and its
+/// short side in pixels. A larger video is made smaller; a smaller one
+/// keeps its size.
+pub const VIDEO_SIDES_SMALL: (u32, u32) = (854, 480);
+pub const VIDEO_SIDES_NORMAL: (u32, u32) = (1_920, 1_080);
+pub const VIDEO_SIDES_BEST: (u32, u32) = (3_840, 2_160);
+/// Bits spent on each pixel of each frame of a video, at each quality.
+pub const VIDEO_BITS_SMALL: f64 = 0.07;
+pub const VIDEO_BITS_NORMAL: f64 = 0.10;
+pub const VIDEO_BITS_BEST: f64 = 0.16;
+/// The fewest and the most bits per second a video gets.
+pub const VIDEO_BITRATE_MIN: u32 = 250_000;
+pub const VIDEO_BITRATE_MAX: u32 = 60_000_000;
+/// Frames per second of a video that does not say its own, and the most
+/// a result keeps.
+pub const VIDEO_RATE_DEFAULT: f64 = 30.0;
+pub const VIDEO_RATE_MAX: f64 = 60.0;
+/// Bits per second of packed sound (MP3, AAC) at each quality. Sound
+/// that is not packed keeps every sample whatever the quality.
+pub const SOUND_BITS_SMALL: u32 = 128_000;
+pub const SOUND_BITS_NORMAL: u32 = 192_000;
+pub const SOUND_BITS_BEST: u32 = 320_000;
+/// The smallest side a video may have, in pixels. A smaller video is
+/// made this large, because below it encoders start to refuse.
+pub const VIDEO_SIDE_MIN: u32 = 32;

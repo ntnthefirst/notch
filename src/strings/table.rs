@@ -381,6 +381,20 @@ texts! {
     ConvertPdfNoView =>
         "Windows kan deze PDF niet openen.",
         "Windows cannot open this PDF.";
+    /// Windows has no part that reads the sound or video, or none that
+    /// writes the format that was asked.
+    ConvertNoCodec =>
+        "Windows heeft geen codec voor dit formaat.",
+        "Windows has no codec for this format.";
+    /// Sound was asked from a video that has none.
+    ConvertNoSound => "Deze video heeft geen geluid.", "This video has no sound.";
+    /// Sound or video that Windows starts on and then gives up on.
+    ConvertMediaFailed =>
+        "Windows kon dit bestand niet omzetten.",
+        "Windows could not convert this file.";
+    ConvertDiskFull =>
+        "Er is niet genoeg schijfruimte.",
+        "There is not enough disk space.";
 
     /// Drop target for dragged files: put them on the shelf.
     ShelfKeep => "Bewaren", "Keep";

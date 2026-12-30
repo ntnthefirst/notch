@@ -10,6 +10,7 @@
 
 pub mod format;
 pub mod job;
+pub mod media;
 pub mod output;
 pub mod pdf;
 pub mod picture;
