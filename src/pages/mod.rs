@@ -10,3 +10,5 @@
 //! input. `docs/pages.md` is the guide to building a page.
 
 pub mod format;
+pub mod layout;
+pub mod text;

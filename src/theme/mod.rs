@@ -17,6 +17,7 @@ pub mod focus;
 #[cfg(feature = "dev")]
 pub mod gallery;
 pub mod handover;
+pub mod home;
 pub mod icons;
 pub mod kit;
 pub mod media;
@@ -24,6 +25,7 @@ pub mod motion;
 pub mod net;
 pub mod notes;
 pub mod notifications;
+pub mod pages;
 pub mod palette;
 pub mod panel;
 pub mod phone;
