@@ -1,6 +1,7 @@
 //! One request to a server, and the few redirects that may follow.
 
 use std::fmt;
+use std::sync::Arc;
 
 use crate::theme::net::{HEADER_VALUE_MAX_CHARS, REDIRECTS_MAX};
 
@@ -119,6 +120,14 @@ pub enum FetchError {
 /// follow a redirect: it hands the redirect back as the answer.
 pub trait Fetcher {
     fn get(&self, request: &Request<'_>) -> Result<Response, FetchError>;
+}
+
+/// Shared by whoever needs the network: the calendar and the widgets each
+/// have a thread that asks.
+impl<T: Fetcher + ?Sized> Fetcher for Arc<T> {
+    fn get(&self, request: &Request<'_>) -> Result<Response, FetchError> {
+        (**self).get(request)
+    }
 }
 
 /// Why following a request to its answer came to nothing.

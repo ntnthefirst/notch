@@ -329,14 +329,13 @@ fn sharing_does_not_start_without_its_page() {
     let scratch = Scratch::new("no-page");
     let folder = scratch.path().join("received");
     let config = Config {
-        bind: LOOPBACK,
         token: Token::from_random([1; 16]),
         receive_folder: folder.clone(),
         language: Lang::Nl,
         limits: roomy(),
         page_active: false,
     };
-    let Err(error) = Server::start(config, Vec::new(), |_| {}) else {
+    let Err(error) = Server::start(LOOPBACK, config, Vec::new(), |_| {}) else {
         panic!("started without its page");
     };
     assert!(matches!(error, StartError::PageNotActive));
@@ -351,14 +350,13 @@ fn a_folder_that_cannot_be_made_is_reported() {
     let in_the_way = scratch.path().join("file");
     std::fs::write(&in_the_way, b"not a folder").unwrap();
     let config = Config {
-        bind: LOOPBACK,
         token: Token::from_random([1; 16]),
         receive_folder: in_the_way.join("received"),
         language: Lang::Nl,
         limits: roomy(),
         page_active: true,
     };
-    let Err(error) = Server::start(config, Vec::new(), |_| {}) else {
+    let Err(error) = Server::start(LOOPBACK, config, Vec::new(), |_| {}) else {
         panic!("started without a folder");
     };
     assert!(matches!(error, StartError::Folder(_)));

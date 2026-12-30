@@ -29,8 +29,6 @@ use crate::theme::phone::WAIT_SLICE;
 /// What a sharing session needs to start.
 #[derive(Debug)]
 pub struct Config {
-    /// Address and port to listen on. Port 0 lets Windows pick a free one.
-    pub bind: SocketAddr,
     pub token: Token,
     /// Where received files are saved. Created when it does not exist.
     /// Nothing is ever written outside it.
@@ -53,6 +51,8 @@ pub struct Offered {
 /// Why sharing did not start.
 #[derive(Debug)]
 pub enum StartError {
+    /// The PC is on no network a phone could be on too.
+    NoNetwork,
     /// Sharing only runs while its page is showing.
     PageNotActive,
     /// The folder for received files could not be made.
@@ -65,6 +65,7 @@ impl StartError {
     /// The sentence to show for this failure.
     pub fn text(&self) -> Text {
         match self {
+            Self::NoNetwork => Text::PhoneNoNetwork,
             Self::PageNotActive | Self::Listen(_) => Text::PhoneStartFailed,
             Self::Folder(_) => Text::PhoneFolderFailed,
         }
@@ -122,9 +123,12 @@ pub struct Server {
 }
 
 impl Server {
-    /// Starts listening. `on_event` is called from the server's threads for
+    /// Starts listening on `bind`; port 0 lets Windows pick a free one. The
+    /// app gets here through [`super::sharing`], which decides who can
+    /// reach that address. `on_event` is called from the server's threads for
     /// every received or downloaded file and when sharing stops.
-    pub fn start(
+    pub(in crate::phone) fn start(
+        bind: SocketAddr,
         config: Config,
         offered: Vec<Offered>,
         on_event: impl Fn(Event) + Send + Sync + 'static,
@@ -134,7 +138,7 @@ impl Server {
             .start(config.page_active, Duration::ZERO)
             .map_err(|_| StartError::PageNotActive)?;
         fs::create_dir_all(&config.receive_folder).map_err(StartError::Folder)?;
-        let listener = TcpListener::bind(config.bind).map_err(StartError::Listen)?;
+        let listener = TcpListener::bind(bind).map_err(StartError::Listen)?;
         // Accepting must never block: the listener thread also has to
         // notice a stop and the passing of time.
         listener.set_nonblocking(true).map_err(StartError::Listen)?;

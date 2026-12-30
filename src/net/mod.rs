@@ -8,7 +8,8 @@
 //!   internet, never at this computer or the user's network.
 //! - [`Fetcher`] is the one thing that touches the network. It sends no
 //!   cookies and no credentials and follows no redirect itself. The real
-//!   one lives in [`crate::platform::http`]; tests use a fake.
+//!   one lives in [`crate::platform::http`]; tests and the test profile
+//!   get the scripted one, which contacts nobody.
 //! - [`follow`] asks once, follows a few redirects by hand, and holds each
 //!   new address to the same rules before anything is sent to it.
 //!
@@ -16,7 +17,7 @@
 //! and the body.
 
 mod fetch;
-#[cfg(test)]
+#[cfg(any(test, feature = "dev"))]
 pub mod testing;
 mod url;
 

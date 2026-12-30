@@ -115,7 +115,6 @@ impl Fixture {
 
         let token = Token::from_random(*b"end to end token");
         let config = Config {
-            bind: LOOPBACK,
             token: token.clone(),
             receive_folder: scratch.path().join("received"),
             language: Lang::En,
@@ -124,7 +123,7 @@ impl Fixture {
         };
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&events);
-        let server = Server::start(config, offered, move |event| {
+        let server = Server::start(LOOPBACK, config, offered, move |event| {
             sink.lock().unwrap().push(event);
         })
         .unwrap();

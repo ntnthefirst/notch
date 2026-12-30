@@ -1,7 +1,8 @@
-//! A fetcher for tests: it answers from a script and contacts nobody.
+//! A fetcher for tests and for the test profile: it answers from a script
+//! and contacts nobody.
 
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::{FetchError, Fetcher, Request, Response};
 
@@ -26,20 +27,25 @@ struct Script {
 }
 
 /// Gives the scripted replies in order. A copy shares the script, so a
-/// test can hand one to a worker and still see what was asked.
+/// test can hand one to a worker and still see what was asked. Without a
+/// reply left, it is as if the PC were offline.
 #[derive(Clone, Default)]
 pub struct FakeFetcher(Arc<Mutex<Script>>);
 
 impl FakeFetcher {
     pub fn new(replies: Vec<Result<Response, FetchError>>) -> Self {
         let fetcher = Self::default();
-        fetcher.0.lock().unwrap().replies = replies.into();
+        fetcher.script().replies = replies.into();
         fetcher
+    }
+
+    fn script(&self) -> MutexGuard<'_, Script> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Adds a reply to the end of the script.
     pub fn answer(&self, reply: Result<Response, FetchError>) {
-        self.0.lock().unwrap().replies.push_back(reply);
+        self.script().replies.push_back(reply);
     }
 
     /// Every address that was asked, in order.
@@ -50,13 +56,13 @@ impl FakeFetcher {
 
     /// Every request so far, in order.
     pub fn requests(&self) -> Vec<Asked> {
-        self.0.lock().unwrap().asked.clone()
+        self.script().asked.clone()
     }
 }
 
 impl Fetcher for FakeFetcher {
     fn get(&self, request: &Request<'_>) -> Result<Response, FetchError> {
-        let mut script = self.0.lock().unwrap();
+        let mut script = self.script();
         script.asked.push(Asked {
             url: request.url.as_str().to_owned(),
             accept: request.accept.to_owned(),
@@ -67,7 +73,7 @@ impl Fetcher for FakeFetcher {
             max_bytes: request.max_bytes,
         });
         let reply = script.replies.pop_front();
-        reply.expect("the test asked more often than it scripted")
+        reply.unwrap_or(Err(FetchError::Unreachable))
     }
 }
 

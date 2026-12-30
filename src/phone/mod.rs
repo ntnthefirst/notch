@@ -3,7 +3,8 @@
 //!
 //! The parts that decide anything are pure and tested without a socket:
 //! [`token`], [`http`], [`routes`], [`names`], [`session`], [`page`] and
-//! [`address`]. Only [`server`] touches the network and the disk.
+//! [`address`]. Only [`server`] touches the network and the disk, and only
+//! [`sharing`] starts it.
 
 pub mod address;
 pub mod http;
@@ -13,4 +14,5 @@ pub mod page;
 pub mod routes;
 pub mod server;
 pub mod session;
+pub mod sharing;
 pub mod token;

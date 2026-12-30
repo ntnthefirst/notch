@@ -10,6 +10,7 @@ pub mod autostart;
 pub mod brand;
 pub mod calendar;
 pub mod calls;
+pub mod children;
 pub mod cli;
 pub mod clipboard;
 pub mod convert;
