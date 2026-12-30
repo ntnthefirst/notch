@@ -28,6 +28,7 @@ pub mod json;
 pub mod mcp;
 pub mod media;
 pub mod motion;
+pub mod net;
 pub mod notes;
 pub mod notifications;
 pub mod panel;

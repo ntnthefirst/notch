@@ -1,5 +1,6 @@
 //! Reading where a widget's data comes from, and how often.
 
+use crate::net::{HttpsUrl, Purpose, UrlError};
 use crate::theme::clock::SECOND_MS;
 use crate::theme::widgets::{
     LABEL_MAX_CHARS, LOCAL_REFRESH_DEFAULT_MS, LOCAL_REFRESH_MIN_MS, REFRESH_DEFAULT_MS,
@@ -7,7 +8,6 @@ use crate::theme::widgets::{
 };
 use crate::widgets::local::countdown::{Countdown, Moment};
 use crate::widgets::model::Source;
-use crate::widgets::source::{HttpsUrl, Purpose};
 use crate::widgets::template::{Params, fill, fill_url};
 
 use super::fields::Fields;
@@ -47,7 +47,8 @@ pub(super) fn read(fields: &mut Fields<'_>, params: &Params) -> Result<Option<So
 }
 
 /// Reads a required address. Parameters are filled in first; nothing from
-/// the widget's data can end up in an address.
+/// the widget's data can end up in an address. The limit on its length
+/// holds for the address as it is used, with the parameters in it.
 pub(super) fn url(
     fields: &mut Fields<'_>,
     key: &'static str,
@@ -59,6 +60,9 @@ pub(super) fn url(
         .ok_or_else(|| fields.fail(key, Reason::Missing))?;
     let filled =
         fill_url(text, params).map_err(|error| fields.fail(key, Reason::Template(error)))?;
+    if filled.len() > URL_MAX_CHARS {
+        return Err(fields.fail(key, Reason::Url(UrlError::TooLong)));
+    }
     HttpsUrl::parse(&filled, purpose).map_err(|error| fields.fail(key, Reason::Url(error)))
 }
 

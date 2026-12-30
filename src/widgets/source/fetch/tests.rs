@@ -1,6 +1,7 @@
-use super::testing::{FakeFetcher, moved, ok, status};
 use super::*;
-use crate::widgets::source::Purpose;
+use crate::net::testing::{Asked, FakeFetcher, moved, ok, status};
+use crate::net::{Purpose, Response};
+use crate::theme::net::REDIRECTS_MAX;
 
 const START: &str = "https://api.example.com/v1/data";
 
@@ -8,6 +9,16 @@ fn run(replies: Vec<Result<Response, FetchError>>) -> (Result<Value, SourceError
     let fetcher = FakeFetcher::new(replies);
     let url = HttpsUrl::parse(START, Purpose::Source).unwrap();
     let result = fetch(&fetcher, &url);
+    // Every request, also one a redirect led to, has the limits of a widget.
+    for asked in fetcher.requests() {
+        let limits = Asked {
+            url: asked.url.clone(),
+            timeout_ms: FETCH_TIMEOUT_MS,
+            total_ms: FETCH_TOTAL_MS,
+            max_bytes: RESPONSE_MAX_BYTES,
+        };
+        assert_eq!(asked, limits);
+    }
     (result, fetcher.asked())
 }
 
@@ -27,78 +38,35 @@ fn any_json_value_is_an_answer() {
 }
 
 #[test]
-fn every_kind_of_redirect_is_followed_to_https() {
-    for code in REDIRECTS {
-        let (result, asked) = run(vec![
-            moved(code, "https://cdn.example.net/data.json"),
-            ok("{}"),
-        ]);
-        assert!(result.is_ok(), "{code}");
-        assert_eq!(asked, [START, "https://cdn.example.net/data.json"]);
-    }
+fn a_redirect_is_followed_to_the_data() {
+    let (result, asked) = run(vec![
+        moved(302, "https://cdn.example.net/data.json"),
+        moved(307, "/v2/data.json"),
+        ok(r#"{"stars": 42}"#),
+    ]);
+    let value = result.unwrap();
+    assert_eq!(value.lookup("stars").and_then(Value::as_i64), Some(42));
+    let expected = [
+        START,
+        "https://cdn.example.net/data.json",
+        "https://cdn.example.net/v2/data.json",
+    ];
+    assert_eq!(asked, expected);
 }
 
 #[test]
-fn a_redirect_on_the_same_server_keeps_the_server() {
-    let (result, asked) = run(vec![moved(302, "/v2/data?x=1"), ok("{}")]);
-    assert!(result.is_ok());
-    assert_eq!(asked, [START, "https://api.example.com/v2/data?x=1"]);
-}
-
-#[test]
-fn a_redirect_away_from_https_is_refused_before_anything_is_sent() {
-    for target in [
-        "http://api.example.com/v1/data",
-        "ftp://example.com/",
-        "file:///C:/Windows/win.ini",
-        "javascript:alert(1)",
-        "data.json",
-        "",
-    ] {
+fn a_redirect_the_app_will_not_follow_is_an_error() {
+    for target in ["http://api.example.com/v1/data", "https://192.168.1.1/"] {
         let (result, asked) = run(vec![moved(301, target)]);
         assert_eq!(result, Err(SourceError::Redirect), "{target}");
         assert_eq!(asked, [START], "{target}");
     }
-}
-
-#[test]
-fn a_redirect_into_the_local_network_is_refused_before_anything_is_sent() {
-    for target in [
-        "https://localhost/admin",
-        "https://127.0.0.1:8443/",
-        "https://192.168.1.1/",
-        "https://10.0.0.5/metrics",
-        "https://169.254.169.254/latest/meta-data/",
-        "https://[::1]/",
-        "https://[fd00::1]/",
-        "//router/",
-        "https://printer.local/",
-        "https://2130706433/",
-        "https://user:secret@example.com/",
-    ] {
-        let (result, asked) = run(vec![moved(307, target)]);
-        assert_eq!(result, Err(SourceError::Redirect), "{target}");
-        assert_eq!(asked, [START], "{target}");
-    }
-}
-
-#[test]
-fn a_redirect_without_an_address_is_refused() {
     let (result, asked) = run(vec![status(302)]);
     assert_eq!(result, Err(SourceError::Redirect));
     assert_eq!(asked.len(), 1);
-}
 
-#[test]
-fn a_chain_of_redirects_ends() {
     let hop = |n: usize| moved(302, &format!("https://hop{n}.example.com/"));
-    let fits: Vec<_> = (0..REDIRECTS_MAX).map(hop).chain([ok("{}")]).collect();
-    let (result, asked) = run(fits);
-    assert!(result.is_ok());
-    assert_eq!(asked.len(), REDIRECTS_MAX + 1);
-
-    let endless: Vec<_> = (0..=REDIRECTS_MAX).map(hop).collect();
-    let (result, asked) = run(endless);
+    let (result, asked) = run((0..=REDIRECTS_MAX).map(hop).collect());
     assert_eq!(result, Err(SourceError::TooManyRedirects));
     assert_eq!(asked.len(), REDIRECTS_MAX + 1);
 }

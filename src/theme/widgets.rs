@@ -123,6 +123,7 @@ pub const RENDER_MAX_CHARS: usize = 320;
 /// Numbers from here on are too long to show and count as missing.
 pub const SHOWABLE_BELOW: f64 = 1e15;
 
+/// Longest address a widget file may name, parameters filled in.
 pub const URL_MAX_CHARS: usize = 512;
 
 /// Largest answer of a data source.
@@ -134,8 +135,6 @@ pub const RESPONSE_MAX_DEPTH: usize = 32;
 pub const FETCH_TIMEOUT_MS: u32 = 10_000;
 /// How long a whole request may take, redirects not included.
 pub const FETCH_TOTAL_MS: u64 = 20 * SECOND_MS;
-/// How often a source may send the app on to another address.
-pub const REDIRECTS_MAX: usize = 3;
 
 /// A source on the network is asked no more often than this, so a widget
 /// cannot hammer a server or use up a free quota.

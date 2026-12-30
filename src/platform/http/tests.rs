@@ -12,7 +12,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
 use super::*;
-use crate::widgets::source::{HttpsUrl, Purpose};
+use crate::net::{HttpsUrl, Purpose};
 
 /// Limits that no answer on this computer comes near, however busy it is.
 const PATIENT_STEP_MS: u32 = 60_000;

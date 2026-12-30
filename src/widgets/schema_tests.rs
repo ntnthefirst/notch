@@ -11,6 +11,7 @@ use super::parse::{Problem, widget_text};
 use super::shipped;
 use crate::json::{self, Value};
 use crate::strings::Lang;
+use crate::theme::net::REDIRECTS_MAX;
 use crate::theme::widgets as theme;
 
 const SCHEMA: &str = include_str!("../../docs/widget.schema.json");
@@ -284,7 +285,7 @@ fn the_limits_the_guide_states_are_the_ones_that_hold() {
         (theme::ELEMENTS_TOTAL_MAX, "more than 32 elements in total"),
         (theme::TEMPLATE_VALUES_MAX, "A text can hold up to 8 values"),
         (theme::RESPONSE_MAX_BYTES / 1024, "JSON of at most 256 KiB"),
-        (theme::REDIRECTS_MAX, "Up to 3 redirects are followed"),
+        (REDIRECTS_MAX, "Up to 3 redirects are followed"),
         (theme::URL_MAX_CHARS, "is at most 512 characters"),
         (theme::ID_MAX_CHARS, "at most 40 characters. |"),
         (theme::PARAMS_MAX, "Up to 8 named values"),

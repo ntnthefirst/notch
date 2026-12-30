@@ -9,8 +9,8 @@ use crate::theme::Color;
 use crate::theme::widgets as theme;
 
 use super::local::countdown::Countdown;
-use super::source::HttpsUrl;
 use super::template::{Params, Template};
+use crate::net::HttpsUrl;
 
 /// The name of a widget, which is also the name of its file. Lowercase
 /// letters, digits, `-` and `_`, starting with a letter or a digit.

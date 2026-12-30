@@ -20,6 +20,7 @@ pub mod icons;
 pub mod kit;
 pub mod media;
 pub mod motion;
+pub mod net;
 pub mod notes;
 pub mod notifications;
 pub mod palette;

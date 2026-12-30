@@ -23,7 +23,7 @@ use crate::theme::widgets::{
 
 use super::local::checklist::Ticks;
 use super::model::{Accent, Widget};
-use super::source::HttpsUrl;
+use crate::net::HttpsUrl;
 
 /// A box on the card, in pixels from the card's top left corner.
 #[derive(Clone, Copy, Debug, PartialEq)]

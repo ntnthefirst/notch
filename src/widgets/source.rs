@@ -1,26 +1,19 @@
 //! The optional data source of a widget: JSON fetched over `https`.
 //!
-//! The rules, each kept by a different part of this module:
+//! The network itself is [`crate::net`]: the only kind of address the app
+//! will use, the one thing that sends a request, and the redirects that
+//! are followed by hand. What this module adds for widgets:
 //!
-//! - [`HttpsUrl`] is the only address the app will use. It is `https`, it
-//!   carries no user name or password, and it points at the public
-//!   internet, never at this computer or the user's network.
-//! - [`fetch`] asks once, follows a few redirects by hand, and holds each
-//!   new address to the same rules. The answer has a size limit and must be
-//!   JSON.
-//! - [`Fetcher`] is the one thing that touches the network. It sends no
-//!   cookies and no credentials and follows no redirect itself. The real
-//!   one lives in [`crate::platform::http`]; tests use a fake.
+//! - [`fetch`] asks a source once, within the limits of a widget. The
+//!   answer has a size limit and must be JSON.
 //! - [`Schedule`] decides when a source may be asked again: never more
 //!   often than its interval, and less and less often while it fails.
 //! - [`Worker`] keeps all of this off the thread that draws.
 
 mod fetch;
 mod schedule;
-mod url;
 mod worker;
 
-pub use fetch::{FetchError, Fetcher, Request, Response, SourceError, fetch};
+pub use fetch::{SourceError, fetch};
 pub use schedule::Schedule;
-pub use url::{HttpsUrl, Purpose, UrlError, is_public};
 pub use worker::{Job, Outcome, Worker};

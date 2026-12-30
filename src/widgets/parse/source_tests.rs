@@ -2,11 +2,11 @@
 
 use super::testing::{element, problem, read, with};
 use super::*;
+use crate::net::UrlError;
 use crate::theme::clock::SECOND_MS;
 use crate::theme::widgets as theme;
 use crate::widgets::local::countdown::Moment;
 use crate::widgets::model::{ButtonAction, Element};
-use crate::widgets::source::UrlError;
 use crate::widgets::template::TemplateError;
 
 fn sourced(source: &str, more: &str) -> String {
@@ -144,6 +144,29 @@ fn a_source_address_takes_parameters_but_no_data() {
             Reason::Template(TemplateError::DataHere)
         )
     );
+}
+
+#[test]
+fn an_address_keeps_its_longest_length_with_the_parameters_filled_in() {
+    // The value is longer than the `{{param.q}}` it takes the place of, so
+    // the text in the file fits where the address it becomes does not.
+    const VALUE: &str = "0123456789012345678901234567890123456789";
+    let sourced_with = |path: &str| {
+        with(&format!(
+            r#""params":{{"q":"{VALUE}"}},
+               "source":{{"type":"https","url":"https://api.example.com/{path}{{{{param.q}}}}"}}"#
+        ))
+    };
+    let room = theme::URL_MAX_CHARS - "https://api.example.com/".len() - VALUE.len();
+    let Some(Source::Https(url)) = read(&sourced_with(&"a".repeat(room))).unwrap().source else {
+        panic!("an https source expected");
+    };
+    assert_eq!(url.as_str().len(), theme::URL_MAX_CHARS);
+    assert_eq!(
+        problem(&sourced_with(&"a".repeat(room + 1))),
+        ("source.url".to_owned(), Reason::Url(UrlError::TooLong))
+    );
+    const { assert!(theme::URL_MAX_CHARS <= crate::theme::net::URL_MAX_CHARS) };
 }
 
 #[test]

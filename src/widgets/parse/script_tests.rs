@@ -2,8 +2,8 @@
 
 use super::testing::{element, problem, read, with};
 use super::*;
+use crate::net::UrlError;
 use crate::widgets::model::{ButtonAction, Element};
-use crate::widgets::source::UrlError;
 
 #[test]
 fn a_button_never_opens_anything_but_https() {

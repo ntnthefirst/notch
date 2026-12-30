@@ -1,5 +1,6 @@
 use super::*;
 use crate::json;
+use crate::net::UrlError;
 use crate::storage::testing::TestDir;
 use crate::theme::widgets::FILE_MAX_BYTES;
 use crate::widgets::layout::{HitAction, Item, View, layout};
@@ -8,7 +9,6 @@ use crate::widgets::local::countdown::{self, Moment};
 use crate::widgets::local::system::{self, Battery, Health, Memory};
 use crate::widgets::model::Source;
 use crate::widgets::parse::{Reason, widget_text};
-use crate::widgets::source::UrlError;
 
 const THIRD_PARTY: &str = include_str!("../../../THIRD_PARTY.md");
 

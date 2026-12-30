@@ -7,10 +7,10 @@ use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::thread::{self, JoinHandle};
 
 use crate::json::Value;
+use crate::net::{FetchError, Fetcher, HttpsUrl, Request, Response};
 use crate::theme::widgets::WIDGETS_MAX;
 
-use super::fetch::{FetchError, Fetcher, Request, Response, SourceError, fetch};
-use super::url::HttpsUrl;
+use super::fetch::{SourceError, fetch};
 
 const THREAD_NAME: &str = "widget-sources";
 
@@ -142,8 +142,8 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::widgets::source::Purpose;
-    use crate::widgets::source::fetch::testing::{FakeFetcher, moved, ok, status};
+    use crate::net::Purpose;
+    use crate::net::testing::{FakeFetcher, moved, ok, status};
 
     /// The longest wait for something that is certain to happen. It only
     /// ends a test that would hang, so it is far longer than a busy

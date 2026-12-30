@@ -31,7 +31,7 @@ use windows::Win32::Networking::WinHttp::{
 };
 use windows::core::{Error, HRESULT, PCWSTR};
 
-use crate::widgets::source::{FetchError, Fetcher, Request, Response, is_public};
+use crate::net::{FetchError, Fetcher, Request, Response, is_public};
 
 const USER_AGENT: &str = concat!("Notch/", env!("CARGO_PKG_VERSION"));
 const HEADERS: &str = "Accept: application/json\r\n";

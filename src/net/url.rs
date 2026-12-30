@@ -1,19 +1,20 @@
-//! Which addresses a widget may name.
+//! Which addresses the app will use.
 //!
-//! Only `https`, and only towards the public internet. A widget file can
-//! come from anywhere, so it must not be able to make the app talk to this
-//! computer, to the router or to anything else on the user's own network:
-//! `localhost`, names without a dot, names under suffixes that only exist
-//! inside a network, and addresses in the private and special ranges are
-//! all refused. Odd spellings of an address, such as one decimal number or
-//! hexadecimal parts, are refused as well, because Windows would read them
-//! as an address where a person sees a name.
+//! Only `https`, and only towards the public internet. An address can
+//! come from anywhere: a widget file, a link somebody pasted, a server
+//! that sends a request on. None of them must be able to make the app talk
+//! to this computer, to the router or to anything else on the user's own
+//! network: `localhost`, names without a dot, names under suffixes that
+//! only exist inside a network, and addresses in the private and special
+//! ranges are all refused. Odd spellings of an address, such as one decimal
+//! number or hexadecimal parts, are refused as well, because Windows would
+//! read them as an address where a person sees a name.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::str::FromStr;
 
 use crate::strings::Text;
-use crate::theme::widgets::URL_MAX_CHARS;
+use crate::theme::net::URL_MAX_CHARS;
 
 const SCHEME: &str = "https://";
 const DEFAULT_PORT: u16 = 443;
@@ -188,7 +189,6 @@ const fn is_url_byte(byte: u8) -> bool {
         )
 }
 
-/// Splits `name`, `name:port`, `[v6]` or `[v6]:port` and checks both parts.
 /// Whether a part of a path is `.` or `..`, written plainly or with `%2e`.
 /// A server or a proxy may fold such a part away, and then the address
 /// that is asked for is not the one that was checked.
@@ -197,6 +197,7 @@ fn is_dot_part(part: &str) -> bool {
     plain == "." || plain == ".."
 }
 
+/// Splits `name`, `name:port`, `[v6]` or `[v6]:port` and checks both parts.
 fn split_authority(authority: &str) -> Result<(String, u16), UrlError> {
     if authority.contains('@') {
         return Err(UrlError::Credentials);

@@ -1,6 +1,7 @@
 //! Reading the elements of a widget.
 
 use crate::json::Value;
+use crate::net::Purpose;
 use crate::theme::widgets::{
     AMOUNT_MAX, CHART_POINTS_MAX, ELEMENTS_TOTAL_MAX, LABEL_MAX_CHARS, LIST_ITEMS_MAX,
     NAME_MAX_CHARS, ROW_DEPTH_MAX, ROW_ITEMS_MAX, SCALE_MIN, TEXT_LINES_MAX, TEXT_MAX_CHARS,
@@ -10,7 +11,6 @@ use crate::widgets::model::{
     Amount, Button, ButtonAction, Chart, ChartKind, Element, List, ListItem, Progress, Ring, Row,
     Series, Stat, TextBlock, TextStyle, is_name,
 };
-use crate::widgets::source::Purpose;
 use crate::widgets::template::single_path;
 
 use super::fields::Fields;

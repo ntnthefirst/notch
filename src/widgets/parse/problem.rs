@@ -1,7 +1,7 @@
 //! What the validator reports: where a widget file is wrong, and why.
 
+use crate::net::UrlError;
 use crate::strings::{Lang, Text};
-use crate::widgets::source::UrlError;
 use crate::widgets::template::TemplateError;
 
 /// How the widget itself is named when the problem is not in one field.
