@@ -8,11 +8,13 @@ use super::backlog::Backlog;
 use super::clock::{Clock, Tick};
 use super::controller::{Command, Controller};
 use super::desk::Desk;
+use super::drops::{self, Drops};
 use super::focus::Borrowed;
 use super::handler::{Core, REVEAL};
 use super::intents::Intents;
 use super::observer::Observer;
 use super::presenter::Presenter;
+use crate::platform::dragdrop::DropRegistration;
 use crate::platform::rawinput;
 use crate::platform::window::{self, Class, Window, WindowId};
 use crate::render::Result;
@@ -59,6 +61,9 @@ impl Panel {
             intents: RefCell::new(None),
             observer: RefCell::new(None),
             told: Cell::new(State::Hidden),
+            registration: RefCell::new(None),
+            taker: RefCell::new(None),
+            offer: RefCell::new(None),
             desk,
             clock,
             on_screen: Cell::new(false),
@@ -86,6 +91,19 @@ impl Panel {
     pub fn observe(&self, observer: Rc<dyn Observer>) {
         self.core.told.set(self.state());
         self.core.observer.replace(Some(observer));
+    }
+
+    /// Lets other programs drag files and text to the panel, and hands
+    /// them to `taker`. Until this is called a drag does not find the
+    /// panel at all.
+    pub fn accept_drops(&self, taker: Rc<dyn Drops>) -> Result<()> {
+        // A window takes one registration: an earlier one goes first.
+        self.core.refuse_drops();
+        self.core.taker.replace(Some(taker));
+        let handler = drops::handler(Rc::downgrade(&self.core), self.id());
+        let registration = DropRegistration::register(self.id().hwnd(), handler)?;
+        self.core.registration.replace(Some(registration));
+        Ok(())
     }
 
     /// The hotkey that hides the panel and brings it back.
@@ -151,6 +169,8 @@ impl Panel {
 
 impl Drop for Panel {
     fn drop(&mut self) {
+        // The window is still there, which letting go of drags needs.
+        self.core.refuse_drops();
         // The mouse reports are asked for by the process, not the window:
         // they would outlive it.
         let _ = rawinput::stop_listening_to_mouse();
@@ -184,6 +204,15 @@ impl Panel {
             .try_borrow()
             .ok()
             .and_then(|controller| controller.placement())
+    }
+
+    /// A step of a drag from another program, as if Windows had delivered
+    /// it. Returns what that program would be told.
+    pub fn dragged(
+        &self,
+        event: crate::platform::dragdrop::DropEvent,
+    ) -> crate::shelf::payload::Feedback {
+        self.core.dragged(self.id(), event)
     }
 
     /// A report of the mouse, as if Windows had delivered it. A real one

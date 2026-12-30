@@ -55,7 +55,8 @@ impl WindowId {
         (!hwnd.is_invalid()).then_some(Self(hwnd.0 as isize))
     }
 
-    pub(super) fn hwnd(self) -> HWND {
+    /// The window, for the Windows calls that take one.
+    pub fn hwnd(self) -> HWND {
         HWND(self.0 as *mut c_void)
     }
 }

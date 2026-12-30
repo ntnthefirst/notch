@@ -5,6 +5,7 @@ mod backlog;
 pub mod clock;
 pub mod controller;
 pub mod desk;
+pub mod drops;
 pub mod focus;
 pub mod gesture;
 pub mod handler;
@@ -21,6 +22,7 @@ pub mod rig;
 pub mod scenes;
 pub mod watch;
 
+pub use drops::Drops;
 pub use host::{Panel, mode_of, reveal_running};
 pub use intents::{Intents, MediaIntent, PageIntent};
 pub use observer::Observer;

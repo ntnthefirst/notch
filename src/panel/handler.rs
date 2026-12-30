@@ -8,14 +8,17 @@ use super::backlog::Backlog;
 use super::clock::{Clock, Tick};
 use super::controller::{Command, Controller, TimerId};
 use super::desk::Desk;
+use super::drops::Drops;
 use super::focus::Borrowed;
 use super::intents::Intents;
 use super::observer::Observer;
 use super::presenter::{Frame, Presenter};
+use crate::platform::dragdrop::DropRegistration;
 use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::rawinput;
 use crate::platform::window::{self, Handler, Message, WindowId, reply};
 use crate::reveal::{State, Timer};
+use crate::shelf::payload::Offer;
 
 /// The message a second start of the app sends to the first.
 pub(super) const REVEAL: u32 = 1;
@@ -66,6 +69,12 @@ pub(super) struct Core {
     pub(super) observer: RefCell<Option<Rc<dyn Observer>>>,
     /// What the observer was last told that shows.
     pub(super) told: Cell<State>,
+    /// Keeps the window open to drags from other programs. It has to go
+    /// before the window does: only a window that exists can let go of it.
+    pub(super) registration: RefCell<Option<DropRegistration>>,
+    pub(super) taker: RefCell<Option<Rc<dyn Drops>>>,
+    /// What the drag that is over the window carries.
+    pub(super) offer: RefCell<Option<Offer>>,
     pub(super) desk: Rc<dyn Desk>,
     pub(super) clock: Rc<dyn Clock>,
     pub(super) on_screen: Cell<bool>,
@@ -123,6 +132,15 @@ impl Core {
 
     fn observer(&self) -> Option<Rc<dyn Observer>> {
         self.observer.try_borrow().ok()?.clone()
+    }
+
+    /// Stops taking drags from other programs.
+    pub(super) fn refuse_drops(&self) {
+        let registration = match self.registration.try_borrow_mut() {
+            Ok(mut registration) => registration.take(),
+            Err(_) => None,
+        };
+        drop(registration);
     }
 
     /// What the controller wants done. Nothing while it is busy with an
@@ -319,7 +337,10 @@ impl Handler for Core {
                 self.activated(window, active);
                 return None;
             }
-            Message::Close => window::destroy(window),
+            Message::Close => {
+                self.refuse_drops();
+                window::destroy(window);
+            }
             Message::Destroyed => {
                 let _ = rawinput::stop_listening_to_mouse();
                 window::quit_loop(0);
