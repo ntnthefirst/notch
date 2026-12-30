@@ -904,4 +904,18 @@ texts! {
     /// Button on the tile of a call: brings the app of the call to the
     /// front.
     CallReturn => "Naar gesprek", "Back to call";
+    /// What a screen reader calls the small notch.
+    ReaderNotch => "Notch", "Notch";
+    /// What a screen reader calls the open panel.
+    ReaderPanel => "Notch-paneel", "Notch panel";
+    /// The kind of control a screen reader names after a switch.
+    ReaderSwitchKind => "schakelaar", "toggle switch";
+    /// What a screen reader says for a control that a page left without a
+    /// name. A page never should; silence would be worse.
+    ReaderButton => "Knop", "Button";
+    ReaderSwitch => "Schakelaar", "Switch";
+    ReaderSlider => "Schuifregelaar", "Slider";
+    ReaderTab => "Tabblad", "Tab";
+    ReaderItem => "Item", "Item";
+    ReaderField => "Tekstveld", "Text field";
 }

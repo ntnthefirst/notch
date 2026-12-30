@@ -3,6 +3,7 @@
 //! Pure logic (parsing, layout, geometry) lives apart from the Windows calls
 //! in [`platform`], so it can be tested without a window.
 
+pub mod accessibility;
 pub mod ai;
 pub mod app;
 pub mod appicons;
