@@ -20,6 +20,13 @@ mod tests;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemId(u64);
 
+impl ItemId {
+    /// The id as a number, to name what stands for the file on screen.
+    pub const fn number(self) -> u64 {
+        self.0
+    }
+}
+
 /// What the disk says about a path that exists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Facts {
@@ -283,6 +290,11 @@ impl Shelf {
     /// files stay behind, and a drag with nothing in it does not start.
     pub fn drag(&mut self, id: ItemId) -> Option<DragSet> {
         self.selection.drag_started();
+        self.along(id)
+    }
+
+    /// What would go along with a drag that starts on the file `id`.
+    pub fn along(&self, id: ItemId) -> Option<DragSet> {
         if self.get(id)?.missing {
             return None;
         }
@@ -296,6 +308,11 @@ impl Shelf {
     /// A drag of everything on the shelf that is still there.
     pub fn drag_all(&mut self) -> Option<DragSet> {
         self.selection.drag_started();
+        self.all_along()
+    }
+
+    /// What would go along with a drag of everything.
+    pub fn all_along(&self) -> Option<DragSet> {
         let lead = self.items.iter().find(|item| !item.missing)?.id;
         self.drag_set(lead, |_| true)
     }
