@@ -13,10 +13,10 @@ use crate::dev::offscreen::Offscreen;
 use crate::geometry::Rect;
 use crate::pages::layout::page_area;
 use crate::pages::page::group_id;
-use crate::pages::{Host, PageId, title};
+use crate::pages::{Host, Input, PageId, title};
 use crate::strings::Lang;
 use crate::theme::kit::CHIP;
-use crate::ui::{Element, Frame, Role};
+use crate::ui::{Element, Frame, Id, Role};
 
 /// A state of a page: what a failure calls it, and how the world is.
 pub type State = (&'static str, fn(Lang) -> World);
@@ -31,6 +31,12 @@ const SLACK: f32 = 1.0;
 /// Draws `page` in each of `states` at every scale and text size and in
 /// both languages, and checks each frame.
 pub fn review(page: PageId, states: &[State]) {
+    review_after(page, states, &[]);
+}
+
+/// The same for what a page shows after each of `clicks` in turn: a form
+/// or a list it opens itself.
+pub fn review_after(page: PageId, states: &[State], clicks: &[Id]) {
     let offscreen = Offscreen::new().unwrap();
     for (state, world) in states {
         for lang in Lang::ALL {
@@ -41,6 +47,12 @@ pub fn review(page: PageId, states: &[State]) {
                     let mut bench = Bench::with_host(&offscreen, world(lang), host, scale);
                     bench.host.open(Some(page));
                     bench.settle();
+                    for click in clicks {
+                        bench.click(*click);
+                        // The pointer moves off, so no tooltip stays.
+                        bench.act(Input::Leave);
+                        bench.settle();
+                    }
                     let at = format!("{state}, {lang:?}, text {text}, scale {scale}");
                     check(&bench, page, lang, &at);
                 }
@@ -155,7 +167,6 @@ fn overlap(one: &Element, other: &Element) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::Id;
 
     const AREA: Rect = Rect::new(0.0, 0.0, 200.0, 100.0);
     const PAGE: PageId = PageId::Notes;
