@@ -64,17 +64,27 @@ break a check that passed sets it back to `unverified`.
 
 - Status: unverified
 - Needs: a dev build.
-- Appears: nothing yet, because the panel has no window at this stage. Once
-  it has one, this check shows the test panel at the top centre of the
-  screen, and this entry must say how long and how to close it.
+- Appears: nothing at first: the test panel starts hidden. It only shows,
+  as a small black notch at the top centre of the main screen, if you push
+  the mouse against that spot. It is gone again when the check ends.
 - Steps:
   1. Run:
      ```powershell
-     $run = Start-Process target\debug\notch.exe -Wait -PassThru `
+     $run = Start-Process target\debug\notch.exe -PassThru `
          -ArgumentList '--test-profile', 'target\manual\profile', '--allow-visible'
+     Start-Sleep -Seconds 3
+     $run.HasExited
+     ```
+  2. Close it, and read how it ended:
+     ```powershell
+     taskkill /PID $run.Id
+     $run.WaitForExit(5000)
      $run.ExitCode
      ```
-- Pass: the exit code is `0`.
+     If it is still running after that, end it with
+     `Stop-Process -Id $run.Id` and note that closing did not work.
+- Pass: step 1 prints `False` (it was not refused and keeps running), and
+  step 2 prints `True` and then `0`.
 
 ### The shell looks right on a real display
 
@@ -96,6 +106,161 @@ break a check that passed sets it back to `unverified`.
   small notch, grown.
 - Why by hand: the same images are judged in the background, but not on
   your display at your scaling, by your eyes.
+
+## Panel window
+
+Every check here runs the test panel on the visible desktop. Start it with
+the command below and close it afterwards with `taskkill /PID $run.Id`. It
+shows a black shape at the top centre of the main screen, only while a
+check asks for it. The shape is empty: pages come later.
+
+```powershell
+$run = Start-Process target\debug\notch.exe -PassThru `
+    -ArgumentList '--test-profile', 'target\manual\profile', '--allow-visible'
+```
+
+### A push against the top edge brings the notch out, a touch does not
+
+- Status: unverified
+- Needs: a dev build, and the test panel running as described above.
+- Appears: the small black notch, about 5 cm wide, at the top centre of
+  the main screen, for as long as the pointer stays near it.
+- Steps:
+  1. Move the pointer along the top edge of the screen, through the middle,
+     without stopping. Do the same a few times, also quickly.
+  2. Move the pointer to the middle of the top edge and keep pushing the
+     mouse upwards for a moment.
+  3. Move the pointer away and wait two seconds.
+  4. Move the pointer to the middle of the top edge, let go of the mouse
+     and wait two seconds.
+  5. Move the pointer away, wait, then click a browser tab or a title bar
+     button that lies under the middle of the top edge.
+- Pass: nothing shows in step 1. In step 2 the notch slides out at once;
+  it may go on to open, which the next check looks at. In step 3
+  everything slides back in. In step 4 it comes out after about a
+  second. In step 5 the click reaches the tab or button and no notch
+  appears while the pointer stays there.
+- Why by hand: the push is read from the mouse itself, which a test may
+  not move.
+
+### The panel opens under the pointer and leaves after it
+
+- Status: unverified
+- Needs: a dev build, and the test panel running as described above.
+- Appears: the notch, growing into a black panel about 19 cm wide and
+  5.5 cm high, until the pointer has been away from it for a second or two.
+- Steps:
+  1. Bring the notch out with a push and keep the pointer on it.
+  2. Move the pointer around inside the open panel, then out of it and
+     back in within a quarter of a second.
+  3. Move the pointer well away and watch.
+  4. Bring the notch out again and click it at once.
+- Pass: in step 1 the notch grows into the panel after a short rest, with
+  a soft landing and no jump. In step 2 it stays open. In step 3 it shrinks
+  to the notch, and a little later the notch slides away. In step 4 the
+  click opens it without waiting. The movement is smooth throughout, and
+  the edges of the shape are sharp at rest.
+- Why by hand: smoothness on a real display cannot be read from a hidden
+  desktop.
+
+### What lies beside the shell stays usable, and the keyboard stays put
+
+- Status: unverified
+- Needs: a dev build, the test panel running as described above, and a
+  text editor with some text, maximised on the main screen.
+- Appears: the notch and the open panel, as in the checks above.
+- Steps:
+  1. Type in the editor. While typing, bring the notch out with the mouse
+     and let the panel open.
+  2. With the panel open, click the editor right next to the panel, and
+     right below it.
+  3. With only the notch out, select text in the editor and drag the
+     selection across the screen just below the notch.
+  4. Press Alt+Tab and look at the taskbar.
+- Pass: the typing never stops landing in the editor. The clicks in step 2
+  place the text cursor in the editor. The drag in step 3 is not held up.
+  The panel is not in the Alt+Tab list and has no taskbar button.
+- Why by hand: which window has the keyboard on the real desktop may not
+  be touched by a test.
+
+### Dragging the notch up puts it away, a second start brings it back
+
+- Status: unverified
+- Needs: a dev build, and the test panel running as described above.
+- Appears: the notch, until it is dragged away, and again after step 3.
+- Steps:
+  1. Bring the notch out, press the mouse button on it and drag upwards.
+  2. Push against the top edge again and wait there for two seconds.
+  3. Start the app a second time with the same command as above, but with
+     `-Wait` in place of `-PassThru` and without `$run =`.
+- Pass: in step 1 the notch slides away. In step 2 nothing comes out. The
+  command in step 3 returns within a second or two, and the notch of the
+  first panel slides out by itself.
+- Why by hand: a drag with the real mouse.
+
+### The panel sits right on every screen layout
+
+- Status: unverified
+- Needs: a dev build, and the test panel running as described above. A
+  second monitor for step 3, if there is one.
+- Appears: the notch, each time it is brought out.
+- Steps:
+  1. Bring the notch out and check that it hangs exactly in the middle of
+     the top edge of the main screen, with nothing cut off.
+  2. In Settings, System, Display, change the scaling of the main screen to
+     another value and bring the notch out again. Change it back.
+  3. Make the other monitor the main one, or arrange it to the left of or
+     above this one, and bring the notch out on the main screen.
+  4. If the taskbar can be put at the top on this PC, do so and bring the
+     notch out.
+- Pass: after every change the notch is in the top middle of the main
+  screen at the right size, without restarting the app. With a taskbar at
+  the top it hangs below the taskbar.
+- Why by hand: real monitors and real scaling.
+
+### Hidden and idle it uses next to nothing
+
+- Status: unverified
+- Needs: a dev build, the test panel running as described above, and Task
+  Manager open on the Details tab with the columns CPU and Memory (private
+  working set).
+- Appears: nothing but Task Manager.
+- Steps:
+  1. Leave the mouse alone for a minute and watch the row of `notch.exe`.
+  2. Move the mouse around the screen for a minute, away from the top
+     edge, and watch again.
+- Pass: the CPU column stays at `00` in both steps, and the memory stays
+  well under 40 MB.
+- Why by hand: the hidden desktop gets no real mouse, so the cost of a
+  mouse in use was measured there with a made-up cursor only.
+
+### Swipes, the wheel and the middle button on the shell
+
+- Status: unverified
+- Needs: pages and media controls, which do not exist yet. The panel
+  already recognises a two-finger swipe, a tilt of the wheel, a turn of the
+  wheel and a middle click on the shell, and passes them on; nothing
+  listens yet.
+- Appears: to be written with the first page that reacts.
+- Steps: to be written then. They must cover a touchpad swipe and a wheel
+  tilt on the open panel (next and previous page), and on the small notch
+  a swipe (next and previous track), a turn of the wheel (volume) and a
+  middle click (mute).
+- Pass: to be written then.
+- Why by hand: real touchpad and wheel input.
+
+### A page that needs typing borrows the keyboard and gives it back
+
+- Status: unverified
+- Needs: a page with a text field, which does not exist yet. The panel has
+  the two calls for it, tested against a made-up desktop only.
+- Appears: to be written with that page.
+- Steps: to be written then. They must cover: typing in an editor, opening
+  the page and typing there, closing the panel, and typing on in the
+  editor without clicking it first.
+- Pass: to be written then.
+- Why by hand: which window has the keyboard on the real desktop may not
+  be touched by a test.
 
 ## To your phone
 
