@@ -2,8 +2,13 @@
 //! one is never started here. The script is in [`super::played`].
 
 use std::fs;
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc;
+use std::time::Instant;
 
+use super::driver::Event;
 use super::played::{Bench, Gate, LONG, PROCESS, Played, SHORT};
+use super::watch::Stage;
 use super::*;
 use crate::convert::sealed::testing::sealed_document;
 
@@ -45,6 +50,12 @@ fn documents_become_pdfs_beside_the_originals_program_by_program() {
     assert_eq!(fs::read_to_string(original).unwrap(), "the original b.xlsx");
     assert!(bench.room_is_empty());
     assert_eq!(task.reached(), 1.0);
+
+    // Office was given copies, never the files themselves.
+    let room = bench.scratch.path().join("room");
+    let opened = bench.played.opened();
+    assert_eq!(opened.len(), 4);
+    assert!(opened.iter().all(|path| path.starts_with(&room)));
 }
 
 #[test]
@@ -178,6 +189,7 @@ fn an_office_that_was_open_already_is_never_ended() {
     // away, nothing more is opened, and the program is let go.
     bench.played.open_gate(Gate::Answered);
     bench.played.wait_for("quit PowerPoint");
+    bench.wait_for_empty_room();
     assert_eq!(
         bench.played.log(),
         ["start PowerPoint", "convert hang.pptx", "quit PowerPoint"]
@@ -227,6 +239,7 @@ fn cancelling_an_office_that_does_not_come_back_ends_it() {
     });
     assert_eq!(outcome, Err(Stop::Cancelled));
     bench.played.wait_for("quit Excel");
+    bench.wait_for_empty_room();
     assert_eq!(
         bench.played.log(),
         [
@@ -239,30 +252,116 @@ fn cancelling_an_office_that_does_not_come_back_ends_it() {
     assert_eq!(bench.files(), ["hang.xlsx"]);
 }
 
+/// An Office of which every start hangs.
+fn stuck(process: Option<u32>) -> Arc<Played> {
+    let mut played = Played::new(process);
+    Arc::get_mut(&mut played).unwrap().hangs_at_start = true;
+    played
+}
+
+/// Runs a job on `a.docx` and cancels it once the program was started.
+fn cancelled_at_start(bench: &Bench) -> Result<Vec<PathBuf>, Stop> {
+    let engine = bench.engine(vec![bench.file("a.docx")], Wanted::Pdf);
+    let task = Task::alone();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            bench.played.wait_for("start Word");
+            task.cancel();
+        });
+        engine.run(&task)
+    })
+}
+
 #[test]
-fn a_start_that_was_reported_just_before_the_stop_is_not_missed() {
+fn an_office_that_hangs_while_it_starts_is_ended() {
+    let bench = Bench::new("office-stuck", stuck(Some(PROCESS))).impatient_to_start();
+    let outcome = bench.to_pdf(&["a.docx"]);
+    assert_eq!(outcome, Err(Stop::Failed(Text::ConvertOfficeBusy)));
+    let ended = format!("end Word {PROCESS}");
+    assert_eq!(bench.played.log(), ["start Word", &ended]);
+    assert_eq!(bench.files(), ["a.docx"]);
+    assert!(bench.room_is_empty());
+}
+
+#[test]
+fn joining_an_open_office_that_does_not_answer_ends_nothing() {
+    let bench = Bench::new("office-stuck-joined", stuck(None)).impatient_to_start();
+    let outcome = bench.to_pdf(&["a.pptx"]);
+    assert_eq!(outcome, Err(Stop::Failed(Text::ConvertOfficeBusy)));
+    assert_eq!(bench.played.log(), ["start PowerPoint"]);
+
+    // Once it answers it is let go, and nothing is opened in it.
+    bench.played.open_gate(Gate::Answered);
+    bench.played.wait_for("quit PowerPoint");
+    bench.wait_for_empty_room();
+    assert!(bench.played.opened().is_empty());
+}
+
+#[test]
+fn an_office_that_is_cancelled_while_it_starts_quits_once_it_runs() {
+    let bench = Bench::new("office-stuck-cancel", stuck(Some(PROCESS))).graceless();
+    assert_eq!(cancelled_at_start(&bench), Err(Stop::Cancelled));
+    assert_eq!(bench.played.log(), ["start Word"]);
+    bench.played.open_gate(Gate::Answered);
+    bench.played.wait_for("quit Word");
+    bench.wait_for_empty_room();
+    assert_eq!(bench.played.log(), ["start Word", "quit Word"]);
+}
+
+#[test]
+fn an_office_that_is_cancelled_and_never_starts_is_ended_later() {
+    let bench = Bench::new("office-stuck-left", stuck(Some(PROCESS)));
+    let bench = bench.graceless().impatient_to_start();
+    assert_eq!(cancelled_at_start(&bench), Err(Stop::Cancelled));
+    bench.played.wait_for(&format!("end Word {PROCESS}"));
+    bench.wait_for_empty_room();
+    assert_eq!(bench.files(), ["a.docx"]);
+}
+
+#[test]
+fn an_office_the_user_works_in_by_now_is_not_waited_for() {
+    let mut played = Played::new(Some(PROCESS));
+    Arc::get_mut(&mut played).unwrap().used = true;
+    let bench = Bench::new("office-used", played).impatient();
+    let started = Instant::now();
+    let outcome = bench.to_pdf(&["hang.docx"]);
+    assert_eq!(outcome, Err(Stop::Failed(Text::ConvertOfficeBusy)));
+    // The bench would give one that was ended all this time to go.
+    assert!(started.elapsed() < LONG);
+    bench.played.open_gate(Gate::Answered);
+    bench.played.wait_for("quit Word");
+    bench.wait_for_empty_room();
+}
+
+#[test]
+fn what_was_said_just_before_the_stop_is_not_missed() {
     // The driver had said all of this before the watch looked up and
     // stopped it. The program that hangs is still known as ours.
+    let bench = Bench::new("office-said", Played::new(Some(PROCESS)));
+    let job = bench.engine(Vec::new(), Wanted::Pdf);
     let (said, events) = mpsc::channel();
-    said.send(Event::Starting).unwrap();
-    said.send(Event::Started(Program::Excel, Some(PROCESS)))
+    let stopped = Arc::new(AtomicBool::new(true));
+    let mut watched = Watched::new(events, stopped, job.office, job.patience);
+    let started = |program, process| Event::Started(program, process);
+    said.send(Event::Starting(Program::Excel, Vec::new()))
         .unwrap();
+    said.send(started(Program::Excel, Some(PROCESS))).unwrap();
     said.send(Event::Converting(0)).unwrap();
-    let mut watched = Watched {
-        events,
-        stopped: Arc::new(AtomicBool::new(true)),
-        ours: None,
-    };
     assert!(!watched.finishes_within(Duration::ZERO));
-    assert_eq!(watched.ours, Some((Program::Excel, PROCESS)));
+    assert_eq!(watched.stage, Stage::Running(Program::Excel, Some(PROCESS)));
+
+    // So is one that is only just being started, with what ran before.
+    said.send(Event::Starting(Program::PowerPoint, vec![7]))
+        .unwrap();
+    assert!(!watched.finishes_within(Duration::ZERO));
+    let starting = Stage::Starting(Program::PowerPoint, vec![7]);
+    assert_eq!(watched.stage, starting);
 
     // A program that the user had open is nobody's to end.
-    said.send(Event::Starting).unwrap();
-    said.send(Event::Started(Program::PowerPoint, None))
-        .unwrap();
+    said.send(started(Program::PowerPoint, None)).unwrap();
     said.send(Event::Finished(Err(Stop::Cancelled))).unwrap();
     assert!(watched.finishes_within(Duration::ZERO));
-    assert_eq!(watched.ours, None);
+    assert_eq!(watched.stage, Stage::Running(Program::PowerPoint, None));
 }
 
 #[test]

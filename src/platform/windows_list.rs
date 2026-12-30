@@ -59,6 +59,16 @@ pub fn visible() -> Vec<OpenWindow> {
         .collect()
 }
 
+/// Whether a process shows a window of this class.
+pub fn shows(process: u32, window_class: &str) -> bool {
+    handles().into_iter().any(|handle| {
+        // SAFETY: the call accepts any value and reports a handle that is
+        // no longer a window as not visible.
+        let visible = unsafe { IsWindowVisible(handle) }.as_bool();
+        visible && process_of(handle) == Some(process) && class(handle) == window_class
+    })
+}
+
 fn handles() -> Vec<HWND> {
     let mut handles: Vec<HWND> = Vec::new();
     let list: *mut Vec<HWND> = &mut handles;

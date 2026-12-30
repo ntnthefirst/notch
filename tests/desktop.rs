@@ -9,13 +9,14 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::thread;
 
 use notch::dev::desktop::{self, IsolatedDesktop};
+use notch::platform::windows_list;
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowW, HMENU,
     IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterClassW,
-    SendMessageW, UnregisterClassW, WM_APP, WM_QUIT, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_POPUP,
+    SW_SHOWNOACTIVATE, SendMessageW, ShowWindow, UnregisterClassW, WM_APP, WM_QUIT, WNDCLASSW,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use windows::core::{HSTRING, PCWSTR};
 
@@ -269,4 +270,28 @@ fn windows_are_gone_when_the_work_is_done() {
     assert!(seen_while_alive);
     let seen_afterwards = isolated.run(|| sees_window(&class)).unwrap();
     assert!(!seen_afterwards);
+}
+
+#[test]
+fn a_process_shows_a_window_once_it_is_visible() {
+    let isolated = IsolatedDesktop::create().unwrap();
+    let class = unique_class("shows");
+    let harness_name = isolated.name().to_owned();
+    isolated
+        .run(|| {
+            // The window below is made visible, so this may never run on
+            // the desktop of the user.
+            let here = desktop::current_thread_desktop_name().unwrap();
+            assert_eq!(here, harness_name);
+
+            let own = std::process::id();
+            let probe = Probe::create(&class);
+            assert!(!windows_list::shows(own, &class));
+            // SAFETY: the window is alive and belongs to this thread.
+            let _ = unsafe { ShowWindow(probe.window, SW_SHOWNOACTIVATE) };
+            assert!(windows_list::shows(own, &class));
+            assert!(!windows_list::shows(own, "OpusApp"));
+            assert!(!windows_list::shows(u32::MAX, &class));
+        })
+        .unwrap();
 }

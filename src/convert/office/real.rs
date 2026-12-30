@@ -10,19 +10,24 @@ use crate::platform::office::{self, Instance, Trouble};
 pub struct Installed;
 
 impl Office for Installed {
-    fn start(&self, program: Program) -> Result<Box<dyn Session>, Fault> {
+    fn running(&self, program: Program) -> Vec<u32> {
+        office::running(program)
+    }
+
+    fn start(&self, program: Program, before: &[u32]) -> Result<Box<dyn Session>, Fault> {
         // Calls into Office wait for it without handling messages, which
         // is what a thread without windows should do.
         let apartment = Apartment::enter(Threading::Multi).map_err(|_| Fault::Failed)?;
-        let instance = Instance::start(program).map_err(|error| fault(office::trouble(&error)))?;
+        let instance = Instance::start(program, before);
+        let instance = instance.map_err(|error| fault(office::trouble(&error)))?;
         Ok(Box::new(Running {
             instance,
             _apartment: apartment,
         }))
     }
 
-    fn end(&self, program: Program, process: u32) {
-        office::end(program, process);
+    fn end(&self, program: Program, process: u32) -> bool {
+        office::end(program, process)
     }
 }
 
