@@ -3,19 +3,18 @@
 
 use std::slice;
 
-use windows::Win32::Foundation::{
-    CloseHandle, E_NOTIMPL, HANDLE, WAIT_EVENT, WAIT_FAILED, WAIT_OBJECT_0, WAIT_TIMEOUT,
-};
+use windows::Win32::Foundation::{E_NOTIMPL, WAIT_EVENT, WAIT_FAILED, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows::Win32::Media::Audio::{
     AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
     AUDCLNT_STREAMFLAGS_LOOPBACK, IAudioCaptureClient, IAudioClient, IMMDeviceEnumerator,
     MMDeviceEnumerator, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eConsole, eRender,
 };
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree};
-use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects};
+use windows::Win32::System::Threading::WaitForMultipleObjects;
 use windows::core::{Error, GUID, Result};
 
 use crate::media::{PcmFormat, SampleFormat, Waveform};
+use crate::platform::event::Event;
 use crate::theme::media::WAVE_BUFFER_MS;
 
 /// Windows counts stream time in steps of 100 nanoseconds.
@@ -34,37 +33,6 @@ const EXTENSION_BYTES: u16 = 22;
 const SUBTYPE_PCM: GUID = GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
 /// `KSDATAFORMAT_SUBTYPE_IEEE_FLOAT`.
 const SUBTYPE_FLOAT: GUID = GUID::from_u128(0x00000003_0000_0010_8000_00aa00389b71);
-
-/// A Windows event: something a thread can sleep on until another thread
-/// or Windows itself sets it. It resets itself when a sleeper wakes.
-pub(super) struct Event(HANDLE);
-
-// SAFETY: an event handle is a number the kernel hands out. Setting it
-// and waiting on it are allowed from any thread at any time.
-unsafe impl Send for Event {}
-// SAFETY: as above; the kernel does the locking.
-unsafe impl Sync for Event {}
-
-impl Event {
-    pub(super) fn new() -> Result<Self> {
-        // SAFETY: no attributes and no name, so no pointers are passed.
-        // The handle is closed in Drop.
-        unsafe { CreateEventW(None, false, false, None) }.map(Self)
-    }
-
-    pub(super) fn set(&self) {
-        // SAFETY: the handle is open for as long as `self` lives.
-        // Setting an open event does not fail in a way worth handling.
-        let _ = unsafe { SetEvent(self.0) };
-    }
-}
-
-impl Drop for Event {
-    fn drop(&mut self) {
-        // SAFETY: the handle came from CreateEventW and is closed once.
-        let _ = unsafe { CloseHandle(self.0) };
-    }
-}
 
 /// Why a wait ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +76,7 @@ impl Stream {
                 mix.0,
                 None,
             )?;
-            client.SetEventHandle(sound.0)?;
+            client.SetEventHandle(sound.raw())?;
             let capture = client.GetService()?;
             client.Start()?;
             Ok(Self {
@@ -126,8 +94,9 @@ impl Stream {
 
     /// Sleeps until there is sound, `stop` is set, or the time is up.
     pub(super) fn wait(&self, stop: &Event, timeout_ms: u32) -> Result<Woken> {
+        let handles = [stop.raw(), self.sound.raw()];
         // SAFETY: both handles are open for the length of the call.
-        let woken = unsafe { WaitForMultipleObjects(&[stop.0, self.sound.0], false, timeout_ms) };
+        let woken = unsafe { WaitForMultipleObjects(&handles, false, timeout_ms) };
         woken_by(woken)
     }
 
@@ -374,15 +343,16 @@ mod tests {
         let stop = Event::new().unwrap();
         let other = Event::new().unwrap();
         let wait = |ms| {
+            let handles = [stop.raw(), other.raw()];
             // SAFETY: both handles are open for the length of the call.
-            woken_by(unsafe { WaitForMultipleObjects(&[stop.0, other.0], false, ms) }).unwrap()
+            woken_by(unsafe { WaitForMultipleObjects(&handles, false, ms) }).unwrap()
         };
         assert_eq!(wait(0), Woken::Timeout);
-        other.set();
+        other.set().unwrap();
         assert_eq!(wait(0), Woken::Sound);
         assert_eq!(wait(0), Woken::Timeout);
-        stop.set();
-        other.set();
+        stop.set().unwrap();
+        other.set().unwrap();
         // Stopping wins over sound that is waiting.
         assert_eq!(wait(0), Woken::Stop);
     }

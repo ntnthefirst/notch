@@ -16,6 +16,7 @@ use windows::core::{Error, Result};
 
 use crate::media::Waveform;
 use crate::platform::com::{Apartment, Threading};
+use crate::platform::event::Event;
 use crate::theme::clock::SECOND_MS;
 use crate::theme::media::WAVE_FRAME_MS;
 
@@ -23,7 +24,7 @@ mod stream;
 #[cfg(test)]
 mod tests;
 
-use stream::{Event, Stream, Woken};
+use stream::{Stream, Woken};
 
 /// What a capture tells its owner.
 #[derive(Debug)]
@@ -74,7 +75,8 @@ impl Loopback {
 
 impl Drop for Loopback {
     fn drop(&mut self) {
-        self.stop.set();
+        // Setting an open event does not fail in a way worth handling.
+        let _ = self.stop.set();
         if let Some(thread) = self.thread.take() {
             // A thread that panicked has nothing left to clean up.
             let _ = thread.join();
