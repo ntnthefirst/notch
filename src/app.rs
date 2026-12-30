@@ -6,6 +6,7 @@ pub mod calls;
 pub mod clipboard;
 pub mod focus;
 pub mod media;
+pub mod notes;
 pub mod notifications;
 pub mod requests;
 pub mod running;

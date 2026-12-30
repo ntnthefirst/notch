@@ -2672,3 +2672,38 @@ Run these together with the checks under "Clipboard" above.
   - Step 2: the line is inserted where it is dropped.
   - Step 3: the folder gets copies, and the originals stay where they are.
 - Why by hand: a real drag takes hold of the mouse.
+
+## The notes page
+
+### Writing, ticking and leaving
+- Appears: the panel.
+- Steps:
+  1. Open the notes and type at once, without clicking. Type `- melk`,
+     Enter, `brood`, Enter, Enter.
+  2. Click a box, then click beside the words of that line. Press
+     Ctrl+Enter.
+  3. Close the panel straight after typing, quit Notch from the tray,
+     start it again and open the notes.
+- Pass:
+  - Step 1: the letters are in the note; the lines get boxes and the empty
+    one ends the list.
+  - Step 2: the box ticks and nothing is selected; beside the words the
+    caret lands there; Ctrl+Enter ticks the line of the caret.
+  - Step 3: the same note is open with everything in it.
+- Why by hand: tests send these as window input to a copy of the page, not
+  through a real keyboard, and do not restart the program.
+
+### Text from another program, and an input method
+- Appears: the panel, a browser or an editor.
+- Steps:
+  1. Select a paragraph in the other program and drag it onto the panel.
+  2. Drag a file onto the panel while the notes show.
+  3. Switch to an input method with composition (Japanese, or the Windows
+     emoji panel) and type in a note.
+- Pass:
+  - Step 1: the page says it makes a new note, and it does, with that text.
+  - Step 2: the tray takes the file; no note appears.
+  - Step 3: what is being composed shows underlined at the caret and ends
+    up in the note.
+- Why by hand: a real drag and a real input method need the visible
+  desktop.
