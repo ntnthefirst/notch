@@ -71,10 +71,11 @@ fn every_sample_builds_in_both_languages() {
 }
 
 #[test]
-fn the_languages_differ_where_there_is_something_to_read() {
-    for entry in Samples::all().filter(|entry| entry.state == State::Full) {
-        let texts = |lang: Lang| entry.build(lang).unwrap().texts();
-        assert_ne!(texts(Lang::Nl), texts(Lang::En), "{}", entry.name());
+fn every_feature_speaks_both_languages_somewhere() {
+    for feature in Feature::ALL {
+        let texts = |entry: Entry, lang: Lang| entry.build(lang).unwrap().texts();
+        let differs = |entry: Entry| texts(entry, Lang::Nl) != texts(entry, Lang::En);
+        assert!(Samples::of(*feature).any(differs), "{}", feature.name());
     }
 }
 

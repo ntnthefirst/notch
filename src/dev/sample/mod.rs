@@ -18,15 +18,20 @@ pub mod pictures;
 
 // One module per feature, each also listed in `features!` below. They are
 // declared here because rustfmt does not read a module a macro declares.
+pub mod ai;
 pub mod calendar;
 pub mod calls;
 pub mod clipboard;
 pub mod convert;
+pub mod focus;
 pub mod media;
 pub mod notes;
 pub mod notifications;
 pub mod phone;
+pub mod settings;
 pub mod shelf;
+pub mod smart;
+pub mod system;
 pub mod widgets;
 
 #[cfg(test)]
@@ -177,6 +182,11 @@ features! {
     Convert => convert,
     Phone => phone,
     Widgets => widgets,
+    Ai => ai,
+    Focus => focus,
+    System => system,
+    Smart => smart,
+    Settings => settings,
 }
 
 impl Content for Sample {
