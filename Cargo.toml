@@ -47,7 +47,7 @@ required-features = ["dev"]
 
 [[test]]
 name = "panel"
-path = "tests/panel.rs"
+path = "tests/panel/main.rs"
 required-features = ["dev"]
 
 [[test]]
