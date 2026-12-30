@@ -4,6 +4,7 @@
 //! the host for what is on it.
 
 mod book;
+mod drag;
 mod draw;
 mod focus;
 mod input;
@@ -26,6 +27,7 @@ use crate::render::Result;
 use crate::settings::pages::Pages as PageSettings;
 use crate::ui::Kit;
 use book::Book;
+use drag::Pull;
 use focus::Memory;
 use strip::Strip;
 use wheel::Swipe;
@@ -62,6 +64,8 @@ pub struct Host {
     /// The window lost the keyboard to another app, and the user has not
     /// touched the panel since: it is not asked back.
     blurred: bool,
+    /// A press that may pull at something on the page.
+    pull: Pull,
     /// Whom the turning of the wheel that is going on belongs to.
     swipe: Swipe,
 }
@@ -89,6 +93,7 @@ impl Host {
             focus: Memory::default(),
             shift: false,
             blurred: false,
+            pull: Pull::default(),
             swipe: Swipe::default(),
         })
     }

@@ -4,6 +4,7 @@ use super::context::Context;
 use super::effect::Reply;
 use super::input::Loose;
 use super::shared::Place;
+use crate::geometry::Point;
 use crate::icons::Icon;
 use crate::render::Result;
 use crate::strings::Text;
@@ -112,6 +113,19 @@ impl Wants {
     }
 }
 
+/// The mouse pulls something on a page from left to right, or back.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Drag {
+    /// A press that began here has gone sideways, wherever it began. The
+    /// page says whether there is something to pull.
+    Begin { from: Point },
+    /// It has gone this far to the right since.
+    Move { by: f32 },
+    /// The button came up while it went this fast to the right, in DIPs
+    /// per second.
+    End { velocity: f32 },
+}
+
 /// One page of the open panel.
 ///
 /// A page is drawn anew for every frame from the models it is lent, and
@@ -138,6 +152,14 @@ pub trait Page {
     /// closes the panel on Escape.
     fn loose(&mut self, input: Loose, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
         let _ = (input, cx, reply);
+        false
+    }
+
+    /// The mouse pulls at the page. Returns whether there is something to
+    /// pull where it began; if not, the press may become a swipe that
+    /// turns the page.
+    fn drag(&mut self, drag: Drag, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
+        let _ = (drag, cx, reply);
         false
     }
 

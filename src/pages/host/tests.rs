@@ -16,7 +16,7 @@ use crate::panel::{MediaIntent, PageIntent};
 use crate::strings::Lang;
 use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Id, Key, Stroke};
-use probe::{CLOSE, FIELD, HOME_LINK, SHELF as PROBES};
+use probe::{CLOSE, FIELD, HOME_LINK, ROW_BOTTOM, SHELF as PROBES};
 
 /// A panel with the home page and two probes, open on `page`.
 fn open(offscreen: &Offscreen, page: PageId) -> Bench<'_> {
@@ -110,6 +110,34 @@ fn a_swipe_on_the_page_turns_it_and_a_short_one_does_not() {
     assert_eq!(bench.host.current(), Some(PageId::Notes));
     drag(&mut bench, 500.0);
     assert_eq!(bench.host.current(), Some(PageId::Calendar));
+}
+
+#[test]
+fn a_page_can_be_pulled_at_and_the_control_under_the_press_lets_go() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = open(&offscreen, PageId::Calendar);
+    let from = bench.element(HOME_LINK).rect.center();
+    assert!(from.y < ROW_BOTTOM);
+    bench.act(Input::Down {
+        at: from,
+        shift: false,
+    });
+    let at = |x: f32| Point::new(from.x + x, from.y);
+    assert!(bench.act(Input::Move(at(4.0))).is_empty());
+    assert!(bench.act(Input::Move(at(20.0))).is_empty());
+    // From where it began to pull it follows the pointer one to one.
+    bench.world.wait(0.1);
+    let told = bench.act(Input::Move(at(70.0)));
+    assert_eq!(told, [Effect::SetVolume(50.0)]);
+    // It is thrown at the speed of the pointer, and nothing is clicked.
+    let thrown = bench.act(Input::Up(at(70.0)));
+    assert!(matches!(thrown[..], [Effect::SetVolume(speed)] if (speed - 500.0).abs() < 1.0));
+    bench.settle();
+    assert_eq!(bench.host.current(), Some(PageId::Calendar));
+    // The next press is a click again.
+    bench.click(HOME_LINK);
+    bench.settle();
+    assert_eq!(bench.host.current(), Some(PageId::Home));
 }
 
 #[test]

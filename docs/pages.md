@@ -70,6 +70,7 @@ impl Page for Notes {
 | `draw` | Every frame the page is on screen | Draw in `place.area()`. Something that changes by itself asks for its next frame: `ui.wake_at(cx.next_tick(MINUTE_MS))`, `ui.wake_at(cx.next_day())`, `ui.animate()` while it moves |
 | `act` | The user used an element the page drew | `Activate(id)`, `Adjust { id, value, done }`, `Point { id, pointed }` |
 | `loose` | A key, typed text or the wheel that no element took | Return `true` when the page used it |
+| `drag` | A press goes sideways, wherever it began | Return `true` at `Begin` when there is something to pull there, such as a strip that scrolls; then `Move` and `End` follow, and the control under the press lets go. Otherwise it may become a swipe that turns the page |
 | `shown`, `hidden` | The page comes on screen and leaves it | `shown` takes from the models what the view starts with; `hidden` lets go of everything large |
 | `first_focus` | The page opens | The field to type in at once, if that is what the page is for |
 | `wants` | After every frame | What the app keeps going only while the page shows |

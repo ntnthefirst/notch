@@ -31,6 +31,6 @@ pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
 pub use effect::{Copied, Effect, Link, Reply};
 pub use host::{Between, Host};
 pub use input::{Input, Loose, Wheel};
-pub use page::{Page, PageId, Want, Wants, icon, title};
+pub use page::{Drag, Page, PageId, Want, Wants, icon, title};
 pub use shared::{ARTWORK, Place, SharedId};
 pub use typing::{TextEdit, Typing};

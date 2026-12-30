@@ -2,11 +2,12 @@
 //! to, and the swipe that moves it. Pure: the time comes in with every
 //! call.
 
+use super::drag::{Speed, Way};
 use crate::geometry::Point;
 use crate::media::gestures::{Action as Swiped, Gestures};
 use crate::motion::{Animated, Pace, PageDrag, Pages};
 use crate::theme::motion::PAGE;
-use crate::theme::pages::{SLIDE_REST, SWIPE_DOMINANCE, SWIPE_SLOP, SWIPE_SPEED_WINDOW};
+use crate::theme::pages::SLIDE_REST;
 
 /// A press on the open panel beside every control. It may turn into a
 /// swipe.
@@ -15,10 +16,7 @@ struct Press {
     start: Point,
     /// Set once the press has become a swipe.
     drag: Option<PageDrag>,
-    /// Where the pointer was a moment ago and where it is now, each with
-    /// its time: what the speed of the swipe is measured between.
-    earlier: (f64, f32),
-    latest: (f64, f32),
+    speed: Speed,
 }
 
 /// What a move of the pointer meant to the strip.
@@ -134,9 +132,13 @@ impl Strip {
         self.press = Some(Press {
             start: at,
             drag: None,
-            earlier: (now, at.x),
-            latest: (now, at.x),
+            speed: Speed::new(at.x, now),
         });
+    }
+
+    /// The press turned out to be something else.
+    pub(super) const fn forget_press(&mut self) {
+        self.press = None;
     }
 
     /// The pointer moved. Once it has gone far enough sideways the press
@@ -145,26 +147,22 @@ impl Strip {
         let Some(press) = self.press.as_mut() else {
             return Moved::Passed;
         };
-        let (dx, dy) = (at.x - press.start.x, at.y - press.start.y);
         if press.drag.is_none() {
-            if dy.abs() >= SWIPE_SLOP && dy.abs() > dx.abs() {
-                // Up or down is something else: dragging the panel away.
-                self.press = None;
-                return Moved::Passed;
-            }
-            if dx.abs() < SWIPE_SLOP || dx.abs() < dy.abs() * SWIPE_DOMINANCE {
-                return Moved::Passed;
+            match Way::of(press.start, at) {
+                Way::Undecided => return Moved::Passed,
+                Way::Across => {
+                    self.press = None;
+                    return Moved::Passed;
+                }
+                Way::Sideways => {}
             }
             let from = self.position.sample(now).value;
             press.drag = Some(PageDrag::begin(self.pages, from));
             // The strip starts where the pointer is now, not a slop back.
             press.start = at;
-            press.earlier = (now, at.x);
+            press.speed = Speed::new(at.x, now);
         }
-        if now - press.latest.0 >= SWIPE_SPEED_WINDOW {
-            press.earlier = press.latest;
-        }
-        press.latest = (now, at.x);
+        press.speed.follow(at.x, now);
         if let Some(drag) = press.drag {
             self.position.set(drag.position(at.x - press.start.x));
         }
@@ -180,15 +178,8 @@ impl Strip {
         let Some(drag) = press.drag else {
             return false;
         };
-        let translation = press.latest.1 - press.start.x;
-        let span = press.latest.0 - press.earlier.0;
-        // A pointer that rested before it let go throws nothing.
-        let fresh = now - press.latest.0 < SWIPE_SPEED_WINDOW;
-        let velocity = if span > 0.0 && fresh {
-            (press.latest.1 - press.earlier.1) / span as f32
-        } else {
-            0.0
-        };
+        let translation = press.speed.x() - press.start.x;
+        let velocity = press.speed.at_release(now);
         let release = drag.release(translation, velocity);
         self.current = release.page;
         self.position.set(release.position);

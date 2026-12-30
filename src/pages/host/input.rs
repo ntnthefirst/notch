@@ -4,13 +4,14 @@
 use super::super::context::Context;
 use super::super::effect::{Effect, Reply};
 use super::super::input::{Input, Loose, Wheel};
-use super::super::page::{Page, PageId};
+use super::super::page::{Drag, Page, PageId};
+use super::drag::Pulled;
 use super::keyboard::By;
 use super::strip::Moved;
 use super::wheel::Owner;
 use super::{Face, Host, focus, switcher};
 use crate::geometry::Point;
-use crate::ui::{Action, Event, Key, Stroke};
+use crate::ui::{Action, Event, Key, Role, Stroke};
 
 impl Host {
     /// Takes in what the user did, and returns what the app has to do
@@ -55,20 +56,24 @@ impl Host {
         let now = cx.env.now;
         match input {
             Input::Move(at) => self.moved(at, cx, effects),
-            Input::Down { at, .. } => match self.kit.handle(Event::Down(at), now) {
-                // A press beside every control may become a swipe.
-                Action::Unused => self.strip.pressed(at, now),
-                action => self.dispatch(action, cx, effects),
-            },
+            Input::Down { at, .. } => {
+                let action = self.kit.handle(Event::Down(at), now);
+                self.press(at);
+                match action {
+                    // A press beside every control may become a swipe.
+                    Action::Unused => self.strip.pressed(at, now),
+                    action => self.dispatch(action, cx, effects),
+                }
+            }
             Input::Up(at) => {
-                if self.let_go(cx) {
+                if self.let_go(cx, effects) {
                     self.kit.handle(Event::Move(at), now);
                 } else {
                     self.event(Event::Up(at), cx, effects);
                 }
             }
             Input::Leave => {
-                self.let_go(cx);
+                self.let_go(cx, effects);
                 self.event(Event::Leave, cx, effects);
             }
             Input::Wheel(wheel) => self.wheel(wheel, cx, effects),
@@ -88,7 +93,54 @@ impl Host {
         self.dispatch(action, cx, effects);
     }
 
+    /// A press may turn out to pull at something on the page, unless it
+    /// is on a control that follows the pointer itself.
+    fn press(&mut self, at: Point) {
+        let frame = self.kit.frame();
+        let held = self.kit.interaction().pressed();
+        let follows = held
+            .and_then(|id| frame.get(id))
+            .is_some_and(|held| matches!(held.role, Role::Slider | Role::TextField));
+        if follows {
+            self.pull.forget();
+        } else {
+            self.pull.pressed(at);
+        }
+    }
+
+    /// Hands a movement of the mouse to what it pulls at. Returns whether
+    /// there is such a thing.
+    fn pulled(&mut self, at: Point, cx: &Context<'_>, effects: &mut Vec<Effect>) -> bool {
+        let now = cx.env.now;
+        match self.pull.moved(at, now) {
+            Pulled::Nothing => false,
+            Pulled::By(by) => self.drag(Drag::Move { by }, cx, effects),
+            Pulled::Begins(from) => {
+                if !self.drag(Drag::Begin { from }, cx, effects) {
+                    return false;
+                }
+                // The control under it lets go: it will not be clicked,
+                // and nothing is under the pointer while it pulls.
+                self.pull.hold(at, now);
+                self.strip.forget_press();
+                self.kit.handle(Event::Blur, now);
+                self.kit.handle(Event::Leave, now);
+                true
+            }
+        }
+    }
+
+    fn drag(&mut self, drag: Drag, cx: &Context<'_>, effects: &mut Vec<Effect>) -> bool {
+        let Some(open) = self.current() else {
+            return false;
+        };
+        self.ask(open, cx, effects, |page, reply| page.drag(drag, cx, reply))
+    }
+
     fn moved(&mut self, at: Point, cx: &Context<'_>, effects: &mut Vec<Effect>) {
+        if self.pulled(at, cx, effects) {
+            return;
+        }
         let swiping = self.strip.is_swiping();
         if self.strip.moved(at, cx.env.now) == Moved::Passed {
             self.event(Event::Move(at), cx, effects);
@@ -99,8 +151,12 @@ impl Host {
         }
     }
 
-    /// The press on the strip is over. Returns whether it was a swipe.
-    fn let_go(&mut self, cx: &Context<'_>) -> bool {
+    /// The press is over. Returns whether it was a swipe or a pull.
+    fn let_go(&mut self, cx: &Context<'_>, effects: &mut Vec<Effect>) -> bool {
+        if let Some(velocity) = self.pull.released(cx.env.now) {
+            self.drag(Drag::End { velocity }, cx, effects);
+            return true;
+        }
         let from = self.current();
         let swiped = self.strip.released(cx.env.now, cx.env.pace);
         if swiped {

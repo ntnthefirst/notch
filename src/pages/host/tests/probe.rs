@@ -1,11 +1,11 @@
-//! A page for the tests of the host: two buttons, a text field, and a
-//! list that takes the wheel until it is at its end.
+//! A page for the tests of the host: two buttons, a text field, a list
+//! that takes the wheel until it is at its end, and a row to pull at.
 
 use crate::edit::{Editor, Mode};
 use crate::pages::home::Home;
 use crate::pages::host::Factory;
 use crate::pages::scenes::bench::Bench;
-use crate::pages::{Context, Effect, Loose, Page, PageId, Place, Reply, Want, Wants};
+use crate::pages::{Context, Drag, Effect, Loose, Page, PageId, Place, Reply, Want, Wants};
 use crate::render::Result;
 use crate::theme::kit::{CONTROL, SPACE};
 use crate::ui::{Action, Button, Field, Id, Ui, Value};
@@ -14,6 +14,9 @@ const PROBE: Id = Id::new("probe");
 pub(super) const HOME_LINK: Id = PROBE.child("home");
 pub(super) const CLOSE: Id = PROBE.child("close");
 pub(super) const FIELD: Id = PROBE.child("field");
+
+/// The row to pull at ends here, in the panel.
+pub(super) const ROW_BOTTOM: f32 = 100.0;
 
 /// How many turns of the wheel the list takes before it is at its end.
 const TURNS: u32 = 8;
@@ -89,6 +92,17 @@ impl Page for Probe {
             }
             _ => false,
         }
+    }
+
+    /// Says what it was told as a volume.
+    fn drag(&mut self, drag: Drag, _cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
+        let told = match drag {
+            Drag::Begin { from } => return from.y < ROW_BOTTOM,
+            Drag::Move { by } => by,
+            Drag::End { velocity } => velocity,
+        };
+        reply.ask(Effect::SetVolume(told));
+        true
     }
 
     fn first_focus(&self) -> Option<Id> {
