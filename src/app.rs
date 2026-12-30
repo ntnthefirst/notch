@@ -8,6 +8,7 @@ use crate::ai::hook;
 use crate::cli::{self, Command, Invocation};
 #[cfg(feature = "dev")]
 use crate::dev;
+use crate::handover;
 use crate::mcp;
 use crate::platform::{folders, instance, locale};
 #[cfg(feature = "dev")]
@@ -24,6 +25,8 @@ pub enum Failure {
     Usage(cli::CliError),
     /// A Windows call the app cannot run without has failed.
     Start(windows::core::Error),
+    /// Files could not be handed to the running panel.
+    Handover(handover::Failure),
     /// A dev command could not finish its job.
     #[cfg(feature = "dev")]
     Dev(std::io::Error),
@@ -40,6 +43,7 @@ impl Failure {
             Self::Start(error) => {
                 format!("{} ({:#010x})", Text::StartFailed.get(lang), error.code().0)
             }
+            Self::Handover(failure) => failure.text().get(lang).to_owned(),
             // Dev tooling speaks English only: it never reaches a user.
             #[cfg(feature = "dev")]
             Self::Dev(error) => format!("{}: {error}", dev::COMMAND_FAILED),
@@ -52,6 +56,7 @@ impl Failure {
         match self {
             Self::Usage(_) => ExitCode::from(EXIT_USAGE),
             Self::Start(_) => ExitCode::FAILURE,
+            Self::Handover(failure) => ExitCode::from(failure.exit_code()),
             #[cfg(feature = "dev")]
             Self::Dev(_) => ExitCode::FAILURE,
             #[cfg(feature = "dev")]
@@ -112,6 +117,13 @@ fn run(invocation: Invocation) -> Result<(), Failure> {
             hook::run(&profile, event, payload);
             Ok(())
         }
+        // `handover::Failure::NoPanel` comes back when no panel runs, and
+        // nothing was handed over then. This is where a helper would start
+        // the panel and call again, once it may do that. Until then it
+        // says so in one sentence and leaves with a code of its own.
+        Command::Files { action, files } => {
+            handover::run(&profile, action, &files).map_err(Failure::Handover)
+        }
         #[cfg(feature = "dev")]
         Command::Dev(command) => dev::run(&command, &profile).map_err(Failure::Dev),
     }
@@ -150,6 +162,19 @@ mod tests {
     fn a_refused_test_profile_says_why_in_english_whatever_the_language() {
         assert_eq!(Failure::Refused.sentence(Lang::Nl), dev::guard::REFUSAL);
         assert_eq!(Failure::Refused.sentence(Lang::En), dev::guard::REFUSAL);
+    }
+
+    #[test]
+    fn a_helper_without_a_panel_says_so_in_one_sentence() {
+        let failure = Failure::Handover(handover::Failure::NoPanel);
+        assert_eq!(
+            failure.sentence(Lang::Nl),
+            "Notch draait niet, start het eerst."
+        );
+        assert_eq!(
+            failure.sentence(Lang::En),
+            "Notch is not running, start it first."
+        );
     }
 
     #[test]

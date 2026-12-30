@@ -5,7 +5,12 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use crate::ai::hook::HookEvent;
+use crate::shelf::targets::Target;
 use crate::strings::{Lang, Text};
+
+mod files;
+
+pub use files::option_for;
 
 const MCP: &str = "--mcp";
 const HOOK: &str = "--hook";
@@ -24,6 +29,12 @@ pub enum Command {
         /// What the tool had to say about it, when that came as an
         /// argument and not on stdin.
         payload: Option<String>,
+    },
+    /// Hand files to the running panel and exit: what the entries in the
+    /// menu of Explorer start.
+    Files {
+        action: Target,
+        files: Vec<OsString>,
     },
     /// Do one job of the dev tooling and exit. None of them shows a window.
     #[cfg(feature = "dev")]
@@ -94,6 +105,7 @@ where
     while let Some(arg) = args.next() {
         let option = arg.to_string_lossy().into_owned();
         let known = apply_helper(&option, &mut args, &mut invocation)?
+            || files::apply(&option, &mut args, &mut invocation)?
             || apply(&option, &mut args, &mut invocation)?;
         if !known {
             return Err(CliError::UnknownOption(option));
