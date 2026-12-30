@@ -4,3 +4,4 @@
 //! an app to open all show the same tile.
 
 pub mod glyph;
+pub mod gray;
