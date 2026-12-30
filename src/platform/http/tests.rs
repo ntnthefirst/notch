@@ -1,5 +1,10 @@
 //! These tests talk to a listener on 127.0.0.1 over plain HTTP, without a
 //! proxy. Nothing leaves this computer.
+//!
+//! No test depends on how fast the computer is. Where an answer must
+//! come, the limits only end a test that would hang. Where no second
+//! request may come, a marker request shows that none came; nothing waits
+//! to see whether one still arrives.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -9,11 +14,21 @@ use std::thread;
 use super::*;
 use crate::widgets::source::{HttpsUrl, Purpose};
 
+/// Limits that no answer on this computer comes near, however busy it is.
+const PATIENT_STEP_MS: u32 = 60_000;
+const PATIENT_TOTAL_MS: u64 = 120_000;
+
 /// A server that answers each connection with the next of `answers` and
 /// reports the request it got. It stops after the last answer.
 fn serve(answers: Vec<Vec<u8>>) -> (u16, Receiver<String>) {
+    serve_with(|_| answers)
+}
+
+/// Like [`serve`], for answers that name the port of the server itself.
+fn serve_with(answers: impl FnOnce(u16) -> Vec<Vec<u8>>) -> (u16, Receiver<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
+    let answers = answers(port);
     let (seen, requests) = mpsc::channel();
     thread::spawn(move || {
         for answer in answers {
@@ -47,14 +62,25 @@ fn answer(head: &str, body: &[u8]) -> Vec<u8> {
     answer
 }
 
+/// One exchange with the server on `port`, for an answer that must come.
 fn get(port: u16, path: &str, max_bytes: usize) -> Result<Response, FetchError> {
+    get_within(port, path, max_bytes, PATIENT_STEP_MS)
+}
+
+/// One exchange in which every step may take `timeout_ms`.
+fn get_within(
+    port: u16,
+    path: &str,
+    max_bytes: usize,
+    timeout_ms: u32,
+) -> Result<Response, FetchError> {
     // The address in the request is not used by `exchange`; it only has
     // to be a valid one.
     let url = HttpsUrl::parse("https://example.com/", Purpose::Source).unwrap();
     let request = Request {
         url: &url,
-        timeout_ms: 2_000,
-        total_ms: 4_000,
+        timeout_ms,
+        total_ms: PATIENT_TOTAL_MS,
         max_bytes,
     };
     let target = Target {
@@ -96,21 +122,26 @@ fn a_get_returns_the_status_and_the_body() {
 
 #[test]
 fn a_redirect_is_handed_back_and_not_followed() {
-    let moved = answer("302 Found\r\nLocation: https://example.org/next", b"gone");
-    // A second answer nobody may ask for.
-    let (port, requests) = serve(vec![moved, answer("200 OK", b"followed")]);
+    // The redirect leads back to this server, over plain HTTP like the
+    // request: the kind WinHTTP follows by itself when it is allowed to.
+    let (port, requests) = serve_with(|port| {
+        let moved = format!("302 Found\r\nLocation: http://127.0.0.1:{port}/next");
+        vec![answer(&moved, b"gone"), answer("200 OK", b"marker")]
+    });
     let response = get(port, "/old", 1024).unwrap();
     assert_eq!(response.status, 302);
     assert_eq!(
-        response.location.as_deref(),
-        Some("https://example.org/next")
+        response.location,
+        Some(format!("http://127.0.0.1:{port}/next"))
     );
     assert!(response.body.is_empty());
+
+    // The exchange is over. Had it followed the redirect, the second
+    // answer would be gone and `/next` the second request the server saw.
+    assert_eq!(get(port, "/marker", 1024).unwrap().body, b"marker");
     assert!(requests.recv().unwrap().starts_with("GET /old "));
-    assert!(
-        requests.recv_timeout(Duration::from_millis(300)).is_err(),
-        "the redirect was followed"
-    );
+    let second = requests.recv().unwrap();
+    assert!(second.starts_with("GET /marker "), "{second}");
 }
 
 #[test]
@@ -129,15 +160,22 @@ fn cookies_are_not_kept_or_sent() {
 fn a_server_that_asks_for_credentials_gets_none() {
     let ask = "401 Unauthorized\r\nWWW-Authenticate: Negotiate\r\nWWW-Authenticate: NTLM\r\n\
                WWW-Authenticate: Basic realm=\"x\"";
-    let (port, requests) = serve(vec![answer(ask, b"no"), answer("200 OK", b"leaked")]);
+    let (port, requests) = serve(vec![answer(ask, b"no"), answer("200 OK", b"marker")]);
     let response = get(port, "/private", 1024).unwrap();
     assert_eq!(response.status, 401);
     assert!(response.body.is_empty());
-    requests.recv().unwrap();
+
+    // The exchange is over. Had it asked again with the user's sign-in,
+    // the second answer would be gone and `/private` asked for twice.
+    assert_eq!(get(port, "/marker", 1024).unwrap().body, b"marker");
+    let first = requests.recv().unwrap();
+    assert!(first.starts_with("GET /private "), "{first}");
     assert!(
-        requests.recv_timeout(Duration::from_millis(300)).is_err(),
-        "the request was sent again"
+        !first.to_ascii_lowercase().contains("authorization"),
+        "{first}"
     );
+    let second = requests.recv().unwrap();
+    assert!(second.starts_with("GET /marker "), "{second}");
 }
 
 #[test]
@@ -155,46 +193,26 @@ fn an_answer_that_is_too_long_is_cut_off() {
 
 #[test]
 fn a_server_that_says_nothing_times_out() {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let (done, wait) = mpsc::channel::<()>();
-    let silent = thread::spawn(move || {
-        let connection = listener.accept();
-        // Hold the connection open, without a word, until the test ends.
-        let _ = wait.recv();
-        drop(connection);
-    });
-    let url = HttpsUrl::parse("https://example.com/", Purpose::Source).unwrap();
-    let request = Request {
-        url: &url,
-        timeout_ms: 300,
-        total_ms: 1_000,
-        max_bytes: 1024,
-    };
-    let target = Target {
-        host: "127.0.0.1",
-        port,
-        path: "/",
-        secure: false,
-        proxy: false,
-    };
-    assert_eq!(exchange(&target, &request), Err(FetchError::Timeout));
-    drop(done);
-    silent.join().unwrap();
+    // A listener that is never asked for its connections: Windows takes
+    // the connection and the request for it, and no answer ever comes.
+    let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = silent.local_addr().unwrap().port();
+    // The wait is what is tested, so a short one is asked for; WinHTTP
+    // takes a few seconds to act on it. On a slow computer it only lasts
+    // longer: the outcome is the same.
+    assert_eq!(get_within(port, "/", 1024, 300), Err(FetchError::Timeout));
+    drop(silent);
 }
 
 #[test]
 fn a_port_nobody_listens_on_is_unreachable() {
-    let port = {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.local_addr().unwrap().port()
-    };
-    // Windows may spend the whole timeout retrying before it gives up.
-    let outcome = get(port, "/", 1024);
-    assert!(
-        matches!(outcome, Err(FetchError::Unreachable | FetchError::Timeout)),
-        "{outcome:?}"
-    );
+    // The near end of a connection is a port that is taken, so no other
+    // test is handed it meanwhile, and that nobody listens on.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let taken = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    let port = taken.local_addr().unwrap().port();
+    assert_eq!(get(port, "/", 1024), Err(FetchError::Unreachable));
+    drop((taken, listener));
 }
 
 #[test]

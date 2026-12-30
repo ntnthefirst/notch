@@ -145,7 +145,10 @@ mod tests {
     use crate::widgets::source::Purpose;
     use crate::widgets::source::fetch::testing::{FakeFetcher, moved, ok, status};
 
-    const WAIT: Duration = Duration::from_secs(10);
+    /// The longest wait for something that is certain to happen. It only
+    /// ends a test that would hang, so it is far longer than a busy
+    /// computer needs.
+    const WAIT: Duration = Duration::from_secs(120);
 
     fn job(tag: u32, url: &str) -> Job<u32> {
         Job {
