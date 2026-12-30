@@ -17,6 +17,7 @@ const CATALOGUE: &[&[Scene]] = &[
     crate::shell::scenes::SCENES,
     super::logo::scenes::SCENES,
     crate::icons::scenes::SCENES,
+    crate::ui::scenes::SCENES,
 ];
 
 /// Every scene, in catalogue order.

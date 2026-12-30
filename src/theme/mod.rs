@@ -12,6 +12,8 @@ pub mod color;
 pub mod convert;
 pub mod edit;
 pub mod focus;
+#[cfg(feature = "dev")]
+pub mod gallery;
 pub mod handover;
 pub mod icons;
 pub mod kit;

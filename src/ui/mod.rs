@@ -19,6 +19,8 @@ pub mod layout;
 mod number;
 mod progress;
 mod row;
+#[cfg(feature = "dev")]
+pub mod scenes;
 mod scroll;
 mod scroll_area;
 mod segmented;
