@@ -184,8 +184,12 @@ fn a_client_that_is_too_slow_with_its_request_is_cut_off() {
         "took {:?}",
         started.elapsed()
     );
-    // And the server still serves others.
-    assert_eq!(fixture.get("/files").status, 200);
+    // And the server still serves others. Each of them gets the same
+    // short time for its request, which a busy computer can miss, so the
+    // one that shows it is the first that is quick enough.
+    eventually("the server serves others", || {
+        fixture.status_of("/files") == Some(200)
+    });
 }
 
 #[test]
