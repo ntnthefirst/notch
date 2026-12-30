@@ -6,6 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(feature = "dev")]
+use crate::storage::fingerprint;
+
 const DATA_FOLDER: &str = "Notch";
 // "Local\" scopes the mutex to the signed-in session: each user gets a notch.
 const USER_MUTEX: &str = "Local\\Notch.Instance";
@@ -83,13 +86,8 @@ impl Profile {
 #[cfg(feature = "dev")]
 fn folder_tag(dir: &Path) -> String {
     let normalised = dir.to_string_lossy().to_lowercase().replace('/', "\\");
-    // FNV-1a: tiny, stable across runs and good enough to tell folders apart.
-    let hash = normalised
-        .trim_end_matches('\\')
-        .bytes()
-        .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
-            (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
-        });
+    // Stable across runs, and good enough to tell folders apart.
+    let hash = fingerprint(normalised.trim_end_matches('\\').as_bytes());
     format!("{hash:016x}")
 }
 

@@ -13,6 +13,7 @@
 //! unfinished output.
 
 mod atomic;
+mod fingerprint;
 mod folder;
 mod name;
 #[cfg(test)]
@@ -22,6 +23,8 @@ use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+
+pub use fingerprint::fingerprint;
 
 /// Largest file that is read. Nothing the app keeps comes near; a larger
 /// file is not ours or is broken, and must not be pulled into memory.
