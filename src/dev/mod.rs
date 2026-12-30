@@ -13,6 +13,7 @@ pub mod logo;
 pub mod offscreen;
 pub mod process;
 pub mod report;
+pub mod sample;
 pub mod scenes;
 pub mod stress;
 pub mod svg;

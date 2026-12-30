@@ -28,6 +28,8 @@ pub mod panel;
 pub mod phone;
 pub mod reveal;
 #[cfg(feature = "dev")]
+pub mod sample;
+#[cfg(feature = "dev")]
 pub mod scene;
 #[cfg(feature = "dev")]
 pub mod sheet;
