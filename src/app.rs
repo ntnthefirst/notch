@@ -1,11 +1,11 @@
 //! Process entry: reads the command line, picks the profile and runs.
 
 pub mod requests;
+pub mod running;
 
 use std::ffi::OsString;
 use std::io::Write;
 use std::process::ExitCode;
-use std::rc::Rc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -15,10 +15,7 @@ use crate::cli::{self, Command, Invocation};
 use crate::dev;
 use crate::handover;
 use crate::mcp;
-use crate::panel::clock::SystemClock;
-use crate::panel::desk::SystemDesk;
-use crate::panel::presenter::LayeredPresenter;
-use crate::panel::{self, Panel};
+use crate::panel;
 use crate::platform::{display, folders, instance, locale, window};
 #[cfg(feature = "dev")]
 use crate::profile::Kind;
@@ -27,6 +24,7 @@ use crate::settings::store;
 use crate::storage::DataDir;
 use crate::strings::{Lang, Text};
 use crate::theme::panel::{SECOND_START_RETRY_MS, SECOND_START_WAIT_MS};
+use running::{Parts, Running};
 
 /// Exit code for a command line that could not be understood.
 const EXIT_USAGE: u8 = 2;
@@ -153,9 +151,9 @@ fn profile_for(invocation: &Invocation) -> Result<Profile, Failure> {
     Ok(Profile::user(&folders::local_app_data()?))
 }
 
-/// Runs the panel until its window is closed. Everything it holds is let
-/// go of on the way out, in the reverse order of how it came to be: the
-/// window and what draws it, then the claim on the profile.
+/// Runs the app until the window of the panel is closed. Everything it
+/// holds is let go of on the way out: first all that was started for the
+/// panel, then the claim on the profile.
 fn run_panel(profile: &Profile) -> Result<(), Failure> {
     let instance::Claim::Held(_instance) = instance::claim(profile.mutex_name())? else {
         ask_the_running_instance(profile);
@@ -168,15 +166,9 @@ fn run_panel(profile: &Profile) -> Result<(), Failure> {
         let lang = Lang::from_tags(&locale::preferred_ui_languages());
         let _ = writeln!(std::io::stderr(), "{}", store::note_sentence(note, lang));
     }
-    let panel = Panel::create(
-        profile.window_class(),
-        panel::mode_of(loaded.value.settings()),
-        Rc::new(SystemDesk),
-        Rc::new(SystemClock::start()),
-        Box::new(LayeredPresenter::new()?),
-    )?;
+    let running = Running::start(profile, loaded.value.settings(), Parts::system()?)?;
     window::run_loop()?;
-    drop(panel);
+    drop(running);
     Ok(())
 }
 
