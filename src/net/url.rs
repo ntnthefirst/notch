@@ -10,6 +10,7 @@
 //! number or hexadecimal parts, are refused as well, because Windows would
 //! read them as an address where a person sees a name.
 
+use std::fmt;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::str::FromStr;
 
@@ -82,13 +83,21 @@ pub enum Purpose {
 }
 
 /// An `https` address on the public internet.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct HttpsUrl {
     text: String,
     host: String,
     port: u16,
     /// The path and the query, starting with `/`.
     target: String,
+}
+
+/// Without the address. It can be a secret, such as the link of a private
+/// calendar, and debug output ends up in places nobody guards.
+impl fmt::Debug for HttpsUrl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("HttpsUrl(..)")
+    }
 }
 
 impl HttpsUrl {

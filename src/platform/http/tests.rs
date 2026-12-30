@@ -74,14 +74,47 @@ fn get_within(
     max_bytes: usize,
     timeout_ms: u32,
 ) -> Result<Response, FetchError> {
+    let ask = Ask {
+        max_bytes,
+        timeout_ms,
+        ..Ask::default()
+    };
+    get_asking(port, path, &ask)
+}
+
+/// What a test asks for besides the address.
+struct Ask<'a> {
+    accept: &'a str,
+    etag: Option<&'a str>,
+    modified: Option<&'a str>,
+    max_bytes: usize,
+    timeout_ms: u32,
+}
+
+impl Default for Ask<'_> {
+    fn default() -> Self {
+        Self {
+            accept: "application/json",
+            etag: None,
+            modified: None,
+            max_bytes: 1024,
+            timeout_ms: PATIENT_STEP_MS,
+        }
+    }
+}
+
+fn get_asking(port: u16, path: &str, ask: &Ask<'_>) -> Result<Response, FetchError> {
     // The address in the request is not used by `exchange`; it only has
     // to be a valid one.
     let url = HttpsUrl::parse("https://example.com/", Purpose::Source).unwrap();
     let request = Request {
         url: &url,
-        timeout_ms,
+        accept: ask.accept,
+        etag: ask.etag,
+        modified: ask.modified,
+        timeout_ms: ask.timeout_ms,
         total_ms: PATIENT_TOTAL_MS,
-        max_bytes,
+        max_bytes: ask.max_bytes,
     };
     let target = Target {
         host: "127.0.0.1",
@@ -118,6 +151,61 @@ fn a_get_returns_the_status_and_the_body() {
     assert!(!lower.contains("cookie"), "{request}");
     assert!(!lower.contains("authorization"), "{request}");
     assert!(!lower.contains("referer"), "{request}");
+}
+
+#[test]
+fn a_request_names_the_version_it_has_and_hears_that_nothing_changed() {
+    let (port, requests) = serve(vec![answer("304 Not Modified\r\nETag: \"v1\"", b"")]);
+    let ask = Ask {
+        accept: "text/calendar",
+        etag: Some("\"v1\""),
+        modified: Some("Wed, 04 Mar 2026 08:00:00 GMT"),
+        ..Ask::default()
+    };
+    let response = get_asking(port, "/basic.ics", &ask).unwrap();
+    assert_eq!(response.status, 304);
+    assert!(response.body.is_empty());
+    // The names of a version come with a body, which this answer lacks.
+    assert_eq!((response.etag, response.modified), (None, None));
+
+    let request = requests.recv().unwrap();
+    assert!(
+        request.starts_with("GET /basic.ics HTTP/1.1\r\n"),
+        "{request}"
+    );
+    for line in [
+        "Accept: text/calendar\r\n",
+        "If-None-Match: \"v1\"\r\n",
+        "If-Modified-Since: Wed, 04 Mar 2026 08:00:00 GMT\r\n",
+    ] {
+        assert!(request.contains(line), "{request}");
+    }
+    assert!(!request.contains("application/json"), "{request}");
+}
+
+#[test]
+fn an_answer_comes_with_what_the_server_calls_its_version() {
+    let head = "200 OK\r\nETag: W/\"v 2\"\r\nLast-Modified: Thu, 05 Mar 2026 09:30:00 GMT";
+    let (port, requests) = serve(vec![
+        answer(head, b"BEGIN:VCALENDAR"),
+        answer("200 OK", b"{}"),
+    ]);
+    let response = get(port, "/basic.ics", 1024).unwrap();
+    assert_eq!(response.status, 200);
+    assert_eq!(response.body, b"BEGIN:VCALENDAR");
+    assert_eq!(response.etag.as_deref(), Some("W/\"v 2\""));
+    assert_eq!(
+        response.modified.as_deref(),
+        Some("Thu, 05 Mar 2026 09:30:00 GMT")
+    );
+    // A first request has no version to name.
+    let request = requests.recv().unwrap().to_ascii_lowercase();
+    assert!(!request.contains("if-none-match"), "{request}");
+    assert!(!request.contains("if-modified-since"), "{request}");
+
+    // And a server that names none hands none back.
+    let response = get(port, "/data", 1024).unwrap();
+    assert_eq!((response.etag, response.modified), (None, None));
 }
 
 #[test]

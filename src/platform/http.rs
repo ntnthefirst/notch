@@ -10,7 +10,8 @@
 //! request sends no cookies and no credentials, also not to a proxy or a
 //! server that asks for them, and it does not follow a redirect; the
 //! redirect is handed back as the answer, so the caller can check where it
-//! leads first.
+//! leads first. Nothing is cached either: a request that names the version
+//! the caller has gets the server's own "not modified" back as the answer.
 
 use std::ffi::c_void;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -24,24 +25,26 @@ use windows::Win32::Networking::WinHttp::{
     WINHTTP_DISABLE_REDIRECTS, WINHTTP_FLAG_SECURE, WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2,
     WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3, WINHTTP_OPEN_REQUEST_FLAGS,
     WINHTTP_OPTION_AUTOLOGON_POLICY, WINHTTP_OPTION_DISABLE_FEATURE,
-    WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_LOCATION,
-    WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
-    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
-    WinHttpSetOption, WinHttpSetTimeouts,
+    WINHTTP_OPTION_SECURE_PROTOCOLS, WINHTTP_QUERY_ETAG, WINHTTP_QUERY_FLAG_NUMBER,
+    WINHTTP_QUERY_LAST_MODIFIED, WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_STATUS_CODE,
+    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
+    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption,
+    WinHttpSetTimeouts,
 };
 use windows::core::{Error, HRESULT, PCWSTR};
 
 use crate::net::{FetchError, Fetcher, Request, Response, is_public};
+use crate::theme::net::URL_MAX_CHARS;
 
 const USER_AGENT: &str = concat!("Notch/", env!("CARGO_PKG_VERSION"));
-const HEADERS: &str = "Accept: application/json\r\n";
 /// The status that comes with a body worth reading.
 const OK: u16 = 200;
 /// How much of the answer is read in one go.
 const CHUNK_BYTES: usize = 8 * 1024;
-/// Longest `Location` header that is handed back, in UTF-16 units. A
-/// longer one is no address the app would use anyway.
-const LOCATION_MAX_UNITS: usize = 2048;
+/// Room for the longest header that is handed back, in UTF-16 units with
+/// the closing null. A longer `Location` is no address the app would use
+/// anyway, and a longer name for a version is not worth keeping.
+const HEADER_MAX_UNITS: usize = URL_MAX_CHARS + 1;
 
 /// The fetcher that really goes out on the network.
 #[derive(Clone, Copy, Debug, Default)]
@@ -121,7 +124,7 @@ fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, Fetc
         Handle::new(unsafe { WinHttpConnect(session.0, PCWSTR(host.as_ptr()), target.port, 0) })?;
     let request_handle = open_request(&connection, target)?;
 
-    let headers: Vec<u16> = HEADERS.encode_utf16().collect();
+    let headers: Vec<u16> = request.headers().encode_utf16().collect();
     // SAFETY: the request is open; the headers are passed with their
     // length and there is no body.
     unsafe { WinHttpSendRequest(request_handle.0, Some(&headers), None, 0, 0, 0) }
@@ -134,17 +137,17 @@ fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, Fetc
         return Err(FetchError::Timeout);
     }
 
-    let status = status(&request_handle)?;
-    let body = if status == OK {
-        read_body(&request_handle, request.max_bytes, deadline)?
-    } else {
-        Vec::new()
+    let mut response = Response {
+        status: status(&request_handle)?,
+        location: header(&request_handle, WINHTTP_QUERY_LOCATION),
+        ..Response::default()
     };
-    Ok(Response {
-        status,
-        location: location(&request_handle),
-        body,
-    })
+    if response.status == OK {
+        response.etag = header(&request_handle, WINHTTP_QUERY_ETAG);
+        response.modified = header(&request_handle, WINHTTP_QUERY_LAST_MODIFIED);
+        response.body = read_body(&request_handle, request.max_bytes, deadline)?;
+    }
+    Ok(response)
 }
 
 fn open_session(target: &Target<'_>, timeout_ms: u32) -> Result<Handle, FetchError> {
@@ -238,9 +241,10 @@ fn status(request: &Handle) -> Result<u16, FetchError> {
     u16::try_from(status).map_err(|_| FetchError::Failed)
 }
 
-/// The `Location` header, when the answer has one of a sane length.
-fn location(request: &Handle) -> Option<String> {
-    let mut buffer = [0_u16; LOCATION_MAX_UNITS];
+/// One header of the answer, such as `WINHTTP_QUERY_LOCATION`, when the
+/// answer has it and it is of a sane length.
+fn header(request: &Handle, which: u32) -> Option<String> {
+    let mut buffer = [0_u16; HEADER_MAX_UNITS];
     let mut size = size_of_val(&buffer) as u32;
     // SAFETY: the answer was received; the call writes at most `size`
     // bytes into `buffer`, which is that large, and sets `size` to the
@@ -248,7 +252,7 @@ fn location(request: &Handle) -> Option<String> {
     unsafe {
         WinHttpQueryHeaders(
             request.0,
-            WINHTTP_QUERY_LOCATION,
+            which,
             PCWSTR::null(),
             Some(buffer.as_mut_ptr().cast()),
             &mut size,

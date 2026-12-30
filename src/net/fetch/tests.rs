@@ -1,11 +1,15 @@
 use super::*;
 use crate::net::Purpose;
 use crate::net::testing::{Asked, FakeFetcher, moved, ok, status};
+use crate::theme::net::HEADER_VALUE_MAX_CHARS;
 
 const START: &str = "https://api.example.com/v1/data";
 const STEP_MS: u32 = 1_500;
 const TOTAL_MS: u64 = 4_000;
 const MAX_BYTES: usize = 64;
+const ACCEPT: &str = "text/plain";
+const ETAG: &str = "\"v1\"";
+const MODIFIED: &str = "Wed, 04 Mar 2026 08:00:00 GMT";
 
 fn run(replies: Vec<Result<Response, FetchError>>) -> (Result<Response, FollowError>, Vec<String>) {
     let fetcher = FakeFetcher::new(replies);
@@ -15,13 +19,19 @@ fn run(replies: Vec<Result<Response, FetchError>>) -> (Result<Response, FollowEr
 
 fn follow_from_start(fetcher: &FakeFetcher) -> Result<Response, FollowError> {
     let url = HttpsUrl::parse(START, Purpose::Source).unwrap();
-    let first = Request {
-        url: &url,
+    follow(fetcher, &request(&url))
+}
+
+fn request(url: &HttpsUrl) -> Request<'_> {
+    Request {
+        url,
+        accept: ACCEPT,
+        etag: Some(ETAG),
+        modified: Some(MODIFIED),
         timeout_ms: STEP_MS,
         total_ms: TOTAL_MS,
         max_bytes: MAX_BYTES,
-    };
-    follow(fetcher, &first)
+    }
 }
 
 #[test]
@@ -136,7 +146,7 @@ fn what_the_fetcher_reports_is_passed_on() {
 }
 
 #[test]
-fn every_request_along_the_way_keeps_the_limits_of_the_first() {
+fn every_request_along_the_way_asks_what_the_first_asked() {
     let fetcher = FakeFetcher::new(vec![
         moved(302, "https://cdn.example.net/x"),
         moved(307, "/y"),
@@ -145,6 +155,9 @@ fn every_request_along_the_way_keeps_the_limits_of_the_first() {
     follow_from_start(&fetcher).unwrap();
     let asked = |url: &str| Asked {
         url: url.to_owned(),
+        accept: ACCEPT.to_owned(),
+        etag: Some(ETAG.to_owned()),
+        modified: Some(MODIFIED.to_owned()),
         timeout_ms: STEP_MS,
         total_ms: TOTAL_MS,
         max_bytes: MAX_BYTES,
@@ -155,4 +168,96 @@ fn every_request_along_the_way_keeps_the_limits_of_the_first() {
         asked("https://cdn.example.net/y"),
     ];
     assert_eq!(fetcher.requests(), expected);
+}
+
+#[test]
+fn a_request_names_what_it_wants_and_the_version_it_has() {
+    let url = HttpsUrl::parse(START, Purpose::Source).unwrap();
+    let both = request(&url);
+    let expected =
+        format!("Accept: {ACCEPT}\r\nIf-None-Match: {ETAG}\r\nIf-Modified-Since: {MODIFIED}\r\n");
+    assert_eq!(both.headers(), expected);
+
+    let first_time = Request {
+        etag: None,
+        modified: None,
+        ..both
+    };
+    assert_eq!(first_time.headers(), format!("Accept: {ACCEPT}\r\n"));
+}
+
+#[test]
+fn a_value_that_could_start_a_header_is_not_sent() {
+    let url = HttpsUrl::parse(START, Purpose::Source).unwrap();
+    let long = "v".repeat(HEADER_VALUE_MAX_CHARS + 1);
+    for value in [
+        "v1\r\nCookie: stolen",
+        "v1\nX: y",
+        "v\t1",
+        "v\u{e9}",
+        "v\u{0}",
+        " v1",
+        "v1 ",
+        "",
+        long.as_str(),
+    ] {
+        let request = Request {
+            etag: Some(value),
+            modified: Some(value),
+            ..request(&url)
+        };
+        assert_eq!(
+            request.headers(),
+            format!("Accept: {ACCEPT}\r\n"),
+            "{value:?}"
+        );
+        let request = Request {
+            accept: value,
+            ..request
+        };
+        assert_eq!(request.headers(), "", "{value:?}");
+    }
+    let fits = "v".repeat(HEADER_VALUE_MAX_CHARS);
+    let request = Request {
+        etag: Some(&fits),
+        modified: Some("W/\"v 1\""),
+        ..request(&url)
+    };
+    let expected =
+        format!("Accept: {ACCEPT}\r\nIf-None-Match: {fits}\r\nIf-Modified-Since: W/\"v 1\"\r\n");
+    assert_eq!(request.headers(), expected);
+}
+
+#[test]
+fn addresses_versions_and_answers_stay_out_of_debug_output() {
+    let url = HttpsUrl::parse(
+        "https://calendar.example.com/private-key/basic.ics",
+        Purpose::Source,
+    )
+    .unwrap();
+    let request = Request {
+        etag: Some("secret-version"),
+        ..request(&url)
+    };
+    let response = Response {
+        status: 302,
+        location: Some("https://cdn.example.net/private-key".to_owned()),
+        etag: Some("secret-version".to_owned()),
+        modified: None,
+        body: b"SUMMARY:Geheim overleg".to_vec(),
+    };
+    for shown in [
+        format!("{url:?}"),
+        format!("{request:?}"),
+        format!("{response:?}"),
+        format!("{:?}", Some(&url)),
+    ] {
+        for secret in ["example", "private", "secret", "Geheim", "basic"] {
+            assert!(!shown.contains(secret), "{shown}");
+        }
+    }
+    // What is shown is enough to tell requests and answers apart.
+    assert!(format!("{request:?}").contains("conditional: true"));
+    assert!(format!("{response:?}").contains("status: 302"));
+    assert!(format!("{response:?}").contains("bytes: 22"));
 }

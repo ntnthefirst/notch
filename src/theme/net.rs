@@ -4,3 +4,5 @@
 pub const URL_MAX_CHARS: usize = 2_048;
 /// How often a server may send a request on to another address.
 pub const REDIRECTS_MAX: usize = 3;
+/// Longest value of a header the app sends along, in characters.
+pub const HEADER_VALUE_MAX_CHARS: usize = 512;

@@ -8,6 +8,7 @@ use crate::theme::widgets::{
 };
 
 const OK: u16 = 200;
+const ACCEPT: &str = "application/json";
 
 /// Why a data source gave no data.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,8 +57,13 @@ impl From<FollowError> for SourceError {
 /// the limits of a widget, from the address itself or from one it was sent
 /// on to.
 pub fn fetch(fetcher: &dyn Fetcher, url: &HttpsUrl) -> Result<Value, SourceError> {
+    // A source is asked for all of its data every time. Nothing of an
+    // earlier answer is kept to compare a version with.
     let request = Request {
         url,
+        accept: ACCEPT,
+        etag: None,
+        modified: None,
         timeout_ms: FETCH_TIMEOUT_MS,
         total_ms: FETCH_TOTAL_MS,
         max_bytes: RESPONSE_MAX_BYTES,

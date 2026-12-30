@@ -9,10 +9,14 @@ fn run(replies: Vec<Result<Response, FetchError>>) -> (Result<Value, SourceError
     let fetcher = FakeFetcher::new(replies);
     let url = HttpsUrl::parse(START, Purpose::Source).unwrap();
     let result = fetch(&fetcher, &url);
-    // Every request, also one a redirect led to, has the limits of a widget.
+    // Every request, also one a redirect led to, asks for JSON within the
+    // limits of a widget.
     for asked in fetcher.requests() {
         let limits = Asked {
             url: asked.url.clone(),
+            accept: "application/json".to_owned(),
+            etag: None,
+            modified: None,
             timeout_ms: FETCH_TIMEOUT_MS,
             total_ms: FETCH_TOTAL_MS,
             max_bytes: RESPONSE_MAX_BYTES,
@@ -98,8 +102,8 @@ fn an_answer_that_is_not_json_is_an_error() {
     }
     let not_utf8 = Ok(Response {
         status: 200,
-        location: None,
         body: vec![b'"', 0xff, 0xfe, b'"'],
+        ..Response::default()
     });
     assert_eq!(run(vec![not_utf8]).0, Err(SourceError::NotJson));
 }

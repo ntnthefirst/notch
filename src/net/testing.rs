@@ -11,6 +11,9 @@ const OK: u16 = 200;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Asked {
     pub url: String,
+    pub accept: String,
+    pub etag: Option<String>,
+    pub modified: Option<String>,
     pub timeout_ms: u32,
     pub total_ms: u64,
     pub max_bytes: usize,
@@ -51,6 +54,9 @@ impl Fetcher for FakeFetcher {
         let mut script = self.0.lock().unwrap();
         script.asked.push(Asked {
             url: request.url.as_str().to_owned(),
+            accept: request.accept.to_owned(),
+            etag: request.etag.map(str::to_owned),
+            modified: request.modified.map(str::to_owned),
             timeout_ms: request.timeout_ms,
             total_ms: request.total_ms,
             max_bytes: request.max_bytes,
@@ -63,16 +69,16 @@ impl Fetcher for FakeFetcher {
 pub fn ok(body: &str) -> Result<Response, FetchError> {
     Ok(Response {
         status: OK,
-        location: None,
         body: body.as_bytes().to_vec(),
+        ..Response::default()
     })
 }
 
 pub fn status(status: u16) -> Result<Response, FetchError> {
     Ok(Response {
         status,
-        location: None,
         body: b"ignored".to_vec(),
+        ..Response::default()
     })
 }
 
@@ -80,6 +86,6 @@ pub fn moved(status: u16, to: &str) -> Result<Response, FetchError> {
     Ok(Response {
         status,
         location: Some(to.to_owned()),
-        body: Vec::new(),
+        ..Response::default()
     })
 }
