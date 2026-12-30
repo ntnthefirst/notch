@@ -31,6 +31,9 @@ pub trait Carry {
     /// window keeps handling its messages in the meantime, so whoever
     /// calls this must not hold on to anything they need.
     fn carry(&self, files: &[PathBuf], held: Option<Held<'_>>) -> DragEnd;
+
+    /// Drags a text, as [`Carry::carry`] drags files.
+    fn carry_text(&self, text: &str) -> DragEnd;
 }
 
 #[cfg(test)]
@@ -56,5 +59,7 @@ mod tests {
         let failed = carry.carry(&[], None);
         assert_eq!(failed.sentence(), Some(Text::ShelfDragFailed));
         assert_eq!(scene.carried(), [files.clone(), files, Vec::new()]);
+        assert_eq!(carry.carry_text("een regel"), DragEnd::Failed);
+        assert_eq!(scene.said(), ["een regel"]);
     }
 }

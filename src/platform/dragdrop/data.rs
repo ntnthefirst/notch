@@ -17,7 +17,7 @@ use windows::Win32::System::Com::{
     DATADIR_GET, DVASPECT_CONTENT, FORMATETC, IAdviseSink, IDataObject, IDataObject_Impl,
     IEnumFORMATETC, IEnumSTATDATA, IStream, STGMEDIUM, STGMEDIUM_0, TYMED_HGLOBAL, TYMED_ISTREAM,
 };
-use windows::Win32::System::Ole::ReleaseStgMedium;
+use windows::Win32::System::Ole::{CF_UNICODETEXT, ReleaseStgMedium};
 use windows::Win32::UI::Shell::SHCreateStdEnumFmtEtc;
 use windows::core::{HRESULT, Result, implement};
 
@@ -94,6 +94,17 @@ impl FileData {
             content: Content::Bytes(list),
         };
         Ok(Self::holding(vec![files]))
+    }
+
+    /// A data object that offers this text.
+    pub(super) fn saying(text: &str) -> IDataObject {
+        let wide = text.encode_utf16().chain(std::iter::once(0));
+        let entry = Entry {
+            format: CF_UNICODETEXT.0,
+            aspect: DVASPECT_CONTENT.0,
+            content: Content::Bytes(wide.flat_map(u16::to_le_bytes).collect()),
+        };
+        Self::holding(vec![entry])
     }
 
     fn holding(entries: Vec<Entry>) -> IDataObject {

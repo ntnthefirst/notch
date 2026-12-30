@@ -20,4 +20,8 @@ impl Carry for SystemCarry {
         }
         drag.run()
     }
+
+    fn carry_text(&self, text: &str) -> DragEnd {
+        FileDrag::saying(text).map_or(DragEnd::Failed, FileDrag::run)
+    }
 }

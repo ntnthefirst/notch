@@ -119,7 +119,7 @@ impl IDropSource_Impl for Source_Impl {
     }
 }
 
-/// Files that are ready to be dragged out of the panel.
+/// Files, or a text, ready to be dragged out of the panel.
 pub struct FileDrag {
     data: IDataObject,
     source: IDropSource,
@@ -135,12 +135,22 @@ impl FileDrag {
     /// be offered. Call this on the thread that owns the window.
     pub fn new(paths: &[PathBuf]) -> Result<Self> {
         let ole = Ole::initialise()?;
-        Ok(Self {
-            data: FileData::offering(paths)?,
+        Ok(Self::carrying(FileData::offering(paths)?, ole))
+    }
+
+    /// Prepares a drag of this text, as [`FileDrag::new`] does of files.
+    pub fn saying(text: &str) -> Result<Self> {
+        let ole = Ole::initialise()?;
+        Ok(Self::carrying(FileData::saying(text), ole))
+    }
+
+    fn carrying(data: IDataObject, ole: Ole) -> Self {
+        Self {
+            data,
             source: Source.into(),
             helper: OnceCell::new(),
             _ole: ole,
-        })
+        }
     }
 
     /// Lets a picture follow the pointer during the drag, drawn by the
@@ -211,6 +221,7 @@ mod tests {
     use super::super::tests::{files, references};
     use super::*;
     use crate::platform::com::thread_is_in_com;
+    use crate::shelf::payload::Payload;
 
     const NO_BUTTONS: MODIFIERKEYS_FLAGS = MODIFIERKEYS_FLAGS(0);
     const BOTH_BUTTONS: MODIFIERKEYS_FLAGS = MODIFIERKEYS_FLAGS(MK_LBUTTON.0 | MK_RBUTTON.0);
@@ -227,6 +238,13 @@ mod tests {
     fn letting_go_drops_and_holding_on_continues() {
         assert_eq!(next(false, true, false), Next::Continue);
         assert_eq!(next(false, false, false), Next::Drop);
+    }
+
+    #[test]
+    fn a_text_is_offered_as_text_and_as_nothing_else() {
+        let drag = FileDrag::saying("h\u{e9} daar").unwrap();
+        let found = crate::platform::dragdrop::read::payload(drag.data()).unwrap();
+        assert_eq!(found, Payload::Text("h\u{e9} daar".to_owned()));
     }
 
     #[test]
