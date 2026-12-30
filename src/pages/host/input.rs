@@ -50,9 +50,14 @@ impl Host {
         effects
     }
 
-    /// Shows `page`, as the user would by its tab.
+    /// Shows `page`: as the user would by its tab, or, when the panel is
+    /// not open, as the page it opens on.
     pub fn go_to(&mut self, page: PageId, cx: &Context<'_>) {
-        self.go(page, By::Pointer, cx);
+        if self.face == Face::Open {
+            self.go(page, By::Pointer, cx);
+        } else {
+            self.open(Some(page));
+        }
     }
 
     /// Keeps the place of the pointer up to date, so the frame that
@@ -60,7 +65,7 @@ impl Host {
     fn follow_pointer(&mut self, input: Input, cx: &Context<'_>) {
         let event = match input {
             Input::Move(at) => Event::Move(at),
-            Input::Leave => Event::Leave,
+            Input::Leave | Input::Cancel => Event::Leave,
             _ => return,
         };
         self.kit.handle(event, cx.env.now);
@@ -90,6 +95,12 @@ impl Host {
             }
             Input::Leave => {
                 self.let_go(cx, effects);
+                self.event(Event::Leave, cx, effects);
+            }
+            Input::Cancel => {
+                self.grip = None;
+                self.let_go(cx, effects);
+                self.event(Event::Blur, cx, effects);
                 self.event(Event::Leave, cx, effects);
             }
             Input::Wheel(wheel) => self.wheel(wheel, cx, effects),

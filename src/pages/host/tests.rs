@@ -13,7 +13,6 @@ use crate::pages::scenes::World;
 use crate::pages::scenes::bench::{Bench, NOTCH, PANEL};
 use crate::pages::small::NOTCH as SMALL_NOTCH;
 use crate::pages::{ARTWORK, Effect, Input, Typing, Wheel};
-use crate::panel::{MediaIntent, PageIntent};
 use crate::strings::Lang;
 use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Id, Key, Stroke};
@@ -266,25 +265,40 @@ fn presses_mean_nothing_while_the_notch_grows() {
 }
 
 #[test]
-fn the_intents_of_the_window_end_up_where_raw_input_does() {
+fn a_page_asked_for_by_name_slides_in_on_an_open_panel() {
     let offscreen = Offscreen::new().unwrap();
     let mut bench = open(&offscreen, PageId::Home);
-    let mut page = |intent| {
-        let host = &mut bench.host;
-        bench.world.lend(1.0, |cx| host.page_intent(intent, cx));
-        bench.settle();
-        bench.host.current()
-    };
-    assert_eq!(page(PageIntent::Next), Some(PageId::Calendar));
-    assert_eq!(page(PageIntent::Previous), Some(PageId::Home));
-    assert_eq!(page(PageIntent::Previous), Some(PageId::Home));
-    assert_eq!(page(PageIntent::Show(PageId::Notes)), Some(PageId::Notes));
-    bench.draw_small();
     let host = &mut bench.host;
-    let effects = bench
-        .world
-        .lend(1.0, |cx| host.media_intent(MediaIntent::ToggleMute, cx));
-    assert_eq!(effects, [Effect::SetMuted(true)]);
+    bench.world.lend(1.0, |cx| host.go_to(PageId::Notes, cx));
+    assert!(bench.draw().animating);
+    bench.settle();
+    assert_eq!(bench.host.current(), Some(PageId::Notes));
+}
+
+#[test]
+fn a_press_is_held_by_what_it_is_on() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = Bench::new(&offscreen, World::new(Lang::Nl));
+    bench.draw_small();
+    // The notch itself leaves the press to the panel.
+    bench.act(down(NOTCH.center()));
+    assert!(!bench.host.is_held());
+    bench.act(Input::Leave);
+
+    let mut bench = open(&offscreen, PageId::Home);
+    let tab = bench.element(tab(PageId::Notes)).rect.center();
+    bench.act(down(tab));
+    assert!(bench.host.is_held());
+    bench.act(Input::Cancel);
+    assert!(!bench.host.is_held());
+    // Beside every control it is for the panel, until the pages go along.
+    let beside = Point::new(3.0, 100.0);
+    bench.act(down(beside));
+    assert!(!bench.host.is_held());
+    bench.act(Input::Move(Point::new(60.0, 100.0)));
+    assert!(bench.host.is_held());
+    bench.act(Input::Up(Point::new(60.0, 100.0)));
+    assert!(!bench.host.is_held());
 }
 
 #[test]
@@ -296,8 +310,7 @@ fn the_panel_opens_on_the_page_the_window_names() {
     bench.draw_small();
     assert!(bench.has(SMALL_NOTCH));
     let host = &mut bench.host;
-    let show = PageIntent::Show(PageId::Notes);
-    bench.world.lend(1.0, |cx| host.page_intent(show, cx));
+    bench.world.lend(1.0, |cx| host.go_to(PageId::Notes, cx));
     bench.draw();
     assert_eq!(bench.host.current(), Some(PageId::Notes));
     // It is there at once: the panel does not open on a page that slides.

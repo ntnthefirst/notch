@@ -100,6 +100,11 @@ impl Pull {
         self.0 = None;
     }
 
+    /// Whether the page is being pulled at.
+    pub(super) const fn is_held(&self) -> bool {
+        matches!(self.0, Some(Press::Pulling { .. }))
+    }
+
     /// The page has something to pull: from here on it follows the
     /// pointer one to one.
     pub(super) const fn hold(&mut self, at: Point, now: f64) {

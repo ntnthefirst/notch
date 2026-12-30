@@ -21,6 +21,9 @@ pub enum Input {
     Up(Point),
     /// The pointer left the panel.
     Leave,
+    /// Windows took the pointer away while the button was down: the press
+    /// never ends, and nothing comes of it.
+    Cancel,
     /// The middle button was clicked.
     MiddleClick(Point),
     Wheel(Wheel),

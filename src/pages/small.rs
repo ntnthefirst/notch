@@ -14,8 +14,6 @@ use super::smart::Showing;
 use crate::geometry::Point;
 use crate::media::gestures::{Action as Gesture, Button, Gestures, nudged_volume};
 use crate::media::{Command, Media};
-use crate::panel::MediaIntent;
-use crate::theme::media::VOLUME_STEP;
 use crate::theme::pages::SWIPE_SLOP;
 use crate::theme::small::{ECHO_SECONDS, VOLUME_TRUST_MS};
 use crate::ui::{Action, Event, Id, Kit};
@@ -102,7 +100,10 @@ impl Small {
                     effects.push(Effect::Open);
                 }
             }
-            Input::Leave => {
+            Input::Leave | Input::Cancel => {
+                if input == Input::Cancel {
+                    kit.handle(Event::Blur, now);
+                }
                 kit.handle(Event::Leave, now);
                 self.press = None;
                 self.gestures.drag_ended();
@@ -128,22 +129,6 @@ impl Small {
             // There is nothing to type into.
             Input::Text(_) => {}
         }
-    }
-
-    /// Takes in a gesture the panel window read by itself.
-    pub(super) fn intent(
-        &mut self,
-        intent: MediaIntent,
-        cx: &Context<'_>,
-        effects: &mut Vec<Effect>,
-    ) {
-        let gesture = match intent {
-            MediaIntent::NextTrack => Gesture::NextTrack,
-            MediaIntent::PreviousTrack => Gesture::PreviousTrack,
-            MediaIntent::VolumeStep(steps) => Gesture::Volume(steps as f32 * VOLUME_STEP),
-            MediaIntent::ToggleMute => Gesture::ToggleMute,
-        };
-        self.carry_out(Some(gesture), cx, effects);
     }
 
     /// Sideways is a swipe to another track, up and down is the volume.

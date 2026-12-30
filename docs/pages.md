@@ -395,7 +395,8 @@ this.
 |---|---|
 | Draws the shell, then the content | `draw_small`, `draw_open`, or `draw_between` while the notch grows; the `Needs` that come back are the next frame |
 | Gets input, in DIPs from the corner of the panel | `input(Input, &cx)`, and carry out the effects that come back |
-| Gets an intent of the panel window | `page_intent`, `media_intent`. An intent is a gesture the window read by itself: hand over the raw input or the intent, never both |
+| Has to know whose a press is | `is_held()`: a control, a pull or a swipe has it. Any other press may put the panel away, or open it |
+| Draws on a new canvas | `renew()` first: pictures made for the old one cannot be drawn on it |
 | After every frame and all input | Compare `wants(&cx)` with the last one. `Want::Keyboard` coming on is `take_focus_for_typing`, going off is `give_focus_back`; the others start and stop their source |
 | `Effect::Open` | Open the panel on `current()`. Call `host.open(page)` before the first frame of the panel opening |
 | An input method opens | Its window goes beside `caret_rect()` |

@@ -9,7 +9,6 @@ mod draw;
 mod drops;
 mod focus;
 mod input;
-mod intents;
 mod keyboard;
 mod strip;
 mod switcher;
@@ -23,7 +22,7 @@ use super::context::Context;
 use super::effect::How;
 use super::page::{PageId, Want, Wants};
 use super::shared::Placements;
-use super::small::Small;
+use super::small::{NOTCH, Small};
 use super::smart::Ranking;
 use crate::geometry::Point;
 use crate::render::Result;
@@ -132,6 +131,25 @@ impl Host {
     /// The pages of the switcher, in order.
     pub fn pages(&self) -> &[PageId] {
         self.book.order()
+    }
+
+    /// The canvas was replaced: pictures that were handed to the old one
+    /// are let go of, and the frame that comes makes them again.
+    pub fn renew(&mut self) {
+        self.kit.release();
+    }
+
+    /// Whether the press of the main button that is going on is at work on
+    /// something: a control is held, something is pulled at or taken
+    /// along, or the pages go with the pointer. On the small notch a press
+    /// on the notch itself is not: that is for the panel.
+    pub fn is_held(&self) -> bool {
+        let pressed = self.kit.interaction().pressed();
+        match self.face {
+            Face::Small => pressed.is_some_and(|id| id != NOTCH),
+            Face::Open => pressed.is_some() || self.pull.is_held() || self.strip.is_swiping(),
+            Face::Between | Face::Hidden => false,
+        }
     }
 
     /// The page that is open, or that the panel opens on.

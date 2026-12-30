@@ -35,6 +35,10 @@ impl Screen {
             }
             Input::Up(at) => self.event(Event::Up(at), now, false, model, &mut out),
             Input::Leave => self.event(Event::Leave, now, false, model, &mut out),
+            Input::Cancel => {
+                self.event(Event::Blur, now, false, model, &mut out);
+                self.event(Event::Leave, now, false, model, &mut out);
+            }
             Input::MiddleClick(_) => {}
             Input::Wheel(wheel) => self.wheel(wheel, now, pace),
             Input::Key(stroke) => self.key(stroke, now, pace, model, &mut out),
