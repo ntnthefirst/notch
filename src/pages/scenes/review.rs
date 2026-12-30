@@ -124,12 +124,12 @@ fn is_container(role: Role) -> bool {
 }
 
 /// Whether the later of the two may lie on the earlier: a control on the
-/// row it belongs to, the tile of an app on the picture it plays.
+/// row or the state it belongs to, the tile of an app on the picture it plays.
 fn may_share(under: &Element, over: &Element) -> bool {
     is_container(under.role)
         || is_container(over.role)
         || (under.role == Role::Image && over.role == Role::Image)
-        || (under.role == Role::ListItem && holds(&under.rect, &over.rect))
+        || (matches!(under.role, Role::ListItem | Role::Status) && holds(&under.rect, &over.rect))
 }
 
 /// Whether `inner` lies inside `outer`, but for the snapping to pixels.
