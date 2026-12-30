@@ -62,6 +62,9 @@ pub trait LiveView {
     fn place(&mut self, placed: Option<Placed>) -> Result<(), NotShown>;
     /// Ends the picture and lets go of everything.
     fn close(&mut self);
+    /// A second picture beside this one, with a life of its own: the
+    /// window of the call has one while the video of a player has another.
+    fn another(&self) -> Box<dyn LiveView>;
 }
 
 #[cfg(test)]

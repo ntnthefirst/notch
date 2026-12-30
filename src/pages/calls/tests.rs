@@ -37,6 +37,11 @@ const STATES: &[review::State] = &[
         world.microphone = Some(true);
         world
     }),
+    ("minimised", |lang| {
+        let mut world = in_call(lang);
+        world.picture_trouble = Some(crate::live_view::NotShown::Minimized);
+        world
+    }),
     ("unread", |lang| {
         let mut world = World::quiet(lang);
         world.call_trouble = Some(CallTrouble::Raise(NotRaised::Gone));

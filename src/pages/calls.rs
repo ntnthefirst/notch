@@ -60,6 +60,11 @@ impl Calls {
             let image = Image::new(Text::MirrorPicture.get(cx.lang), picture);
             return ui.image(MIRROR, rect, image.radius(PICTURE_RADIUS));
         }
+        if let (Some(_), Some(why)) = (cx.models.call, state.picture_trouble) {
+            let sentence = why.sentence(cx.lang);
+            let status = Status::failed(&sentence, "").icon(Icon::Video, Tone::Tertiary);
+            return ui.status(CALL_VIEW, rect, status);
+        }
         let (id, name, icon) = match cx.models.call {
             Some(_) => (CALL_VIEW, Text::CallWindow, Icon::Video),
             None => (IDLE, Text::MirrorOpen, Icon::Mirror),

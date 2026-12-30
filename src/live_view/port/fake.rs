@@ -13,6 +13,7 @@ struct State {
     source: Option<WindowId>,
     shown: Option<Placed>,
     failure: Option<NotShown>,
+    second: Option<FakeLiveView>,
 }
 
 #[derive(Clone, Default)]
@@ -47,6 +48,12 @@ impl FakeLiveView {
         self.state.borrow().shown
     }
 
+    /// The one [`LiveView::another`] hands out.
+    pub fn second(&self) -> Self {
+        let mut state = self.state.borrow_mut();
+        state.second.get_or_insert_with(Self::new).clone()
+    }
+
     fn check(&self) -> Result<PxSize, NotShown> {
         let state = self.state.borrow();
         if let Some(failure) = state.failure {
@@ -76,6 +83,10 @@ impl LiveView for FakeLiveView {
         }
         self.state.borrow_mut().shown = placed;
         Ok(())
+    }
+
+    fn another(&self) -> Box<dyn LiveView> {
+        Box::new(self.second())
     }
 
     fn close(&mut self) {

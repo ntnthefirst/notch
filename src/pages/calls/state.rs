@@ -6,6 +6,7 @@ use std::sync::Arc;
 use crate::calls::NotRaised;
 use crate::calls::mirror::CameraError;
 use crate::calls::port::Unread;
+use crate::live_view::NotShown;
 use crate::platform::bitmap::Pixels;
 use crate::sound::SoundError;
 use crate::strings::Lang;
@@ -48,4 +49,6 @@ pub struct CallsState<'a> {
     pub mirror: Option<&'a Arc<Pixels>>,
     pub camera_trouble: Option<CameraError>,
     pub trouble: Option<CallTrouble>,
+    /// Why the window of the call has no live picture.
+    pub picture_trouble: Option<NotShown>,
 }

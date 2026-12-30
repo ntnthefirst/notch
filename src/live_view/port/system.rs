@@ -57,6 +57,10 @@ impl LiveView for SystemLiveView {
         window.show(placed.part, placed.at).map_err(failed)
     }
 
+    fn another(&self) -> Box<dyn LiveView> {
+        Box::new(Self::default())
+    }
+
     fn close(&mut self) {
         self.open = None;
     }

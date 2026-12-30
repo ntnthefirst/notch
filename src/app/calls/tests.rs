@@ -9,13 +9,17 @@ use crate::calls::port::fake::FakeCalls;
 use crate::calls::{NotRaised, mirror};
 use crate::dev::offscreen::Offscreen;
 use crate::dev::sample::{State, calls};
+use crate::live_view::port::fake::FakeLiveView;
+use crate::live_view::{LiveView, NotShown};
 use crate::pages::PageId;
-use crate::pages::calls::MIRROR_BUTTON;
+use crate::pages::calls::{CALL_VIEW, MIRROR_BUTTON};
 use crate::pages::scenes::World;
 use crate::pages::scenes::bench::Bench;
 use crate::pages::scenes::world::minutes;
+use crate::platform::px::{PxPoint, PxSize};
 use crate::sound::fake::{Call as Asked, FakeSound};
 use crate::strings::Lang;
+use crate::theme::calls::PICTURE_WIDTH;
 use crate::ui::{Id, Key};
 
 const MUTE: Id = Id::new("calls").child("mute");
@@ -59,6 +63,7 @@ impl Scene {
         bench.world.mirror = state.mirror.map(Arc::clone);
         bench.world.camera_trouble = state.camera_trouble;
         bench.world.call_trouble = state.trouble;
+        bench.world.picture_trouble = state.picture_trouble;
         bench.draw();
     }
 
@@ -128,19 +133,58 @@ fn a_call_that_ends_leaves_the_page() {
     scene.app.refresh(&scene.calls);
     scene.frame(&mut bench);
     assert!(!bench.has(RETURN));
-    assert_eq!(live_view(&bench.host, scene.app.call()), None);
+}
+
+/// Where the run loop would put the live picture after this frame.
+fn seat(bench: &Bench<'_>) -> Option<Seat> {
+    let place = bench.host.kit().frame().get(CALL_VIEW)?;
+    Some(Seat {
+        frame: place.rect,
+        panel: PxPoint::default(),
+        scale: 1.0,
+    })
 }
 
 #[test]
-fn the_live_view_has_its_place_until_the_mirror_takes_it() {
+fn the_window_of_the_call_shows_in_its_place_until_it_cannot() {
     let offscreen = Offscreen::new().unwrap();
     let mut scene = Scene::new();
     let mut bench = scene.open(&offscreen);
-    let view = live_view(&bench.host, scene.app.call()).unwrap();
-    assert_eq!(Some(view.window), scene.app.call().map(|call| call.window));
-    assert_eq!(view.place.width(), crate::theme::calls::PICTURE_WIDTH);
+    let window = scene.app.call().unwrap().window;
+    let players = FakeLiveView::new();
+    let mut port = players.another();
+    let fake = players.second();
+    let panel = PanelId::from_raw(1);
+    fake.put_window(window, PxSize::new(1_600, 900));
+    assert!(!scene.app.settle_live(seat(&bench), panel, port.as_mut()));
+    let shown = fake.shown().unwrap();
+    assert_eq!(fake.source(), Some(window));
+    assert!(shown.at.width() > 0 && shown.at.width() <= PICTURE_WIDTH as i32);
+
+    // Minimised: one sentence where the picture was.
+    fake.fail_with(Some(NotShown::Minimized));
+    assert!(scene.app.settle_live(seat(&bench), panel, port.as_mut()));
+    assert_eq!(fake.shown(), None);
+    scene.frame(&mut bench);
+    assert_eq!(
+        bench.name(CALL_VIEW),
+        NotShown::Minimized.sentence(Lang::Nl)
+    );
+    assert!(!scene.app.settle_live(seat(&bench), panel, port.as_mut()));
+
+    // Back again.
+    fake.fail_with(None);
+    assert!(scene.app.settle_live(seat(&bench), panel, port.as_mut()));
+    scene.frame(&mut bench);
+    scene.app.settle_live(seat(&bench), panel, port.as_mut());
+    assert_eq!(fake.shown(), Some(shown));
+
+    // The mirror takes its place, and leaving lets go of the window.
     scene.click(&mut bench, MIRROR_BUTTON);
-    assert_eq!(live_view(&bench.host, scene.app.call()), None);
+    scene.app.settle_live(seat(&bench), panel, port.as_mut());
+    assert_eq!(fake.shown(), None);
+    scene.app.release_live(port.as_mut());
+    assert_eq!(fake.source(), None);
 }
 
 #[test]

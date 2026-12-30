@@ -13,32 +13,32 @@
 //!   there posts its message, followed by a frame;
 //! - [`CallsApp::call`] and [`CallsApp::state`] to lend the pages
 //!   `Models::call` and `Models::calls`;
-//! - [`live_view`] after a frame, to lay the live video of the call window
-//!   over the page, or to take it away.
+//! - [`CallsApp::settle_live`] right after every frame of the open panel,
+//!   with where [`CALL_VIEW`](crate::pages::calls::CALL_VIEW) stands in it
+//!   and a port of its own, made once with `ports.live_view.another()`
+//!   before the media part takes that one; `None` when it is not there, while a page
+//!   slides, while the notch grows or shrinks and while it is dragged. True
+//!   means that the panel has to be drawn again;
+//! - [`CallsApp::release_live`] before the panel hides.
 
 #[cfg(test)]
 #[cfg(feature = "dev")]
 mod tests;
 
+mod live;
+
 use std::sync::Arc;
 
+use crate::app::media::Seat;
 use crate::calls::mirror::{Camera, CameraError, Feed};
 use crate::calls::port::{Notify, Port, Unread};
-use crate::calls::{Call, WindowId, observe};
-use crate::geometry::Rect;
-use crate::pages::calls::{CALL_VIEW, CallTrouble, CallsEffect, CallsState};
-use crate::pages::{Effect, Host, Want, Wants};
+use crate::calls::{Call, observe};
+use crate::live_view::LiveView;
+use crate::pages::calls::{CallTrouble, CallsEffect, CallsState};
+use crate::pages::{Effect, Want, Wants};
 use crate::platform::bitmap::Pixels;
+use crate::platform::window::WindowId as PanelId;
 use crate::sound::{Sound, SoundError};
-
-/// Where the live video of a call window belongs: `window`, shown in
-/// `place`, in DIPs of the panel, with the corners of
-/// [`PICTURE_RADIUS`](crate::theme::calls::PICTURE_RADIUS).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct LiveView {
-    pub window: WindowId,
-    pub place: Rect,
-}
 
 /// The models of calls and what keeps them up to date.
 #[derive(Default)]
@@ -51,6 +51,7 @@ pub struct CallsApp {
     feed: Option<Box<dyn Feed>>,
     picture: Option<Arc<Pixels>>,
     camera_trouble: Option<CameraError>,
+    live: live::Live,
 }
 
 impl CallsApp {
@@ -154,6 +155,23 @@ impl CallsApp {
         }
     }
 
+    /// Lays the live picture of the call where the frame that was just
+    /// drawn has room for it. Returns whether the panel has to be drawn
+    /// again.
+    pub fn settle_live(
+        &mut self,
+        seat: Option<Seat>,
+        panel: PanelId,
+        port: &mut dyn LiveView,
+    ) -> bool {
+        let window = self.call.as_ref().map(|call| call.window);
+        self.live.settle(window, seat, panel, port)
+    }
+
+    pub fn release_live(&mut self, port: &mut dyn LiveView) {
+        self.live.close(port);
+    }
+
     pub const fn call(&self) -> Option<&Call> {
         self.call.as_ref()
     }
@@ -163,18 +181,8 @@ impl CallsApp {
             microphone: self.muted,
             mirror: self.picture.as_ref(),
             camera_trouble: self.camera_trouble,
+            picture_trouble: self.live.failure(),
             trouble: self.refused.or(self.unread.map(CallTrouble::Unread)),
         }
     }
-}
-
-/// Where the live video of the call belongs in the frame `host` drew last.
-/// `None` when the page shows none: there is no call, the mirror is open,
-/// or the panel shows something else.
-pub fn live_view(host: &Host, call: Option<&Call>) -> Option<LiveView> {
-    let place = host.kit().frame().get(CALL_VIEW)?;
-    Some(LiveView {
-        window: call?.window,
-        place: place.rect,
-    })
 }

@@ -18,8 +18,8 @@ use crate::live_view::View;
 use crate::media::{Controls, Playback, SessionId, Status, Update, source};
 use crate::motion::Pace;
 use crate::pages::calendar::{Listed, Notice, Planner, Standing};
-use crate::pages::media::{Around, Live, Player};
 use crate::pages::calls::CallsState;
+use crate::pages::media::{Around, Live, Player};
 use crate::pages::{AppMark, CalendarState, Context, Models, Sound, Wall};
 use crate::platform::bitmap::Pixels;
 use crate::platform::px::PxSize;
@@ -108,6 +108,7 @@ pub struct World {
     pub mirror: Option<Arc<Pixels>>,
     pub camera_trouble: Option<CameraError>,
     pub call_trouble: Option<crate::pages::calls::CallTrouble>,
+    pub picture_trouble: Option<crate::live_view::NotShown>,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -161,6 +162,7 @@ impl World {
             mirror: None,
             camera_trouble: None,
             call_trouble: None,
+            picture_trouble: None,
             covers: Vec::new(),
         }
     }
@@ -393,6 +395,7 @@ impl World {
                     mirror: self.mirror.as_ref(),
                     camera_trouble: self.camera_trouble,
                     trouble: self.call_trouble,
+                    picture_trouble: self.picture_trouble,
                 },
             },
         };
