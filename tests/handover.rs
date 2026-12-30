@@ -16,10 +16,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use notch::dev::desktop::IsolatedDesktop;
-use notch::dev::process::{Child, Launch, Outcome};
 use notch::handover::{EXIT_BAD_FILES, EXIT_NO_PANEL, EXIT_NOT_DELIVERED, Inbox, Incoming};
 use notch::ipc::server::{Server, listen};
 use notch::ipc::{self, Request, Response};
+use notch::platform::process::{Child, Command, Outcome};
 use notch::profile::Profile;
 use notch::shelf::targets::Target;
 use notch::strings::{Lang, Text};
@@ -126,12 +126,12 @@ impl Panel {
 }
 
 /// A helper on the test profile in `profile_dir`, started out of sight.
-fn helper(profile_dir: &Path, desktop: &IsolatedDesktop, option: &str) -> Launch {
-    Launch::new(NOTCH)
+fn helper(profile_dir: &Path, desktop: &IsolatedDesktop, option: &str) -> Command {
+    Command::new(NOTCH)
         .arg("--test-profile")
         .arg(profile_dir)
         .arg(option)
-        .on_desktop(desktop)
+        .on_desktop(desktop.startup_name())
 }
 
 fn exit_code(child: &Child) -> u32 {

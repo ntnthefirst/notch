@@ -4,14 +4,12 @@
 //! memory, windows only ever exist on a desktop of their own, and helper
 //! processes are hidden and cannot outlive their owner.
 
-pub mod cmdline;
 pub mod desktop;
 pub mod gallery;
 pub mod guard;
 pub mod idle;
 pub mod logo;
 pub mod offscreen;
-pub mod process;
 pub mod report;
 pub mod sample;
 pub mod scenes;
@@ -23,11 +21,8 @@ use std::io;
 use std::thread;
 use std::time::Duration;
 
-use windows::Win32::System::Diagnostics::Debug::{
-    SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SEM_NOOPENFILEERRORBOX, SetErrorMode,
-};
-
 use crate::cli::DevCommand;
+pub use crate::platform::process::quiet_failures;
 use crate::profile::Profile;
 use report::Report;
 
@@ -37,16 +32,6 @@ pub const COMMAND_FAILED: &str = "The dev command failed";
 /// How long `--idle` stays alive. Longer than any harness waits for a
 /// child, and short enough that a leaked one soon ends by itself.
 const IDLE: Duration = Duration::from_secs(30);
-
-/// Makes sure that nothing going wrong in this process opens a dialog: not
-/// a crash, not a missing library, not a drive without a disk. Processes
-/// started from this one inherit the setting.
-pub fn quiet_failures() {
-    // SAFETY: the call only sets a flag of the process and cannot fail.
-    unsafe {
-        SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX)
-    };
-}
 
 /// The first line of a report about the whole app: which parts the
 /// numbers are about.

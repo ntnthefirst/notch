@@ -1,11 +1,13 @@
-//! Starting a hidden child inside a job, with its output on pipes.
+//! Starting a hidden child inside a job.
 
 use std::mem::{size_of, size_of_val};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::ptr::null_mut;
+use std::time::Duration;
 
 use windows::Win32::Foundation::{
     E_INVALIDARG, GENERIC_READ, HANDLE, HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation,
+    WAIT_OBJECT_0,
 };
 use windows::Win32::Security::SECURITY_ATTRIBUTES;
 use windows::Win32::Storage::FileSystem::{
@@ -14,28 +16,71 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-    JobObjectExtendedLimitInformation, SetInformationJobObject,
+    JobObjectExtendedLimitInformation, SetInformationJobObject, TerminateJobObject,
 };
 use windows::Win32::System::Pipes::CreatePipe;
 use windows::Win32::System::Threading::{
     BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT,
     CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
-    InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
-    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROCESS_INFORMATION, ResumeThread, STARTF_USESTDHANDLES,
-    STARTUPINFOEXW, TerminateProcess, UpdateProcThreadAttribute,
+    GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
+    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROCESS_CREATION_FLAGS, PROCESS_INFORMATION, ResumeThread,
+    STARTF_USESTDHANDLES, STARTUPINFOEXW, TerminateProcess, UpdateProcThreadAttribute,
+    WaitForSingleObject,
 };
 use windows::core::{Error, HSTRING, PCWSTR, PWSTR, Result, w};
 
-use super::{Command, quote};
-use crate::theme::convert::PROCESS_PIPE_BYTES;
+use super::{Command, quiet_failures, quote};
+use crate::theme::convert::{PROCESS_KILL_WAIT, PROCESS_PIPE_BYTES};
 
-/// A running child. Dropping it closes the job, which ends the child and
-/// everything the child started.
-pub(super) struct Child {
-    pub process: OwnedHandle,
-    pub job: OwnedHandle,
-    pub stdout: OwnedHandle,
-    pub stderr: OwnedHandle,
+/// Exit code of a child that was stopped instead of ending by itself.
+const EXIT_STOPPED: u32 = 1;
+
+/// A running child. Dropping it ends the child and everything the child
+/// started, and so does the end of this process: the job that holds them
+/// is emptied by Windows when its last handle closes.
+#[derive(Debug)]
+pub struct Child {
+    pub(super) process: OwnedHandle,
+    job: OwnedHandle,
+}
+
+impl Child {
+    /// Whether the child has ended, waiting up to `wait` for that.
+    pub(super) fn exited_within(&self, wait: Duration) -> bool {
+        exited_within(&self.process, wait)
+    }
+
+    /// Ends the child and everything it started, and waits for it to be
+    /// gone so the files it held are free again.
+    pub(super) fn stop(&self) {
+        // SAFETY: the job handle is valid for as long as `self` lives. A
+        // job that is already empty makes this a harmless no-op.
+        let _ = unsafe { TerminateJobObject(raw(&self.job), EXIT_STOPPED) };
+        self.exited_within(PROCESS_KILL_WAIT);
+    }
+
+    /// The exit code of a child that has ended.
+    pub(super) fn exit_code(&self) -> Result<u32> {
+        let mut code = 0;
+        // SAFETY: the process handle is valid and `code` is a valid place
+        // for the answer.
+        unsafe { GetExitCodeProcess(raw(&self.process), &mut code) }?;
+        Ok(code)
+    }
+}
+
+impl Drop for Child {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+pub(super) fn exited_within(process: &OwnedHandle, wait: Duration) -> bool {
+    // Just below INFINITE, which would mean waiting without any limit.
+    let milliseconds =
+        u32::try_from(wait.as_millis()).map_or(INFINITE - 1, |ms| ms.min(INFINITE - 1));
+    // SAFETY: the process handle is valid and may be waited on.
+    unsafe { WaitForSingleObject(raw(process), milliseconds) == WAIT_OBJECT_0 }
 }
 
 pub(super) fn raw(handle: &OwnedHandle) -> HANDLE {
@@ -46,65 +91,64 @@ pub(super) fn raw(handle: &OwnedHandle) -> HANDLE {
 ///
 /// # Safety
 /// The handle must be valid and owned by nobody else.
-unsafe fn owned(handle: HANDLE) -> OwnedHandle {
+pub(super) unsafe fn owned(handle: HANDLE) -> OwnedHandle {
     // SAFETY: the caller promises a valid handle that nothing else closes.
     unsafe { OwnedHandle::from_raw_handle(handle.0) }
 }
 
-pub(super) fn spawn(command: &Command) -> Result<Child> {
+/// Starts the program. `standard` is what the child reads from, writes to
+/// and reports errors on, each of them inheritable; without it the child
+/// has none of the three.
+pub(super) fn spawn(command: &Command, standard: Option<[&OwnedHandle; 3]>) -> Result<Child> {
     let invalid = || Error::from(E_INVALIDARG);
-    let program = command.program.to_str().ok_or_else(invalid)?;
-    let line = quote::command_line(program, &command.args).ok_or_else(invalid)?;
+    let line = quote::wide_command_line(command.program.as_os_str(), &command.args);
+    let line = line.ok_or_else(invalid)?;
+    // A child inherits how failures are shown. One that cannot even load,
+    // say for a missing library, must fail in silence too.
+    quiet_failures();
 
-    let stdin = open_nul()?;
-    let (stdout, stdout_child) = pipe()?;
-    let (stderr, stderr_child) = pipe()?;
-    let standard = [&stdin, &stdout_child, &stderr_child];
-    let inherited = AttributeList::inheriting(&standard)?;
+    let inherited = match &standard {
+        Some(handles) => Some(AttributeList::inheriting(handles)?),
+        None => None,
+    };
     let job = kill_on_close_job()?;
-
-    let (process, thread) = create_suspended(command, &line, &inherited, standard)?;
+    let (process, thread) = create_suspended(command, line, inherited.as_ref(), standard)?;
     // SAFETY: both handles are valid and owned here.
     let assigned = unsafe { AssignProcessToJobObject(raw(&job), raw(&process)) };
     if let Err(error) = assigned {
         // Outside the job it could outlive us, so it never gets to run.
         // SAFETY: the process handle is valid and has terminate rights.
-        let _ = unsafe { TerminateProcess(raw(&process), 1) };
+        let _ = unsafe { TerminateProcess(raw(&process), EXIT_STOPPED) };
         return Err(error);
     }
+    let child = Child { process, job };
     // SAFETY: the handle is the main thread of the child, still suspended.
     if unsafe { ResumeThread(raw(&thread)) } == u32::MAX {
-        // Dropping the job on the way out ends the child that never ran.
+        // Dropping the child on the way out ends what never ran.
         return Err(Error::from_win32());
     }
-    Ok(Child {
-        process,
-        job,
-        stdout,
-        stderr,
-    })
+    Ok(child)
 }
 
 fn create_suspended(
     command: &Command,
-    line: &str,
-    inherited: &AttributeList,
-    standard: [&OwnedHandle; 3],
+    mut line: Vec<u16>,
+    inherited: Option<&AttributeList>,
+    standard: Option<[&OwnedHandle; 3]>,
 ) -> Result<(OwnedHandle, OwnedHandle)> {
-    let mut info = STARTUPINFOEXW::default();
-    info.StartupInfo.cb = size_of::<STARTUPINFOEXW>() as u32;
-    info.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-    info.StartupInfo.hStdInput = raw(standard[0]);
-    info.StartupInfo.hStdOutput = raw(standard[1]);
-    info.StartupInfo.hStdError = raw(standard[2]);
-    info.lpAttributeList = inherited.list();
-    // Suspended, so the child is inside the job before it can start
-    // anything itself. Below normal, so it never gets in the user's way.
-    let flags = CREATE_NO_WINDOW
-        | CREATE_SUSPENDED
-        | CREATE_UNICODE_ENVIRONMENT
-        | EXTENDED_STARTUPINFO_PRESENT
-        | BELOW_NORMAL_PRIORITY_CLASS;
+    let (info, flags) = startup(inherited, standard);
+    #[cfg(feature = "dev")]
+    let mut info = info;
+    #[cfg(feature = "dev")]
+    let mut desktop: Option<Vec<u16>> = command
+        .place
+        .desktop
+        .as_ref()
+        .map(|name| name.encode_utf16().chain([0]).collect());
+    #[cfg(feature = "dev")]
+    if let Some(desktop) = &mut desktop {
+        info.StartupInfo.lpDesktop = PWSTR(desktop.as_mut_ptr());
+    }
     let program = HSTRING::from(command.program.as_os_str());
     let directory = command
         .directory
@@ -113,19 +157,21 @@ fn create_suspended(
     let directory = directory
         .as_ref()
         .map_or(PCWSTR::null(), |directory| PCWSTR(directory.as_ptr()));
-    // Windows may write into the command line, so it gets its own copy.
-    let mut line: Vec<u16> = line.encode_utf16().chain([0]).collect();
+    // Windows may write into the command line, so it is ours alone.
+    line.push(0);
     let mut created = PROCESS_INFORMATION::default();
-    // SAFETY: every string is null-terminated and outlives the call, the
-    // startup info is the extended kind the flags announce, and the
-    // attribute list and its handles live in `inherited` and `standard`.
+    // SAFETY: every string is null-terminated and outlives the call. The
+    // startup info is the extended kind, of which the flags announce the
+    // extension only when it is filled in; the attribute list and its
+    // handles then live in `inherited` and `standard`. Handles are
+    // inherited only through that list.
     unsafe {
         CreateProcessW(
             &program,
             PWSTR(line.as_mut_ptr()),
             None,
             None,
-            true,
+            standard.is_some(),
             flags,
             None,
             directory,
@@ -137,6 +183,31 @@ fn create_suspended(
     Ok(unsafe { (owned(created.hProcess), owned(created.hThread)) })
 }
 
+/// How every child starts: without a window, and suspended, so that it
+/// is inside the job before it can start anything itself. Below normal
+/// priority, so it never gets in the user's way. With the three standard
+/// handles when it gets any.
+fn startup(
+    inherited: Option<&AttributeList>,
+    standard: Option<[&OwnedHandle; 3]>,
+) -> (STARTUPINFOEXW, PROCESS_CREATION_FLAGS) {
+    let mut info = STARTUPINFOEXW::default();
+    info.StartupInfo.cb = size_of::<STARTUPINFOEXW>() as u32;
+    let mut flags = CREATE_NO_WINDOW
+        | CREATE_SUSPENDED
+        | CREATE_UNICODE_ENVIRONMENT
+        | BELOW_NORMAL_PRIORITY_CLASS;
+    if let (Some(standard), Some(inherited)) = (standard, inherited) {
+        info.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+        info.StartupInfo.hStdInput = raw(standard[0]);
+        info.StartupInfo.hStdOutput = raw(standard[1]);
+        info.StartupInfo.hStdError = raw(standard[2]);
+        info.lpAttributeList = inherited.list();
+        flags |= EXTENDED_STARTUPINFO_PRESENT;
+    }
+    (info, flags)
+}
+
 fn inheritable() -> SECURITY_ATTRIBUTES {
     SECURITY_ATTRIBUTES {
         nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
@@ -145,9 +216,9 @@ fn inheritable() -> SECURITY_ATTRIBUTES {
     }
 }
 
-/// Input for the child that is always at its end, so a program that asks
-/// a question gets no answer instead of waiting for one.
-fn open_nul() -> Result<OwnedHandle> {
+/// Input for a child that is always at its end, so a program that asks a
+/// question gets no answer instead of waiting for one.
+pub(super) fn open_nul() -> Result<OwnedHandle> {
     let attributes = inheritable();
     // SAFETY: the name is a constant string and the attributes outlive
     // the call.
@@ -167,7 +238,7 @@ fn open_nul() -> Result<OwnedHandle> {
 }
 
 /// A pipe as (our reading end, the child's writing end).
-fn pipe() -> Result<(OwnedHandle, OwnedHandle)> {
+pub(super) fn pipe() -> Result<(OwnedHandle, OwnedHandle)> {
     let (mut read, mut write) = (HANDLE::default(), HANDLE::default());
     let attributes = inheritable();
     // SAFETY: both out pointers are valid and the attributes outlive the
@@ -178,6 +249,13 @@ fn pipe() -> Result<(OwnedHandle, OwnedHandle)> {
     // SAFETY: the handle is valid. Only the writing end is for the child.
     unsafe { SetHandleInformation(raw(&read), HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0)) }?;
     Ok((read, write))
+}
+
+/// Lets a child inherit a handle that was opened without that right.
+#[cfg(feature = "dev")]
+pub(super) fn make_inheritable(handle: &OwnedHandle) -> Result<()> {
+    // SAFETY: the handle is valid for as long as it is borrowed.
+    unsafe { SetHandleInformation(raw(handle), HANDLE_FLAG_INHERIT.0, HANDLE_FLAG_INHERIT) }
 }
 
 fn kill_on_close_job() -> Result<OwnedHandle> {
@@ -214,7 +292,15 @@ struct AttributeList {
 
 impl AttributeList {
     fn inheriting(handles: &[&OwnedHandle]) -> Result<Self> {
-        let handles: Box<[HANDLE]> = handles.iter().map(|handle| raw(handle)).collect();
+        // Windows refuses a list that names a handle twice, which happens
+        // when output and errors go to the same place.
+        let mut unique: Vec<HANDLE> = Vec::with_capacity(handles.len());
+        for handle in handles.iter().map(|handle| raw(handle)) {
+            if !unique.contains(&handle) {
+                unique.push(handle);
+            }
+        }
+        let handles: Box<[HANDLE]> = unique.into();
         let mut bytes = 0;
         let nothing = LPPROC_THREAD_ATTRIBUTE_LIST(null_mut());
         // SAFETY: a null list asks for the size only. That call fails by

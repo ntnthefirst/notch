@@ -47,7 +47,7 @@ impl Engine for Zip {
         let part = PartFile::create(&home, &stem, "zip").map_err(|_| Text::ConvertCannotWrite)?;
         let part_name = part.path().file_name().ok_or(Text::ConvertCannotWrite)?;
         let arguments = arguments(part_name, &home, &inputs).ok_or(Text::ConvertZipNames)?;
-        let mut command = Command::new(tar, ZIP_TIMEOUT).directory(&home);
+        let mut command = Command::new(tar).directory(&home);
         for argument in arguments {
             command = command.arg(argument);
         }
@@ -60,7 +60,7 @@ impl Engine for Zip {
             let done = written as f32 / bytes.max(1) as f32;
             task.progress(done.min(ZIP_PROGRESS_MAX));
         };
-        match process::run(&command, task.cancel_flag(), &mut progress) {
+        match process::run(&command, ZIP_TIMEOUT, task.cancel_flag(), &mut progress) {
             Ok(output) if output.code == 0 => {
                 let kept = part.keep().map_err(|_| Text::ConvertCannotWrite)?;
                 Ok(vec![kept])

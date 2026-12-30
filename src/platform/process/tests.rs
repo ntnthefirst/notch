@@ -11,23 +11,26 @@ use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
 use windows::Win32::UI::Shell::CommandLineToArgvW;
 use windows::core::HSTRING;
 
+use super::spawn::exited_within;
 use super::*;
 use crate::platform::folders;
 use crate::platform::scratch::Scratch;
 
 const LONG: Duration = Duration::from_secs(60);
+/// How long the tests let a child hang before it is stopped.
+const SHORT: Duration = Duration::from_millis(400);
 
 fn system(program: &str) -> PathBuf {
     folders::system().unwrap().join(program)
 }
 
 /// Runs a line through the command interpreter.
-fn shell(line: &str, timeout: Duration) -> Command {
-    Command::new(system("cmd.exe"), timeout).arg("/c").arg(line)
+fn shell(line: &str) -> Command {
+    Command::new(system("cmd.exe")).arg("/c").arg(line)
 }
 
 fn run_to_end(command: &Command) -> Result<Output, Failure> {
-    run(command, &AtomicBool::new(false), &mut || {})
+    run(command, LONG, &AtomicBool::new(false), &mut || {})
 }
 
 /// Splits a command line the way Windows itself does.
@@ -62,8 +65,9 @@ fn windows_splits_a_quoted_line_back_into_the_same_arguments() {
         ],
     ];
     for arguments in cases {
-        let line = quote::command_line(r"C:\Program Files\tool.exe", arguments).unwrap();
-        let mut expected = vec![r"C:\Program Files\tool.exe".to_owned()];
+        let program = r"C:\Program Files\tool.exe";
+        let line = quote::command_line(program, arguments).unwrap();
+        let mut expected = vec![program.to_owned()];
         expected.extend(arguments.iter().map(|argument| (*argument).to_owned()));
         assert_eq!(split(&line), expected, "{line}");
     }
@@ -71,7 +75,7 @@ fn windows_splits_a_quoted_line_back_into_the_same_arguments() {
 
 #[test]
 fn output_and_exit_code_come_back() {
-    let command = shell("echo out& echo err 1>&2& exit 7", LONG);
+    let command = shell("echo out& echo err 1>&2& exit 7");
     let output = run_to_end(&command).unwrap();
     assert_eq!(output.code, 7);
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "out");
@@ -81,7 +85,7 @@ fn output_and_exit_code_come_back() {
 #[test]
 fn a_child_that_waits_for_input_gets_none() {
     // `set /p` asks a question. With nothing to read it gives up at once.
-    let output = run_to_end(&shell("set /p answer=& echo done", LONG)).unwrap();
+    let output = run_to_end(&shell("set /p answer=& echo done")).unwrap();
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "done");
 }
 
@@ -89,14 +93,14 @@ fn a_child_that_waits_for_input_gets_none() {
 fn the_child_starts_in_the_folder_that_was_asked() {
     let scratch = Scratch::new("process-directory");
     let folder = scratch.path().to_owned();
-    let output = run_to_end(&shell("cd", LONG).directory(&folder)).unwrap();
+    let output = run_to_end(&shell("cd").directory(&folder)).unwrap();
     let reported = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     assert_eq!(PathBuf::from(reported), folder);
 }
 
 #[test]
 fn only_the_end_of_a_flood_of_output_is_kept() {
-    let command = shell("for /l %i in (1,1,12000) do @echo 0123456789", LONG);
+    let command = shell("for /l %i in (1,1,12000) do @echo 0123456789");
     let output = run_to_end(&command).unwrap();
     assert_eq!(output.code, 0);
     assert_eq!(output.stdout.len(), PROCESS_OUTPUT_MAX);
@@ -105,23 +109,25 @@ fn only_the_end_of_a_flood_of_output_is_kept() {
 
 #[test]
 fn a_program_that_does_not_exist_is_a_failure() {
-    let command = Command::new(system("notch-no-such-program.exe"), LONG);
+    let command = Command::new(system("notch-no-such-program.exe"));
     assert!(matches!(run_to_end(&command), Err(Failure::Failed(_))));
-    let odd = Command::new(system("cmd.exe"), LONG).arg("zero\0inside");
+    // A zero inside an argument is refused before anything starts.
+    let odd = Command::new(system("cmd.exe")).arg("zero\0inside");
     assert!(matches!(run_to_end(&odd), Err(Failure::Failed(_))));
 }
 
 #[test]
 fn a_command_line_that_is_too_long_does_not_fit() {
-    let short = shell("echo hi", LONG);
+    let short = shell("echo hi");
     assert!(short.fits());
-    let long = shell(&"x".repeat(40_000), LONG);
+    let long = shell(&"x".repeat(40_000));
     assert!(!long.fits());
 }
 
-fn sleeper(timeout: Duration) -> Command {
+/// A child that would stay alive far longer than any test waits.
+fn sleeper() -> Command {
     let powershell = system(r"WindowsPowerShell\v1.0\powershell.exe");
-    Command::new(powershell, timeout)
+    Command::new(powershell)
         .arg("-NoProfile")
         .arg("-NonInteractive")
         .arg("-Command")
@@ -131,7 +137,7 @@ fn sleeper(timeout: Duration) -> Command {
 #[test]
 fn a_child_that_takes_too_long_is_stopped() {
     let started = Instant::now();
-    let result = run_to_end(&sleeper(Duration::from_millis(400)));
+    let result = run(&sleeper(), SHORT, &AtomicBool::new(false), &mut || {});
     assert!(matches!(result, Err(Failure::TimedOut)));
     assert!(started.elapsed() < Duration::from_secs(30));
 }
@@ -139,11 +145,9 @@ fn a_child_that_takes_too_long_is_stopped() {
 #[test]
 fn the_tick_runs_while_the_child_is_busy() {
     let mut ticks = 0;
-    let result = run(
-        &sleeper(Duration::from_millis(400)),
-        &AtomicBool::new(false),
-        &mut || ticks += 1,
-    );
+    let result = run(&sleeper(), SHORT, &AtomicBool::new(false), &mut || {
+        ticks += 1
+    });
     assert!(matches!(result, Err(Failure::TimedOut)));
     assert!(ticks > 0);
 }
@@ -167,11 +171,11 @@ fn cancelling_ends_the_child_and_what_it_started() {
         "{} -NoProfile -NonInteractive -Command $PID;Start-Sleep 120 > pid.txt",
         powershell.display()
     );
-    let command = shell(&line, LONG).directory(&folder);
+    let command = shell(&line).directory(&folder);
     let cancel = Arc::new(AtomicBool::new(false));
     let worker = {
         let cancel = Arc::clone(&cancel);
-        std::thread::spawn(move || run(&command, &cancel, &mut || {}))
+        std::thread::spawn(move || run(&command, LONG, &cancel, &mut || {}))
     };
 
     let deadline = Instant::now() + LONG;
@@ -183,11 +187,11 @@ fn cancelling_ends_the_child_and_what_it_started() {
         assert!(Instant::now() < deadline, "the child never reported");
         std::thread::sleep(Duration::from_millis(50));
     };
-    assert!(!exited(&grandchild, Duration::ZERO));
+    assert!(!exited_within(&grandchild, Duration::ZERO));
 
     cancel.store(true, Ordering::Relaxed);
     assert!(matches!(worker.join().unwrap(), Err(Failure::Cancelled)));
-    assert!(exited(&grandchild, Duration::from_secs(10)));
+    assert!(exited_within(&grandchild, Duration::from_secs(10)));
 }
 
 #[test]

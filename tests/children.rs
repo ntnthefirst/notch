@@ -13,10 +13,10 @@ use std::time::{Duration, Instant};
 
 use notch::dev::desktop::{self, IsolatedDesktop};
 use notch::dev::guard::{EXIT_REFUSED, REFUSAL};
-use notch::dev::process::{Child, Launch, Outcome};
 use notch::dev::report::Report;
 use notch::dev::scenes;
 use notch::panel::handler::PROBE;
+use notch::platform::process::{Child, Command, Outcome};
 use notch::platform::window::{self, Message, WindowId};
 use notch::profile::Profile;
 use notch::settings::Document;
@@ -67,13 +67,17 @@ impl Drop for Scratch {
     }
 }
 
-fn notch() -> Launch {
-    Launch::new(NOTCH)
+fn notch() -> Command {
+    Command::new(NOTCH)
 }
 
 /// Starts a child that stays alive far longer than any test waits.
 fn start_idle(desktop: &IsolatedDesktop) -> Child {
-    notch().arg("--idle").on_desktop(desktop).start().unwrap()
+    notch()
+        .arg("--idle")
+        .on_desktop(desktop.startup_name())
+        .start()
+        .unwrap()
 }
 
 #[test]
@@ -88,7 +92,7 @@ fn a_child_on_the_isolated_desktop_reports_that_desktop_and_its_test_identity() 
         .arg(&profile_dir)
         .arg("--report")
         .arg(&report_file)
-        .on_desktop(&isolated)
+        .on_desktop(isolated.startup_name())
         .start()
         .unwrap();
     assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));
@@ -131,7 +135,7 @@ fn start_panel(desktop: &IsolatedDesktop, dir: &Path) -> Child {
     notch()
         .arg("--test-profile")
         .arg(dir)
-        .on_desktop(desktop)
+        .on_desktop(desktop.startup_name())
         .start()
         .unwrap()
 }
@@ -235,7 +239,7 @@ fn a_test_profile_refuses_to_run_outside_a_harness_desktop() {
     let child = notch()
         .arg("--test-profile")
         .arg(scratch.path("profile"))
-        .on_desktop(&unmarked)
+        .on_desktop(unmarked.startup_name())
         .output_to(&output)
         .start()
         .unwrap();
@@ -257,7 +261,7 @@ fn allowing_visibility_lifts_the_refusal() {
         .arg("--test-profile")
         .arg(&profile)
         .arg("--allow-visible")
-        .on_desktop(&unmarked)
+        .on_desktop(unmarked.startup_name())
         .start()
         .unwrap();
     // Not refused: the panel is up, and runs until its window is closed.
@@ -274,7 +278,7 @@ fn a_wrong_command_line_is_reported_on_the_error_output() {
 
     let child = notch()
         .arg("--no-such-option")
-        .on_desktop(&isolated)
+        .on_desktop(isolated.startup_name())
         .output_to(&output)
         .start()
         .unwrap();
@@ -312,7 +316,7 @@ fn a_hook_without_a_panel_ends_well_and_says_nothing() {
             launch = launch.arg(word);
         }
         let child = launch
-            .on_desktop(&isolated)
+            .on_desktop(isolated.startup_name())
             .output_to(&output)
             .start()
             .unwrap();
@@ -338,7 +342,7 @@ fn the_mcp_server_ends_with_its_input_and_prints_nothing_unasked() {
         .arg("--test-profile")
         .arg(scratch.path("profile"))
         .arg("--mcp")
-        .on_desktop(&isolated)
+        .on_desktop(isolated.startup_name())
         .output_to(&output)
         .start()
         .unwrap();
@@ -359,7 +363,7 @@ fn a_hanging_child_is_stopped_at_the_timeout() {
     assert!(waited >= SHORT, "gave up after {waited:?}");
     // Far sooner than the child would have ended by itself.
     assert!(waited < PATIENCE / 2, "took {waited:?}");
-    assert!(observer.is_gone_within(Duration::ZERO).unwrap());
+    assert!(observer.is_gone_within(Duration::ZERO));
 }
 
 #[test]
@@ -367,10 +371,10 @@ fn a_child_is_gone_once_its_owner_is_dropped() {
     let isolated = IsolatedDesktop::create().unwrap();
     let child = start_idle(&isolated);
     let observer = child.observer().unwrap();
-    assert!(!observer.is_gone_within(SHORT).unwrap());
+    assert!(!observer.is_gone_within(SHORT));
 
     drop(child);
-    assert!(observer.is_gone_within(Duration::ZERO).unwrap());
+    assert!(observer.is_gone_within(Duration::ZERO));
 }
 
 #[test]
@@ -385,7 +389,7 @@ fn a_child_does_not_survive_a_panic_in_its_owner() {
     }));
 
     assert!(outcome.is_err());
-    assert!(observer.unwrap().is_gone_within(Duration::ZERO).unwrap());
+    assert!(observer.unwrap().is_gone_within(Duration::ZERO));
 }
 
 #[test]
@@ -406,7 +410,7 @@ fn the_render_command_saves_every_scene() {
     let child = notch()
         .arg("--render")
         .arg(&dir)
-        .on_desktop(&isolated)
+        .on_desktop(isolated.startup_name())
         .start()
         .unwrap();
     assert_eq!(child.wait(PATIENCE).unwrap(), Outcome::Exited(0));

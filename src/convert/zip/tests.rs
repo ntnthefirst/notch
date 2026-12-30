@@ -43,12 +43,12 @@ fn entries(zip: &Path) -> Vec<(String, bool)> {
 fn unpack(zip: &Path, into: &Path) {
     fs::create_dir_all(into).unwrap();
     let tar = folders::system().unwrap().join("tar.exe");
-    let command = Command::new(tar, ZIP_TIMEOUT)
+    let command = Command::new(tar)
         .arg("-xf")
         .arg(zip.to_str().unwrap())
         .arg("-C")
         .arg(into.to_str().unwrap());
-    let output = process::run(&command, &AtomicBool::new(false), &mut || {}).unwrap();
+    let output = process::run(&command, ZIP_TIMEOUT, &AtomicBool::new(false), &mut || {}).unwrap();
     assert_eq!(
         output.code,
         0,
