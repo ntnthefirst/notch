@@ -3,8 +3,9 @@
 //! LibreOffice runs as a hidden helper without any window, with a
 //! profile folder of its own: that keeps it away from the user's
 //! settings, and keeps it from handing the work to a LibreOffice the
-//! user has open. It names its result itself, so it writes into a folder
-//! of ours and the result is moved to its place afterwards.
+//! user has open. It opens a copy, because it leaves a mark beside what
+//! it opens. It names its result itself, so it writes into a folder of
+//! ours and the result is moved to its place afterwards.
 
 use std::env;
 use std::ffi::OsString;
@@ -206,21 +207,25 @@ impl Libre {
         &self,
         program: &Path,
         source: &Path,
-        results: &Path,
-        profile: &Path,
+        index: usize,
+        room: &Workspace,
         task: &Task,
     ) -> Result<PartFile, Stop> {
         let extension = self.wanted.extension();
-        fs::create_dir(results).map_err(|_| Text::ConvertCannotWrite)?;
+        let results = room.path().join(index.to_string());
+        fs::create_dir(&results).map_err(|_| Text::ConvertCannotWrite)?;
         let (folder, stem) = place(source).ok_or(Text::ConvertNothing)?;
         let part =
             PartFile::create(&folder, &stem, extension).map_err(|_| Text::ConvertCannotWrite)?;
-        let invocation = invocation(program, source, results, profile, self.wanted)
+        let copy = room.copy_of(index, source)?;
+        // The same for every file: setting it up takes the most time.
+        let profile = room.path().join("profile");
+        let invocation = invocation(program, &copy, &results, &profile, self.wanted)
             .ok_or(Text::ConvertFailed)?;
         let code = self.runner.run(&invocation, task)?;
         // The result is the one file in its folder. A failure leaves
         // none, whatever the exit code says.
-        let made = only_file(results, extension).filter(|_| code == 0);
+        let made = only_file(&results, extension).filter(|_| code == 0);
         part.fill_from(&made.ok_or(Text::ConvertFailed)?)?;
         Ok(part)
     }
@@ -232,15 +237,13 @@ impl Engine for Libre {
         let program = program.ok_or(Text::ConvertNoOffice)?;
         let sources = self.sources()?;
         let room = Workspace::create(&self.room).map_err(|_| Text::ConvertCannotWrite)?;
-        let profile = room.path().join("profile");
 
         // Nothing gets its real name before every file is written.
         let mut parts = Vec::new();
         for (index, source) in sources.iter().enumerate() {
             task.check()?;
             task.progress_in(index, sources.len(), 0.0);
-            let results = room.path().join(index.to_string());
-            parts.push(self.convert(program, source, &results, &profile, task)?);
+            parts.push(self.convert(program, source, index, &room, task)?);
         }
         task.check()?;
         let keep = |part: PartFile| part.keep().map_err(|_| Text::ConvertCannotWrite.into());

@@ -60,19 +60,7 @@ impl PartFile {
     /// Fills the part with a result that another program wrote somewhere
     /// else, because it would not write under the name of a part.
     pub fn fill_from(&self, made: &Path) -> Result<(), Text> {
-        // The Windows codes for a disk that is full.
-        const FULL: [i32; 2] = [112, 39];
-        match fs::copy(made, &self.part) {
-            Ok(_) => Ok(()),
-            Err(error)
-                if error
-                    .raw_os_error()
-                    .is_some_and(|code| FULL.contains(&code)) =>
-            {
-                Err(Text::ConvertDiskFull)
-            }
-            Err(_) => Err(Text::ConvertCannotWrite),
-        }
+        copy(made, &self.part)
     }
 
     /// Gives the finished file its real name and returns it.
@@ -142,6 +130,22 @@ impl Drop for PartFolder {
         // Only an empty folder goes: anything in it that is not ours
         // stays, and the folder with it.
         let _ = fs::remove_dir(&self.part);
+    }
+}
+
+/// Copies a file, with the sentence for when that does not work.
+pub(super) fn copy(from: &Path, to: &Path) -> Result<(), Text> {
+    // The Windows codes for a disk that is full.
+    const FULL: [i32; 2] = [112, 39];
+    let full = |error: &io::Error| {
+        error
+            .raw_os_error()
+            .is_some_and(|code| FULL.contains(&code))
+    };
+    match fs::copy(from, to) {
+        Ok(_) => Ok(()),
+        Err(error) if full(&error) => Err(Text::ConvertDiskFull),
+        Err(_) => Err(Text::ConvertCannotWrite),
     }
 }
 

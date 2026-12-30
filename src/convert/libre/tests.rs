@@ -136,6 +136,11 @@ fn documents_become_pdfs_beside_the_originals() {
     assert_ne!(folder(&told[0]), folder(&told[1]));
     assert!(folder(&told[0]).starts_with(&room));
     assert_eq!(told[0].arguments[7], told[1].arguments[7]);
+    // It was given copies, never the files themselves.
+    for (invocation, name) in told.iter().zip(["a.docx", "b.ods"]) {
+        let opened = Path::new(invocation.arguments.last().unwrap());
+        assert!(opened.starts_with(&room) && opened.ends_with(name));
+    }
     assert_eq!(told[0].program, bench.scratch.path().join(PROGRAM));
 }
 

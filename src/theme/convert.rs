@@ -112,6 +112,9 @@ pub const OFFICE_DOCUMENT_TIMEOUT: Duration = Duration::from_secs(180);
 /// How long a call to an office program is made again while the program
 /// turns it away, as it does while it starts.
 pub const OFFICE_CALL_PATIENCE: Duration = Duration::from_secs(5);
+/// The longest path Excel opens, in characters. Word and PowerPoint take
+/// a little more.
+pub const OFFICE_PATH_MAX: usize = 218;
 /// Longest LibreOffice may take over one document before it is stopped.
 /// Its first run also sets up a profile of its own.
 pub const LIBRE_TIMEOUT: Duration = Duration::from_secs(5 * 60);
