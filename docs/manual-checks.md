@@ -555,13 +555,11 @@ the panel is hidden, and not at all while notifications are switched off
 - Why by hand: the taskbar belongs to the visible desktop.
 ## Media
 
-All checks in this section need the parts of Notch that show media: the
-small notch with its track line and waveform, and the media page with its
-buttons, timeline, picture and device list. They do not exist yet: so far
-there is the model, the watcher for media sessions, the volume and device
-wrappers and the loopback capture, with nothing on screen that uses them.
-Until then these checks cannot be done. When those parts are built, the
-steps must name the exact clicks.
+All checks in this section need a build in which the panel opens on the
+media page: the tab with the note. The page and the part of the app behind
+it are there and are tested with made-up players; the run loop does not
+use them yet. On the page the picture is on the left, the controls are in
+the middle, and the players, the output and the volume are on the right.
 
 These checks play sound and change the volume. Do them with the volume low.
 
@@ -575,8 +573,9 @@ These checks play sound and change the volume. Do them with the volume low.
   2. Play a video in the browser while Spotify keeps playing.
   3. Pause the video in the browser.
   4. Pause Spotify as well.
-  5. In Notch, pick the browser by hand. Then press play in Spotify itself.
-  6. Clear that choice in Notch.
+  5. In Notch, click the browser in the list on the right. Then press play
+     in Spotify itself.
+  6. Click the browser in that list once more.
   7. Skip to the next track in Spotify itself.
   8. Close Spotify.
 - Pass:
@@ -607,8 +606,8 @@ These checks play sound and change the volume. Do them with the volume low.
   3. Drag the timeline to about the middle, hold it there for three
      seconds, then let go.
   4. Start a drag on the timeline and press Escape.
-  5. Turn shuffle on and off. Step through the repeat modes.
-  6. Make the browser the shown session and look at the buttons.
+  5. Click shuffle twice, and repeat three times.
+  6. Click the browser in the list on the right and look at the buttons.
 - Pass:
   - Step 1 and 2: Spotify does what was pressed, and Notch shows the new
     state within a second.
@@ -630,7 +629,7 @@ These checks play sound and change the volume. Do them with the volume low.
 - Steps:
   1. Look at the picture in Notch while Spotify plays.
   2. Skip to a track from another album.
-  3. Make the browser tab the shown session.
+  3. Click the browser in the list on the right.
 - Pass:
   - Step 1: the picture is the cover Spotify shows, sharp and not
     stretched.
@@ -656,7 +655,7 @@ These checks play sound and change the volume. Do them with the volume low.
   5. Mute the microphone in Notch. Look at the input volume on the sound
      page of Windows Settings. Unmute it again.
   6. Switch the output in the quick settings of Windows.
-  7. In Notch, click the control for switching the output.
+  7. In Notch, click the name of the output, above the volume slider.
   8. Unplug the headphones.
 - Pass:
   - Step 1: each notch of the wheel moves the Windows slider by 2.
@@ -666,11 +665,12 @@ These checks play sound and change the volume. Do them with the volume low.
     volume itself is unchanged.
   - Step 4: Notch follows the keys at once.
   - Step 5: Windows shows the microphone as muted, then as not muted.
-  - Step 6: Notch marks the new output as the default within a second and
-    shows that device's volume.
+  - Step 6: within a second Notch shows the name of the new output and its
+    volume.
   - Step 7: the sound page of Windows Settings opens. Notch changes no
     device itself, because Windows offers apps no documented way to do so.
-  - Step 8: the headphones leave the list within a second.
+  - Step 8: within a second Notch shows the output that Windows went on
+    with.
 - Why by hand: the automated tests work on made-up devices. They never ask
   Windows for the volume or the devices, change one, or open a settings
   page.
@@ -718,6 +718,57 @@ These checks play sound and change the volume. Do them with the volume low.
   - Step 5: the CPU of `notch.exe` goes back to 0 although music plays.
 - Why by hand: no automated test listens to what plays or plays a sound.
   The waveform itself is tested with computed tones.
+
+### The window that plays a video shows live in the panel
+
+- Status: unverified
+- Needs: a browser that plays a video without protection in a window that
+  is not maximised, and a display at 125 percent or more if there is one.
+- Appears: Notch, the browser, and inside the panel a small live picture of
+  the browser window. Sound plays.
+- Steps:
+  1. Open the media page and click the browser in the list on the right.
+     Click the button with the small screen, at the top of the controls.
+  2. Look at the edges of the picture and at how it moves.
+  3. Turn the wheel over the picture, with the pointer on a face or a word.
+     Drag the picture to all sides. Click the minus until it is grey.
+  4. Click the picture, then use the arrow keys.
+  5. Make the browser window smaller while you watch, then minimise it,
+     then restore it.
+  6. Turn to another page of the panel and back. Then close the panel.
+  7. Open the panel again and click the button with the small screen twice.
+- Pass:
+  - Step 1: the picture lies exactly in its frame, with round corners, and
+    shows what is in the browser window without its title bar or a rim.
+  - Step 2: it moves as smoothly as the video itself. The keyboard stays
+    where it was, and no button appears on the taskbar.
+  - Step 3: what is under the pointer stays under it while it zooms. The
+    picture follows the hand and stops at the edges of the window. Zoomed
+    out, all of the window shows.
+  - Step 4: the picture moves and the page does not turn.
+  - Step 5: the picture keeps its proportions. Minimised, the frame says
+    `Dit venster is geminimaliseerd.` and nothing of the picture is left;
+    restored, the picture is back within a second while the video plays.
+  - Step 6: the picture is gone before the page or the panel starts to
+    move. At no moment does it hang on the screen by itself.
+  - Step 7: it comes back and goes away at once.
+- Why by hand: Windows draws the picture as a layer of its own that no test
+  can see, and the tests never show a window of the user.
+
+### Protected video stays black in the live picture
+
+- Status: unverified
+- Needs: a video service that protects its films, such as Netflix, in a
+  browser.
+- Appears: Notch, the browser, and a live picture that is partly black.
+  Sound plays.
+- Steps:
+  1. Play a film, open the media page, click the browser in the list and
+     click the button with the small screen.
+- Pass: the page around the film shows and the film itself is black. Beside
+  the picture stands `Beveiligde video blijft zwart.`
+- Why by hand: it takes an account with such a service.
+
 ## Claude Code, Claude and Codex
 
 Everything in this section changes the settings of another program on this
