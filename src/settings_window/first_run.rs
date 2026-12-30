@@ -5,6 +5,7 @@
 use super::block::{Block, Line};
 use super::column;
 use super::effect::SettingsEffect;
+use super::first_run_art;
 use super::model::Model;
 use super::sections::{Act, Cx};
 use super::state::State;
@@ -110,7 +111,13 @@ pub(super) fn draw(ui: &mut Ui<'_>, whole: Rect, model: &Model, state: &mut Stat
         length,
         |ui, content| {
             let area = Rect::new(left, content.top(), width, content.height());
-            column::draw(ui, &blocks, area, fields)
+            column::draw(ui, &blocks, area, fields)?;
+            if step == 0 {
+                let under = content.top() + length;
+                let room = Rect::new(left, under, width, view.bottom() - under - SPACE);
+                first_run_art::draw(ui, room)?;
+            }
+            Ok(())
         },
     )?;
     footer(ui, Rect::new(left, foot, width, CONTROL), step, lang)?;

@@ -38,6 +38,7 @@ mod column;
 mod effect;
 mod fields;
 mod first_run;
+mod first_run_art;
 mod model;
 #[cfg(feature = "dev")]
 pub mod scenes;
