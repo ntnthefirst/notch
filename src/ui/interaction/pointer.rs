@@ -1,0 +1,150 @@
+//! What the pointer does.
+
+use super::{Action, Hold, Interaction, Phase, Press, tracks_pointer};
+use crate::geometry::Point;
+use crate::theme::kit::SLIDER_KNOB_ACTIVE;
+use crate::ui::{Element, Frame, Role, Value};
+
+impl Interaction {
+    pub(super) fn moved(&mut self, frame: &Frame, at: Point, now: f64) -> Action {
+        self.pointer = Some(at);
+        let Some(press) = self.press.filter(|press| press.hold == Hold::Pointer) else {
+            if self.press.is_none() {
+                self.hover_to(frame.hit(at).map(|hit| hit.id), now);
+            }
+            return Action::None;
+        };
+        let Some(element) = frame.get(press.id).filter(|element| element.is_usable()) else {
+            self.press = None;
+            return Action::None;
+        };
+        let over = tracks_pointer(element.role) || element.visible.contains(at);
+        self.press = Some(Press { over, ..press });
+        track(element, at, Phase::Drag)
+    }
+
+    pub(super) fn down(&mut self, frame: &Frame, at: Point, now: f64) -> Action {
+        self.pointer = Some(at);
+        let hit = frame.hit(at);
+        self.hover_to(hit.map(|hit| hit.id), now);
+        self.press = None;
+        let Some(element) = hit else {
+            // A click beside every control takes the keyboard away from
+            // the one that had it. What else it means is for the window
+            // to say.
+            self.set_focus(None, false);
+            return Action::Unused;
+        };
+        if !element.is_usable() {
+            return Action::None;
+        }
+        self.set_focus(Some(element.id), false);
+        self.press = Some(Press {
+            id: element.id,
+            hold: Hold::Pointer,
+            over: true,
+            start: range_now(element),
+        });
+        track(element, at, Phase::Down)
+    }
+
+    pub(super) fn up(&mut self, frame: &Frame, at: Point, now: f64) -> Action {
+        self.pointer = Some(at);
+        let press = self.press.take();
+        self.hover_to(frame.hit(at).map(|hit| hit.id), now);
+        let Some(press) = press.filter(|press| press.hold == Hold::Pointer) else {
+            return Action::None;
+        };
+        let Some(element) = frame.get(press.id).filter(|element| element.is_usable()) else {
+            return Action::None;
+        };
+        if tracks_pointer(element.role) {
+            track(element, at, Phase::Up)
+        } else if element.visible.contains(at) {
+            Action::Activate(element.id)
+        } else {
+            Action::None
+        }
+    }
+
+    pub(super) fn left(&mut self) -> Action {
+        self.pointer = None;
+        if self.press.is_none() {
+            self.hover = None;
+        }
+        Action::None
+    }
+
+    /// Lets go of what is held without using it. A slider goes back to
+    /// where it was grabbed.
+    pub(super) fn cancel_press(&mut self, frame: &Frame) -> Action {
+        let Some(press) = self.press.take() else {
+            return Action::None;
+        };
+        let under = self.pointer.and_then(|at| frame.hit(at)).map(|hit| hit.id);
+        if self.hover != under {
+            // The time is not known here; the tooltip simply starts over
+            // with the next movement.
+            self.hover = under;
+        }
+        match press.start {
+            Some(value) if press.hold == Hold::Pointer => Action::Adjust {
+                id: press.id,
+                value,
+                done: true,
+            },
+            _ => Action::None,
+        }
+    }
+}
+
+/// What a held pointer at `at` means to an element that follows it.
+fn track(element: &Element, at: Point, phase: Phase) -> Action {
+    match element.role {
+        Role::Slider => Action::Adjust {
+            id: element.id,
+            value: slider_value(element, at.x),
+            done: phase == Phase::Up,
+        },
+        Role::TextField => Action::Point {
+            id: element.id,
+            at,
+            phase,
+        },
+        _ => Action::None,
+    }
+}
+
+fn range_now(element: &Element) -> Option<f32> {
+    match element.value {
+        Value::Range { now, .. } => Some(now),
+        _ => None,
+    }
+}
+
+/// The value of a slider when its knob is dragged to `x`. The knob stays
+/// inside the slider, so its centre travels a little less than the width.
+pub(super) fn slider_value(element: &Element, x: f32) -> f32 {
+    let Value::Range { min, max, step, .. } = element.value else {
+        return 0.0;
+    };
+    let inset = SLIDER_KNOB_ACTIVE / 2.0;
+    let travel = (element.rect.width() - 2.0 * inset).max(f32::MIN_POSITIVE);
+    let share = ((x - element.rect.left() - inset) / travel).clamp(0.0, 1.0);
+    snap_to_step(min + share * (max - min), min, max, step)
+}
+
+/// `value` on the nearest step from `min`, and never outside the range.
+pub(super) fn snap_to_step(value: f32, min: f32, max: f32, step: f32) -> f32 {
+    let (low, high) = (min.min(max), min.max(max));
+    let snapped = if step > 0.0 {
+        min + ((value - min) / step).round() * step
+    } else {
+        value
+    };
+    if snapped.is_nan() {
+        low
+    } else {
+        snapped.clamp(low, high)
+    }
+}
