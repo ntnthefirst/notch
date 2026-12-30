@@ -16,7 +16,11 @@ pub mod interaction;
 mod kit;
 mod label;
 pub mod layout;
+mod progress;
+mod segmented;
+mod slider;
 mod store;
+mod switch;
 mod tooltip;
 mod visuals;
 
@@ -28,4 +32,6 @@ pub use id::Id;
 pub use interaction::{Action, Event, Interaction, Key, Phase, Pointing};
 pub use kit::Kit;
 pub use label::{Label, Tone};
+pub use slider::Slider;
+pub use switch::SWITCH;
 pub use visuals::Levels;
