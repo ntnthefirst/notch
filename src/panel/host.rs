@@ -11,6 +11,7 @@ use super::desk::Desk;
 use super::focus::Borrowed;
 use super::handler::{Core, REVEAL};
 use super::intents::Intents;
+use super::observer::Observer;
 use super::presenter::Presenter;
 use crate::platform::rawinput;
 use crate::platform::window::{self, Class, Window, WindowId};
@@ -56,6 +57,8 @@ impl Panel {
             presenter: RefCell::new(presenter),
             keyboard: RefCell::new(Borrowed::default()),
             intents: RefCell::new(None),
+            observer: RefCell::new(None),
+            told: Cell::new(State::Hidden),
             desk,
             clock,
             on_screen: Cell::new(false),
@@ -78,13 +81,22 @@ impl Panel {
         self.core.intents.replace(Some(intents));
     }
 
+    /// Who hears what the panel is about to do, and what shows from now
+    /// on. What shows at this moment is not told: ask [`Panel::state`].
+    pub fn observe(&self, observer: Rc<dyn Observer>) {
+        self.core.told.set(self.state());
+        self.core.observer.replace(Some(observer));
+    }
+
     /// The hotkey that hides the panel and brings it back.
     pub fn toggle(&self) {
+        self.core.coming_out();
         self.drive(|controller, now, desk| controller.toggle(now, desk));
     }
 
     /// Opens the panel on this page.
     pub fn open_page(&self, page: Page) {
+        self.core.coming_out();
         self.drive(|controller, now, desk| controller.open_page(now, desk, page));
     }
 
@@ -95,6 +107,7 @@ impl Panel {
 
     /// Shows the small notch when nothing shows, as a second start does.
     pub fn reveal(&self) {
+        self.core.coming_out();
         self.drive(|controller, now, desk| controller.reveal(now, desk));
     }
 

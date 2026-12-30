@@ -301,7 +301,12 @@ impl Controller {
                 Effect::StartTimer(timer, ms) => {
                     out.push(Command::StartTimer(TimerId::Reveal(timer), ms));
                 }
-                Effect::ListenRaw(on) => self.listening = on,
+                Effect::ListenRaw(on) => {
+                    if on && !self.listening {
+                        out.push(Command::ComingOut);
+                    }
+                    self.listening = on;
+                }
             }
         }
     }

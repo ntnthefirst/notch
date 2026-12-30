@@ -12,6 +12,7 @@ pub mod hit;
 pub mod host;
 pub mod intents;
 pub mod morph;
+pub mod observer;
 pub mod placement;
 pub mod presenter;
 #[cfg(feature = "dev")]
@@ -22,3 +23,4 @@ pub mod watch;
 
 pub use host::{Panel, mode_of, reveal_running};
 pub use intents::{Intents, MediaIntent, PageIntent};
+pub use observer::Observer;

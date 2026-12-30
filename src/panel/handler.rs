@@ -10,13 +10,12 @@ use super::controller::{Command, Controller, TimerId};
 use super::desk::Desk;
 use super::focus::Borrowed;
 use super::intents::Intents;
+use super::observer::Observer;
 use super::presenter::{Frame, Presenter};
 use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::rawinput;
 use crate::platform::window::{self, Handler, Message, WindowId, reply};
-#[cfg(feature = "dev")]
-use crate::reveal::State;
-use crate::reveal::Timer;
+use crate::reveal::{State, Timer};
 
 /// The message a second start of the app sends to the first.
 pub(super) const REVEAL: u32 = 1;
@@ -64,6 +63,9 @@ pub(super) struct Core {
     pub(super) presenter: RefCell<Box<dyn Presenter>>,
     pub(super) keyboard: RefCell<Borrowed>,
     pub(super) intents: RefCell<Option<Rc<dyn Intents>>>,
+    pub(super) observer: RefCell<Option<Rc<dyn Observer>>>,
+    /// What the observer was last told that shows.
+    pub(super) told: Cell<State>,
     pub(super) desk: Rc<dyn Desk>,
     pub(super) clock: Rc<dyn Clock>,
     pub(super) on_screen: Cell<bool>,
@@ -97,6 +99,30 @@ impl Core {
             });
             self.backlog.work_off(stirred, carry);
         }
+        self.report();
+    }
+
+    /// Tells the observer when what shows is no longer what it was told.
+    fn report(&self) {
+        let Ok(state) = self.controller.try_borrow().map(|c| c.state()) else {
+            return;
+        };
+        if self.told.replace(state) != state {
+            if let Some(observer) = self.observer() {
+                observer.state(state);
+            }
+        }
+    }
+
+    /// Says that the panel may come out next.
+    pub(super) fn coming_out(&self) {
+        if let Some(observer) = self.observer() {
+            observer.coming_out();
+        }
+    }
+
+    fn observer(&self) -> Option<Rc<dyn Observer>> {
+        self.observer.try_borrow().ok()?.clone()
     }
 
     /// What the controller wants done. Nothing while it is busy with an
@@ -147,6 +173,7 @@ impl Core {
                 }
             }
             Command::ReturnKeyboard => self.return_keyboard(window),
+            Command::ComingOut => self.coming_out(),
         }
     }
 
@@ -298,6 +325,7 @@ impl Handler for Core {
                 window::quit_loop(0);
             }
             Message::App(REVEAL, ..) => {
+                self.coming_out();
                 self.drive(window, |controller, now, desk| controller.reveal(now, desk));
             }
             #[cfg(feature = "dev")]

@@ -34,6 +34,8 @@ pub enum Command {
     Media(MediaIntent),
     /// The panel is going away: a keyboard it borrowed has to go back.
     ReturnKeyboard,
+    /// The pointer rests on the edge: the panel may come out next.
+    ComingOut,
 }
 
 impl Command {

@@ -31,6 +31,7 @@ fn resting_on_the_edge_listens_to_the_mouse_and_a_push_reveals() {
         bench.cursor(ON_EDGE),
         [
             Command::StartTimer(TimerId::Reveal(Timer::Dwell), DWELL_MS),
+            Command::ComingOut,
             Command::ListenRaw(true),
         ]
     );
