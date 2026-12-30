@@ -12,6 +12,7 @@
 //! [`State`] and per language, and all of them agree on one [`Moment`].
 //! [`Samples`] lists them, so a scene can be drawn for each one.
 
+pub mod cast;
 pub mod moment;
 pub mod pictures;
 
@@ -19,7 +20,10 @@ pub mod pictures;
 // declared here because rustfmt does not read a module a macro declares.
 pub mod calendar;
 pub mod calls;
+pub mod clipboard;
 pub mod media;
+pub mod notes;
+pub mod notifications;
 
 #[cfg(test)]
 mod tests;
@@ -162,6 +166,9 @@ features! {
     Calendar => calendar,
     Media => media,
     Calls => calls,
+    Clipboard => clipboard,
+    Notes => notes,
+    Notifications => notifications,
 }
 
 impl Content for Sample {
