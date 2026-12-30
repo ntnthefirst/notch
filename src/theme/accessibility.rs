@@ -27,6 +27,10 @@ pub const STRUCTURE_CHANGES_MOST: usize = 4;
 /// the next frame, the oldest are dropped: only news is worth saying.
 pub const ANNOUNCEMENTS_MOST: usize = 3;
 
+/// Requests of other programs that wait for the panel to carry them out.
+/// A panel that is this far behind refuses the next one.
+pub const REQUESTS_MOST: usize = 32;
+
 /// The longest text, in UTF-16 units, another program may put into a
 /// field. Longer text is refused, not cut short.
 pub const TEXT_SET_MOST: usize = 16 * 1024;

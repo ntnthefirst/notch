@@ -12,6 +12,7 @@ pub mod app_launch;
 pub mod app_packages;
 pub mod apps;
 pub mod audio;
+pub mod automation;
 pub mod bitmap;
 pub mod brightness;
 pub mod clipboard;

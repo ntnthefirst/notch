@@ -109,11 +109,7 @@ fn slider_key(element: &Element, key: Key) -> Action {
     else {
         return Action::Unused;
     };
-    let stride = if step > 0.0 {
-        step
-    } else {
-        (max - min) / KEY_STEPS
-    };
+    let stride = stride(min, max, step);
     let value = match key {
         Key::Left | Key::Down => now - stride,
         Key::Right | Key::Up => now + stride,
@@ -125,5 +121,14 @@ fn slider_key(element: &Element, key: Key) -> Action {
         id: element.id,
         value: snap_to_step(value, min, max, step),
         done: true,
+    }
+}
+
+/// How far one press of an arrow key moves a slider.
+pub(crate) fn stride(min: f32, max: f32, step: f32) -> f32 {
+    if step > 0.0 {
+        step
+    } else {
+        (max - min) / KEY_STEPS
     }
 }

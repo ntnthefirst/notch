@@ -13,10 +13,11 @@ mod pointer;
 #[cfg(test)]
 mod tests;
 
-// A screen reader sets a value by the same rules as the pointer, and the
-// audit follows the Tab key.
+// A screen reader sets a value by the same rules as the pointer and the
+// keys, and the audit follows the Tab key.
 #[cfg(any(test, feature = "dev"))]
 pub(crate) use focus::is_stop;
+pub(crate) use keys::stride;
 pub(crate) use pointer::snap_to_step;
 
 use super::{Frame, Id, Role};
