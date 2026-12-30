@@ -791,4 +791,11 @@ texts! {
     /// The waveform has nothing to listen to. Followed by the code Windows
     /// gave.
     WaveformFailed => "Notch kan het geluid niet volgen.", "Notch cannot follow the sound.";
+    /// Followed by the code Windows gave.
+    BatteryUnread => "De batterij aflezen lukt niet.", "The battery could not be read.";
+    /// A file on a tile that was moved or deleted in the meantime.
+    FileNotFound => "Dit bestand bestaat niet meer.", "This file no longer exists.";
+    /// This and the next are followed by the code Windows gave.
+    FileOpenFailed => "Dit bestand openen lukt niet.", "This file could not be opened.";
+    LinkOpenFailed => "Deze link openen lukt niet.", "This link could not be opened.";
 }

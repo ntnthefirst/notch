@@ -56,6 +56,7 @@ pub mod registry;
 pub mod registry_keys;
 pub mod registry_value;
 pub mod service_window;
+pub mod shell_open;
 pub mod sockets;
 pub mod stream;
 pub mod thumbnails;

@@ -1,30 +1,13 @@
-//! How busy the computer is: processor time, memory and the battery.
+//! How busy the computer is: processor time and memory.
 //!
-//! Three read-only questions to Windows. They change nothing and need no
+//! Two read-only questions to Windows. They change nothing and need no
 //! rights, so they are safe to ask as often as a widget refreshes.
 
 use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows::Win32::System::Threading::GetSystemTimes;
 
-use super::power;
-use crate::system::battery::Power;
-use crate::widgets::local::system::{CpuMeter, CpuTimes, Health, Memory};
-
-/// One look at the computer. `meter` remembers the reading before, which
-/// the processor load is measured against, so the first look has no load.
-pub fn read(meter: &mut CpuMeter) -> Health {
-    // Windows is asked about power in one place, and what it says is
-    // made sense of in one place, both shared with the system page.
-    let battery = power::read()
-        .ok()
-        .and_then(|reading| Power::from_reading(&reading).battery);
-    Health {
-        cpu_percent: cpu_times().and_then(|times| meter.load(times)),
-        memory: memory(),
-        battery,
-    }
-}
+use crate::widgets::local::system::{CpuTimes, Memory};
 
 /// Processor time since Windows started, added up over all processors.
 /// Nothing when Windows will not say.
