@@ -7,9 +7,13 @@
 // in these files belong to them. A helper that fails should fail the test.
 #![allow(clippy::unwrap_used)]
 
+mod asks;
 mod drops;
 mod files;
 mod leaving;
+mod pages;
 mod parts;
+mod reminders;
 mod requests;
 mod support;
+mod trouble;

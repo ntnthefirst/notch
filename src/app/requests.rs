@@ -19,32 +19,23 @@ use crate::ai::service::{self, WidgetHost};
 use crate::handover::{Inbox, Incoming};
 use crate::ipc::server::{self, Server};
 use crate::ipc::{self, IpcError, Request, Response};
-use crate::json::Value;
 use crate::panel::Drops;
 use crate::panel::clock::Clock;
 use crate::platform::service_window::{Handle, ServiceWindow, Subscription, message, timer};
 use crate::profile::Profile;
 
-/// Said to a tool that makes a widget; tools read English.
-pub const NO_WIDGETS: &str = "Notch cannot show widgets yet.";
 /// Said to a helper that brings files while nothing takes them.
 pub const NO_PLACE_FOR_FILES: &str = "Notch has no place for files yet.";
 
-/// Nothing keeps widgets yet, and a tool that brings one is told so.
-struct NoWidgets;
-
-impl WidgetHost for NoWidgets {
-    fn set(&mut self, _: &str, _: &Value) -> Result<(), String> {
-        Err(NO_WIDGETS.to_owned())
-    }
-
-    fn remove(&mut self, _: &str) -> bool {
-        false
-    }
-
-    fn list(&self) -> Vec<String> {
-        Vec::new()
-    }
+/// Who answers the requests, and who hears of it.
+pub struct Desk {
+    pub hub: Rc<RefCell<Hub>>,
+    pub widgets: Box<dyn WidgetHost>,
+    /// Where files go.
+    pub files: Rc<dyn Drops>,
+    pub clock: Rc<dyn Clock>,
+    /// Called after requests were answered.
+    pub answered: Box<dyn Fn()>,
 }
 
 /// Where a complete selection goes.
@@ -135,15 +126,15 @@ pub struct Requests {
 }
 
 impl Requests {
-    /// Serves the pipe of `profile` on the thread of `window`. What a tool
-    /// asks is answered out of `hub`, and files go to `taker`.
-    pub fn serve(
-        profile: &Profile,
-        window: &ServiceWindow,
-        hub: Rc<RefCell<Hub>>,
-        clock: Rc<dyn Clock>,
-        taker: Rc<dyn Drops>,
-    ) -> Result<Self, IpcError> {
+    /// Serves the pipe of `profile` on the thread of `window`.
+    pub fn serve(profile: &Profile, window: &ServiceWindow, desk: Desk) -> Result<Self, IpcError> {
+        let Desk {
+            hub,
+            mut widgets,
+            files: taker,
+            clock,
+            answered,
+        } = desk;
         let listener = server::listen(&ipc::endpoint(profile))?;
         let (calls, waiting) = mpsc::channel();
         // A window that is gone answers nothing: the server gives up on
@@ -152,7 +143,6 @@ impl Requests {
         let server = Server::spawn(listener, server::forward(calls, move || waker.wake()))?;
         let files = Rc::new(Files::new(window.handle(), Rc::clone(&clock), taker));
         let incoming = Rc::clone(&files);
-        let mut widgets = NoWidgets;
         let answering = window.subscribe(message::REQUESTS, move |_| {
             while let Ok(call) = waiting.try_recv() {
                 let response = match incoming.take(call.request.clone()) {
@@ -160,13 +150,14 @@ impl Requests {
                     Err(request) => match hub.try_borrow_mut() {
                         Ok(mut hub) => {
                             let now = clock.now().millis();
-                            service::handle(&mut hub, &mut widgets, request, now)
+                            service::handle(&mut hub, &mut *widgets, request, now)
                         }
                         Err(_) => Response::Refused(server::NO_TIME.to_owned()),
                     },
                 };
                 call.answer(response);
             }
+            answered();
         });
         let ticking = window.subscribe(message::TIMER, move |which| {
             if which.wparam == timer::HANDOVER {

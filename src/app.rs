@@ -12,6 +12,7 @@ pub mod notifications;
 pub mod parts;
 pub mod requests;
 pub mod running;
+pub mod stage;
 pub mod tray;
 pub mod widgets;
 

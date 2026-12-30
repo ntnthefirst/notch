@@ -5,7 +5,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use notch::ai::hub::Client;
-use notch::app::requests::NO_WIDGETS;
+use notch::app::parts::widgets::NO_WIDGETS;
 use notch::ipc::{self, IpcError, Request, Response, client};
 use notch::json;
 use notch::platform::window;
