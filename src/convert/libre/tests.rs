@@ -5,45 +5,44 @@
 //! the source, in the folder for results. A source called `broken`
 //! fails, and one called `silent` reports success without a result.
 
-use std::sync::Mutex;
-
 use super::*;
+use crate::children::fake::{FakeChildren, ended};
+use crate::children::{Failure, Output};
 use crate::convert::sealed::testing::sealed_document;
 use crate::platform::scratch::Scratch;
 
-#[derive(Default)]
-struct Played {
-    told: Mutex<Vec<Invocation>>,
+/// Where a command tells LibreOffice to put its result.
+fn results(command: &Command) -> PathBuf {
+    let told = command.args();
+    assert_eq!(told[told.len() - 3], "--outdir");
+    PathBuf::from(&told[told.len() - 2])
 }
 
-impl Runner for Arc<Played> {
-    fn run(&self, invocation: &Invocation, task: &Task) -> Result<u32, Stop> {
-        task.check()?;
-        self.told.lock().unwrap().push(invocation.clone());
-        let arguments = &invocation.arguments;
-        let source = PathBuf::from(arguments.last().unwrap());
-        let results = PathBuf::from(&arguments[arguments.len() - 2]);
-        assert_eq!(arguments[arguments.len() - 3], "--outdir");
-        let to_word = arguments
-            .iter()
-            .any(|argument| argument == "docx:MS Word 2007 XML");
-        let extension = if to_word { "docx" } else { "pdf" };
-        let stem = source.file_stem().unwrap().to_string_lossy().into_owned();
-        match stem.as_str() {
-            "broken" => Ok(1),
-            "silent" => Ok(0),
-            _ => {
-                let result = results.join(format!("{stem}.{extension}"));
-                fs::write(result, format!("{stem} as {extension}")).unwrap();
-                Ok(0)
-            }
+/// The file a command gives LibreOffice to open.
+fn source(command: &Command) -> PathBuf {
+    PathBuf::from(command.args().last().unwrap())
+}
+
+fn play(command: &Command) -> Result<Output, Failure> {
+    let word = "docx:MS Word 2007 XML";
+    let to_word = command.args().iter().any(|argument| argument == word);
+    let extension = if to_word { "docx" } else { "pdf" };
+    let source = source(command);
+    let stem = source.file_stem().unwrap().to_string_lossy().into_owned();
+    match stem.as_str() {
+        "broken" => return Ok(ended(1)),
+        "silent" => {}
+        _ => {
+            let result = results(command).join(format!("{stem}.{extension}"));
+            fs::write(result, format!("{stem} as {extension}")).unwrap();
         }
     }
+    Ok(ended(0))
 }
 
 struct Bench {
     scratch: Scratch,
-    played: Arc<Played>,
+    played: FakeChildren,
 }
 
 impl Bench {
@@ -54,7 +53,8 @@ impl Bench {
         }
         // Stands in for the program: the engine only checks it is there.
         fs::write(scratch.path().join(PROGRAM), "not a program").unwrap();
-        let played = Arc::new(Played::default());
+        let played = FakeChildren::new();
+        played.plays(play);
         Self { scratch, played }
     }
 
@@ -69,7 +69,7 @@ impl Bench {
             inputs,
             wanted,
             program: Some(self.scratch.path().join(PROGRAM)),
-            runner: Arc::new(Arc::clone(&self.played)),
+            children: Arc::new(self.played.clone()),
             room: self.scratch.path().join("room"),
         }
     }
@@ -127,21 +127,18 @@ fn documents_become_pdfs_beside_the_originals() {
 
     // Each file got a folder of its own for its result, and all of
     // them the same profile, inside the room that is gone again.
-    let told = bench.played.told.lock().unwrap();
+    let told = bench.played.asked();
     assert_eq!(told.len(), 2);
     let room = bench.scratch.path().join("room");
-    let folder = |invocation: &Invocation| {
-        PathBuf::from(&invocation.arguments[invocation.arguments.len() - 2])
-    };
-    assert_ne!(folder(&told[0]), folder(&told[1]));
-    assert!(folder(&told[0]).starts_with(&room));
-    assert_eq!(told[0].arguments[7], told[1].arguments[7]);
+    assert_ne!(results(&told[0]), results(&told[1]));
+    assert!(results(&told[0]).starts_with(&room));
+    assert_eq!(told[0].args()[7], told[1].args()[7]);
     // It was given copies, never the files themselves.
-    for (invocation, name) in told.iter().zip(["a.docx", "b.ods"]) {
-        let opened = Path::new(invocation.arguments.last().unwrap());
+    for (command, name) in told.iter().zip(["a.docx", "b.ods"]) {
+        let opened = source(command);
         assert!(opened.starts_with(&room) && opened.ends_with(name));
     }
-    assert_eq!(told[0].program, bench.scratch.path().join(PROGRAM));
+    assert_eq!(told[0].program(), bench.scratch.path().join(PROGRAM));
 }
 
 #[test]
@@ -164,6 +161,20 @@ fn a_failure_leaves_nothing_behind() {
         let outcome = bench.to_pdf(&["a.docx", name]);
         assert_eq!(outcome, Err(Stop::Failed(Text::ConvertFailed)));
         assert_eq!(bench.files(), ["a.docx", name]);
+        assert!(bench.room_is_empty());
+    }
+}
+
+#[test]
+fn a_libreoffice_that_does_not_finish_leaves_nothing_behind() {
+    let bench = Bench::new("libre-slow");
+    for (failure, stop) in [
+        (Failure::TimedOut, Text::ConvertTooSlow.into()),
+        (Failure::Cancelled, Stop::Cancelled),
+    ] {
+        bench.played.answer(Err(failure));
+        assert_eq!(bench.to_pdf(&["a.docx"]), Err(stop));
+        assert_eq!(bench.files(), ["a.docx"]);
         assert!(bench.room_is_empty());
     }
 }
@@ -198,13 +209,13 @@ fn what_cannot_be_converted_is_said_before_anything_runs() {
         .engine(vec![bench.file("a.docx")], Wanted::Pdf)
         .run(&cancelled);
     assert_eq!(outcome, Err(Stop::Cancelled));
-    assert!(bench.played.told.lock().unwrap().is_empty());
+    assert!(bench.played.asked().is_empty());
     assert!(bench.room_is_empty());
 }
 
 #[test]
 fn libreoffice_is_told_to_stay_hidden_and_keep_to_itself() {
-    let told = invocation(
+    let told = command(
         Path::new(r"C:\Program Files\LibreOffice\program\soffice.exe"),
         Path::new(r"C:\Users\Jan\Mijn brief.docx"),
         Path::new(r"C:\Temp\notch-1-0\0"),
@@ -213,11 +224,11 @@ fn libreoffice_is_told_to_stay_hidden_and_keep_to_itself() {
     )
     .unwrap();
     assert_eq!(
-        told.program,
+        told.program(),
         Path::new(r"C:\Program Files\LibreOffice\program\soffice.exe")
     );
     assert_eq!(
-        told.arguments,
+        told.args(),
         [
             "--headless",
             "--invisible",
@@ -238,7 +249,7 @@ fn libreoffice_is_told_to_stay_hidden_and_keep_to_itself() {
 
 #[test]
 fn a_pdf_is_opened_as_text_for_word() {
-    let word = invocation(
+    let word = command(
         Path::new("soffice.exe"),
         Path::new(r"C:\a.pdf"),
         Path::new(r"C:\out"),
@@ -247,7 +258,7 @@ fn a_pdf_is_opened_as_text_for_word() {
     )
     .unwrap();
     assert_eq!(
-        word.arguments[8..],
+        word.args()[8..],
         [
             "--infilter=writer_pdf_import",
             "--convert-to",
@@ -260,16 +271,14 @@ fn a_pdf_is_opened_as_text_for_word() {
     // Without an address for the profile there is nothing to run.
     let nowhere = Path::new(r"\\server\share\profile");
     let source = Path::new(r"C:\a.docx");
-    assert_eq!(
-        invocation(
-            Path::new("soffice.exe"),
-            source,
-            source,
-            nowhere,
-            Wanted::Pdf
-        ),
-        None
+    let nothing = command(
+        Path::new("soffice.exe"),
+        source,
+        source,
+        nowhere,
+        Wanted::Pdf,
     );
+    assert!(nothing.is_none());
 }
 
 #[test]

@@ -18,7 +18,7 @@ use super::office::{Wanted, program_for};
 use super::output::{PartFile, place};
 use super::sealed::is_sealed;
 use super::workspace::Workspace;
-use crate::platform::process::{self, Command, Failure};
+use crate::children::{self, Children, Command};
 use crate::platform::registry_value;
 use crate::strings::Text;
 use crate::theme::convert::LIBRE_TIMEOUT;
@@ -65,23 +65,16 @@ fn candidates(registered: Vec<String>, program_roots: Vec<PathBuf>) -> Vec<PathB
         .collect()
 }
 
-/// A program and what it is told, each argument on its own.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Invocation {
-    pub program: PathBuf,
-    pub arguments: Vec<OsString>,
-}
-
 /// What LibreOffice is told to convert one file: no window, no
 /// questions, its own `profile`, and the result into `results`. `None`
 /// when the profile folder cannot be written as an address.
-pub fn invocation(
+pub fn command(
     program: &Path,
     source: &Path,
     results: &Path,
     profile: &Path,
     wanted: Wanted,
-) -> Option<Invocation> {
+) -> Option<Command> {
     let quiet = [
         "--headless",
         "--invisible",
@@ -104,10 +97,8 @@ pub fn invocation(
         ]),
     }
     arguments.extend(["--outdir".into(), results.into(), source.into()]);
-    Some(Invocation {
-        program: program.to_path_buf(),
-        arguments,
-    })
+    let command = Command::new(program);
+    Some(arguments.into_iter().fold(command, Command::arg))
 }
 
 /// A folder on a drive as a `file:` address, the way LibreOffice wants
@@ -137,48 +128,23 @@ fn file_url(folder: &Path) -> Option<String> {
     Some(url)
 }
 
-/// Runs the helper. The real one starts a hidden process; tests play it.
-pub trait Runner: Send + Sync + 'static {
-    /// Runs the program to its end and returns its exit code.
-    fn run(&self, invocation: &Invocation, task: &Task) -> Result<u32, Stop>;
-}
-
-/// Hidden, at low priority, ended with everything it started when it is
-/// cancelled or takes too long.
-struct Hidden;
-
-impl Runner for Hidden {
-    fn run(&self, invocation: &Invocation, task: &Task) -> Result<u32, Stop> {
-        let mut command = Command::new(&invocation.program);
-        for argument in &invocation.arguments {
-            command = command.arg(argument);
-        }
-        match process::run(&command, LIBRE_TIMEOUT, task.cancel_flag(), &mut || {}) {
-            Ok(output) => Ok(output.code),
-            Err(Failure::Cancelled) => Err(Stop::Cancelled),
-            Err(Failure::TimedOut) => Err(Text::ConvertTooSlow.into()),
-            Err(Failure::Failed(_)) => Err(Text::ConvertFailed.into()),
-        }
-    }
-}
-
 /// Turns every file into a new one beside the original.
 pub struct Libre {
     inputs: Vec<PathBuf>,
     wanted: Wanted,
     program: Option<PathBuf>,
-    runner: Arc<dyn Runner>,
+    children: Arc<dyn Children>,
     /// Where LibreOffice keeps its profile and writes its results.
     room: PathBuf,
 }
 
 impl Libre {
-    pub fn new(inputs: Vec<PathBuf>, wanted: Wanted) -> Self {
+    pub fn new(inputs: Vec<PathBuf>, wanted: Wanted, children: Arc<dyn Children>) -> Self {
         Self {
             inputs,
             wanted,
             program: installed(),
-            runner: Arc::new(Hidden),
+            children,
             room: Workspace::root(),
         }
     }
@@ -220,12 +186,17 @@ impl Libre {
         let copy = room.copy_of(index, source)?;
         // The same for every file: setting it up takes the most time.
         let profile = room.path().join("profile");
-        let invocation = invocation(program, &copy, &results, &profile, self.wanted)
-            .ok_or(Text::ConvertFailed)?;
-        let code = self.runner.run(&invocation, task)?;
+        let command =
+            command(program, &copy, &results, &profile, self.wanted).ok_or(Text::ConvertFailed)?;
+        let output = self
+            .children
+            .run(&command, LIBRE_TIMEOUT, task.cancel_flag(), &mut || {})
+            .map_err(|failure| {
+                children::sentence(&failure).map_or(Stop::Cancelled, Stop::Failed)
+            })?;
         // The result is the one file in its folder. A failure leaves
         // none, whatever the exit code says.
-        let made = only_file(&results, extension).filter(|_| code == 0);
+        let made = only_file(&results, extension).filter(|_| output.code == 0);
         part.fill_from(&made.ok_or(Text::ConvertFailed)?)?;
         Ok(part)
     }

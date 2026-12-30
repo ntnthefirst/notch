@@ -3,10 +3,12 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use super::format::{AudioFormat, ImageFormat, Kind, PageFormat};
-use super::job::{Job, Outcome};
+use super::job::{Engine, Job, Outcome};
 use super::plan::{self, Abilities, Target};
+use super::zip::testing::tar;
 use super::{abilities, engine, kind_of, libre};
 use crate::platform::alone::alone;
 use crate::platform::office::{Program, installed};
@@ -21,9 +23,14 @@ fn picture(path: &Path, container: Container) {
     write(path, &Sample::new(container, (16, 16), &pixels));
 }
 
+/// The engine for a target, with a played `tar.exe`.
+fn engine_for(target: Target, inputs: Vec<PathBuf>) -> Box<dyn Engine> {
+    engine(target, inputs, Lang::En, Arc::new(tar()))
+}
+
 /// Runs a target as a job and returns what it made.
 fn made(target: Target, inputs: &[PathBuf]) -> Vec<PathBuf> {
-    let job = Job::start(engine(target, inputs.to_vec(), Lang::En), || {});
+    let job = Job::start(engine_for(target, inputs.to_vec()), || {});
     match job.wait() {
         Outcome::Done(made) => made,
         other => panic!("{target:?}: {other:?}"),
@@ -196,7 +203,7 @@ fn a_document_target_without_a_document_says_so_and_starts_nothing() {
     let notes = scratch.path().join("notes.txt");
     fs::write(&notes, "nothing an office program is needed for").unwrap();
     for target in [Target::DocumentPdf, Target::PdfToWord] {
-        let job = Job::start(engine(target, vec![notes.clone()], Lang::En), || {});
+        let job = Job::start(engine_for(target, vec![notes.clone()]), || {});
         assert_eq!(job.wait(), Outcome::Failed(Text::ConvertNothing));
     }
     assert_eq!(fs::read_dir(scratch.path()).unwrap().count(), 1);

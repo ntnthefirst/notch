@@ -1006,9 +1006,9 @@ of your own files in a folder made for the check, for example
     and the same size as the original.
   - Step 4: the progress stops at once, and the folder holds no new ZIP
     and no file ending in `.part`.
-- Why by hand: the tests run the same `tar.exe` hidden and read the ZIP
-  back with it. They cannot see the screen, and they do not open the
-  result with Explorer.
+- Why by hand: no test starts the `tar.exe` of Windows. The tests check
+  what it is told and that a failure leaves nothing behind; that it makes
+  a good ZIP of these names, without a window, shows only here.
 
 ### A Word document becomes a PDF and Word never shows
 

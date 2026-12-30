@@ -50,7 +50,6 @@
 //!   everything is saved in.
 //! - Files the user hands over, to convert, to show or to keep on the
 //!   shelf, are read and written where they are.
-//! - The ZIP conversion still starts its program itself.
 //! - The language, the colours, the text size and the clock of Windows are
 //!   only looked at and say nothing about the user.
 //!

@@ -27,11 +27,13 @@ use std::ffi::OsStr;
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use self::format::{HEADER_BYTES, Kind};
 use self::job::Engine;
 use self::office::{Program, Wanted};
 use self::plan::{Abilities, Target};
+use crate::children::Children;
 use crate::platform::com::{Apartment, Threading};
 use crate::platform::{office as installed_office, transcode};
 use crate::strings::Lang;
@@ -52,8 +54,14 @@ pub fn kind_of(path: &Path) -> Kind {
 
 /// The engine that turns these files into the target, ready for a
 /// [`job::Job`]. The language is for the one result that has no original
-/// to take its name from.
-pub fn engine(target: Target, inputs: Vec<PathBuf>, lang: Lang) -> Box<dyn Engine> {
+/// to take its name from, and `children` runs the programs that some
+/// targets need.
+pub fn engine(
+    target: Target,
+    inputs: Vec<PathBuf>,
+    lang: Lang,
+    children: Arc<dyn Children>,
+) -> Box<dyn Engine> {
     match target {
         Target::Picture(format) => Box::new(picture::Pictures::new(inputs, format)),
         Target::PicturesToPdf => Box::new(pdf::images::PicturesToPdf::new(inputs)),
@@ -64,19 +72,19 @@ pub fn engine(target: Target, inputs: Vec<PathBuf>, lang: Lang) -> Box<dyn Engin
         Target::Audio(format) | Target::Sound(format) => {
             Box::new(media::Media::sound(inputs, format))
         }
-        Target::Zip => Box::new(zip::Zip::new(inputs)),
-        Target::DocumentPdf => documents(inputs, Wanted::Pdf),
-        Target::PdfToWord => documents(inputs, Wanted::Word),
+        Target::Zip => Box::new(zip::Zip::new(inputs, children)),
+        Target::DocumentPdf => documents(inputs, Wanted::Pdf, children),
+        Target::PdfToWord => documents(inputs, Wanted::Word, children),
     }
 }
 
 /// The user's own Office when it has a program for every one of these
 /// files, and LibreOffice otherwise.
-fn documents(inputs: Vec<PathBuf>, wanted: Wanted) -> Box<dyn Engine> {
+fn documents(inputs: Vec<PathBuf>, wanted: Wanted, children: Arc<dyn Children>) -> Box<dyn Engine> {
     if office::can_convert(&inputs, wanted) {
         Box::new(office::Documents::new(inputs, wanted))
     } else {
-        Box::new(libre::Libre::new(inputs, wanted))
+        Box::new(libre::Libre::new(inputs, wanted, children))
     }
 }
 

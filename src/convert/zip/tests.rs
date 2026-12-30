@@ -1,8 +1,8 @@
-//! The ZIP engine against the real `tar.exe`, run hidden.
+//! The ZIP engine against a `tar.exe` that is played.
 
-use std::sync::atomic::AtomicBool;
-
+use super::testing::tar;
 use super::*;
+use crate::children::fake::FakeChildren;
 use crate::platform::scratch::Scratch;
 
 fn names(folder: &Path) -> Vec<String> {
@@ -14,47 +14,18 @@ fn names(folder: &Path) -> Vec<String> {
     names
 }
 
+fn engine(inputs: Vec<PathBuf>, children: &FakeChildren) -> Zip {
+    Zip::new(inputs, Arc::new(children.clone()))
+}
+
 fn zip(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, Stop> {
-    Zip::new(inputs.to_vec()).run(&Task::alone())
+    engine(inputs.to_vec(), &tar()).run(&Task::alone())
 }
 
-/// The names in a ZIP, read from its central directory, each with
-/// whether it is marked as UTF-8.
-fn entries(zip: &Path) -> Vec<(String, bool)> {
-    let bytes = fs::read(zip).unwrap();
-    let u16_at = |at: usize| u16::from_le_bytes([bytes[at], bytes[at + 1]]) as usize;
-    let u32_at = |at: usize| u16_at(at) | u16_at(at + 2) << 16;
-    let end = bytes.windows(4).rposition(|w| w == b"PK\x05\x06").unwrap();
-    let (count, mut at) = (u16_at(end + 10), u32_at(end + 16));
-    let mut entries = Vec::new();
-    for _ in 0..count {
-        assert_eq!(&bytes[at..at + 4], b"PK\x01\x02");
-        let utf8 = u16_at(at + 8) & 0x800 != 0;
-        let (name, extra, comment) = (u16_at(at + 28), u16_at(at + 30), u16_at(at + 32));
-        let text = String::from_utf8(bytes[at + 46..at + 46 + name].to_vec()).unwrap();
-        entries.push((text, utf8));
-        at += 46 + name + extra + comment;
-    }
-    entries.sort();
-    entries
-}
-
-/// Unpacks a ZIP with the same hidden tar, to read back what went in.
-fn unpack(zip: &Path, into: &Path) {
-    fs::create_dir_all(into).unwrap();
-    let tar = folders::system().unwrap().join("tar.exe");
-    let command = Command::new(tar)
-        .arg("-xf")
-        .arg(zip.to_str().unwrap())
-        .arg("-C")
-        .arg(into.to_str().unwrap());
-    let output = process::run(&command, ZIP_TIMEOUT, &AtomicBool::new(false), &mut || {}).unwrap();
-    assert_eq!(
-        output.code,
-        0,
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+/// What the played tar packed.
+fn packed(zip: &Path) -> Vec<String> {
+    let text = fs::read_to_string(zip).unwrap();
+    text.lines().map(str::to_owned).collect()
 }
 
 #[test]
@@ -66,50 +37,11 @@ fn files_and_folders_go_into_one_zip_beside_the_first() {
     fs::write(&notes, "remember the milk").unwrap();
     fs::create_dir_all(photos.join("2024")).unwrap();
     fs::write(photos.join("2024").join("caf\u{e9}.txt"), "espresso").unwrap();
-    fs::write(photos.join("empty.txt"), "").unwrap();
 
-    let task = Task::alone();
-    let made = Zip::new(vec![notes, photos]).run(&task).unwrap();
+    let made = zip(&[notes, photos]).unwrap();
     assert_eq!(made, [folder.join("my notes.zip")]);
     assert_eq!(names(&folder), ["my notes.txt", "my notes.zip", "photos"]);
-
-    let listed = entries(&made[0]);
-    let listed: Vec<&str> = listed.iter().map(|(name, _)| name.as_str()).collect();
-    assert_eq!(
-        listed,
-        [
-            "my notes.txt",
-            "photos/",
-            "photos/2024/",
-            "photos/2024/caf\u{e9}.txt",
-            "photos/empty.txt",
-        ]
-    );
-    let out = folder.join("unpacked");
-    unpack(&made[0], &out);
-    let read = |path: &str| fs::read_to_string(out.join(path)).unwrap();
-    assert_eq!(read("my notes.txt"), "remember the milk");
-    assert_eq!(read("photos/2024/caf\u{e9}.txt"), "espresso");
-    assert_eq!(read("photos/empty.txt"), "");
-}
-
-#[test]
-fn names_beyond_ascii_are_stored_as_utf8() {
-    let scratch = Scratch::new("zip-utf8");
-    let folder = scratch.path().to_owned();
-    let file = folder.join("\u{e9}\u{e9}n caf\u{e9}.txt");
-    if !fits_legacy(file.file_name().unwrap()) {
-        // On a PC whose code page has no "e" with an accent, the refusal
-        // is tested instead, below.
-        return;
-    }
-    fs::write(&file, "x").unwrap();
-    let made = zip(&[file]).unwrap();
-    assert_eq!(made, [folder.join("\u{e9}\u{e9}n caf\u{e9}.zip")]);
-    assert_eq!(
-        entries(&made[0]),
-        [("\u{e9}\u{e9}n caf\u{e9}.txt".to_owned(), true)]
-    );
+    assert_eq!(packed(&made[0]), ["my notes.txt", "photos"]);
 }
 
 #[test]
@@ -121,11 +53,7 @@ fn names_that_look_like_options_are_taken_as_files() {
     fs::write(&at, "at").unwrap();
     let made = zip(&[dash, at]).unwrap();
     assert_eq!(made, [folder.join("-x.zip")]);
-
-    let out = folder.join("unpacked");
-    unpack(&made[0], &out);
-    assert_eq!(fs::read_to_string(out.join("-x.txt")).unwrap(), "dash");
-    assert_eq!(fs::read_to_string(out.join("@list.txt")).unwrap(), "at");
+    assert_eq!(packed(&made[0]), ["./-x.txt", "./@list.txt"]);
 }
 
 #[test]
@@ -142,8 +70,7 @@ fn files_from_different_folders_each_keep_only_their_own_name() {
     let inputs = [here.join("a.txt"), there.join("b.txt"), here.join("c.txt")];
     let made = zip(&inputs).unwrap();
     assert_eq!(made, [here.join("a.zip")]);
-    let listed: Vec<String> = entries(&made[0]).into_iter().map(|entry| entry.0).collect();
-    assert_eq!(listed, ["a.txt", "b.txt", "c.txt"]);
+    assert_eq!(packed(&made[0]), ["a.txt", "c.txt", "b.txt"]);
     assert_eq!(names(&there), ["b.txt"]);
 }
 
@@ -159,7 +86,7 @@ fn an_existing_zip_is_never_overwritten() {
     assert_eq!(made, [folder.join("report (2).zip")]);
     let old = fs::read_to_string(folder.join("report.zip")).unwrap();
     assert_eq!(old, "not really a zip");
-    assert_eq!(entries(&made[0]), [("report.txt".to_owned(), false)]);
+    assert_eq!(packed(&made[0]), ["report.txt"]);
 }
 
 #[test]
@@ -168,16 +95,18 @@ fn a_missing_tar_is_said_in_one_sentence() {
     let folder = scratch.path().to_owned();
     let file = folder.join("report.txt");
     fs::write(&file, "text").unwrap();
-    for tar in [None, Some(folder.join("tar.exe"))] {
+    let scene = tar();
+    for program in [None, Some(folder.join("tar.exe"))] {
         let engine = Zip {
-            inputs: vec![file.clone()],
-            tar,
+            tar: program,
+            ..engine(vec![file.clone()], &scene)
         };
         assert_eq!(
             engine.run(&Task::alone()),
             Err(Stop::Failed(Text::ConvertNoTar))
         );
     }
+    assert!(scene.asked().is_empty());
     assert_eq!(names(&folder), ["report.txt"]);
 }
 
@@ -217,9 +146,26 @@ fn a_cancelled_zip_leaves_nothing_behind() {
     fs::write(&file, "text").unwrap();
     let task = Task::alone();
     task.cancel();
-    let engine = Zip::new(vec![file]);
-    assert_eq!(engine.run(&task), Err(Stop::Cancelled));
+    assert_eq!(engine(vec![file], &tar()).run(&task), Err(Stop::Cancelled));
     assert_eq!(names(&folder), ["report.txt"]);
+}
+
+#[test]
+fn a_tar_that_does_not_finish_leaves_nothing_behind() {
+    let scratch = Scratch::new("zip-unfinished");
+    let folder = scratch.path().to_owned();
+    let file = folder.join("report.txt");
+    fs::write(&file, "text").unwrap();
+    let scene = tar();
+    for (failure, stop) in [
+        (Failure::TimedOut, Text::ConvertTooSlow.into()),
+        (Failure::Cancelled, Stop::Cancelled),
+    ] {
+        scene.answer(Err(failure));
+        let outcome = engine(vec![file.clone()], &scene).run(&Task::alone());
+        assert_eq!(outcome, Err(stop));
+        assert_eq!(names(&folder), ["report.txt"]);
+    }
 }
 
 #[test]

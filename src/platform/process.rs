@@ -70,6 +70,21 @@ impl Command {
         self
     }
 
+    #[cfg(test)]
+    pub fn program(&self) -> &std::path::Path {
+        &self.program
+    }
+
+    #[cfg(test)]
+    pub fn args(&self) -> &[OsString] {
+        &self.args
+    }
+
+    #[cfg(test)]
+    pub fn started_in(&self) -> Option<&std::path::Path> {
+        self.directory.as_deref()
+    }
+
     /// Whether Windows would accept the command line. It takes at most
     /// 32 767 characters, the closing zero included.
     pub fn fits(&self) -> bool {

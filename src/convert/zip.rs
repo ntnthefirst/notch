@@ -8,15 +8,18 @@
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use super::job::{Engine, Stop, Task};
 use super::output::{PartFile, place};
+use crate::children::{Children, Command, Failure};
 use crate::platform::codepage::fits_legacy;
 use crate::platform::folders;
-use crate::platform::process::{self, Command, Failure};
 use crate::strings::Text;
 use crate::theme::convert::{ZIP_PROGRESS_MAX, ZIP_TIMEOUT};
 
+#[cfg(test)]
+pub mod testing;
 #[cfg(test)]
 mod tests;
 
@@ -24,12 +27,17 @@ mod tests;
 pub struct Zip {
     inputs: Vec<PathBuf>,
     tar: Option<PathBuf>,
+    children: Arc<dyn Children>,
 }
 
 impl Zip {
-    pub fn new(inputs: Vec<PathBuf>) -> Self {
+    pub fn new(inputs: Vec<PathBuf>, children: Arc<dyn Children>) -> Self {
         let tar = folders::system().map(|system| system.join("tar.exe"));
-        Self { inputs, tar }
+        Self {
+            inputs,
+            tar,
+            children,
+        }
     }
 }
 
@@ -60,7 +68,11 @@ impl Engine for Zip {
             let done = written as f32 / bytes.max(1) as f32;
             task.progress(done.min(ZIP_PROGRESS_MAX));
         };
-        match process::run(&command, ZIP_TIMEOUT, task.cancel_flag(), &mut progress) {
+        let cancel = task.cancel_flag();
+        let ran = self
+            .children
+            .run(&command, ZIP_TIMEOUT, cancel, &mut progress);
+        match ran {
             Ok(output) if output.code == 0 => {
                 let kept = part.keep().map_err(|_| Text::ConvertCannotWrite)?;
                 Ok(vec![kept])
