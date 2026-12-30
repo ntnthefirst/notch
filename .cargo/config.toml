@@ -1,3 +1,9 @@
 [build]
 # Leave most cores to whoever is using the machine while this builds.
 jobs = 6
+# Build folders stay small: an incremental cache and full debug info
+# together take several gigabytes per checkout.
+incremental = false
+
+[profile.dev]
+debug = "line-tables-only"
