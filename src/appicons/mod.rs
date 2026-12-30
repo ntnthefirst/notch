@@ -15,6 +15,8 @@ pub mod cache;
 pub mod glyph;
 pub mod gray;
 pub mod plate;
+#[cfg(feature = "dev")]
+pub mod scenes;
 pub mod system;
 
 use std::sync::Arc;

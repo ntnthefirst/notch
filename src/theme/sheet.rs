@@ -38,3 +38,7 @@ pub const SAMPLE: Color = Color::rgb(255, 255, 255);
 pub const SAMPLE_FAINT: Color = Color { a: 0.5, ..SAMPLE };
 /// How many icons a sheet puts on a row.
 pub const COLUMNS: usize = 10;
+
+/// Side of the largest tile on the app icon sheet, in DIPs. Larger than
+/// any tile of the panel, to compare the glyphs by eye.
+pub const APP_TILE_LARGE: f32 = 64.0;
