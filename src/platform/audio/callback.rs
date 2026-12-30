@@ -19,8 +19,7 @@ pub type Broken = Arc<AtomicBool>;
 
 /// Does the work of a call from Windows. A panic stops here: it must
 /// never travel on into the code that called. After one, nothing is done
-/// for any later call either. A build that aborts on a panic ends before
-/// there is anything to catch.
+/// for any later call either.
 pub(super) fn at_the_border(broken: &AtomicBool, work: impl FnOnce()) -> HRESULT {
     if broken.load(Ordering::Relaxed) {
         return E_FAIL;

@@ -175,5 +175,7 @@ undocumented_unsafe_blocks = "deny"
 opt-level = "s"
 lto = "fat"
 codegen-units = 1
-panic = "abort"
+# A fault in one piece of work, such as converting a damaged file, must not
+# end the app: the guards around that work need a panic that unwinds.
+panic = "unwind"
 strip = true
