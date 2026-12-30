@@ -23,11 +23,11 @@ use crate::ui::layout::Insets;
 use crate::ui::{Button, Id, Label, Role, Row, Scroll, Status, Tone, Ui};
 
 const SHARING: Id = TRAY.child("sharing");
-pub(super) const QR: Id = SHARING.child("code");
+pub const QR: Id = SHARING.child("code");
 pub(super) const WARNING: Id = SHARING.child("warning");
 pub(super) const STATE: Id = SHARING.child("state");
-pub(super) const STOP: Id = SHARING.child("stop");
-pub(super) const AGAIN: Id = SHARING.child("again");
+pub const STOP: Id = SHARING.child("stop");
+pub const AGAIN: Id = SHARING.child("again");
 const TRAFFIC: Id = SHARING.child("traffic");
 const OFFERED: Id = TRAFFIC.child("offered");
 const RECEIVED: Id = TRAFFIC.child("received");
@@ -46,7 +46,7 @@ pub(super) fn draw(
 ) -> Result<()> {
     let (left, right) = zone.split_right(TRAFFIC_WIDTH, 2.0 * ZONE_GAP);
     hairline_between(ui, left, right);
-    invitation(ui, left, &tray.sharing, cx)?;
+    invitation(ui, left, tray, cx)?;
     let (list, foot) = right.split_bottom(CONTROL, CONTROL_GAP);
     traffic(ui, list, &tray.sharing, scroll, cx)?;
     // There is nothing to stop any more after it ended or failed.
@@ -59,19 +59,19 @@ pub(super) fn draw(
 
 /// The code with what to do beside it, or how sharing stands while there
 /// is none.
-fn invitation(ui: &mut Ui<'_>, zone: Rect, sharing: &Sharing<'_>, cx: &Context<'_>) -> Result<()> {
+fn invitation(ui: &mut Ui<'_>, zone: Rect, tray: &TrayModel<'_>, cx: &Context<'_>) -> Result<()> {
     let lang = cx.lang;
     let again = Text::PhoneAgain.get(lang);
-    match sharing.stage {
+    match tray.sharing.stage {
         Link::Open(matrix) => {
             let (card, words) = zone.split_left(CODE.min(zone.height()), ZONE_GAP);
             let card = card.centered(Size::new(card.width(), card.width()));
             code::draw(ui, QR, card, matrix, Text::PhoneCode.get(lang));
-            explanation(ui, words, cx)
+            explanation(ui, words, tray.problem, cx)
         }
         Link::Starting => ui.status(STATE, zone, Status::loading(Text::PhoneStarting.get(lang))),
         Link::Ended => {
-            let hint = Text::PhoneEndedHint.get(lang);
+            let hint = tray.problem.unwrap_or(Text::PhoneEndedHint.get(lang));
             let status = Status::empty(Text::PhoneEnded.get(lang), hint);
             let status = status.icon(Icon::Phone, Tone::Tertiary);
             ui.status(STATE, zone, status.action(AGAIN, again))
@@ -87,21 +87,23 @@ fn invitation(ui: &mut Ui<'_>, zone: Rect, sharing: &Sharing<'_>, cx: &Context<'
 /// What to do with the code, and what the user should know about the
 /// connection. When large text leaves no room for all of it, that last
 /// part stays.
-fn explanation(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> {
+fn explanation(ui: &mut Ui<'_>, zone: Rect, problem: Option<&str>, cx: &Context<'_>) -> Result<()> {
     let (style, small) = (text::name(ui, TITLE), text::frame(ui, CAPTION));
-    let (title, wifi) = (
-        Text::PhoneScan.get(cx.lang),
-        Text::PhoneSameWifi.get(cx.lang),
-    );
+    let title = Text::PhoneScan.get(cx.lang);
+    // Something that went wrong is news; the network is a hint.
+    let (hint, tone, ranks) = match problem {
+        Some(problem) => (problem, Tone::Warning, [2, 1]),
+        None => (Text::PhoneSameWifi.get(cx.lang), Tone::Secondary, [1, 2]),
+    };
     let warning = Text::PhoneNotEncrypted.get(cx.lang);
     let (line, small_line) = (text::line(ui, style), text::line(ui, small));
     let beside = zone.width() - ICON - SPACE;
     let title_lines = text::lines(ui, title, style, zone.width(), 2)?;
-    let wifi_lines = text::lines(ui, wifi, small, zone.width(), 2)?;
+    let hint_lines = text::lines(ui, hint, small, zone.width(), 2)?;
     let lines = text::lines(ui, warning, small, beside, WARNING_LINES)?;
     let rows = [
-        Line::new(title_lines as f32 * line, 0.0, 1),
-        Line::new(wifi_lines as f32 * small_line, SPACE_TIGHT, 2),
+        Line::new(title_lines as f32 * line, 0.0, ranks[0]),
+        Line::new(hint_lines as f32 * small_line, SPACE_TIGHT, ranks[1]),
         Line::new(lines as f32 * small_line, SPACE, 0),
     ];
     let [first, second, _] = stack(zone, rows);
@@ -110,8 +112,8 @@ fn explanation(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> {
         ui.label(rect, label.id(SHARING.child("title")))?;
     }
     if let Some(rect) = second {
-        let label = Label::new(wifi).style(small).tone(Tone::Secondary);
-        ui.label(rect, label.lines(wifi_lines).id(SHARING.child("wifi")))?;
+        let label = Label::new(hint).style(small).tone(tone);
+        ui.label(rect, label.lines(hint_lines).id(SHARING.child("hint")))?;
     }
     // The warning stands along the bottom, level with the buttons.
     let height = lines as f32 * small_line;

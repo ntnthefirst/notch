@@ -39,6 +39,14 @@ use files::{Files, Next};
 use model::{Pictures, View};
 pub use model::{TrayEffect, TrayModel};
 
+/// The elements that the tests of the app use.
+#[cfg(test)]
+pub mod ids {
+    pub use super::conversion::{BACK, KEEP, choice_id};
+    pub use super::files::{RECEIVE, REMOVE, tile_id};
+    pub use super::phone::{AGAIN, QR, STOP};
+}
+
 /// Every element of the page is named under this.
 const TRAY: Id = Id::new("tray");
 

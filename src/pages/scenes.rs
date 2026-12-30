@@ -137,6 +137,8 @@ pub const SCENES: &[Scene] = &[
     Scene::new("tray-target-over", OPEN, Axes::LANG, tray::target_over),
     Scene::new("tray-convert", OPEN, Axes::LANG, tray::convert),
     Scene::new("tray-converting", OPEN, Axes::LANG, tray::converting),
+    Scene::new("tray-convert-busy", OPEN, Axes::LANG, tray::convert_busy),
+    Scene::new("tray-phone-folders", OPEN, Axes::LANG, tray::phone_folders),
     Scene::new("tray-converted", OPEN, Axes::LANG, tray::converted),
     Scene::new(
         "tray-convert-failed",

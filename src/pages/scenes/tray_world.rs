@@ -126,6 +126,17 @@ impl TrayWorld {
         }
     }
 
+    /// The page on `view`, busy, with something to say about it.
+    pub fn with_problem(lang: Lang, view: View, problem: Text) -> Self {
+        let state = match view {
+            View::Convert => State::Waiting,
+            View::Shelf | View::Phone => State::Full,
+        };
+        let mut world = Self::new(lang, view, state);
+        world.shelf.problem = Some(problem.get(lang));
+        world
+    }
+
     /// A document to convert on a PC without Office.
     pub fn without_office(lang: Lang) -> Self {
         let mut world = Self::new(lang, View::Convert, State::Full);

@@ -6,6 +6,7 @@ pub mod media;
 pub mod notifications;
 pub mod requests;
 pub mod running;
+pub mod tray;
 pub mod widgets;
 
 use std::ffi::OsString;

@@ -49,6 +49,20 @@ const STATES: &[review::State] = &[
         World::quiet(lang).with_tray(TrayWorld::without_office(lang))
     }),
     ("converting", |lang| on(lang, View::Convert, State::Waiting)),
+    ("converting, with more files dropped", |lang| {
+        World::quiet(lang).with_tray(TrayWorld::with_problem(
+            lang,
+            View::Convert,
+            Text::ConvertStillBusy,
+        ))
+    }),
+    ("phone, folders left out", |lang| {
+        World::quiet(lang).with_tray(TrayWorld::with_problem(
+            lang,
+            View::Phone,
+            Text::PhoneNoFolders,
+        ))
+    }),
     ("converted", |lang| on(lang, View::Convert, State::Busy)),
     ("conversion failed", |lang| {
         on(lang, View::Convert, State::Failing)

@@ -28,14 +28,14 @@ const MADE: Id = CONVERSION.child("made");
 const MADE_FILE: Id = MADE.child("file");
 pub(super) const BAR: Id = CONVERSION.child("bar");
 pub(super) const NOTE: Id = CONVERSION.child("note");
-pub(super) const BACK: Id = CONVERSION.child("back");
+pub const BACK: Id = CONVERSION.child("back");
 pub(super) const CANCEL: Id = CONVERSION.child("cancel");
-pub(super) const KEEP: Id = CONVERSION.child("keep");
+pub const KEEP: Id = CONVERSION.child("keep");
 pub(super) const FOLDER: Id = CONVERSION.child("folder");
 pub(super) const DRAG_ALL: Id = CONVERSION.child("drag-all");
 
 /// The button for `target`.
-pub(super) const fn choice_id(target: Target) -> Id {
+pub const fn choice_id(target: Target) -> Id {
     CHOICES.child(target.key())
 }
 
@@ -101,27 +101,33 @@ pub(super) fn draw(
     cx: &Context<'_>,
 ) -> Result<()> {
     let (rest, foot) = zone.split_bottom(CONTROL, CONTROL_GAP);
-    match tray.conversion.stage {
+    let left = match tray.conversion.stage {
         Stage::Looking => {
             let title = Text::ConvertLooking.get(cx.lang);
             ui.status(CONVERSION.child("looking"), rest, Status::loading(title))?;
-            end_buttons(ui, foot, &[(BACK, Text::TrayBack)], cx)?;
+            end_buttons(ui, foot, &[(BACK, Text::TrayBack)], cx)?
         }
         Stage::Choosing { targets, note } => {
             choosing(ui, rest, targets, cx)?;
             let left = end_buttons(ui, foot, &[(BACK, Text::TrayBack)], cx)?;
-            draw_note(ui, left, note, cx)?;
+            if tray.problem.is_none() {
+                draw_note(ui, left, note, cx)?;
+            }
+            left
         }
         Stage::Running { target, done } => {
             running(ui, rest, target, done, cx)?;
-            end_buttons(ui, foot, &[(CANCEL, Text::ConvertCancel)], cx)?;
+            end_buttons(ui, foot, &[(CANCEL, Text::ConvertCancel)], cx)?
         }
         Stage::Done { made } => {
             done_with(ui, rest, made, tray, scroll, cx)?;
-            after(ui, foot, made.len(), cx)?;
+            after(ui, foot, made.len(), cx)?
         }
+    };
+    match tray.problem {
+        Some(problem) => sentence(ui, left, problem, Tone::Warning),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// What can be done with everything that was made. Returns what is left of
@@ -211,8 +217,12 @@ fn draw_note(ui: &mut Ui<'_>, area: Rect, note: Option<Note>, cx: &Context<'_>) 
         Some(Note::Lacking(text)) => (text, Tone::Secondary),
         None => (Text::ConvertKeepsOriginal, Tone::Tertiary),
     };
+    sentence(ui, area, words.get(cx.lang), tone)
+}
+
+/// A short text beside the buttons at the bottom.
+fn sentence(ui: &mut Ui<'_>, area: Rect, words: &str, tone: Tone) -> Result<()> {
     let style = text::name(ui, CAPTION);
-    let words = words.get(cx.lang);
     let line = text::line(ui, style);
     let most = ((area.height() + CONTROL_GAP) / line).floor().max(1.0) as u32;
     let most = most.min(PROBLEM_LINES);

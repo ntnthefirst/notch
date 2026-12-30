@@ -28,11 +28,11 @@ pub(super) const CONVERT: Id = TRAY.child("to-convert");
 pub(super) const PHONE: Id = TRAY.child("to-phone");
 pub(super) const DRAG_ALL: Id = TRAY.child("drag-all");
 pub const PREVIEW: Id = TRAY.child("to-preview");
-pub(super) const REMOVE: Id = TRAY.child("remove");
-pub(super) const RECEIVE: Id = TRAY.child("receive");
+pub const REMOVE: Id = TRAY.child("remove");
+pub const RECEIVE: Id = TRAY.child("receive");
 
 /// The tile of the file `id`.
-pub(super) const fn tile_id(id: ItemId) -> Id {
+pub const fn tile_id(id: ItemId) -> Id {
     FILE.item(id.number())
 }
 

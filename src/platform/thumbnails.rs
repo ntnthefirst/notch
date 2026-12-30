@@ -109,6 +109,16 @@ impl Thumbnails {
         Self::start_with(make, Box::new(wake), THUMBNAIL_STOP_WAIT)
     }
 
+    /// Thumbnails that `make` paints, without asking the shell and what
+    /// it runs for them.
+    #[cfg(any(test, feature = "dev"))]
+    pub fn painted(
+        make: impl Fn(&Path, u32) -> Option<Pixels> + Send + 'static,
+        wake: impl Fn() + Send + 'static,
+    ) -> io::Result<Self> {
+        Self::start_with(Box::new(make), Box::new(wake), THUMBNAIL_STOP_WAIT)
+    }
+
     fn start_with(make: Maker, wake: Wake, stop_wait: Duration) -> io::Result<Self> {
         let (jobs, waiting_jobs) = mpsc::channel();
         let (made_sender, made) = mpsc::channel();

@@ -11,7 +11,7 @@ use crate::pages::tray::model::View;
 use crate::pages::{Input, PageId};
 use crate::render::{Canvas, Result};
 use crate::shelf::payload::Offer;
-use crate::strings::Lang;
+use crate::strings::{Lang, Text};
 use crate::theme::Palette;
 use crate::theme::gallery::{DESERT, NIGHT_SKY};
 use crate::theme::scene::MARGIN;
@@ -108,6 +108,20 @@ pub(super) fn convert(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 
 pub(super) fn converting(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, View::Convert, State::Waiting)
+}
+
+/// Other files were dropped to convert in the meantime.
+pub(super) fn convert_busy(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let tray = TrayWorld::with_problem(variant.lang, View::Convert, Text::ConvertStillBusy);
+    let world = World::quiet(variant.lang).with_tray(tray);
+    Stage::show(canvas, variant, PageId::Tray, &world, 1.0)
+}
+
+/// A folder was among the files for the phone.
+pub(super) fn phone_folders(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let tray = TrayWorld::with_problem(variant.lang, View::Phone, Text::PhoneNoFolders);
+    let world = World::quiet(variant.lang).with_tray(tray);
+    Stage::show(canvas, variant, PageId::Tray, &world, 1.0)
 }
 
 /// Twenty-four files were made.

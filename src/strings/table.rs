@@ -1180,4 +1180,13 @@ texts! {
     JobFailed => "Mislukt", "Failed";
     /// Button beside it: go to the tray, where the result is.
     JobShow => "Tonen", "Show";
+
+    /// Files were dropped on Convert while others are being converted.
+    ConvertStillBusy =>
+        "Dit is nog bezig. Zet de andere bestanden daarna om.",
+        "This is still going on. Convert the other files after it.";
+    /// Folders were among the files for the phone.
+    PhoneNoFolders =>
+        "Mappen gaan niet mee, een ZIP ervan wel.",
+        "Folders do not come along, a ZIP of them does.";
 }

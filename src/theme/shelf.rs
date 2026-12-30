@@ -47,3 +47,7 @@ pub const THUMBNAIL_STOP_WAIT: Duration = Duration::from_secs(2);
 /// dragged out, in pixels. Room for a shelf thumbnail at the largest
 /// display scaling.
 pub const DRAG_IMAGE_MAX_EDGE_PX: u32 = 512;
+
+/// How long closing waits for the last save of the list, and for a look
+/// at a drive that may not answer.
+pub const TRAY_STOP_WAIT: Duration = Duration::from_secs(2);
