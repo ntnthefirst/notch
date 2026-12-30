@@ -19,6 +19,7 @@ pub mod files;
 pub mod folders;
 pub mod foreground;
 pub mod health;
+pub mod hglobal;
 pub mod hotkey;
 pub mod http;
 pub mod icon;
