@@ -21,6 +21,7 @@ pub mod appearance;
 mod document;
 pub mod general;
 mod migrate;
+pub mod notifications;
 pub mod pages;
 pub mod shortcut;
 pub mod shortcuts;
@@ -82,6 +83,7 @@ sections! {
     shortcuts: Shortcuts,
     appearance: Appearance,
     pages: Pages,
+    notifications: Notifications,
 }
 
 #[cfg(test)]
