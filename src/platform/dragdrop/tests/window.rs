@@ -241,6 +241,25 @@ fn a_drag_with_a_picture_passes_over_a_window_and_drops() {
     });
 }
 
+#[test]
+fn a_target_that_goes_during_a_drag_ends_it_for_the_shell_too() {
+    hidden(|| {
+        let ole = Ole::initialise().unwrap();
+        let window = Window::create();
+        let target = Recorder::new(Feedback::Copy).target_for(Some(window.handle));
+        let drag = FileDrag::new(&files(&["a.png"])).unwrap();
+        drag.set_picture(&pixels(32, 32), (16, 16)).unwrap();
+        enter(&target, drag.data(), at(10, 10), EVERYTHING);
+        // The shell keeps the data for as long as it shows the picture.
+        assert!(references(drag.data()) > 1);
+        drop(target);
+        assert_eq!(references(drag.data()), 1);
+        drop(drag);
+        drop(window);
+        drop(ole);
+    });
+}
+
 /// Without turns this brings the process down: the shell copies the
 /// picture of one thread with the size of the other.
 #[test]

@@ -20,6 +20,7 @@
 //! window and never notices. Another thread is turned down, not kept
 //! waiting: a drag without a picture works just the same.
 
+use std::cell::Cell;
 use std::marker::PhantomData;
 use std::sync::{Mutex, PoisonError};
 use std::thread::{self, ThreadId};
@@ -115,6 +116,8 @@ impl<T: Interface> Helper<T> {
 pub(super) struct Picture {
     helper: Helper<IDropTargetHelper>,
     window: HWND,
+    /// The helper holds a drag that came in over our window.
+    inside: Cell<bool>,
 }
 
 impl Picture {
@@ -124,10 +127,12 @@ impl Picture {
         Some(Self {
             helper: Helper::get().ok()?,
             window,
+            inside: Cell::new(false),
         })
     }
 
     pub(super) fn entered(&self, data: &IDataObject, at: POINT, effect: DROPEFFECT) {
+        self.inside.set(true);
         // SAFETY: the helper and the data object are live COM objects, and
         // the point outlives the call.
         let _ = unsafe {
@@ -144,13 +149,26 @@ impl Picture {
     }
 
     pub(super) fn left(&self) {
+        self.inside.set(false);
         // SAFETY: the helper is a live COM object.
         let _ = unsafe { self.helper.shell().DragLeave() };
     }
 
     pub(super) fn dropped(&self, data: &IDataObject, at: POINT, effect: DROPEFFECT) {
+        self.inside.set(false);
         // SAFETY: as in `entered`.
         let _ = unsafe { self.helper.shell().Drop(data, &at, effect) };
+    }
+}
+
+impl Drop for Picture {
+    fn drop(&mut self) {
+        // The helper outlives this value. Left with a drag that nobody
+        // ends, it would keep the data object until the next drag, when
+        // the program behind it, or this thread's part in COM, is gone.
+        if self.inside.get() {
+            self.left();
+        }
     }
 }
 
