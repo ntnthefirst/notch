@@ -24,6 +24,7 @@ use super::usage::{self, Usage};
 use crate::app::running::{Parts, Running};
 use crate::panel::desk::{Desk, SystemDesk};
 use crate::platform::display::Monitor;
+use crate::platform::keys::Held;
 use crate::platform::px::PxPoint;
 use crate::platform::window::{self, WindowId};
 use crate::settings::Settings;
@@ -75,6 +76,10 @@ impl Desk for Wandering {
 
     fn primary_down(&self) -> bool {
         self.real.primary_down()
+    }
+
+    fn held(&self) -> Held {
+        self.real.held()
     }
 
     fn animations(&self) -> bool {

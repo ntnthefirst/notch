@@ -4,23 +4,24 @@
 //! every rule can be tested with a made-up desktop and a made-up clock.
 
 mod command;
+mod content;
 mod output;
+mod pointer;
 #[cfg(test)]
 mod tests;
 
 pub use command::{Command, TimerId};
+use content::Drawn;
+use pointer::Finger;
 
 use super::clock::Tick;
 use super::desk::Desk;
-use super::gesture::{Gesture, Gestures};
-use super::hit;
-use super::intents::{MediaIntent, PageIntent};
+use super::gesture::Gestures;
 use super::morph::Morph;
 use super::placement::Placement;
 use super::watch::Watcher;
 use crate::geometry::Rect;
 use crate::motion::Pace;
-use crate::platform::message::{Axis, PointerEvent};
 use crate::platform::px::PxPoint;
 use crate::platform::rawinput::RawMouse;
 use crate::reveal::{Effect, Event, Mode, Moment, Reveal, State, Target, Timer, Zone};
@@ -32,6 +33,8 @@ pub struct Controller {
     morph: Morph,
     gestures: Gestures,
     watcher: Watcher,
+    finger: Option<Finger>,
+    drawn: Drawn,
     placement: Option<Placement>,
     pace: Pace,
     zone: Zone,
@@ -60,6 +63,8 @@ impl Controller {
             morph: Morph::new(Target::Hidden),
             gestures: Gestures::default(),
             watcher: Watcher::default(),
+            finger: None,
+            drawn: Drawn::default(),
             placement: None,
             pace: Pace::Full,
             zone: Zone::Away,
@@ -146,69 +151,6 @@ impl Controller {
         out
     }
 
-    /// The pointer did something over the window, at this pixel of it.
-    pub fn pointer(
-        &mut self,
-        now: Tick,
-        desk: &dyn Desk,
-        event: PointerEvent,
-        at: PxPoint,
-    ) -> Vec<Command> {
-        let mut out = Vec::new();
-        let Some(placement) = self.placement else {
-            return out;
-        };
-        self.watcher.stirred(now.millis());
-        let origin = placement.window.origin();
-        let on_desktop = PxPoint::new(origin.x.saturating_add(at.x), origin.y.saturating_add(at.y));
-        self.point(now, placement.zone(on_desktop), &mut out);
-        let spot = placement.to_stage(at);
-        match event {
-            PointerEvent::Moved => {
-                if let Some(Gesture::Drag { up }) = self.gestures.moved(spot) {
-                    self.feed(now, Event::PressDrag { up }, &mut out);
-                }
-            }
-            PointerEvent::Pressed(button) => {
-                let shell = self.morph.shape(now.seconds(), placement.centre());
-                if hit::on_shell(&shell, spot) {
-                    self.gestures.pressed(button, spot);
-                }
-            }
-            PointerEvent::Released(button) => match self.gestures.released(button, spot) {
-                Some(Gesture::Click) => self.feed(now, Event::Click(self.zone), &mut out),
-                Some(Gesture::MiddleClick) if self.reveal.target() == Target::Small => {
-                    out.push(Command::Media(MediaIntent::ToggleMute));
-                }
-                _ => {}
-            },
-        }
-        let holding = self.gestures.holding();
-        if holding != self.capturing {
-            self.capturing = holding;
-            out.push(Command::Capture(holding));
-        }
-        self.sync(now, desk, &mut out);
-        out
-    }
-
-    /// A wheel turned or fingers slid over the shell. On the small notch
-    /// that is for the music, on the open panel for the pages.
-    pub fn wheel(&mut self, now: Tick, axis: Axis, delta: i32) -> Vec<Command> {
-        let Some(gesture) = self.gestures.wheel(axis, delta, now.millis()) else {
-            return Vec::new();
-        };
-        Command::for_wheel(self.reveal.target(), gesture)
-            .into_iter()
-            .collect()
-    }
-
-    /// Windows took the pointer away while a button was down.
-    pub fn capture_lost(&mut self) {
-        self.gestures.cancelled();
-        self.capturing = false;
-    }
-
     /// The hotkey that hides the panel and brings it back.
     pub fn toggle(&mut self, now: Tick, desk: &dyn Desk) -> Vec<Command> {
         self.event(now, desk, Event::Toggle)
@@ -217,6 +159,21 @@ impl Controller {
     /// Something asks for the panel to open on this page.
     pub fn open_page(&mut self, now: Tick, desk: &dyn Desk, page: Page) -> Vec<Command> {
         self.event(now, desk, Event::OpenPage(page))
+    }
+
+    /// Something on the panel wants it open, on whatever page it shows.
+    pub fn open(&mut self, now: Tick, desk: &dyn Desk) -> Vec<Command> {
+        self.event(now, desk, Event::Open)
+    }
+
+    /// The user is done with the panel.
+    pub fn close(&mut self, now: Tick, desk: &dyn Desk) -> Vec<Command> {
+        self.event(now, desk, Event::Close)
+    }
+
+    /// Something wants to be seen on the small notch, or has been.
+    pub fn notice(&mut self, now: Tick, desk: &dyn Desk, on: bool) -> Vec<Command> {
+        self.event(now, desk, Event::Notice(on))
     }
 
     /// A full-screen app came to the front, or went away.
@@ -270,27 +227,20 @@ impl Controller {
         }
     }
 
-    /// Whether this pixel of the desktop is on the shell as it is drawn,
-    /// or on the strip that waits for a drag.
-    pub fn on_shell(&self, now: Tick, pixel: PxPoint) -> bool {
-        let Some(placement) = self.placement.filter(|_| self.visible) else {
-            return false;
-        };
-        if self.catch.is_some() && placement.edge.contains(pixel) {
-            return true;
-        }
-        let shell = self.morph.shape(now.seconds(), placement.centre());
-        hit::on_shell(&shell, placement.to_stage(placement.to_window(pixel)))
-    }
-
     /// What shows, and why nothing shows when nothing does.
     pub fn state(&self) -> State {
         self.reveal.state()
     }
 
-    /// Whether the shell is still on its way to its shape.
+    /// Whether frames follow each other: the shell is still on its way to
+    /// its shape, or something on it moves.
     pub fn is_animating(&self) -> bool {
         self.animating
+    }
+
+    /// How fast things move on this desktop.
+    pub fn pace(&self) -> Pace {
+        self.pace
     }
 
     /// Where the panel is on the desktop, when there is a monitor for it.
@@ -310,37 +260,11 @@ impl Controller {
         self.pace = Pace::from_reduced(!desk.animations());
     }
 
-    /// Reads the cursor and passes on where it is.
-    fn look_at(&mut self, now: Tick, desk: &dyn Desk, out: &mut Vec<Command>) {
-        let cursor = desk.cursor();
-        self.watcher.looked(cursor, now.millis());
-        let zone = self.zone_of(cursor);
-        // A button pressed on the edge itself is a click for whatever lies
-        // under it. Only one that was down on the way there carries
-        // something.
-        self.carried = desk.primary_down() && (zone != Zone::Edge || self.carried);
-        self.point(now, zone, out);
-    }
-
-    fn zone_of(&self, cursor: Option<PxPoint>) -> Zone {
-        match (self.placement, cursor) {
-            (Some(placement), Some(cursor)) => placement.zone(cursor),
-            _ => Zone::Away,
-        }
-    }
-
-    fn point(&mut self, now: Tick, zone: Zone, out: &mut Vec<Command>) {
-        if zone != self.zone {
-            self.zone = zone;
-            self.feed(now, Event::Cursor(zone), out);
-        }
-    }
-
     /// Gives the reveal rules an event and takes up what they answer.
     fn feed(&mut self, now: Tick, event: Event<Page>, out: &mut Vec<Command>) {
         for effect in self.reveal.handle(Moment(now.millis()), event) {
             match effect {
-                Effect::ShowPage(page) => out.push(Command::Page(PageIntent::Show(page))),
+                Effect::ShowPage(page) => out.push(Command::ShowPage(page)),
                 Effect::Show(target) => self.show(now, target, out),
                 Effect::CancelTimer(timer) => out.push(Command::StopTimer(TimerId::Reveal(timer))),
                 Effect::StartTimer(timer, ms) => {

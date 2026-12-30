@@ -1,6 +1,7 @@
 //! A bench to run the controller on: a made-up desktop and a clock that
 //! moves when told.
 
+mod content;
 mod desktop;
 mod dragging;
 mod pointer;
@@ -10,7 +11,7 @@ use super::*;
 use crate::panel::desk::ScriptedDesk;
 use crate::panel::presenter::Frame;
 use crate::platform::display::Monitor;
-use crate::platform::message::Button;
+use crate::platform::message::{Button, PointerEvent};
 use crate::platform::px::{PxRect, PxSize};
 use crate::shell::ShellGeometry;
 use crate::theme::panel::{CURSOR_IDLE_MS, CURSOR_POLL_MS, FRAME_MS};
@@ -86,7 +87,8 @@ impl Bench {
     }
 
     fn pointer(&mut self, event: PointerEvent, at: PxPoint) -> Vec<Command> {
-        self.controller.pointer(self.now(), &self.desk, event, at)
+        self.controller
+            .pointer(self.now(), &self.desk, event, at, false)
     }
 
     /// A bench with the small notch out and at rest, the pointer away.

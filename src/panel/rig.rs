@@ -2,19 +2,25 @@
 //! tests and the stress run drive the real window through this: every
 //! message goes the way Windows would send it.
 
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use super::clock::ManualClock;
+use super::content::{Content, Scene};
 use super::desk::ScriptedDesk;
 use super::handler::{TIMERS, timer_number};
 use super::host::Panel;
 use super::presenter::{LayeredPresenter, Presenter};
+use crate::geometry::Rect;
+use crate::pages::Input;
 use crate::platform::display::Monitor;
 use crate::platform::px::PxPoint;
 use crate::platform::rawinput::RawMouse;
 use crate::platform::window::{self, Message};
-use crate::render::Result;
+use crate::render::{Canvas, Result};
 use crate::reveal::Mode;
+use crate::settings::pages::Page;
+use crate::ui::Needs;
 
 /// Time between two frames on the made-up clock: a 60 Hz screen.
 const STEP_MS: u64 = 16;
@@ -41,6 +47,55 @@ pub fn point_at(panel: &Panel, desk: &ScriptedDesk, clock: &ManualClock, cursor:
     desk.cursor.set(cursor);
     panel.mouse_reported(RawMouse::default());
     pass(panel, clock, STEP_MS);
+}
+
+/// Something on the panel that draws nothing, asks for what a test says,
+/// and remembers what it hears.
+#[derive(Default)]
+pub struct Recorder {
+    pub inputs: RefCell<Vec<Input>>,
+    pub pages: RefCell<Vec<Page>>,
+    pub scenes: RefCell<Vec<Scene>>,
+    /// For how many frames the canvas was a new one.
+    pub fresh: Cell<u32>,
+    /// How often it heard that it is gone from the screen.
+    pub hidden: Cell<u32>,
+    /// What the frames that come ask for.
+    pub needs: Cell<Needs>,
+    /// Whether presses belong to something on it.
+    pub holds: Cell<bool>,
+    /// Drawing fails, as when the display went away.
+    pub fails: Cell<bool>,
+}
+
+impl Content for Recorder {
+    fn draw(&self, _: &Canvas<'_>, scene: &Scene, fresh: bool) -> Result<Needs> {
+        self.fresh.set(self.fresh.get() + u32::from(fresh));
+        self.scenes.borrow_mut().push(*scene);
+        if self.fails.get() {
+            return Err(windows::Win32::Foundation::E_FAIL.into());
+        }
+        Ok(self.needs.get())
+    }
+
+    fn drawn(&self, _: &Scene) {}
+
+    fn input(&self, input: Input) -> bool {
+        self.inputs.borrow_mut().push(input);
+        self.holds.get()
+    }
+
+    fn show(&self, page: Page) {
+        self.pages.borrow_mut().push(page);
+    }
+
+    fn hidden(&self) {
+        self.hidden.set(self.hidden.get() + 1);
+    }
+
+    fn caret(&self) -> Option<Rect> {
+        None
+    }
 }
 
 pub struct Rig {

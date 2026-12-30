@@ -6,14 +6,16 @@ use std::rc::Rc;
 
 use super::backlog::Backlog;
 use super::clock::{Clock, Tick};
+use super::content::Content;
 use super::controller::{Command, Controller};
 use super::desk::Desk;
 use super::drops::{self, Drops};
 use super::focus::Borrowed;
 use super::handler::{Core, REVEAL};
-use super::intents::Intents;
+use super::keys::Units;
 use super::observer::Observer;
 use super::presenter::Presenter;
+use super::remote::Remote;
 use crate::platform::dragdrop::{DropRegistration, Ole};
 use crate::platform::rawinput;
 use crate::platform::window::{self, Class, Window, WindowId};
@@ -61,7 +63,11 @@ impl Panel {
             backlog: Backlog::default(),
             presenter: RefCell::new(presenter),
             keyboard: RefCell::new(Borrowed::default()),
-            intents: RefCell::new(None),
+            content: RefCell::new(None),
+            content_on: Cell::new(false),
+            canvas_new: Cell::new(true),
+            hovered: Cell::new(false),
+            units: RefCell::new(Units::default()),
             observer: RefCell::new(None),
             told: Cell::new(State::Hidden),
             registration: RefCell::new(None),
@@ -88,9 +94,26 @@ impl Panel {
         self.window.id()
     }
 
-    /// Where page changes and wishes for the music go from now on.
-    pub fn connect(&self, intents: Rc<dyn Intents>) {
-        self.core.intents.replace(Some(intents));
+    /// What stands on the panel from now on.
+    pub fn connect(&self, content: Rc<dyn Content>) {
+        self.core.content.replace(Some(content));
+        // A panel that shows has nothing on it yet.
+        self.drive(|controller, now, _| controller.redraw(now));
+    }
+
+    /// Takes away what stands on the panel. It hears that it is gone from
+    /// the screen when it was there.
+    pub fn disconnect(&self) {
+        self.core.content_gone();
+        self.core.content.replace(None);
+    }
+
+    /// A way to reach the panel for what stands on it.
+    pub fn remote(&self) -> Remote {
+        Remote {
+            core: Rc::downgrade(&self.core),
+            window: self.id(),
+        }
     }
 
     /// Who hears what the panel is about to do, and what shows from now
@@ -149,13 +172,7 @@ impl Panel {
     /// after a click or a shortcut, and refuses otherwise. Returns whether
     /// the panel has the keyboard now.
     pub fn take_focus_for_typing(&self) -> bool {
-        if self.state() != State::Open {
-            return false;
-        }
-        let Ok(mut keyboard) = self.core.keyboard.try_borrow_mut() else {
-            return false;
-        };
-        keyboard.take(&*self.core.desk, self.id())
+        self.core.take_keyboard(self.id())
     }
 
     /// Gives the keyboard back to the window it was taken from.
@@ -165,10 +182,7 @@ impl Panel {
 
     /// What shows, and why nothing shows when nothing does.
     pub fn state(&self) -> State {
-        self.core
-            .controller
-            .try_borrow()
-            .map_or(State::Hidden, |controller| controller.state())
+        self.core.state()
     }
 
     fn drive(&self, act: impl FnOnce(&mut Controller, Tick, &dyn Desk) -> Vec<Command>) {

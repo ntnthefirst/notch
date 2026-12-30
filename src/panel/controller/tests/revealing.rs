@@ -127,7 +127,7 @@ fn a_request_for_a_page_opens_the_panel_on_it() {
     let out = bench
         .controller
         .open_page(bench.now(), &bench.desk, Page::Notes);
-    assert_eq!(out[0], Command::Page(PageIntent::Show(Page::Notes)));
+    assert_eq!(out[0], Command::ShowPage(Page::Notes));
     assert_eq!(bench.controller.state(), State::Open);
     assert_eq!(last_shell(&bench.wait(2000)), ShellGeometry::open(40.0));
 }

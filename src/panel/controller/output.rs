@@ -8,7 +8,7 @@ use crate::panel::clock::Tick;
 use crate::panel::desk::Desk;
 use crate::panel::presenter::Frame;
 use crate::reveal::{Event, State, Target, Zone};
-use crate::theme::panel::{CURSOR_POLL_MS, FRAME_MS};
+use crate::theme::panel::CURSOR_POLL_MS;
 
 impl Controller {
     pub(super) fn show(&mut self, now: Tick, target: Target, out: &mut Vec<Command>) {
@@ -19,8 +19,8 @@ impl Controller {
         self.step(now, out);
     }
 
-    /// Draws the shell as it is at `now`, and keeps the frame timer running
-    /// for exactly as long as the shell still moves.
+    /// Draws the panel as it is at `now`, and keeps the frame timer running
+    /// for exactly as long as something on it still moves.
     pub(super) fn step(&mut self, now: Tick, out: &mut Vec<Command>) {
         let moving = !self.morph.is_settled(now.seconds());
         let shell_gone = !moving && self.reveal.target() == Target::Hidden;
@@ -35,23 +35,18 @@ impl Controller {
         match frame {
             Some(frame) => {
                 self.visible = true;
+                self.drawn.stale = false;
+                self.drawn.at = Some(now.millis());
                 out.push(Command::Present(frame));
             }
             None if self.visible => {
                 self.visible = false;
                 out.push(Command::Hide);
+                self.forget_content(out);
             }
             None => {}
         }
-        let animate = moving && frame.is_some();
-        if animate != self.animating {
-            self.animating = animate;
-            out.push(if animate {
-                Command::StartTimer(TimerId::Frame, FRAME_MS)
-            } else {
-                Command::StopTimer(TimerId::Frame)
-            });
-        }
+        self.settle_frames(now, out);
     }
 
     /// The strip to keep solid: the edge, while something is carried to it
@@ -83,7 +78,7 @@ impl Controller {
         if wanted && was_off {
             // Whatever was known about the pointer is out of date, here and
             // in the reveal rules: say where it is, changed or not.
-            let cursor = desk.cursor();
+            let cursor = self.cursor(desk);
             self.watcher.looked(cursor, now.millis());
             self.zone = self.zone_of(cursor);
             self.feed(now, Event::Cursor(self.zone), out);

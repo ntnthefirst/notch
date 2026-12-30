@@ -3,7 +3,7 @@
 
 use notch::fullscreen::{Owner, Rect, Window, WindowId};
 use notch::hotkeys::Action;
-use notch::panel::{self, PageIntent};
+use notch::panel;
 use notch::platform::service_window::message;
 use notch::platform::window;
 use notch::reveal::State;
@@ -94,10 +94,7 @@ fn the_shortcut_for_the_clipboard_opens_the_panel_on_that_page() {
         let app = App::start("clipboard");
         app.press(Action::OpenClipboard);
         assert_eq!(app.state(), State::Open);
-        assert_eq!(
-            *app.heard.pages.borrow(),
-            [PageIntent::Show(Page::Clipboard)]
-        );
+        assert_eq!(*app.heard.pages.borrow(), [Page::Clipboard]);
     });
 }
 
@@ -108,7 +105,7 @@ fn a_click_on_the_tray_icon_opens_the_panel_on_its_first_page() {
         assert!(app.fakes().tray.icon().is_some());
         app.tray(NIN_SELECT);
         assert_eq!(app.state(), State::Open);
-        assert_eq!(*app.heard.pages.borrow(), [PageIntent::Show(Page::Home)]);
+        assert_eq!(*app.heard.pages.borrow(), [Page::Home]);
     });
 }
 

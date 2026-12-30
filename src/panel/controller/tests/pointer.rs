@@ -55,42 +55,63 @@ fn losing_the_pointer_ends_the_press() {
 }
 
 #[test]
-fn on_the_small_notch_the_wheel_and_the_middle_button_are_for_the_music() {
+fn the_middle_button_is_a_click_for_what_stands_there() {
     let mut bench = Bench::small();
-    let now = bench.now();
-    assert_eq!(
-        bench.controller.wheel(now, Axis::Horizontal, 120),
-        [Command::Media(MediaIntent::NextTrack)]
-    );
-    assert_eq!(
-        bench.controller.wheel(now, Axis::Vertical, -240),
-        [Command::Media(MediaIntent::VolumeStep(-2))]
-    );
-    bench.ms += 1000;
-    assert_eq!(
-        bench.controller.wheel(bench.now(), Axis::Horizontal, -120),
-        [Command::Media(MediaIntent::PreviousTrack)]
-    );
     bench.pointer(PointerEvent::Pressed(Button::Middle), NOTCH_IN_WINDOW);
     let release = bench.pointer(PointerEvent::Released(Button::Middle), NOTCH_IN_WINDOW);
-    assert!(release.contains(&Command::Media(MediaIntent::ToggleMute)));
+    let clicked = release
+        .iter()
+        .any(|command| matches!(command, Command::MiddleClick(_)));
+    assert!(clicked);
     assert_eq!(bench.controller.state(), State::Small);
 }
 
 #[test]
-fn on_the_open_panel_a_swipe_turns_the_page() {
+fn a_press_that_belongs_to_a_control_neither_opens_nor_puts_away() {
+    let mut bench = Bench::small();
+    let mut held = |event, at| {
+        bench
+            .controller
+            .pointer(Tick(bench.ms * 1000), &bench.desk, event, at, true)
+    };
+    let press = held(PointerEvent::Pressed(Button::Primary), NOTCH_IN_WINDOW);
+    // The pointer stays with the panel all the same.
+    assert!(press.contains(&Command::Capture(true)));
+    let release = held(PointerEvent::Released(Button::Primary), NOTCH_IN_WINDOW);
+    assert!(release.contains(&Command::Capture(false)));
+    held(PointerEvent::Pressed(Button::Primary), NOTCH_IN_WINDOW);
+    held(PointerEvent::Moved, PxPoint::new(400, -40));
+    assert_eq!(bench.controller.state(), State::Small);
+}
+
+#[test]
+fn dragging_the_open_panel_up_tucks_it_away_unless_something_is_held() {
     let mut bench = Bench::open();
-    let now = bench.now();
-    assert_eq!(
-        bench.controller.wheel(now, Axis::Horizontal, 120),
-        [Command::Page(PageIntent::Next)]
-    );
-    assert_eq!(bench.controller.wheel(now, Axis::Vertical, 120), []);
-    bench.ms += 1000;
-    assert_eq!(
-        bench.controller.wheel(bench.now(), Axis::Horizontal, -120),
-        [Command::Page(PageIntent::Previous)]
-    );
+    let (from, to) = (PxPoint::new(400, 100), PxPoint::new(400, 60));
+    for (taken, state) in [(true, State::Open), (false, State::Tucked)] {
+        bench.pointer(PointerEvent::Pressed(Button::Primary), from);
+        let now = bench.now();
+        let _ = bench
+            .controller
+            .pointer(now, &bench.desk, PointerEvent::Moved, to, taken);
+        assert_eq!(bench.controller.state(), state);
+        bench.controller.capture_lost();
+    }
+}
+
+#[test]
+fn a_finger_counts_as_the_pointer_until_the_mouse_moves() {
+    let mut bench = Bench::small();
+    bench.desk.cursor.set(Some(FAR_AWAY));
+    bench.controller.touched(&bench.desk, ON_NOTCH);
+    bench.pointer(PointerEvent::Pressed(Button::Primary), NOTCH_IN_WINDOW);
+    bench.pointer(PointerEvent::Released(Button::Primary), NOTCH_IN_WINDOW);
+    assert_eq!(bench.controller.state(), State::Open);
+    // The cursor lies where it lay, far from the panel, and that is not
+    // the pointer leaving.
+    let close = Command::StartTimer(TimerId::Reveal(Timer::Close), CLOSE_MS);
+    assert!(!bench.cursor(FAR_AWAY).contains(&close));
+    assert!(bench.cursor(PxPoint::new(101, 700)).contains(&close));
 }
 
 #[test]

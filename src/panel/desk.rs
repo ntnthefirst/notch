@@ -3,6 +3,7 @@
 //! with any monitors and any cursor without touching the real one.
 
 use crate::platform::display::{self, Monitor};
+use crate::platform::keys::{self, Held};
 use crate::platform::px::PxPoint;
 use crate::platform::window::WindowId;
 use crate::platform::{focus, window_facts};
@@ -15,6 +16,9 @@ pub trait Desk {
     fn cursor(&self) -> Option<PxPoint>;
     /// Whether the main button of the mouse is held down.
     fn primary_down(&self) -> bool;
+    /// What was held down on the keyboard when the message that is being
+    /// handled came about.
+    fn held(&self) -> Held;
     /// Whether the user lets Windows animate.
     fn animations(&self) -> bool;
     /// The window that has the keyboard.
@@ -40,6 +44,10 @@ impl Desk for SystemDesk {
         display::primary_button_down()
     }
 
+    fn held(&self) -> Held {
+        keys::held()
+    }
+
     fn animations(&self) -> bool {
         display::animations_enabled()
     }
@@ -61,6 +69,7 @@ pub struct ScriptedDesk {
     pub monitor: std::cell::Cell<Option<Monitor>>,
     pub cursor: std::cell::Cell<Option<PxPoint>>,
     pub primary_down: std::cell::Cell<bool>,
+    pub held: std::cell::Cell<Held>,
     pub animations: std::cell::Cell<bool>,
     pub foreground: std::cell::Cell<Option<WindowId>>,
     /// Whether asking for the keyboard works, as it does right after input.
@@ -77,6 +86,7 @@ impl ScriptedDesk {
             monitor: Cell::new(Some(monitor)),
             cursor: Cell::new(None),
             primary_down: Cell::new(false),
+            held: Cell::new(Held::default()),
             animations: Cell::new(true),
             foreground: Cell::new(None),
             keyboard_allowed: Cell::new(true),
@@ -96,6 +106,10 @@ impl Desk for ScriptedDesk {
 
     fn primary_down(&self) -> bool {
         self.primary_down.get()
+    }
+
+    fn held(&self) -> Held {
+        self.held.get()
     }
 
     fn animations(&self) -> bool {

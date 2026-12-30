@@ -12,7 +12,8 @@ use notch::geometry::Point;
 use notch::panel::clock::ManualClock;
 use notch::panel::desk::ScriptedDesk;
 use notch::panel::presenter::LayeredPresenter;
-use notch::panel::{Drops, Intents, MediaIntent, PageIntent, rig};
+use notch::panel::rig::Recorder;
+use notch::panel::{Drops, rig};
 use notch::platform::display::Monitor;
 use notch::platform::px::{PxPoint, PxRect};
 use notch::platform::service_window::ServiceWindow;
@@ -79,20 +80,6 @@ pub fn profile(test: &str) -> Profile {
     Profile::test(&folder)
 }
 
-/// What the pages would hear from the panel.
-#[derive(Default)]
-pub struct Heard {
-    pub pages: RefCell<Vec<PageIntent>>,
-}
-
-impl Intents for Heard {
-    fn page(&self, intent: PageIntent) {
-        self.pages.borrow_mut().push(intent);
-    }
-
-    fn media(&self, _: MediaIntent) {}
-}
-
 /// Takes every drop as a copy and remembers it, and the files that come
 /// without a drag too.
 #[derive(Default)]
@@ -135,7 +122,7 @@ pub struct App {
     pub profile: Profile,
     pub desk: Rc<ScriptedDesk>,
     pub clock: Rc<ManualClock>,
-    pub heard: Rc<Heard>,
+    pub heard: Rc<Recorder>,
     pub taken: Rc<Taken>,
 }
 
@@ -157,7 +144,7 @@ impl App {
             drops: taken.clone(),
         };
         let running = Running::start(&profile, &Settings::default(), parts).unwrap();
-        let heard = Rc::new(Heard::default());
+        let heard = Rc::new(Recorder::default());
         running.panel().connect(heard.clone());
         Self {
             running,

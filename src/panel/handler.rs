@@ -6,15 +6,17 @@ use std::rc::Rc;
 
 use super::backlog::Backlog;
 use super::clock::{Clock, Tick};
+use super::content::Content;
 use super::controller::{Command, Controller, TimerId};
 use super::desk::Desk;
 use super::drops::Drops;
 use super::focus::Borrowed;
-use super::intents::Intents;
+use super::keys::Units;
 use super::observer::Observer;
-use super::presenter::{Frame, Presenter};
+use super::presenter::Presenter;
+use crate::pages::Input;
 use crate::platform::dragdrop::DropRegistration;
-use crate::platform::px::{PxPoint, PxRect};
+use crate::platform::px::PxPoint;
 use crate::platform::rawinput;
 use crate::platform::window::{self, Handler, Message, WindowId, reply};
 use crate::reveal::{State, Timer};
@@ -27,12 +29,13 @@ pub(super) const REVEAL: u32 = 1;
 pub const PROBE: u32 = 2;
 
 /// The numbers the timers of the window go by.
-pub(super) const TIMERS: [TimerId; 6] = [
+pub(super) const TIMERS: [TimerId; 7] = [
     TimerId::Reveal(Timer::Dwell),
     TimerId::Reveal(Timer::Rest),
     TimerId::Reveal(Timer::Close),
     TimerId::Reveal(Timer::Hide),
     TimerId::Frame,
+    TimerId::Content,
     TimerId::Poll,
 ];
 
@@ -65,7 +68,16 @@ pub(super) struct Core {
     pub(super) backlog: Backlog<Command>,
     pub(super) presenter: RefCell<Box<dyn Presenter>>,
     pub(super) keyboard: RefCell<Borrowed>,
-    pub(super) intents: RefCell<Option<Rc<dyn Intents>>>,
+    /// What stands on the panel.
+    pub(super) content: RefCell<Option<Rc<dyn Content>>>,
+    /// Whether it was drawn since the panel came on screen.
+    pub(super) content_on: Cell<bool>,
+    /// The canvas is another one than what stands on the panel last drew
+    /// on.
+    pub(super) canvas_new: Cell<bool>,
+    /// The pointer is over the window, which hears when it leaves.
+    pub(super) hovered: Cell<bool>,
+    pub(super) units: RefCell<Units>,
     pub(super) observer: RefCell<Option<Rc<dyn Observer>>>,
     /// What the observer was last told that shows.
     pub(super) told: Cell<State>,
@@ -109,6 +121,13 @@ impl Core {
             self.backlog.work_off(stirred, carry);
         }
         self.report();
+    }
+
+    /// What shows, and why nothing shows when nothing does.
+    pub(super) fn state(&self) -> State {
+        self.controller
+            .try_borrow()
+            .map_or(State::Hidden, |controller| controller.state())
     }
 
     /// Tells the observer when what shows is no longer what it was told.
@@ -173,68 +192,30 @@ impl Core {
                 let _ = rawinput::stop_listening_to_mouse();
             }
             Command::Present(frame) => self.present(window, &frame),
-            Command::Hide => {
-                window::hide(window);
-                self.on_screen.set(false);
-                self.release_surface();
-            }
+            Command::Hide => self.leave_screen(window),
             Command::Capture(true) => window::capture_pointer(window),
             Command::Capture(false) => window::release_pointer(),
-            Command::Page(intent) => {
-                if let Some(sink) = self.sink() {
-                    sink.page(intent);
+            Command::ShowPage(page) => {
+                if let Some(content) = self.content() {
+                    content.show(page);
                 }
             }
-            Command::Media(intent) => {
-                if let Some(sink) = self.sink() {
-                    sink.media(intent);
-                }
+            Command::MiddleClick(at) => {
+                self.input(Input::MiddleClick(at));
             }
             Command::ReturnKeyboard => self.return_keyboard(window),
             Command::ComingOut => self.coming_out(),
         }
     }
 
-    fn sink(&self) -> Option<Rc<dyn Intents>> {
-        self.intents.try_borrow().ok()?.clone()
-    }
-
-    fn present(&self, window: WindowId, frame: &Frame) {
-        #[cfg(feature = "dev")]
-        let started = std::time::Instant::now();
-        let Ok(mut presenter) = self.presenter.try_borrow_mut() else {
-            return;
+    pub(super) fn take_keyboard(&self, window: WindowId) -> bool {
+        if self.state() != State::Open {
+            return false;
+        }
+        let Ok(mut keyboard) = self.keyboard.try_borrow_mut() else {
+            return false;
         };
-        if presenter
-            .present(window, frame, &mut |_, _| Ok(()))
-            .is_err()
-        {
-            // Whatever broke, the next frame starts from nothing.
-            presenter.release();
-            return;
-        }
-        drop(presenter);
-        #[cfg(feature = "dev")]
-        self.count_frame(started.elapsed());
-        if !self.on_screen.replace(true) {
-            window::show_without_activating(window);
-            let _ = window::place_on_top(window, PxRect::at(frame.origin, frame.size));
-        }
-    }
-
-    fn release_surface(&self) {
-        if let Ok(mut presenter) = self.presenter.try_borrow_mut() {
-            presenter.release();
-        }
-    }
-
-    #[cfg(feature = "dev")]
-    fn count_frame(&self, took: std::time::Duration) {
-        let mut stats = self.stats.get();
-        stats.frames += 1;
-        stats.total += took;
-        stats.longest = stats.longest.max(took);
-        self.stats.set(stats);
+        keyboard.take(&*self.desk, window)
     }
 
     pub(super) fn return_keyboard(&self, window: WindowId) {
@@ -255,6 +236,10 @@ impl Core {
                 });
             }
             Some(TimerId::Frame) => self.drive(window, |controller, now, _| controller.frame(now)),
+            Some(TimerId::Content) => {
+                window::stop_timer(window, number);
+                self.drive(window, |controller, now, _| controller.content_due(now));
+            }
             Some(TimerId::Poll) => {
                 self.drive(window, |controller, now, desk| controller.look(now, desk));
             }
@@ -271,6 +256,9 @@ impl Core {
         self.drive(window, |controller, now, desk| {
             controller.focus(now, desk, active)
         });
+        if !active {
+            self.input(Input::Blur);
+        }
     }
 
     fn hit(&self, at: PxPoint) -> isize {
@@ -288,8 +276,7 @@ impl Core {
 
     #[cfg(feature = "dev")]
     fn probe(&self) -> isize {
-        let state = self.controller.try_borrow().map(|c| c.state());
-        match state {
+        match self.controller.try_borrow().map(|c| c.state()) {
             Ok(State::Hidden) => 1,
             Ok(State::Small) => 2,
             Ok(State::Open) => 3,
@@ -300,45 +287,62 @@ impl Core {
     }
 }
 
+impl Core {
+    /// What the user does. Returns whether the message was that.
+    fn user(&self, window: WindowId, message: Message) -> bool {
+        match message {
+            Message::Pointer(event, at) => self.pointer(window, event, at),
+            Message::PointerLeft => self.pointer_left(),
+            Message::Wheel(axis, delta, at) => self.wheel(axis, delta, at),
+            Message::Touch(touch, at) => self.touch(window, touch, at),
+            Message::TouchLeft => self.touch_left(),
+            // Taken, so that Windows makes no mouse of it.
+            Message::OtherTouch => {}
+            Message::CaptureLost => self.capture_lost(),
+            Message::KeyDown(code) => self.key_down(code),
+            Message::KeyUp(code) => self.key_up(code),
+            Message::Char(unit) => self.typed(unit),
+            Message::Compose(compose) => self.composes(window, compose),
+            Message::Dismissed => self.drive(window, Controller::close),
+            _ => return false,
+        }
+        true
+    }
+
+    /// The mouse reported something, also when it is elsewhere.
+    fn raw_input(&self, window: WindowId, handle: isize) {
+        if let Some(report) = rawinput::read_mouse(handle) {
+            self.drive(window, |controller, now, desk| {
+                controller.raw_mouse(now, desk, report)
+            });
+        }
+    }
+}
+
 impl Handler for Core {
     fn message(&self, window: WindowId, message: Message) -> Option<isize> {
+        if self.user(window, message) {
+            return Some(0);
+        }
         match message {
             Message::HitTest(at) => return Some(self.hit(at)),
             Message::MouseActivate => return Some(reply::DO_NOT_ACTIVATE),
-            Message::Pointer(event, at) => {
-                self.drive(window, |controller, now, desk| {
-                    controller.pointer(now, desk, event, at)
-                });
-            }
-            Message::Wheel(axis, delta, _) => {
-                self.drive(window, |controller, now, _| {
-                    controller.wheel(now, axis, delta)
-                });
-            }
-            Message::CaptureLost => {
-                if let Ok(mut controller) = self.controller.try_borrow_mut() {
-                    controller.capture_lost();
-                }
-            }
             Message::RawInput(handle) => {
-                if let Some(report) = rawinput::read_mouse(handle) {
-                    self.drive(window, |controller, now, desk| {
-                        controller.raw_mouse(now, desk, report)
-                    });
-                }
+                self.raw_input(window, handle);
                 // Windows frees the report when it gets the message back.
                 return None;
             }
             Message::Timer(number) => self.timer(window, number),
             Message::SurroundingsChanged => {
-                self.drive(window, |controller, now, desk| {
-                    controller.surroundings(now, desk)
-                });
+                self.drive(window, Controller::surroundings);
                 return None;
             }
             Message::Activated(active) => {
                 self.activated(window, active);
                 return None;
+            }
+            Message::GetObject(wparam, lparam) => {
+                return self.content()?.object(window, wparam, lparam);
             }
             Message::Close => {
                 self.refuse_drops();
@@ -350,7 +354,7 @@ impl Handler for Core {
             }
             Message::App(REVEAL, ..) => {
                 self.coming_out();
-                self.drive(window, |controller, now, desk| controller.reveal(now, desk));
+                self.drive(window, Controller::reveal);
             }
             #[cfg(feature = "dev")]
             Message::App(PROBE, ..) => return Some(self.probe()),

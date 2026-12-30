@@ -48,25 +48,14 @@ pub const CURSOR_IDLE_MS: u32 = 2000;
 /// timers faster than this.
 pub const FRAME_MS: u32 = 10;
 
+/// How long to wait after a frame that could not be drawn, and the longest
+/// wait after many of them. Meanwhile the display may be on its way back.
+pub const REDRAW_FIRST_MS: u32 = 250;
+pub const REDRAW_LAST_MS: u32 = 16_000;
+
 /// How far the pointer may travel between pressing and releasing a button
 /// for that to still be a click and not a drag.
 pub const CLICK_SLOP: f32 = 4.0;
-
-/// One notch of a mouse wheel, in the units Windows reports. A touchpad
-/// reports many small parts of this.
-pub const WHEEL_NOTCH: i32 = 120;
-
-/// A pause this long ends a scroll: what was left of a part-turned notch
-/// is forgotten.
-pub const WHEEL_PAUSE_MS: u32 = 400;
-
-/// How far two fingers have to slide sideways, or a wheel has to tilt, to
-/// count as a swipe.
-pub const SWIPE_DISTANCE: i32 = 120;
-
-/// A sideways slide keeps reporting while the fingers coast. Only after a
-/// pause this long does the next report start a new swipe.
-pub const SWIPE_PAUSE_MS: u32 = 180;
 
 /// How long a second start of the app keeps looking for the window of the
 /// first, which may still be starting itself.
