@@ -5,7 +5,9 @@
 pub mod accessibility;
 pub mod adapters;
 pub mod app_bar;
+pub mod app_icon;
 pub mod app_launch;
+pub mod app_packages;
 pub mod apps;
 pub mod audio;
 pub mod bitmap;

@@ -153,6 +153,16 @@ impl Bitmap {
 
     /// The pixels of the bitmap.
     pub(super) fn to_pixels(&self) -> Result<Pixels> {
+        let (width, height, mut bgra) = self.to_bgra()?;
+        opaque_if_alpha_is_unused(&mut bgra);
+        Pixels::new(width, height, bgra).ok_or(E_FAIL.into())
+    }
+
+    /// The width, the height and the bytes of the bitmap as it holds
+    /// them: rows from the top, four bytes per pixel in the order blue,
+    /// green, red, alpha. Whether the colours are multiplied by alpha is
+    /// up to whoever made the bitmap.
+    pub(super) fn to_bgra(&self) -> Result<(u32, u32, Vec<u8>)> {
         let mut described = BITMAP::default();
         let room = size_of::<BITMAP>() as i32;
         // SAFETY: the bitmap is alive, and the buffer is writable for
@@ -184,8 +194,7 @@ impl Bitmap {
         if u32::try_from(rows) != Ok(height) {
             return Err(E_FAIL.into());
         }
-        opaque_if_alpha_is_unused(&mut bgra);
-        Pixels::new(width, height, bgra).ok_or(E_FAIL.into())
+        Ok((width, height, bgra))
     }
 
     pub(super) const fn handle(&self) -> HBITMAP {
