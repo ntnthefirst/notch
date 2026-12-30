@@ -50,6 +50,9 @@ pub enum Key {
     X,
     Y,
     Z,
+    /// A key of the number row or the number pad, from 1 to 9, whatever
+    /// the layout prints on it.
+    Digit(u8),
 }
 
 /// Something the user did, in DIPs from the top-left corner of the panel.
