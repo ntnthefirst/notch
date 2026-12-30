@@ -156,7 +156,7 @@ of an editor.
 | Call on `Ui` | Shows |
 |---|---|
 | `label` | Text in a style and tone, trimmed or clamped to lines |
-| `button`, `chip`, `icon_button` | Plain, primary, quiet and danger buttons; a tooltip from `detail` |
+| `button`, `small_button`, `chip`, `icon_button` | Plain, primary, quiet and danger buttons; a tooltip from `detail` |
 | `switch`, `slider`, `segmented` | On or off, a value in a range, one of a few choices |
 | `progress_bar`, `progress_ring` | A share done, or busy when it is `None` |
 | `row`, `section_header` | A list row with slots at both ends; a title over a hairline |

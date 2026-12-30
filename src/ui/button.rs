@@ -190,6 +190,11 @@ impl Ui<'_> {
         self.capsule(id, rect, chip, CAPTION)
     }
 
+    /// A button as small as a chip, for a short label that is no choice.
+    pub fn small_button(&mut self, id: Id, rect: Rect, button: Button<'_>) -> Result<()> {
+        self.capsule(id, rect, button, CAPTION)
+    }
+
     /// The width a chip takes to show `label` in full.
     pub fn chip_width(&self, label: &str) -> Result<f32> {
         let style = self.label_style(label, CAPTION, Size::new(f32::INFINITY, CHIP))?;
