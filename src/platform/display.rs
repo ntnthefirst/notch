@@ -34,10 +34,13 @@ pub struct Monitor {
 /// Tells Windows that this process places and draws its windows in real
 /// pixels on every monitor, whatever their scaling. Call it before the
 /// first window exists.
+///
+/// The program file says the same in its manifest, and what the manifest
+/// says counts. This call is for a program that was built without one.
 pub fn use_real_pixels() {
-    // SAFETY: the call only sets a flag of the process. It fails when the
-    // flag was already set, by a manifest for example, and then the process
-    // keeps what it had.
+    // SAFETY: the call only sets a flag of the process. Windows refuses
+    // it when the manifest has set the flag already, and the process then
+    // keeps what the manifest gave it: nothing went wrong.
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
 }
 
