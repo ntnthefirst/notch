@@ -3,7 +3,8 @@
 //!
 //! Everything here is plain data and pure functions. Listening to the
 //! clipboard and writing to it belong to the Windows side, which hands in
-//! what it saw and carries out what comes back.
+//! what it saw and carries out what comes back. The two meet in [`port`],
+//! whose real implementation only passes each call on.
 //!
 //! The history lives in memory only: no type here can be written to disk.
 //! Types that hold clipboard text keep it out of their `Debug` output, so
@@ -14,6 +15,7 @@ pub mod classify;
 pub mod history;
 pub mod item;
 pub mod paste;
+pub mod port;
 pub mod privacy;
 pub mod search;
 pub mod suggest;

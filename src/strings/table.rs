@@ -143,6 +143,20 @@ texts! {
     ClipAddToCalendar => "In agenda zetten", "Add to calendar";
     /// Suggestion for a copied postal address.
     ClipShowOnMap => "Tonen op kaart", "Show on map";
+    /// Shown after a click on an item that left the history meanwhile.
+    ClipItemGone => "Dit staat niet meer in je klembord.", "This is no longer in your clipboard.";
+    /// Shown when another program keeps the clipboard to itself.
+    ClipBusy =>
+        "Een andere app gebruikt het klembord. Probeer het opnieuw.",
+        "Another app is using the clipboard. Try again.";
+    /// Shown when an item is on the clipboard but could not be pasted
+    /// into the window the user came from.
+    ClipNotPasted =>
+        "Plakken lukte niet. Druk zelf op Ctrl+V.",
+        "Pasting did not work. Press Ctrl+V yourself.";
+    /// Shown when Windows refuses the clipboard. Followed by the code
+    /// Windows gave.
+    ClipFailed => "Het klembord gebruiken lukt niet.", "The clipboard could not be used.";
 
     /// Title of the page a phone opens to exchange files.
     PhoneTitle => "Bestanden delen met je pc", "Share files with your PC";
