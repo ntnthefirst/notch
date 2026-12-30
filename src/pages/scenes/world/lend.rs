@@ -1,0 +1,113 @@
+//! Lending the world to a page: the context of one frame.
+
+use super::{Calendars, World};
+use crate::appicons::{Tile, icon_pixels};
+use crate::dev::sample::Moment;
+use crate::media::source;
+use crate::pages::calendar::Planner;
+use crate::pages::calls::CallsState;
+use crate::pages::media::{Around, Player};
+use crate::pages::scenes::player;
+use crate::pages::scenes::tray_world::TrayWorld;
+use crate::pages::{AppMark, CalendarState, Context, Models};
+use crate::theme::clock::SECOND_MS;
+use crate::theme::kit::CARET_BLINK;
+use crate::theme::media_page::PLAYER_TILE;
+use crate::theme::pages::APP_MARK;
+use crate::ui::{Env, Picture};
+
+impl World {
+    fn artwork(&self) -> Picture<'_> {
+        let session = self
+            .media
+            .as_ref()
+            .and_then(|sample| sample.media.current());
+        let wanted = session.and_then(|session| session.track().artwork);
+        let cover = wanted.and_then(|id| self.covers.iter().find(|(known, _)| *known == id.0));
+        match cover {
+            Some((_, pixels)) if self.has_artwork => Picture::Ready(pixels),
+            Some(_) => Picture::Loading,
+            None => Picture::Missing,
+        }
+    }
+
+    /// The app behind every session, with the stand-in for its icon.
+    fn players(&self, scale: f32) -> Vec<Player> {
+        let sessions = self.media.iter().flat_map(|sample| sample.media.sessions());
+        let tile = Tile::Icon(player::icon(icon_pixels(PLAYER_TILE, scale)));
+        sessions
+            .map(|session| Player {
+                session: session.id(),
+                name: source::name(session.app_id()),
+                tile: tile.clone(),
+            })
+            .collect()
+    }
+
+    /// Lends the world to `draw` as the context of one frame.
+    pub fn lend<T>(&self, scale: f32, draw: impl FnOnce(&Context<'_>) -> T) -> T {
+        let agenda = self.calendar.agenda();
+        let calendar = match self.calendars {
+            Calendars::None => CalendarState::None,
+            Calendars::Loading => CalendarState::Loading,
+            Calendars::Ready(failure) => CalendarState::Ready {
+                agenda: &agenda,
+                failure,
+            },
+        };
+        let months = self.plan.agenda();
+        let tile = Tile::Icon(player::icon(icon_pixels(APP_MARK, scale)));
+        let levels = self.media.as_ref().map(|sample| sample.levels.as_slice());
+        let players = self.players(scale);
+        let cx = Context {
+            env: Env {
+                scale,
+                now: self.now_ms() as f64 / SECOND_MS as f64,
+                pace: self.pace,
+                palette: &self.palette,
+                caret_blink: Some(CARET_BLINK),
+            },
+            lang: self.lang,
+            wall: self.wall(),
+            models: Models {
+                media: self.media.as_ref().map(|sample| &sample.media),
+                artwork: self.artwork(),
+                media_app: self.media.as_ref().map(|_| AppMark {
+                    name: "Spotify",
+                    tile: &tile,
+                }),
+                waveform: levels,
+                sound: self.sound,
+                calendar,
+                call: self.call.as_ref(),
+                focus: self.focus.as_ref(),
+                timer: self.timer.as_ref(),
+                around: Around {
+                    players: &players,
+                    output: self.output.as_deref(),
+                    trouble: self.trouble.as_deref(),
+                    blind: self.blind,
+                    live: self.live.lend(),
+                },
+                planner: (self.calendars != Calendars::Loading).then_some(Planner {
+                    agenda: &months,
+                    zone: &self.zone,
+                    order: Moment::entry_context().order,
+                    calendars: &self.listed,
+                    notice: self.notice,
+                }),
+                tray: self.tray.as_ref().map(TrayWorld::lend),
+                notifications: self.notifications.as_ref().map(|listed| listed.state()),
+                calls: CallsState {
+                    microphone: self.microphone,
+                    mirror: self.mirror.as_ref(),
+                    camera_trouble: self.camera_trouble,
+                    trouble: self.call_trouble,
+                    picture_trouble: self.picture_trouble,
+                },
+                widgets: self.widgets.as_ref(),
+            },
+        };
+        draw(&cx)
+    }
+}
