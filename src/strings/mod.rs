@@ -7,6 +7,19 @@ mod table;
 
 pub use table::Text;
 
+impl Text {
+    /// The text, with the code Windows gave behind it when there is one.
+    /// The code is for looking up what went wrong; the text says enough
+    /// without it.
+    pub fn with_code(self, lang: Lang, code: Option<i32>) -> String {
+        let text = self.get(lang);
+        match code {
+            Some(code) => format!("{text} ({code:#010x})"),
+            None => text.to_owned(),
+        }
+    }
+}
+
 /// A language the app speaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lang {
@@ -85,6 +98,16 @@ mod tests {
                 assert_eq!(sentence, sentence.trim(), "{text:?} in {lang:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_code_goes_behind_the_text() {
+        let failed = Text::StartFailed;
+        assert_eq!(failed.with_code(Lang::En, None), "Notch could not start.");
+        assert_eq!(
+            failed.with_code(Lang::Nl, Some(-2_147_467_259)),
+            "Notch kon niet starten. (0x80004005)"
+        );
     }
 
     #[test]

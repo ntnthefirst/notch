@@ -66,12 +66,7 @@ impl ListenError {
     /// A short sentence for the user.
     pub fn sentence(&self, lang: Lang) -> String {
         match self {
-            Self::Unavailable(code) => {
-                format!(
-                    "{} ({code:#010x})",
-                    Text::NotificationsUnavailable.get(lang)
-                )
-            }
+            Self::Unavailable(code) => Text::NotificationsUnavailable.with_code(lang, Some(*code)),
             Self::NotAsked => Text::NotificationsNotAsked.get(lang).to_owned(),
             Self::Denied => Text::NotificationsDenied.get(lang).to_owned(),
         }

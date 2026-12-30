@@ -771,4 +771,24 @@ texts! {
     /// A name that is not text cannot be passed on.
     HandoverBadName => "De naam van een van de bestanden is niet leesbaar.",
         "The name of one of the files cannot be read.";
+
+    /// The PC has nothing to play sound on.
+    SoundNoOutput => "Deze pc heeft niets om geluid op af te spelen.",
+        "This PC has nothing to play sound on.";
+    SoundNoMicrophone => "Er is geen microfoon gevonden.", "No microphone was found.";
+    /// The volume or mute could not be read or changed. This and the two
+    /// after it are followed by the code Windows gave.
+    SoundFailed => "Het geluid aanpassen lukt niet.", "The sound could not be changed.";
+    MicrophoneFailed => "De microfoon aanpassen lukt niet.",
+        "The microphone could not be changed.";
+    SoundSettingsFailed => "De geluidsinstellingen openen lukt niet.",
+        "The sound settings could not be opened.";
+    /// What other apps play cannot be followed. Followed by the code
+    /// Windows gave.
+    MediaUnavailable => "Notch kan niet zien wat er speelt.", "Notch cannot see what is playing.";
+    /// An app did not do what the media buttons asked of it.
+    MediaRefused => "Deze app reageert daar niet op.", "This app does not respond to that.";
+    /// The waveform has nothing to listen to. Followed by the code Windows
+    /// gave.
+    WaveformFailed => "Notch kan het geluid niet volgen.", "Notch cannot follow the sound.";
 }

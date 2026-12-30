@@ -25,7 +25,7 @@ impl OpenError {
     pub fn sentence(&self, lang: Lang) -> String {
         match self {
             Self::NotFound => Text::AppNotFound.get(lang).to_owned(),
-            Self::Failed(code) => format!("{} ({code:#010x})", Text::AppOpenFailed.get(lang)),
+            Self::Failed(code) => Text::AppOpenFailed.with_code(lang, Some(*code)),
         }
     }
 }

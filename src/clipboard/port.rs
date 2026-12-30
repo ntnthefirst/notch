@@ -62,7 +62,7 @@ impl PasteError {
             Self::ItemGone => Text::ClipItemGone.get(lang).to_owned(),
             Self::Busy => Text::ClipBusy.get(lang).to_owned(),
             Self::NotPasted => Text::ClipNotPasted.get(lang).to_owned(),
-            Self::Failed(code) => format!("{} ({code:#010x})", Text::ClipFailed.get(lang)),
+            Self::Failed(code) => Text::ClipFailed.with_code(lang, Some(*code)),
         }
     }
 }

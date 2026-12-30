@@ -5,14 +5,17 @@
 //! controls, and its position at any moment. [`Gestures`] maps input on
 //! the small notch to track, volume and mute. [`Waveform`] turns the sound
 //! that plays into a few calm bars. The host passes the time in with
-//! every call.
+//! every call. The apps themselves are behind [`players`], and the sound
+//! they make is behind [`listening`].
 //!
 //! Nothing in here logs, and the `Debug` output of a track leaves out its
 //! title, artist and album.
 
 pub mod controls;
 pub mod gestures;
+pub mod listening;
 pub mod model;
+pub mod players;
 pub mod report;
 pub mod timeline;
 pub mod waveform;

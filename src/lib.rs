@@ -43,6 +43,7 @@ pub mod settings;
 pub mod shelf;
 pub mod shell;
 pub mod smart;
+pub mod sound;
 pub mod storage;
 pub mod strings;
 pub mod system;
