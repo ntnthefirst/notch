@@ -8,6 +8,7 @@ pub mod desk;
 pub mod drops;
 pub mod focus;
 pub mod gesture;
+pub mod glass;
 pub mod handler;
 pub mod hit;
 pub mod host;

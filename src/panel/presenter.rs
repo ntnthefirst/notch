@@ -4,6 +4,8 @@
 //! the panel noticing.
 
 use crate::geometry::{Point, Rect, Step};
+use crate::look::Look;
+use crate::platform::bitmap::Pixels;
 use crate::platform::layered::Surface;
 use crate::platform::px::{PxPoint, PxSize};
 use crate::platform::window::WindowId;
@@ -45,6 +47,9 @@ pub struct LayeredPresenter {
     factory: Factory,
     surface: Option<Surface>,
     scale: f32,
+    look: Look,
+    /// The texture of the glass, while there is glass to draw.
+    grain: Option<Pixels>,
 }
 
 impl LayeredPresenter {
@@ -53,7 +58,26 @@ impl LayeredPresenter {
             factory: Factory::new()?,
             surface: None,
             scale: 0.0,
+            look: Look::Solid,
+            grain: None,
         })
+    }
+
+    /// Draws every frame from now on in this look. It is solid to begin
+    /// with. Glass is for a panel with something blurred behind it, which
+    /// is what [`GlassPresenter`](super::glass::GlassPresenter) sees to.
+    pub(super) fn wear(&mut self, look: Look) {
+        self.look = look;
+        self.grain = match look {
+            Look::Glass => self.grain.take().or_else(shell::glass::grain),
+            Look::Solid => None,
+        };
+    }
+
+    /// How opaque a pixel of the last frame is.
+    #[cfg(all(test, feature = "dev"))]
+    pub(super) fn opacity_at(&self, x: i32, y: i32) -> Option<u8> {
+        self.surface.as_ref()?.opacity_at(x, y)
     }
 
     /// The surface for this frame: the one from the last frame when it
@@ -90,13 +114,17 @@ impl Presenter for LayeredPresenter {
             if let Some(strip) = catch {
                 fill(canvas, &strip)?;
             }
-            shell::paint(canvas, &geometry)
+            match (self.look, &self.grain) {
+                (Look::Glass, Some(grain)) => shell::paint_glass(canvas, &geometry, grain),
+                _ => shell::paint(canvas, &geometry),
+            }
         })?;
         surface.show_on(window, origin)
     }
 
     fn release(&mut self) {
         self.surface = None;
+        self.grain = None;
     }
 }
 

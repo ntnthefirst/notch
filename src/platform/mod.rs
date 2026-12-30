@@ -16,6 +16,7 @@ pub mod apps;
 pub mod artwork;
 pub mod audio;
 pub mod automation;
+pub mod backdrop;
 pub mod bitmap;
 pub mod brightness;
 pub mod camera;

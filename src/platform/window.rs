@@ -147,7 +147,8 @@ impl Window {
         Self::create(class, handler, style, owner.hwnd())
     }
 
-    fn create(
+    /// Creates a hidden window in a style of its own.
+    pub(super) fn create(
         class: Class,
         handler: Rc<dyn Handler>,
         style: WINDOW_EX_STYLE,

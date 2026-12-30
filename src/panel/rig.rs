@@ -8,7 +8,7 @@ use super::clock::ManualClock;
 use super::desk::ScriptedDesk;
 use super::handler::{TIMERS, timer_number};
 use super::host::Panel;
-use super::presenter::LayeredPresenter;
+use super::presenter::{LayeredPresenter, Presenter};
 use crate::platform::display::Monitor;
 use crate::platform::px::PxPoint;
 use crate::platform::rawinput::RawMouse;
@@ -53,9 +53,23 @@ impl Rig {
     /// A panel on a desktop with this monitor. Only ever call this on a
     /// desktop of the test harness: the window is a real one.
     pub fn new(class_name: &str, monitor: Monitor, mode: Mode) -> Result<Self> {
+        Self::with_presenter(
+            class_name,
+            monitor,
+            mode,
+            Box::new(LayeredPresenter::new()?),
+        )
+    }
+
+    /// The same, with another way of getting frames on screen.
+    pub fn with_presenter(
+        class_name: &str,
+        monitor: Monitor,
+        mode: Mode,
+        presenter: Box<dyn Presenter>,
+    ) -> Result<Self> {
         let desk = Rc::new(ScriptedDesk::with(monitor));
         let clock = Rc::new(ManualClock::default());
-        let presenter = Box::new(LayeredPresenter::new()?);
         let panel = Panel::create(class_name, mode, desk.clone(), clock.clone(), presenter)?;
         Ok(Self { panel, desk, clock })
     }

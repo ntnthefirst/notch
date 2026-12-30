@@ -1,0 +1,160 @@
+//! Presents the panel as glass: the picture of the layered presenter, with
+//! what lies behind the panel blurred in a second window right below it.
+//!
+//! # Wiring
+//!
+//! ```text
+//! let chooser = Rc::new(Chooser::new(settings.appearance.surface, look_facts::read()));
+//! let presenter = GlassPresenter::new(Rc::clone(&chooser))?;   // Parts::presenter
+//! let watch = Watch::start(&service, Rc::clone(&chooser), look_facts::read, redraw);
+//! ```
+//!
+//! `redraw` has the panel present a frame again; the same goes for a new
+//! setting when [`Chooser::set_setting`] says the look changed. What draws
+//! the content of a frame takes its colours from [`Chooser::palette`],
+//! after the presenter was asked for the frame: when glass fails, the
+//! chooser says solid from that very frame on.
+//!
+//! The blur only exists while the panel shows. Nothing of it is kept when
+//! the panel hides, except the queue the compositor needs on this thread.
+
+use std::rc::Rc;
+
+use super::presenter::{Frame, LayeredPresenter, Presenter};
+use crate::look::{Chooser, Look};
+use crate::platform::backdrop::{Backdrop, Pane, Queue};
+use crate::platform::px::PxRect;
+use crate::platform::window::WindowId;
+use crate::render::Result;
+use crate::shell::ShellGeometry;
+use crate::shell::glass::glass_height;
+use crate::theme::glass::{BLUR_FROM, BLUR_INSET, BLUR_LEAD};
+
+/// Something that shows the blur below the panel.
+trait Blur {
+    fn show(&mut self, at: PxRect, pane: Pane) -> Result<()>;
+    fn hide(&mut self);
+}
+
+impl Blur for Backdrop {
+    fn show(&mut self, at: PxRect, pane: Pane) -> Result<()> {
+        Backdrop::show(self, at, pane)
+    }
+
+    fn hide(&mut self) {
+        Backdrop::hide(self);
+    }
+}
+
+type Maker = Box<dyn FnMut(WindowId) -> Result<Box<dyn Blur>>>;
+
+/// Presents glass while the chooser says so and the solid panel otherwise.
+pub struct GlassPresenter {
+    picture: LayeredPresenter,
+    chooser: Rc<Chooser>,
+    // Before the maker: the queue in there has to outlive the blur.
+    blur: Option<Box<dyn Blur>>,
+    make: Maker,
+    /// The body of the shell in the frame before this one.
+    before: Option<ShellGeometry>,
+}
+
+impl GlassPresenter {
+    pub fn new(chooser: Rc<Chooser>) -> Result<Self> {
+        let mut queue = None;
+        let make = move |panel| -> Result<Box<dyn Blur>> {
+            // Made on first use: a panel that is never glass never has it.
+            let queue = match &mut queue {
+                Some(queue) => queue,
+                none => none.insert(Queue::for_this_thread()?),
+            };
+            Ok(Box::new(Backdrop::new(queue, panel)?))
+        };
+        Self::with(chooser, Box::new(make))
+    }
+
+    fn with(chooser: Rc<Chooser>, make: Maker) -> Result<Self> {
+        Ok(Self {
+            picture: LayeredPresenter::new()?,
+            chooser,
+            blur: None,
+            make,
+            before: None,
+        })
+    }
+
+    fn glass(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
+        self.back(window, frame)?;
+        self.picture.wear(Look::Glass);
+        self.picture.present(window, frame)
+    }
+
+    /// Puts the blur behind the glass part of this frame.
+    fn back(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
+        let before = self.before.replace(frame.shell);
+        let Some(pane) = pane(&frame.shell, before.as_ref(), frame.scale) else {
+            if let Some(blur) = &mut self.blur {
+                blur.hide();
+            }
+            return Ok(());
+        };
+        let blur = match &mut self.blur {
+            Some(blur) => blur,
+            none => none.insert((self.make)(window)?),
+        };
+        blur.show(PxRect::at(frame.origin, frame.size), pane)
+    }
+}
+
+impl Presenter for GlassPresenter {
+    fn present(&mut self, window: WindowId, frame: &Frame) -> Result<()> {
+        if self.chooser.look() == Look::Glass {
+            if self.glass(window, frame).is_ok() {
+                return Ok(());
+            }
+            // This same frame is solid then.
+            self.chooser.glass_failed();
+        }
+        self.blur = None;
+        self.before = None;
+        self.picture.wear(Look::Solid);
+        self.picture.present(window, frame)
+    }
+
+    fn release(&mut self) {
+        self.blur = None;
+        self.before = None;
+        self.picture.release();
+    }
+}
+
+/// The part of the window to blur for a shell, in pixels. Nothing while
+/// the shell is as good as black.
+///
+/// It stays inside the shell on every side, and starts at the top, under
+/// the black. The picture and the blur reach the screen by different ways,
+/// and the blur may be a frame late: while the shell shrinks it is
+/// therefore cut to about where the shell will be in the next frame, so it never
+/// sticks out.
+fn pane(shell: &ShellGeometry, before: Option<&ShellGeometry>, scale: f32) -> Option<Pane> {
+    if glass_height(shell) < BLUR_FROM {
+        return None;
+    }
+    let before = before.unwrap_or(shell);
+    let narrower = BLUR_LEAD * ((before.width - shell.width) / 2.0).max(0.0);
+    let lower = BLUR_LEAD * (before.height - shell.height).max(0.0);
+    let left = shell.left + BLUR_INSET + narrower;
+    let width = shell.width - 2.0 * (BLUR_INSET + narrower);
+    let height = shell.height - BLUR_INSET - lower;
+    let corner = shell.corner.min(width / 2.0).min(height / 2.0);
+    (width > 0.0 && height > 0.0).then_some(Pane {
+        left: left * scale,
+        top: 0.0,
+        width: width * scale,
+        height: height * scale,
+        corner: corner.max(0.0) * scale,
+    })
+}
+
+#[cfg(test)]
+mod tests;

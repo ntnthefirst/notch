@@ -6,6 +6,7 @@
 // in this file belong to them. A helper that fails should fail the test.
 #![allow(clippy::unwrap_used)]
 
+mod glass;
 mod leaving;
 mod pointer;
 mod revealing;
