@@ -6,7 +6,8 @@
 //! zones, [`event`] what an event is and [`ical`] reads events from a feed.
 //! [`rrule`] works out when events take place, [`store`] keeps the
 //! calendars and [`agenda`] turns them into what a viewer sees on a day.
-//! [`entry`] reads an event that is typed on one line.
+//! [`entry`] reads an event that is typed on one line and [`join`] finds
+//! the link to its meeting.
 //!
 //! Nothing in here logs, and the `Debug` output of events and calendars
 //! leaves out what people wrote in them.
@@ -17,6 +18,7 @@ pub mod date;
 pub mod entry;
 pub mod event;
 pub mod ical;
+pub mod join;
 pub mod limits;
 pub mod rrule;
 pub mod store;

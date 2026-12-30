@@ -61,3 +61,6 @@ pub const ENTRY_DAY_STARTS_HOUR: u8 = 7;
 pub const MAX_ENTRY_DAYS: u32 = 366;
 /// The largest "every so many" a typed repeat can have.
 pub const MAX_ENTRY_INTERVAL: u32 = 99;
+
+/// How long before a meeting starts its link is offered to join it.
+pub const JOIN_LEAD_MINUTES: i64 = 5;
