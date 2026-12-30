@@ -6,6 +6,7 @@ use crate::dev::offscreen::Offscreen;
 use crate::edit::Mode;
 use crate::geometry::Size;
 use crate::motion::Pace;
+use crate::render::Fade;
 use crate::ui::{Button, Field, Key, Phase, Role};
 
 const SIZE: Size = Size::new(200.0, 80.0);
@@ -175,4 +176,31 @@ fn the_caret_of_a_field_is_known_after_it_was_drawn() {
     let at_start = kit.caret_rect(FIELD).unwrap();
     assert!(at_start.left() < at_end.left());
     assert_eq!(at_start.height(), at_end.height());
+}
+
+#[test]
+fn what_is_cut_off_is_recorded_as_hidden_and_takes_no_pointer() {
+    let (offscreen, mut kit) = stage();
+    let target = offscreen.target(SIZE, 1.0).unwrap();
+    let env = Env::dark(1.0, 0.0);
+    let view = Rect::new(0.0, 0.0, 48.0, 80.0);
+    let button = Rect::new(8.0, 8.0, 80.0, 28.0);
+    target
+        .draw(|canvas| {
+            kit.paint(canvas, &env, |ui| {
+                ui.clipped(view, Fade::Horizontal(0.0, 0.0), |ui| {
+                    ui.button(BUTTON, button, Button::new("Klaar"))
+                })
+            })
+        })
+        .unwrap();
+    let recorded = kit.frame().get(BUTTON).unwrap();
+    assert_eq!(recorded.rect, button);
+    assert_eq!(recorded.visible.right(), view.right());
+    let hit = |x: f32| kit.frame().hit(Point::new(x, 20.0)).map(|hit| hit.id);
+    assert_eq!(hit(40.0), Some(BUTTON));
+    assert_eq!(hit(60.0), None);
+    // The cut ends with what was drawn in it.
+    let pixels = target.pixels().unwrap();
+    assert_eq!(pixels.get(60, 20).map(|pixel| pixel.a), Some(0));
 }

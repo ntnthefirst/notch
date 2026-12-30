@@ -9,7 +9,7 @@ use super::{Adding, Frame, Id, Interaction, Pointing, Role, layout};
 use crate::geometry::{Point, Rect};
 use crate::motion::Pace;
 use crate::render::text::{Fit, Lines, TextAlign, Typesetter};
-use crate::render::{Painter, Result};
+use crate::render::{Fade, Painter, Result};
 use crate::theme::kit::{CARET_BLINK, FOCUS_GAP, FOCUS_WIDTH, RIM_PX};
 use crate::theme::palette::DARK;
 use crate::theme::{Color, Palette, TextStyle};
@@ -158,6 +158,23 @@ impl<'a> Ui<'a> {
         self.frame.open(id);
         let drawn = inside(self);
         self.frame.close();
+        drawn
+    }
+
+    /// Draws what `inside` draws through `rect` alone: cut off at its
+    /// sides, or fading out towards the sides `fade` names. What lies
+    /// outside takes no pointer either, as in a scroll area.
+    pub fn clipped<T>(
+        &mut self,
+        rect: Rect,
+        fade: Fade,
+        inside: impl FnOnce(&mut Self) -> Result<T>,
+    ) -> Result<T> {
+        let rect = self.snap_rect(rect);
+        self.frame.clip(rect);
+        let painter = self.painter;
+        let drawn = painter.fade(rect, fade, || inside(self));
+        self.frame.unclip();
         drawn
     }
 
