@@ -3,6 +3,7 @@
 //! A media source, a notification, a call, something on the clipboard and
 //! an app to open all show the same tile.
 
+pub mod brand;
 pub mod cache;
 pub mod glyph;
 pub mod gray;
