@@ -22,6 +22,8 @@ pub enum Emphasis {
     Primary,
     /// No surface until the pointer is on it: for an action beside text.
     Quiet,
+    /// As quiet, without the accent: for an icon beside what matters more.
+    Faint,
     /// Deletes or cannot be undone.
     Danger,
 }
@@ -67,6 +69,10 @@ impl<'t> Button<'t> {
 
     pub const fn quiet(self) -> Self {
         self.emphasis(Emphasis::Quiet)
+    }
+
+    pub const fn faint(self) -> Self {
+        self.emphasis(Emphasis::Faint)
     }
 
     pub const fn danger(self) -> Self {
@@ -135,16 +141,21 @@ impl Button<'_> {
                 palette.rim,
                 palette.on_accent,
             ),
-            Emphasis::Quiet => (
+            Emphasis::Quiet | Emphasis::Faint => (
                 clear,
                 palette.fill_hover,
                 palette.fill_pressed,
                 clear,
-                palette.accent,
+                if self.emphasis == Emphasis::Quiet {
+                    palette.accent
+                } else {
+                    palette.text_secondary
+                },
             ),
         };
         if self.disabled {
-            let fill = if self.emphasis == Emphasis::Quiet {
+            let is_bare = matches!(self.emphasis, Emphasis::Quiet | Emphasis::Faint);
+            let fill = if is_bare {
                 clear
             } else {
                 palette.fill.faded(DISABLED_FILL)
@@ -316,6 +327,8 @@ mod tests {
         assert_eq!(quiet.coat(&DARK, &REST).fill.a, 0.0);
         assert_eq!(quiet.coat(&DARK, &REST).ink, DARK.accent);
         assert_eq!(quiet.coat(&DARK, &HOVER).fill, DARK.fill_hover);
+        let faint = Button::new("Terug").faint().coat(&DARK, &REST);
+        assert_eq!((faint.fill.a, faint.ink), (0.0, DARK.text_secondary));
         let danger = Button::new("Wissen").danger().coat(&DARK, &HOVER);
         assert_eq!(danger.ink, DARK.negative);
     }
