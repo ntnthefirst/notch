@@ -34,9 +34,9 @@ impl Ticks {
         self.0.is_empty()
     }
 
-    /// Ticks as a test wants them, without a file.
-    #[cfg(test)]
-    pub(in crate::widgets) fn of(names: &[&str]) -> Self {
+    /// Ticks as a test or a sample wants them, without a file.
+    #[cfg(any(test, feature = "dev"))]
+    pub(crate) fn of(names: &[&str]) -> Self {
         Self(names.iter().map(|name| (*name).to_owned()).collect())
     }
 }

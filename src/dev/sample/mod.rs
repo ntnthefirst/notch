@@ -27,6 +27,7 @@ pub mod notes;
 pub mod notifications;
 pub mod phone;
 pub mod shelf;
+pub mod widgets;
 
 #[cfg(test)]
 mod tests;
@@ -175,6 +176,7 @@ features! {
     Shelf => shelf,
     Convert => convert,
     Phone => phone,
+    Widgets => widgets,
 }
 
 impl Content for Sample {
