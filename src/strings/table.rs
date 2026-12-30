@@ -425,4 +425,17 @@ texts! {
     /// What the tray icon says when the mouse rests on it.
     TrayTooltip => "Notch", "Notch";
     TrayTooltipHidden => "Notch is verborgen", "Notch is hidden";
+    /// A file of the calendar could not be understood and was set aside.
+    CalendarFileDamaged =>
+        "Je agenda kon niet gelezen worden. Het bestand is apart gezet.",
+        "Your calendar could not be read. The file was set aside.";
+    /// A file of the calendar is there but could not be opened.
+    CalendarFileUnreadable => "Je agenda kon niet geopend worden.",
+        "Your calendar could not be opened.";
+    /// The link of a subscribed calendar was sealed by another user or PC.
+    CalendarLinkLost =>
+        "De link van deze agenda is niet meer leesbaar. Voeg de agenda opnieuw toe.",
+        "The link of this calendar can no longer be read. Add the calendar again.";
+    CalendarSaveFailed => "Je agenda kon niet bewaard worden.",
+        "Your calendar could not be saved.";
 }

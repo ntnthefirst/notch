@@ -1,6 +1,7 @@
-//! The calendar engine. Everything in here is pure: no clock, no files, no
-//! network and no Windows calls. The time comes in as an argument and time
-//! zone data through [`zone::Zones`].
+//! The calendar engine. It is pure: no clock, no files, no network and no
+//! Windows calls. The time comes in as an argument and time zone data
+//! through [`zone::Zones`]. The one part that is not says so: [`saved`]
+//! keeps the calendars on disk.
 //!
 //! From the bottom up: [`date`] has the days and times, [`zone`] the time
 //! zones, [`event`] what an event is and [`ical`] reads events from a feed.
@@ -21,6 +22,7 @@ pub mod ical;
 pub mod join;
 pub mod limits;
 pub mod rrule;
+pub mod saved;
 pub mod store;
 pub mod write;
 pub mod zone;
