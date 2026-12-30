@@ -11,6 +11,10 @@ use crate::notes::store::NoteStore;
 use crate::shelf::targets::Action;
 use crate::strings::Text;
 
+/// Where the numbers of notes start that are read while other notes are
+/// held already: far past what typing in one run can reach.
+const READ_LATE_AFTER: u64 = 1 << 32;
+
 /// A change to the files that has not been answered.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Move {
@@ -49,14 +53,21 @@ impl NotesApp {
     }
 
     /// Starts a new thread when the old one is gone, with the notes held
-    /// here as its copy.
+    /// here as its copy. When those were never read from the files, the
+    /// thread reads them first.
     pub(super) fn revive(&mut self, now_ms: u64) {
         self.take_in(now_ms);
         if self.worker.is_some() {
             return;
         }
         if let Some(notes) = &self.notes {
-            let from = From::Memory(Box::new(notes.snapshot()), self.open);
+            let from = if self.unread {
+                From::Disk {
+                    after: READ_LATE_AFTER,
+                }
+            } else {
+                From::Memory(Box::new(notes.snapshot()), self.open)
+            };
             self.start_thread(from);
         }
     }
@@ -70,6 +81,7 @@ impl NotesApp {
         }
         if self.notes.is_none() {
             self.notes = Some(Notes::default());
+            self.unread = true;
             for text in std::mem::take(&mut self.waiting) {
                 self.take(Action::Note(text), now_ms);
             }
@@ -118,9 +130,8 @@ impl NotesApp {
                 open,
                 warning,
             } => {
-                self.notes = Some(*notes);
-                self.open = open;
                 self.warning = warning;
+                self.read(*notes, open);
                 for text in std::mem::take(&mut self.waiting) {
                     self.take(Action::Note(text), now_ms);
                 }
@@ -187,6 +198,24 @@ impl NotesApp {
     fn note_is_in(&mut self, id: NoteId, file: Option<u64>) {
         if let Some(notes) = self.notes.as_mut() {
             notes.held_in(id, file);
+        }
+    }
+
+    /// The notes of the files are here. What was typed while there were
+    /// none stays, beside them, and stays on screen.
+    fn read(&mut self, stored: Notes, last_open: Option<NoteId>) {
+        self.unread = false;
+        let Some(notes) = self.notes.as_mut() else {
+            self.notes = Some(stored);
+            self.open = last_open;
+            return;
+        };
+        notes.adopt(stored);
+        let typed = self.open.and_then(|open| notes.get(open));
+        if typed.is_none_or(|note| note.is_blank()) {
+            if let Some(last) = last_open {
+                self.open_note(last);
+            }
         }
     }
 

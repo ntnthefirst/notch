@@ -53,6 +53,8 @@ pub struct NotesApp {
     life: Arc<dyn Life>,
     /// `None` while they are being read.
     notes: Option<Notes>,
+    /// The notes held here were started without the ones in the files.
+    unread: bool,
     open: Option<NoteId>,
     /// What went wrong last with deleting or bringing back.
     problem: Option<Text>,
@@ -87,6 +89,7 @@ impl NotesApp {
             wake,
             life,
             notes: None,
+            unread: false,
             open: None,
             problem: None,
             warning: None,
@@ -101,8 +104,9 @@ impl NotesApp {
         };
         // Without a thread nothing is read or written: the page says so
         // and still takes what is typed.
-        if !app.start_thread(From::Disk) {
+        if !app.start_thread(From::Disk { after: 0 }) {
             app.notes = Some(Notes::default());
+            app.unread = true;
         }
         app
     }
@@ -135,6 +139,9 @@ impl NotesApp {
         self.now_ms = now_ms;
         let shown = wants.has(Want::Notes);
         if shown {
+            if self.unread {
+                self.revive(now_ms);
+            }
             self.ensure_open(now_ms);
         } else if self.shown {
             self.save_where(now_ms, |_| true);

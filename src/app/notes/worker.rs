@@ -170,8 +170,9 @@ pub(super) struct Worker {
 
 impl Disk {
     /// The notes as they are on disk, which the owner is told.
-    fn load(store: NoteStore, lang: Lang, teller: &Teller) -> Self {
-        let loaded = store.load();
+    fn load(store: NoteStore, lang: Lang, after: u64, teller: &Teller) -> Self {
+        let mut loaded = store.load();
+        loaded.notes.renumber_after(after);
         let open = store
             .last_open()
             .and_then(|file| loaded.notes.in_file(file));
@@ -190,8 +191,8 @@ impl Disk {
 
 /// What a thread starts from.
 pub(super) enum From {
-    /// The files, read first.
-    Disk,
+    /// The files, read first. Their notes are numbered past `after`.
+    Disk { after: u64 },
     /// The notes the app holds: they are not read over.
     Memory(Box<Notes>, Option<NoteId>),
 }
@@ -219,7 +220,12 @@ impl Worker {
                 wake,
             };
             let mut disk = match from {
-                From::Disk => Disk::load(store, lang, &teller),
+                From::Disk { after } => {
+                    if !life.goes_on() {
+                        return;
+                    }
+                    Disk::load(store, lang, after, &teller)
+                }
                 From::Memory(notes, open) => Disk {
                     store,
                     notes: *notes,

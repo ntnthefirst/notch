@@ -46,6 +46,22 @@ impl Notes {
         }
     }
 
+    /// Numbers the notes past `after`, so that they can join notes that
+    /// were numbered on their own.
+    pub fn renumber_after(&mut self, after: u64) {
+        for note in self.live.iter_mut().chain(&mut self.trash) {
+            note.id = NoteId::new(after + note.id.number());
+        }
+        self.last_id += after;
+    }
+
+    /// Adds the notes of a set that shares no number with this one.
+    pub fn adopt(&mut self, other: Notes) {
+        self.last_id = self.last_id.max(other.last_id);
+        self.live.extend(other.live);
+        self.trash.extend(other.trash);
+    }
+
     /// Takes over a note from the other set. The file this set wrote it
     /// to stays: only the set that writes knows it.
     pub fn put(&mut self, mut note: Note) {

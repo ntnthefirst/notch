@@ -214,3 +214,41 @@ fn purging_after_the_thread_was_lost_takes_no_other_file() {
     let left = loaded.notes.deleted().iter().map(|note| note.text());
     assert_eq!(left.collect::<Vec<_>>(), ["een"]);
 }
+
+/// A thread that starts, and ends before it has read a thing while
+/// `broken` says so.
+#[derive(Default)]
+struct DiesUnread {
+    broken: AtomicBool,
+}
+
+impl Life for DiesUnread {
+    fn goes_on(&self) -> bool {
+        !self.broken.load(Ordering::SeqCst)
+    }
+}
+
+#[test]
+fn notes_that_were_never_read_are_read_and_nothing_typed_is_lost() {
+    let dir = TestDir::new("notes-lost");
+    let mut before = Rig::on(&dir);
+    before.type_in("oud");
+    drop(before);
+
+    let life = Arc::new(DiesUnread::default());
+    life.broken.store(true, Ordering::SeqCst);
+    let mut rig = Rig::living(&dir, Arc::clone(&life) as Arc<dyn Life>);
+    rig.until(|app| app.model().is_some());
+    rig.app.set_wants(Wants::NONE.with(Want::Notes), NOW);
+    rig.type_in("nieuw");
+    rig.until(|app| app.worker.is_none());
+    life.broken.store(false, Ordering::SeqCst);
+    rig.write();
+    assert_eq!(rig.text(), "nieuw");
+    assert_eq!(count(&rig), (2, 0));
+    assert_eq!(rig.problem(), None);
+    drop(rig);
+    let mut written = texts(&dir);
+    written.sort();
+    assert_eq!(written, ["nieuw", "oud"]);
+}
