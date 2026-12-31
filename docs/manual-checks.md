@@ -2718,8 +2718,8 @@ show its own start window the first time.
 ### Files, a conversion and a phone in one go
 
 - Status: unverified
-- Needs: the tray page in the running app, copies of three photos in a
-  folder made for the check, and a phone on the same Wi-Fi.
+- Needs: copies of three photos in a folder made for the check, and a
+  phone on the same Wi-Fi.
 - Appears: the panel; the first time also the firewall prompt described
   under "To your phone".
 - Steps:
@@ -2806,7 +2806,7 @@ Run these together with the checks under "Clipboard" above.
 ### Pasting from the panel into the app you were in
 
 - Status: unverified
-- Needs: the clipboard part connected (`docs/wiring.md`); Notepad and Word.
+- Needs: Notepad and Word.
 - Appears: the panel over Notepad or Word, and pasted text in it.
 - Steps:
   1. Copy three lines of text, one of them formatted in Word.
@@ -2815,6 +2815,7 @@ Run these together with the checks under "Clipboard" above.
      without Shift, and then once with Shift.
   4. Open it again, type part of a line and press Shift+Enter.
   5. Open it, close the Notepad window from the taskbar, then press Enter.
+  6. Back in Notepad, open it and hold Enter down for a second.
 - Pass:
   - Step 2: the newest line is pasted in Notepad.
   - Step 3: the second line is pasted, on a Belgian keyboard as on a US
@@ -2823,12 +2824,13 @@ Run these together with the checks under "Clipboard" above.
   - Step 4: the line that was searched for arrives as plain text.
   - Step 5: the panel says pasting did not work, and Ctrl+V in another app
     pastes the line.
+  - Step 6: the line is pasted once, and no empty lines follow it.
 - Why by hand: it needs the real clipboard and the real keyboard.
 
 ### A text and files are dragged out of the history
 
 - Status: unverified
-- Needs: the clipboard part connected; Explorer and a text editor.
+- Needs: Explorer and a text editor.
 - Appears: the panel, and what is dropped.
 - Steps:
   1. Copy a line of text and two files.
