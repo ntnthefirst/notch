@@ -17,6 +17,7 @@ pub mod clock;
 pub mod color;
 pub mod convert;
 pub mod days;
+pub mod downloads;
 pub mod edit;
 pub mod focus;
 #[cfg(feature = "dev")]
