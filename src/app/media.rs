@@ -270,6 +270,7 @@ impl MediaPart {
         }
         if shows {
             changed |= self.live.follow(self.media.current(), calls);
+            changed |= self.live.start_asked(self.lang);
         } else {
             self.live.stop();
         }
@@ -370,7 +371,7 @@ impl MediaPart {
     /// for looking at, and lets go of the pictures.
     pub fn release(&mut self) {
         self.media.cancel_scrub();
-        self.live.stop();
+        self.live.release();
         self.ear.stop();
         self.artwork.want(None);
         self.icons.release();

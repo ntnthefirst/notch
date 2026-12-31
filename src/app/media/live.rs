@@ -42,6 +42,9 @@ pub(super) struct Live {
     /// For what that window was looked up.
     looked_up: Option<(SessionId, String)>,
     watching: Option<Watching>,
+    /// The picture was asked for before the page is there to show it. This
+    /// is the window of the panel.
+    asked: Option<PanelId>,
 }
 
 impl Live {
@@ -51,6 +54,7 @@ impl Live {
             window: None,
             looked_up: None,
             watching: None,
+            asked: None,
         }
     }
 
@@ -95,6 +99,27 @@ impl Live {
         if let Some((why, said)) = self.watching.as_mut().and_then(|w| w.failure.as_mut()) {
             *said = why.sentence(lang);
         }
+    }
+
+    /// Has the picture start as soon as the page is there.
+    pub fn ask(&mut self, panel: PanelId) {
+        self.asked = Some(panel);
+    }
+
+    /// Starts the picture that was asked for, now that the page is there
+    /// and the window was looked up. Returns whether it did.
+    pub fn start_asked(&mut self, lang: Lang) -> bool {
+        let Some(panel) = self.asked.take().filter(|_| self.watching.is_none()) else {
+            return false;
+        };
+        self.watch(panel, lang);
+        self.watching.is_some()
+    }
+
+    /// The panel is gone, and with it whatever was asked for.
+    pub fn release(&mut self) {
+        self.asked = None;
+        self.stop();
     }
 
     pub fn stop(&mut self) {

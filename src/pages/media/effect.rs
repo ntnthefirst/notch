@@ -26,6 +26,9 @@ pub enum MediaEffect {
     ChooseOutput,
     /// Look again at what plays and at the sound, after that failed.
     Retry,
+    /// Show the window that plays this, live, as soon as the page is
+    /// there. Asked for from another place than the page.
+    SmallScreen(SessionId),
     /// Show the window that plays, live, in the frame of the page.
     WatchLive,
     StopLive,

@@ -1,13 +1,20 @@
 //! What the user asks for: carrying out the effects of the pages.
 
 use super::MediaPart;
-use crate::media::{Command, SessionId};
+use crate::media::{Command, Session, SessionId, source};
 use crate::pages::Effect;
 use crate::pages::media::MediaEffect;
 use crate::platform::window::WindowId as PanelId;
 use crate::sound::SoundError;
 
 impl MediaPart {
+    /// The session that plays a video in the program `process` now.
+    pub fn video_in(&self, process: &str) -> Option<SessionId> {
+        let mut sessions = self.media.sessions().iter();
+        let plays = |session: &&Session| source::plays_video_in(session, process);
+        sessions.find(plays).map(Session::id)
+    }
+
     /// Does what a page asked. `panel` is the window of the panel. Returns
     /// whether the effect was one about media.
     pub fn carry_out(&mut self, effect: &Effect, panel: PanelId, now_ms: u64) -> bool {
@@ -43,6 +50,12 @@ impl MediaPart {
                 self.players.stop();
                 self.watch_players();
                 self.named = false;
+            }
+            MediaEffect::SmallScreen(id) => {
+                if self.media.current().map(Session::id) != Some(id) {
+                    self.choose(id);
+                }
+                self.live.ask(panel);
             }
             MediaEffect::WatchLive => self.live.watch(panel, self.lang),
             MediaEffect::StopLive => self.live.stop(),

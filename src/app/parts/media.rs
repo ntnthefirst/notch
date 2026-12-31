@@ -7,6 +7,7 @@ use super::{Changed, Lend, Lends, Name, Part, Start, With};
 use crate::app::media::{MediaPart, MediaPorts};
 use crate::appicons::system::MakeFetch;
 use crate::live_view::LiveView;
+use crate::media::SessionId;
 use crate::media::listening::Listening;
 use crate::media::players::Players;
 use crate::pages::media::VIDEO;
@@ -37,6 +38,11 @@ impl Media {
         let mut app = MediaPart::new(ports, tools.icons, start.look.lang, wake);
         app.start(start.now.ms);
         Self { app }
+    }
+
+    /// The session that plays a video in the program `process` now.
+    pub fn video_in(&self, process: &str) -> Option<SessionId> {
+        self.app.video_in(process)
     }
 
     pub fn carry_out(&mut self, effect: &Effect, with: &mut With<'_>) {
