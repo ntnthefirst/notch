@@ -46,6 +46,8 @@ pub trait Delegate {
     fn carry(&self, effect: SettingsEffect) -> Outcome;
     /// The text on the clipboard, for a paste into a field.
     fn paste(&self) -> Option<String>;
+    /// The user closed the window: it can be dropped now.
+    fn closed(&self) {}
 }
 
 struct State {
@@ -180,6 +182,14 @@ impl SettingsWindow {
     pub fn say(&self, sentence: Option<String>) {
         if let Ok(mut state) = self.inner.state.try_borrow_mut() {
             state.screen.notice(sentence);
+        }
+        self.refresh();
+    }
+
+    /// The calendar that was asked for was added: its fields empty.
+    pub fn calendar_added(&self) {
+        if let Ok(mut state) = self.inner.state.try_borrow_mut() {
+            state.screen.calendar_added();
         }
         self.refresh();
     }
@@ -348,6 +358,7 @@ impl Inner {
         }
         window::stop_timer(window, FRAME);
         window::destroy(window);
+        self.delegate.closed();
     }
 }
 

@@ -1365,8 +1365,28 @@ texts! {
         "Automatisch kiest glas waar deze pc het goed tekent.",
         "Automatic picks glass where this PC draws it well.";
     PrefsAutomatic => "Automatisch", "Automatic";
-    PrefsGlass => "Glas", "Glass";
     PrefsSolid => "Effen", "Solid";
+    PrefsNoGlassUnknown =>
+        "Geen glas: Windows zegt niet genoeg over deze pc.",
+        "No glass: Windows does not say enough about this PC.";
+    PrefsNoGlassTransparency =>
+        "Geen glas: transparantie-effecten staan uit in Windows.",
+        "No glass: transparency effects are off in Windows.";
+    PrefsNoGlassSaver =>
+        "Geen glas: batterijbesparing staat aan.",
+        "No glass: battery saver is on.";
+    PrefsNoGlassContrast =>
+        "Geen glas: je gebruikt een contrastthema.",
+        "No glass: you use a contrast theme.";
+    PrefsNoGlassRemote =>
+        "Geen glas: je bedient deze pc op afstand.",
+        "No glass: you use this PC remotely.";
+    PrefsNoGlassOld =>
+        "Geen glas: daarvoor is Windows 11 nodig.",
+        "No glass: it needs Windows 11.";
+    PrefsNoGlassFailed =>
+        "Geen glas: Windows kon het niet tekenen.",
+        "No glass: Windows could not draw it.";
     PrefsFollowsWindows =>
         "Beweging en tekstgrootte volgen de instellingen van Windows.",
         "Motion and text size follow the settings of Windows.";

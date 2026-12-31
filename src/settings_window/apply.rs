@@ -114,6 +114,13 @@ impl Backend {
         self.document.settings()
     }
 
+    /// Takes over what changed elsewhere, so that the next change the
+    /// window makes does not undo it.
+    pub fn adopt(&mut self, settings: &Settings, bindings: Vec<Binding>) {
+        self.document.set(settings.clone());
+        self.bindings = bindings;
+    }
+
     fn lang(&self) -> Lang {
         self.settings().general.language.resolve(self.windows_lang)
     }
@@ -140,6 +147,7 @@ impl Backend {
                 .collect(),
             habits: habits.into_iter().map(|usage| self.named(usage)).collect(),
             data_folder: self.ports.data.root().display().to_string(),
+            glass: None,
         }
     }
 

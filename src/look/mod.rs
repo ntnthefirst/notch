@@ -77,16 +77,43 @@ pub fn choose(setting: Surface, facts: &Facts, glass_failed: bool) -> Look {
         Surface::Automatic | Surface::Glass => true,
         Surface::Solid => false,
     };
-    let possible = facts.transparency == Some(true)
-        && facts.battery_saver == Some(false)
-        && !facts.high_contrast
-        && !facts.remote
-        && facts.build.is_some_and(|build| build >= LEAST_BUILD);
-    if wanted && possible && !glass_failed {
+    if wanted && obstacle(facts, glass_failed).is_none() {
         Look::Glass
     } else {
         Look::Solid
     }
+}
+
+/// Why this PC shows no glass, whatever was chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Obstacle {
+    /// Windows would not say enough.
+    Unknown,
+    TransparencyOff,
+    BatterySaver,
+    Contrast,
+    Remote,
+    OldWindows,
+    /// Glass could not be made or was lost.
+    Failed,
+}
+
+/// The first thing that stands in the way of glass, if anything does.
+pub fn obstacle(facts: &Facts, glass_failed: bool) -> Option<Obstacle> {
+    let old = facts.build.is_some_and(|build| build < LEAST_BUILD);
+    let unknown =
+        facts.transparency.is_none() || facts.battery_saver.is_none() || facts.build.is_none();
+    [
+        (old, Obstacle::OldWindows),
+        (facts.high_contrast, Obstacle::Contrast),
+        (facts.remote, Obstacle::Remote),
+        (facts.transparency == Some(false), Obstacle::TransparencyOff),
+        (facts.battery_saver == Some(true), Obstacle::BatterySaver),
+        (unknown, Obstacle::Unknown),
+        (glass_failed, Obstacle::Failed),
+    ]
+    .into_iter()
+    .find_map(|(holds, why)| holds.then_some(why))
 }
 
 /// Knows the look of this moment. Glass that failed stays away until one
@@ -114,6 +141,11 @@ impl Chooser {
             &self.facts.get(),
             self.glass_failed.get(),
         )
+    }
+
+    /// Why there is no glass on this PC at this moment.
+    pub fn obstacle(&self) -> Option<Obstacle> {
+        obstacle(&self.facts.get(), self.glass_failed.get())
     }
 
     /// The colours for the look of this moment. A contrast theme goes

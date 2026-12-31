@@ -89,7 +89,8 @@ fn a_switch_asks_for_what_it_says_and_keeps_nothing_itself() {
 #[test]
 fn a_choice_changes_the_setting_at_once() {
     let mut window = Window::open(Section::Appearance);
-    let out = window.click(Id::new("settings.surface").item(2));
+    // Two choices: automatic and solid.
+    let out = window.click(Id::new("settings.surface").item(1));
     assert!(matches!(out[..], [SettingsEffect::Change(_)]));
     let surface = window.stage.model.settings.appearance.surface;
     assert_eq!(surface.code(), "solid");

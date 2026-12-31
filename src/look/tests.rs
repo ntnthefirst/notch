@@ -113,3 +113,20 @@ fn a_contrast_theme_decides_the_colours() {
     chooser.set_setting(Surface::Solid);
     assert_eq!(chooser.palette(None), DARK);
 }
+
+#[test]
+fn the_reason_for_no_glass_is_the_one_that_holds() {
+    assert_eq!(obstacle(&Facts::IDEAL, false), None);
+    assert_eq!(obstacle(&Facts::IDEAL, true), Some(Obstacle::Failed));
+    assert_eq!(obstacle(&Facts::UNKNOWN, false), Some(Obstacle::Unknown));
+    let saving = Facts {
+        battery_saver: Some(true),
+        ..Facts::IDEAL
+    };
+    assert_eq!(obstacle(&saving, false), Some(Obstacle::BatterySaver));
+    let old = Facts {
+        build: Some(LEAST_BUILD - 1),
+        ..Facts::IDEAL
+    };
+    assert_eq!(obstacle(&old, false), Some(Obstacle::OldWindows));
+}

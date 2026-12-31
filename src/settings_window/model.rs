@@ -5,6 +5,7 @@
 use std::fmt;
 
 use crate::ai::Tool;
+use crate::look::Obstacle;
 use crate::settings::Settings;
 use crate::smart::counters::AppUsage;
 use crate::strings::Lang;
@@ -63,6 +64,8 @@ pub struct Model {
     pub habits: Vec<AppUsage>,
     /// Where the app keeps its files.
     pub data_folder: String,
+    /// Why this PC shows no glass, when it does not.
+    pub glass: Option<Obstacle>,
 }
 
 /// The language of Windows, Dutch until it is known.
