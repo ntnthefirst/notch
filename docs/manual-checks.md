@@ -60,32 +60,6 @@ break a check that passed sets it back to `unverified`.
   hidden desktop, so that it can never show anything. Only this check runs
   it on the desktop that is really visible.
 
-### A test profile runs on the visible desktop when told to
-
-- Status: unverified
-- Needs: a dev build.
-- Appears: nothing at first: the test panel starts hidden. It only shows,
-  as a small black notch at the top centre of the main screen, if you push
-  the mouse against that spot. It is gone again when the check ends.
-- Steps:
-  1. Run:
-     ```powershell
-     $run = Start-Process target\debug\notch.exe -PassThru `
-         -ArgumentList '--test-profile', 'target\manual\profile', '--allow-visible'
-     Start-Sleep -Seconds 3
-     $run.HasExited
-     ```
-  2. Close it, and read how it ended:
-     ```powershell
-     taskkill /PID $run.Id
-     $run.WaitForExit(5000)
-     $run.ExitCode
-     ```
-     If it is still running after that, end it with
-     `Stop-Process -Id $run.Id` and note that closing did not work.
-- Pass: step 1 prints `False` (it was not refused and keeps running), and
-  step 2 prints `True` and then `0`.
-
 ### The shell looks right on a real display
 
 - Status: unverified
@@ -114,6 +88,10 @@ the command below and close it afterwards with `taskkill /PID $run.Id`. It
 shows a black shape at the top centre of the main screen, only while a
 check asks for it, with the pages on it. A test profile talks to stand-ins:
 no player, no calendar and no clipboard of yours is behind them.
+
+A new test profile also opens the window of the first run, with three
+screens. Press `Overslaan` on each, or close it, before you begin. It does
+not come back for the same folder.
 
 ```powershell
 $run = Start-Process target\debug\notch.exe -PassThru `
@@ -167,8 +145,9 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 ### What lies beside the shell stays usable, and the keyboard stays put
 
 - Status: unverified
-- Needs: a dev build, the test panel running as described above, and a
-  text editor with some text, maximised on the main screen.
+- Needs: a dev build, the test panel running as described above, a text
+  editor with some text, maximised on the main screen, and a browser with a
+  few tabs.
 - Appears: the notch and the open panel, as in the checks above.
 - Steps:
   1. Type in the editor. While typing, bring the notch out with the mouse
@@ -177,12 +156,21 @@ $run = Start-Process target\debug\notch.exe -PassThru `
      right below it.
   3. With only the notch out, select text in the editor and drag the
      selection across the screen just below the notch.
-  4. Press Alt+Tab and look at the taskbar.
+  4. Press Alt+Tab, then Win+Tab, and look at the taskbar.
+  5. Maximise the browser. Drag it by its title bar up to the top edge and
+     let go, so that it is maximised again.
+  6. Click a browser tab that lies under the middle of the top edge, in its
+     topmost row of pixels. Then press the button there, hold it for a
+     second and let go.
+  7. Drag a browser tab sideways along the top edge, through the middle.
 - Pass: the typing never stops landing in the editor. The clicks in step 2
   place the text cursor in the editor. The drag in step 3 is not held up.
-  The panel is not in the Alt+Tab list and has no taskbar button.
-- Why by hand: which window has the keyboard on the real desktop may not
-  be touched by a test.
+  The panel is not in the Alt+Tab list and has no taskbar button. In step 5
+  the panel does not come out sooner than it does for a pointer that rests
+  on the edge, and the browser is maximised as usual. In step 6 the tab is
+  selected, both times. In step 7 the tab moves as it does without Notch.
+- Why by hand: which window has the keyboard on the real desktop may not be
+  touched by a test, and a real drag takes hold of the mouse.
 
 ### Dragging the notch up puts it away, a second start brings it back
 
@@ -235,25 +223,23 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Why by hand: the hidden desktop gets no real mouse, so the cost of a
   mouse in use was measured there with a made-up cursor only.
 
-### Swipes, the wheel and the middle button on the shell
+### Swipes and the wheel on the open panel
 
 - Status: unverified
-- Needs: Notch in normal use, a player with music on a low volume, a
-  touchpad, and a mouse with a wheel that tilts if there is one.
-- Appears: Notch and the player. The volume changes and tracks change.
+- Needs: Notch in normal use, a touchpad, and a mouse with a wheel that
+  tilts if there is one.
+- Appears: the open panel.
 - Steps:
   1. On the open panel, swipe sideways with two fingers: slowly halfway and
      back, then on to the next page. Swipe once, fast.
   2. Tilt the wheel left and right on the open panel.
   3. Press beside every button, drag sideways with the button down, let go.
-  4. On the small notch, swipe sideways, turn the wheel, and click with the
-     middle button.
 - Pass: in step 1 the page follows the fingers, falls back when let go
   before halfway, and a fast swipe turns exactly one page. In step 2 each
-  tilt turns one page. In step 3 the page follows the pointer. In step 4
-  the track changes, the volume follows the wheel and the sound mutes, each
-  with a short sign on the notch.
-- Why by hand: real touchpad and wheel input.
+  tilt turns one page. In step 3 the page follows the pointer one to one,
+  gives a little at the first and last page, and one swipe is one page.
+- Why by hand: real touchpad and wheel input. The small notch is in `Home
+  and the small notch`.
 
 ### A finger does what the mouse does
 
@@ -274,85 +260,67 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Status: unverified
 - Needs: Notch in normal use, the emoji panel of Windows (Win and the full
   stop), and a Japanese keyboard, which you can add in its settings.
-- Appears: the panel on the calendar, and the window of the input method.
+- Appears: the panel on the calendar and notes pages, the settings window,
+  and the window of the input method.
 - Steps:
   1. Click the field on the calendar page and type a word with an accent
      that takes two keys.
   2. Open the emoji panel and pick one.
   3. With the Japanese keyboard type `nihon`, press Space, pick a word and
      press Enter. Start once more and press Escape.
+  4. Do step 3 in a note of several lines.
+  5. In the settings, under `Agenda`, type a name in the field `Naam` with
+     the input method or with dead keys.
 - Pass: the text is in the field once, nothing double. While composing it
-  is marked in the field, the window of the input method stands right under
-  the caret, and Escape leaves the field as it was.
+  is marked in the field on the panel, the window of the input method stands
+  right under the caret, and Escape leaves the field as it was. In step 5
+  the text comes out as typed; text being composed is not shown in the
+  field until it is done.
 - Why by hand: an input method belongs to the real desktop.
 
 ### A reminder shows on the small notch
 
 - Status: unverified
 - Needs: Notch in normal use, and an event of your own a few minutes from
-  now with a reminder.
+  now. To make one, open the calendar page, type for example `14u30 test`
+  in `Nieuwe afspraak` and press Enter. Click the event and set
+  `Herinnering` to `Bij start`.
 - Appears: the small notch, by itself, at the time of the reminder.
 - Steps:
-  1. Go on typing in another window until it comes. Press the timer on it.
-  2. Wait until it comes back, and leave it alone.
-  3. Make another one, and let it come while a video is full-screen. Leave
-     full-screen.
-  4. Let one come while the PC is asleep, and wake it.
-- Pass: in step 1 it comes without taking a single key from you, and
-  returns five minutes later. In step 2 it leaves after a minute. In step 3
-  nothing shows over the video, and the reminder comes after it. In step 4
-  it is there soon after waking.
-- Why by hand: the tests do the same with a clock that they set.
+  1. Go on typing in another window until it comes. Press the button with
+     the timer on it (`Over 5 minuten weer`).
+  2. Let one come while the PC is asleep, and wake it.
+- Pass: in step 1 it comes without taking a single key from you, and returns
+  five minutes later. In step 2 it is there soon after waking.
+- Why by hand: the keyboard of the real desktop and a sleeping PC. That a
+  reminder leaves by itself, waits for full screen and comes back when put
+  off is tested on the hidden desktop with a clock that the test sets.
 
-### A contrast theme and the text size are followed at once
+### A contrast theme, the text size and animations off are followed at once
 
 - Status: unverified
-- Needs: Notch in normal use, set to always show.
+- Needs: Notch in normal use, with `De notch` set to `Altijd zichtbaar`
+  under `Algemeen` in its settings. This changes three settings of Windows;
+  put each back afterwards.
 - Appears: the settings of Windows and Notch; the colours of everything
   change for a while.
-- Steps: turn on a contrast theme, turn it off, then set the text size to
-  150% and back.
+- Steps:
+  1. In Windows Settings, Accessibility, Contrast themes, apply Night sky,
+     look at the panel, then apply Desert, look again, and set it back to
+     None.
+  2. In Accessibility, Text size, set 150 percent, look, and set it back.
+  3. In Accessibility, Visual effects, turn Animation effects off, move
+     through the pages and scroll a list, and turn them on again.
 - Pass: the small notch follows within a second each time, without a
   restart.
-- Why by hand: it changes real settings.
-
-### A file dragged to the top edge brings the panel out
-
-- Status: unverified
-- Needs: a dev build, the test panel running as described above, an
-  Explorer window with a file in it, a browser with a few tabs maximised
-  on the main screen, and a line of text selected in Notepad.
-- Appears: the notch and then the open panel, while you hold a file at the
-  top edge. Nothing takes the file until the tray and the notes are
-  connected.
-- Steps:
-  1. Drag the file from Explorer to the middle of the top edge of the
-     screen and hold it there. Do not let go.
-  2. Still holding it, move down over the open panel, then off the panel
-     to the side, then back to the top edge.
-  3. Move over the panel again and let go.
-  4. Drag the selected line of text to the middle of the top edge and
-     hold it there, then press Esc.
-  5. Drag the browser by its title bar up to the top edge and let go, so
-     that it is maximised again.
-  6. Click a browser tab that lies under the middle of the top edge, in
-     its topmost row of pixels. Then press the button there, hold it for
-     a second and let go.
-  7. Drag a browser tab sideways along the top edge, through the middle.
-- Pass: in step 1 the notch comes out within a quarter of a second and
-  grows into the panel, much sooner than for a pointer that only rests
-  there. In step 2 the panel stays while the file is over it, shrinks and
-  leaves when the file has left it, and comes back at the edge. The
-  pointer shows the "not allowed" sign throughout. In step 3 nothing
-  happens to the file: it is still in its folder and nothing was copied.
-  In step 4 the panel comes out for the text as it did for the file, and
-  leaves after Esc. In step 5 the panel does not come out sooner than it
-  does for a pointer that rests on the edge, and the browser is maximised
-  as usual. In step 6 the tab is selected, both times. In step 7 the tab
-  moves as it does without Notch.
-- Why by hand: a real drag takes hold of the mouse. The tests make up the
-  steps of the drag and only check that Windows finds the window at the
-  edge while a button is held on the way there.
+  - Step 1: the panel takes the colours of the theme, every control has an
+    outline, what is chosen or under the pointer has the highlight colour
+    with readable text on it, and nothing is told by colour alone.
+  - Step 2: all text is larger, nothing overlaps, and what no longer fits
+    ends in an ellipsis.
+  - Step 3: states change at once, nothing slides or fades, and a loading
+    ring stands still.
+- Why by hand: a test never changes a real setting of Windows.
 
 ### A page that needs typing borrows the keyboard and gives it back
 
@@ -413,11 +381,15 @@ cannot show that a blur is seen at all.
 - Appears: the panel, over the white window.
 - Steps:
   1. Open the panel over the white window and go through all pages.
-  2. Look at the grey second lines, placeholders and the red weekend days.
+  2. Look at the grey second lines, placeholders, hairlines, a disabled
+     button and the red weekend days.
   3. Hold down a button.
+  4. Do steps 1 and 2 over a dark wallpaper, and on a display at another
+     scaling if there is one.
 - Pass: every text is easy to read. Cards and buttons stand out from the
-  panel by a light upper edge. A button that is held down gets lighter and a
-  little smaller.
+  panel by a light upper edge. Hairlines and edges are one sharp pixel, text
+  is sharp without coloured fringes, and nothing is blurred at 100 percent.
+  A button that is held down gets lighter and a little smaller.
 - Why by hand: the tests work out the contrast for the lightest backdrop
   there is, but not how it feels.
 
@@ -430,7 +402,8 @@ cannot show that a blur is seen at all.
   1. Open and close the panel twenty times, at 100 and at 150 percent, over
      the busy wallpaper.
   2. Play a video in a window behind the panel and open it.
-  3. Do step 1 again with the appearance set to solid.
+  3. In the settings, under `Weergave`, set `Materiaal` to `Effen` and do
+     step 1 again. Set it back to `Automatisch`.
 - Pass: the movement is as even as with the solid look, and the video does
   not stutter.
 - Why by hand: what the blur costs is spent by Windows, outside Notch.
@@ -472,14 +445,15 @@ cannot show that a blur is seen at all.
 ### Files go to and from a real phone
 
 - Status: unverified
-- Needs: the tray page in the running app, and a phone.
+- Needs: Notch in normal use, and a phone.
 - Appears: the first time sharing starts, a Windows Firewall prompt that
   asks whether Notch may be reached from the network. It stays until you
   answer it. After that only the sharing page of Notch, for as long as you
   keep sharing on. On the phone: the page in its browser.
 - Steps:
   1. Put the PC and the phone on the same Wi-Fi network, one you trust.
-  2. Open the tray, choose one small file and press `Naar je telefoon`.
+  2. Open the page `Bestanden`, choose one small file and press
+     `Naar je telefoon`.
   3. The first time only: the firewall prompt appears. Allow access for
      private networks. If you refuse or close it, the phone cannot reach
      the PC and this check cannot pass; allow Notch afterwards under
@@ -502,8 +476,8 @@ cannot show that a blur is seen at all.
 - Pass:
   - Step 4: the camera reads the code at once, from a normal distance.
   - Step 6: the file on the phone is the same as on the PC.
-  - Step 7: each file shows its progress and ends as sent. Both are in the
-    folder for received files, under their own names and whole. No file
+  - Step 7: each file shows its progress and ends as sent. Both are in
+    your Downloads folder, under their own names and whole. No file
     ending in `.part` is left.
   - Step 8: the photo is there twice, the second as `name (2).jpg`. The
     first is untouched.
@@ -535,26 +509,27 @@ session holds them back, and not at all at any other time
 ### A call in Teams is seen from start to end
 
 - Status: unverified
-- Needs: a Teams account and a microphone.
-- Appears: Notch with its calls page, and Teams with a meeting, for as
-  long as the meeting lasts.
+- Needs: a Teams account, a microphone and a second person or a second
+  device in the meeting.
+- Appears: Notch with its page `Gesprekken`, and Teams with a meeting, for
+  as long as the meeting lasts.
 - Steps:
-  1. Start Notch. In Teams, start a meeting with "Meet now", microphone
-     on, camera off.
+  1. Start Notch. In Teams, start a meeting with "Meet now", microphone on,
+     camera off.
   2. Turn the camera on in Teams, wait a few seconds, turn it off again.
-  3. Put another window in front and minimise Teams. In Notch, press
-     Naar gesprek on the calls page.
-  4. Leave the meeting.
+  3. Press the button of the microphone on the calls page twice.
+  4. Put another window in front and minimise Teams. Press `Naar gesprek`.
+  5. Leave the meeting.
 - Pass:
-  - Step 1: within about a second Notch shows a call in Teams, counting
-    from the moment the meeting took the microphone, with the camera off.
+  - Step 1: within about a second Notch shows a call in Teams, counting from
+    the moment the meeting took the microphone, with the camera off.
   - Step 2: the camera state in Notch follows, on and off.
-  - Step 3: the Teams window is restored and comes in front.
-  - Step 4: the call goes away after the short grace period.
-- Why by hand: the tests feed made-up records and windows to the
-  detection. A real meeting, the records Windows writes for it and the
-  window Teams opens are not covered by any of them, and bringing a window
-  in front is never done in a test.
+  - Step 3: the others stop hearing you, and hear you again.
+  - Step 4: the Teams window is restored and comes in front.
+  - Step 5: the call goes away after the short grace period.
+- Why by hand: the tests feed made-up records and windows to the detection.
+  A real meeting, the records Windows writes for it, the window Teams opens
+  and the real microphone are not covered by any of them.
 
 ### A call in Meet is seen in a browser
 
@@ -627,13 +602,12 @@ session holds them back, and not at all at any other time
 - Steps:
   1. With WhatsApp not in front, have someone send you a message. Or
      send yourself a mail in Outlook.
-  2. Click the message in Notch, or press Openen.
-  3. Mute that app in Notch, receive another message, then unmute it.
-  4. Turn hide-content mode on, look, and turn it off again.
+  2. Click the message in Notch, or press `Openen`.
+  3. Press `App dempen`, receive another message, then press `Weer tonen`.
+  4. Press `Inhoud verbergen`, look, then press `Inhoud tonen`.
   5. Press the bin button under the messages of an app, then open the
      notification centre of Windows.
-  6. Start a focus session, receive a message, and end the session.
-  7. Search the data folder of Notch for a word from one of the messages.
+  6. Search the data folder of Notch for a word from one of the messages.
 - Pass:
   - Step 1: within about 3 seconds the message is listed under its app,
     newest first, with its title and text.
@@ -645,9 +619,7 @@ session holds them back, and not at all at any other time
     about 3 seconds after turning the mode off.
   - Step 5: the notification is gone from Notch and stays gone, while
     Windows still lists it.
-  - Step 6: nothing new is shown during the session, and the session
-    counts one held notification. It appears when the session ends.
-  - Step 7: no file holds the word.
+  - Step 6: no file holds the word.
 - Why by hand: no test reads a real notification, and opening an app is
   never done in a test.
 ## Logo and icons
@@ -677,8 +649,6 @@ session holds them back, and not at all at any other time
 ### The tray shows the mark in the ink of the taskbar
 
 - Status: unverified
-- Needs: a build in which the panel puts its icon in the tray. Until then
-  this check cannot be done.
 - Appears: the panel at the top centre of the screen and its icon in the
   tray, until you close the panel from the menu of that icon.
 - Steps:
@@ -696,24 +666,11 @@ session holds them back, and not at all at any other time
   and it is sharp at every scaling, never a blown up small picture.
 - Why by hand: there is no tray on the hidden desktop the tests use.
 
-### The panel never gets a taskbar button
-
-- Status: unverified
-- Needs: a build in which the panel has its window.
-- Appears: the panel at the top centre of the screen, until you close it.
-- Steps:
-  1. Start `target\release\notch.exe`.
-  2. Look at the taskbar, press Alt+Tab, and press Win+Tab.
-  3. Open the panel and look again.
-- Pass: the logo is nowhere on the taskbar as a button, and the panel is
-  not among the windows of Alt+Tab or Win+Tab, open or closed. The logo
-  only shows in the tray.
-- Why by hand: the taskbar belongs to the visible desktop.
 ## Media
 
-All checks in this section need a build in which the panel opens on the
-media page: the tab with the note. On the page the picture is on the left, the controls are in
-the middle, and the players, the output and the volume are on the right.
+All checks in this section use Notch in normal use, on the page `Media`. On
+the page the picture is on the left, the controls are in the middle, and the
+players, the output and the volume are on the right.
 
 These checks play sound and change the volume. Do them with the volume low.
 
@@ -793,58 +750,51 @@ These checks play sound and change the volume. Do them with the volume low.
 - Why by hand: the automated tests read a picture only when a player
   happens to offer one, and never look at it.
 
-### Volume, mute and devices follow Windows
+### Mute and devices follow Windows
 
 - Status: unverified
 - Needs: two outputs, such as speakers and headphones that can be
   unplugged, and a microphone.
-- Appears: Notch. On step 7 the sound page of Windows Settings opens and
+- Appears: Notch. In step 4 the sound page of Windows Settings opens and
   stays until you close it. Music plays, and the volume changes.
 - Steps:
-  1. Open the volume slider of Windows next to Notch. Scroll one notch at
-     a time over the small notch, up and down.
-  2. Scroll fast in one sweep.
-  3. Click the small notch with the middle button, twice.
-  4. Press the volume keys of the keyboard.
-  5. Mute the microphone in Notch. Look at the input volume on the sound
-     page of Windows Settings. Unmute it again.
-  6. Switch the output in the quick settings of Windows.
-  7. In Notch, click the name of the output, above the volume slider.
-  8. Unplug the headphones.
+  1. Press the volume keys of the keyboard with the media page open.
+  2. On the page `Gesprekken`, mute the microphone. Look at the input volume
+     on the sound page of Windows Settings. Unmute it again.
+  3. Switch the output in the quick settings of Windows.
+  4. On the media page, click the name of the output, above the volume
+     slider.
+  5. Unplug the headphones.
 - Pass:
-  - Step 1: each notch of the wheel moves the Windows slider by 2.
-  - Step 2: the volume moves further than the same number of slow notches
-    would, without jumping to the end.
-  - Step 3: Windows shows the output as muted, then as not muted. The
-    volume itself is unchanged.
-  - Step 4: Notch follows the keys at once.
-  - Step 5: Windows shows the microphone as muted, then as not muted.
-  - Step 6: within a second Notch shows the name of the new output and its
+  - Step 1: Notch follows the keys at once.
+  - Step 2: Windows shows the microphone as muted, then as not muted.
+  - Step 3: within a second Notch shows the name of the new output and its
     volume.
-  - Step 7: the sound page of Windows Settings opens. Notch changes no
+  - Step 4: the sound page of Windows Settings opens. Notch changes no
     device itself, because Windows offers apps no documented way to do so.
-  - Step 8: within a second Notch shows the output that Windows went on
+  - Step 5: within a second Notch shows the output that Windows went on
     with.
 - Why by hand: the automated tests work on made-up devices. They never ask
   Windows for the volume or the devices, change one, or open a settings
-  page.
+  page. The wheel and the middle button are in `Home and the small notch`.
 
 ### A PC without a microphone or an output says so
 
 - Status: unverified
 - Needs: a PC without a microphone, or one whose microphones you can all
-  switch off, and the sound controls of Notch.
+  switch off.
 - Appears: Notch, and the sound page of Windows Settings that you open
   yourself.
 - Steps:
-  1. In Windows Settings, under System, Sound, switch off every input.
-     In Notch, mute the microphone.
-  2. Switch off every output as well. In Notch, scroll over the small
-     notch.
-  3. Switch everything on again and do both once more.
+  1. In Windows Settings, under System, Sound, switch off every input. Open
+     the page `Gesprekken` of Notch.
+  2. Switch off every output as well. Open the page `Media`, and scroll over
+     the small notch.
+  3. Switch everything on again and look at both pages once more.
 - Pass:
-  - Step 1: `Er is geen microfoon gevonden.`
-  - Step 2: `Deze pc heeft niets om geluid op af te spelen.`
+  - Step 1: `Microfoon` reads `Niet gevonden` and its button is disabled.
+  - Step 2: in place of the volume slider stands `Deze pc heeft niets om
+    geluid op af te spelen.`, and scrolling does nothing.
   - Step 3: both work again, without a restart of Notch.
 - Why by hand: which answer Windows gives when there is no device is only
   known from its documentation.
@@ -926,30 +876,30 @@ These checks play sound and change the volume. Do them with the volume low.
 ## Claude Code, Claude and Codex
 
 Everything in this section changes the settings of another program on this
-PC, and only because you turn a switch in Notch. Before each change Notch
-puts a copy of the file beside it, named after the file with
-`.notch-backup-` and the time behind it. Notch never removes those copies;
-delete them yourself once you are sure.
+PC, and only because you turn a switch in Notch. The switches are on the
+page `AI`; after turning one on, Notch lists what it will add and waits for
+`Koppelen`. Before each change Notch puts a copy of the file beside it,
+named after the file with `.notch-backup-` and the time behind it. Notch
+never removes those copies; delete them yourself once you are sure.
 
 ### Linking Claude Code brings a session and a question to Notch
 
 - Status: unverified
-- Needs: Claude Code on this PC. The switch that links it and the sessions
-  and questions are on the AI page.
+- Needs: Claude Code on this PC.
 - Appears: the terminal you start Claude Code in, and the Notch panel with
   its page of sessions, for as long as you keep them open.
 - Steps:
   1. Close Claude Code, because it writes to its settings while it runs.
      Find the two files in the folder of your user profile: `.claude.json`
      and `.claude\settings.json`.
-  2. In Notch, turn the switch for Claude Code on.
+  2. In Notch, turn the switch for Claude Code on and press `Koppelen`.
   3. Open both files in a text editor.
   4. Start Claude Code in a project folder. Type `/mcp`, then `/hooks`.
   5. Give it a small task, such as: `list the files here`.
   6. Ask: `Use the ask_user tool of notch to ask me whether I want tea or
      coffee.` Answer in Notch.
   7. Ask the same again, with `timeout_seconds` set to 15, and do not
-     answer.
+     answer. Ask once more and press `Niet antwoorden`.
   8. Quit Notch. Give Claude Code another small task, then ask it to send
      a notice through notch.
   9. Start Notch again and turn the switch for Claude Code off. Open both
@@ -971,12 +921,12 @@ delete them yourself once you are sure.
     waiting for you when it asks for a permission, and as done when it
     stops. No second Notch starts and no window flashes when a hook runs.
     Claude Code feels as fast as without the link.
-  - Step 6: the question appears in Notch with both options looking the
-    same, none marked or chosen beforehand. Claude Code gets the option you
-    picked.
+  - Step 6: the question shows on the small notch with `Bekijk`, and on the
+    AI page with both options looking the same, none marked or chosen
+    beforehand. Claude Code gets the option you picked.
   - Step 7: after 15 seconds the question is gone from Notch. Claude Code
     is told there was no answer, says so, and does not go on as if you had
-    agreed.
+    agreed. After `Niet antwoorden` it is told the same.
   - Step 8: Claude Code works as usual. It shows no error about a hook,
     and a tool of notch answers that Notch is not running.
   - Step 9: Notch says it is unlinked. The `notch` entry and the seven
@@ -1059,9 +1009,10 @@ delete them yourself once you are sure.
   the real program.
 ## Convert
 
-These checks need the tray page in the running app: files dropped on
-Convert, or chosen on the tray, show what they can become there. Use copies
-of your own files in a folder made for the check, for example
+These checks use Notch in normal use. Drop files on the target `Omzetten`,
+or choose files on the page `Bestanden` and press `Omzetten`; the page then
+shows what they can become. `Annuleren` stops a conversion. Use copies of
+your own files in a folder made for the check, for example
 `Documents\notch-check`.
 
 ### Photos from a phone stay upright and keep their colours
@@ -1289,7 +1240,7 @@ of your own files in a folder made for the check, for example
     seconds longer. Your own LibreOffice window, if open, is untouched.
   - Step 2: a `.docx` beside the PDF that opens with its text.
   - Step 3: no such folder is left.
-  - Step 4: `PDF` is not offered, and the page says `Hiervoor heb je
+  - Step 4: `PDF` is not offered, and the page says `Voor PDF heb je
     Office of LibreOffice nodig.`
 - Why by hand: no test may start LibreOffice. The tests check the exact
   command it is given and play its answer; that the real program accepts
@@ -1360,7 +1311,8 @@ of your own files in a folder made for the check, for example
 - Appears: the panel with the Convert page.
 - Needs: best tried on a PC with a graphics card of AMD or NVIDIA.
 - Steps:
-  1. Drop a PDF on the page and choose `PNG`, so its pages are drawn.
+  1. Drop a PDF on the page and choose `Pagina's als PNG`, so its pages are
+     drawn.
   2. Drop a short video on the page and choose `MP4`.
   3. Quit Notch from its menu. Open Task Manager, tab Details, and look
      for `notch.exe`. Then start Notch again.
@@ -1377,45 +1329,48 @@ of your own files in a folder made for the check, for example
 
 ## The shelf
 
-These checks need the tray page in the running app. The page, the app
-behind it and the parts under them (reading a drop, the three targets, the
-data that is dragged out, the thumbnails) are tested without a real drag
-and without a window on screen, because a real drag takes hold of the
-mouse.
+These checks use Notch in normal use, on the page `Bestanden`. The page, the
+app behind it and the parts under them (reading a drop, the three targets,
+the data that is dragged out, the thumbnails) are tested without a real drag
+and without a window on screen, because a real drag takes hold of the mouse.
 
 ### Files dragged from Explorer land on each target
 
 - Status: unverified
-- Needs: the normal build, an Explorer window with a few files you can
-  miss (copies of a photo, a PDF and a text file), and a line of text
-  selected in a browser or in Notepad.
+- Needs: an Explorer window with a few files you can miss (copies of a
+  photo, a PDF and a text file), and a line of text selected in a browser or
+  in Notepad.
 - Appears: the panel at the top edge with its three targets, for as long
   as you drag. Afterwards the shelf, the convert page or the phone page.
 - Steps:
   1. Drag one photo from Explorer to the top edge of the screen and hold
      it there. Do not let go yet.
-  2. Move over Keep, Convert and To your phone in turn, then over the
-     space between them, then away from the panel and back.
-  3. Let go on Keep.
+  2. Move over `Bewaren`, `Omzetten` and `Naar je telefoon` in turn, then
+     over the space between them, then away from the panel and back to the
+     top edge. Look away and back: which target would take the file?
+  3. Let go on `Bewaren`.
   4. Drag the photo, the PDF and the text file together to the top edge
-     and let go on Keep.
+     and let go on `Bewaren`.
   5. Drag the photo that is already kept to the top edge and let go on
-     Keep once more.
-  6. Drag the photo to the top edge and let go on Convert.
-  7. Drag the PDF to the top edge and let go on To your phone.
+     `Bewaren` once more.
+  6. Drag the photo to the top edge and let go on `Omzetten`.
+  7. Drag the PDF to the top edge and let go on `Naar je telefoon`.
   8. Drag a file to the top edge, move away from the panel and let go
      over the Explorer window it came from.
   9. Drag a file to the top edge and press Esc while over a target.
   10. Drag the selected line of text to the top edge and let go.
   11. In Explorer, look at the folder the files came from.
 - Pass:
-  - Step 1: the panel opens with the three targets while the button is
-    still down. The picture of the file from Explorer stays under the
-    pointer.
-  - Step 2: the target under the pointer lights up and the other two step
-    back. The pointer shows a shortcut arrow over Keep and a plus over
-    Convert and To your phone. Between the targets and outside the panel
-    it shows the "not allowed" sign.
+  - Step 1: the notch comes out within a quarter of a second and grows into
+    the panel with the three targets while the button is still down, much
+    sooner than for a pointer that only rests there. The picture of the file
+    from Explorer stays under the pointer.
+  - Step 2: the target under the pointer is clear at a glance: it lights up
+    and the other two step back without disappearing. The pointer shows a
+    shortcut arrow over `Bewaren` and a plus over the other two. Between the
+    targets and outside the panel it shows the "not allowed" sign. The panel
+    shrinks and leaves when the file has left it, and comes back at the
+    edge.
   - Step 3: the photo is on the shelf, first in line, with its own
     thumbnail.
   - Step 4: all three are on the shelf, in the order Explorer gave them,
@@ -1436,7 +1391,7 @@ mouse.
 ### Files go back out to Explorer and to another app
 
 - Status: unverified
-- Needs: the normal build with at least four files on the shelf, one of
+- Needs: at least four files on the shelf, one of
   them on another drive than the folder you drop into if you have one. An
   empty folder open in Explorer, and an app that takes dropped files: a
   new mail in a mail program, or a chat window in a browser.
@@ -1450,7 +1405,7 @@ mouse.
   4. Drag one file from the shelf into the mail or chat window.
   5. Start dragging a file and press Esc.
   6. Start dragging a file and press the right mouse button as well.
-  7. Drag a file from the shelf to the top edge and let go on Keep.
+  7. Drag a file from the shelf to the top edge and let go on `Bewaren`.
   8. Hold Shift while dragging a file into the Explorer folder, then try
      the same with Ctrl+Shift.
   9. Look at the folders the shelf files came from, and at the shelf.
@@ -1475,17 +1430,17 @@ mouse.
 ### Thumbnails and the Space preview show the file itself
 
 - Status: unverified
-- Needs: the normal build, and on the shelf a photo, a video, a PDF, a
-  text file, a folder, and a file that you then delete or rename in
-  Explorer.
+- Needs: on the shelf a photo, a video, a PDF, a text file, a folder, and a
+  file that you then delete or rename in Explorer.
 - Appears: the panel with the shelf, and the preview inside the panel
   while Space is held or toggled.
 - Steps:
   1. Open the shelf and look at each file.
   2. Select the photo and press Space. Press Space again.
   3. Do the same for the PDF and for the text file.
-  4. Hide the panel and open it again.
-  5. Look at the file that was deleted or renamed.
+  4. Hide the panel and open it again. Do this ten times, with Task Manager
+     open.
+  5. Look at the file that was deleted or renamed. Double-click it.
 - Pass:
   - Step 1: the photo, the video and the PDF show their own picture, the
     same one Explorer shows. The text file and the folder show the icon of
@@ -1495,8 +1450,9 @@ mouse.
     shape, and goes away again. No other window opens.
   - Step 3: the PDF shows its first page enlarged; the text file shows its
     icon enlarged.
-  - Step 4: the pictures come back, at once or after a moment.
-  - Step 5: the file is still listed, marked as not found, and is not
+  - Step 4: the pictures come back, at once or after a moment, with round
+    corners without jagged edges, also at 150 percent. Memory does not grow.
+  - Step 5: the file is still listed, marked `Niet gevonden`, and is not
     dropped from the shelf.
 - Why by hand: the tests ask the real shell for thumbnails of small files
   they make themselves, which proves the pixels are right. Whether they
@@ -1586,28 +1542,28 @@ windows behind them.
 ### The global shortcuts on QWERTY and AZERTY
 
 - Status: unverified
-- Appears: the panel hides and comes back, and opens on the clipboard
-  page.
+- Appears: the panel hides and comes back, and opens on the clipboard page.
+  The settings window.
 - Steps:
   1. With a US QWERTY layout active, click in a text editor so that it has
      the focus. Press Ctrl+Alt+N, and again. Press Ctrl+Alt+V.
   2. Switch to a Belgian AZERTY layout (Win+Space) and repeat step 1.
   3. Hold Ctrl+Alt+N down for two seconds.
-  4. Quit Notch. In `%LOCALAPPDATA%\Notch\settings.json`, under
-     `shortcuts`, set `toggle` to `Ctrl+Alt+J`. Start Notch and press
-     Ctrl+Alt+N, then Ctrl+Alt+J. Put the setting back afterwards.
+  4. In the settings, under `Algemeen`, `Sneltoetsen`, press `Wijzigen`
+     beside `Tonen en verbergen` and press Ctrl+Alt+J. Press Ctrl+Alt+N,
+     then Ctrl+Alt+J.
   5. Start a second program that claims a global shortcut, such as
-     PowerToys with a shortcut set to Ctrl+Alt+K, then set `toggle` to
-     `Ctrl+Alt+K` as in step 4 and start Notch.
-  6. Set `toggle` to `Ctrl+Alt+E` as in step 4 and start Notch.
+     PowerToys with a shortcut set to Ctrl+Alt+K. In Notch, change the
+     shortcut to Ctrl+Alt+K.
+  6. Change the shortcut to Ctrl+Alt+E. Afterwards press `Standaard`.
 - Pass: in both layouts Ctrl+Alt+N hides the panel and brings it back, and
-  Ctrl+Alt+V opens the clipboard page, while the editor keeps the focus
-  and gets no stray character. Holding the keys toggles once, not over and
-  over. After step 4 the old shortcut does nothing and the new one works.
-  In step 5 Notch says that another program already uses the shortcut, the
-  other program keeps it, and the clipboard shortcut still works. In step
-  6 Notch warns that the shortcut takes away the euro sign that AltGr+E
-  types on a Belgian keyboard.
+  Ctrl+Alt+V opens the clipboard page, while the editor keeps the focus and
+  gets no stray character. Holding the keys toggles once, not over and
+  over. After step 4 the old shortcut does nothing and the new one works at
+  once. In step 5 Notch says `Een ander programma gebruikt deze sneltoets
+  al`, the other program keeps it, and the clipboard shortcut still works.
+  In step 6 Notch warns that Ctrl+Alt is the same as AltGr and names the
+  euro sign that AltGr+E types on a Belgian keyboard.
 - Why by hand: the tests register nothing with Windows, so that a test run
   can never take a shortcut away from you.
 
@@ -1656,8 +1612,8 @@ windows behind them.
      ```
   2. Start Notch, use it for a while, quit it, and run the command again
      with `run-first.txt`.
-  3. Turn `Start with Windows` on in the settings of Notch and run the
-     command again with `run-on.txt`. Sign out and in.
+  3. Turn `Starten met Windows` on, under `Algemeen` in the settings of
+     Notch, and run the command again with `run-on.txt`. Sign out and in.
   4. Turn the switch off and run the command again with `run-off.txt`.
   5. Compare the files, for example with
      `Compare-Object (Get-Content target\manual\run-before.txt) (Get-Content target\manual\run-on.txt)`.
@@ -1689,10 +1645,10 @@ windows behind them.
 - Why by hand: no test sends anything to the internet.
 ## System
 
-The system page is the page with the ring in the switcher: click
-`Systeem` (System) at its top left. The page is built and tested with
-made-up parts; these checks can be done once a build of Notch shows it and
-is running normally (`target\release\notch.exe`).
+The system view is on the page `Focus`, the one with the ring in the
+switcher: click `Systeem` at its top left. The page is built and tested with
+made-up parts; these checks use Notch in normal use
+(`target\release\notch.exe`).
 
 ### Brightness of the laptop's own screen
 
@@ -1764,7 +1720,8 @@ is running normally (`target\release\notch.exe`).
 - Appears: the system page of Notch. The whole panel changes from glass to
   its solid dark look and back.
 - Steps:
-  1. Set the appearance of Notch to glass and open the system page.
+  1. In the settings, under `Weergave`, set `Materiaal` to `Automatisch`
+     and open the system page.
   2. Compare the battery level with the one in the Windows taskbar.
   3. Put the charger in, wait a few seconds, and pull it out again.
   4. Turn battery saver on: Windows Settings, System, Power & battery, or
@@ -1819,33 +1776,32 @@ is running normally (`target\release\notch.exe`).
 ### Files and links open where they belong
 
 - Status: unverified
-- Needs: something in Notch that opens a file and something that opens a
-  link: a received file, and a widget with a button or a meeting in the
-  calendar. When those are built, the steps must name the exact clicks.
+- Needs: on the shelf a text file with a space and an accent in its name and
+  a folder; the widget with the GitHub stars, or an event with a meeting
+  link.
 - Appears: the program Windows has for the file, and your browser with one
   new tab. Both stay until you close them.
 - Steps:
-  1. In Notch, open a text file with a space and an accent in its name.
-  2. Open a folder.
-  3. Click a link, once with the browser closed and once with it open.
-  4. Delete the text file in Explorer and open it from Notch again.
-  5. Open a file of a kind no program is installed for.
+  1. On the page `Bestanden`, double-click the text file.
+  2. Double-click the folder.
+  3. Press the button on the card with the stars, or `Deelnemen` on the
+     event, once with the browser closed and once with it open.
+  4. Delete the text file in Explorer and double-click it on the shelf.
+  5. Keep a file of a kind no program is installed for, and double-click it.
 - Pass:
   - Step 1: the file opens in its own program, in front.
   - Step 2: Explorer opens on that folder.
   - Step 3: each click opens the page once, in the browser you set as the
     default. The panel does not freeze while the browser starts.
   - Step 4: `Dit bestand bestaat niet meer.`, and no dialog of Windows.
-  - Step 5: one sentence in Notch, or the question of Windows which
-    program to use. Write down which of the two it was.
-- Why by hand: the tests write down what was to be opened and open
-  nothing.
+  - Step 5: one sentence in Notch, or the question of Windows which program
+    to use. Write down which of the two it was.
+- Why by hand: the tests write down what was to be opened and open nothing.
 
 ### Quick actions follow the app in front
 
 - Status: unverified
-- Needs: the system page, and whatever the actions lead to: the small
-  screen, the tray and the conversions.
+- Needs: the system page.
 - Appears: the system page of Notch, an Explorer window and a browser
   window that you open yourself.
 - Steps:
@@ -1879,19 +1835,21 @@ is running normally (`target\release\notch.exe`).
 ### A real focus session and timer
 
 - Status: unverified
-- Needs: the page with the ring, under `Focus`; an app you named as
-  distracting; a program that sends notifications.
+- Needs: the page with the ring, under `Focus`; an app you added under
+  `Focus`, `Afleidende apps` in the settings; a program that sends
+  notifications.
 - Appears: the panel, and whatever apps you open yourself.
 - Steps:
-  1. Pick 25 minutes and click Start. Note the end time under the ring.
+  1. Pick 25 minutes and click `Start`. Note the end time under the ring.
   2. Send yourself a notification.
   3. Bring the distracting app to the front and keep it there for a minute.
   4. Put the PC to sleep for two minutes and wake it.
-  5. Click Stop, then Klaar.
+  5. Click `Stop`, then `Klaar`.
   6. Start a timer of 5 minutes and wait for it to end.
 - Pass:
   - Step 2: the page counts it under `Bewaarde meldingen` and shows nothing
-    of what it says.
+    of what it says. The notification shows on its own page only after the
+    session.
   - Step 3: the app is named with `Terug naar je focus?` under it, once.
     Nothing is closed, hidden or blocked. `Terug` brings the app you
     worked in before to the front, `Negeer` puts the hint away.
@@ -1907,10 +1865,9 @@ The entries in the menu of Explorer are tested against a stand-in for the
 registry, and the helpers that Explorer starts are tested as hidden
 processes that talk to a stand-in for the panel: a test never writes your
 registry and never reaches your panel. The checks below are the first time
-both meet the real Explorer. They need a build in which the settings have
-the switch `Notch in het menu van Verkenner` and the panel takes the files
-that come in, and Notch running normally (`target\release\notch.exe`).
-Until that build exists they cannot be done. Do them on Windows 11 and on
+both meet the real Explorer. They need Notch running normally
+(`target\release\notch.exe`). The switch is `Notch in het menu van
+Verkenner`, under `Algemeen` in the settings. Do them on Windows 11 and on
 Windows 10.
 
 The entries are classic menu entries. On Windows 11 they sit under `Meer
@@ -2018,155 +1975,93 @@ not one. That is expected and not a failure.
 - Why by hand: the tests move the program on paper only.
 ## UI kit
 
-These need a build in which a page made from the kit shows in the panel.
-Until then the kit is only checked on the `kit-*` pictures, which are
-drawn without a window.
+Every page is made from one set of controls. These checks try them where
+they are: buttons and lists on `Klembord`, the slider on `Media`, the
+switch between `Focus` and `Systeem`, and the text fields of the calendar,
+the clipboard search and the notes. How they look over glass and under a
+contrast theme is in `Glass` and `Panel window`, their pictures are in `The
+shelf`.
 
-### The kit reads well over glass
-
-- Status: unverified
-- Needs: a page with labels, buttons, a list and a text field in the
-  panel.
-- Appears: the panel at the top centre of the screen, until you close it.
-- Steps:
-  1. Open the panel over a bright wallpaper or a white window, and look at
-     the small grey text, the hairlines and a disabled control.
-  2. Do the same over a dark wallpaper.
-  3. If you have a display at another scaling, look there too.
-- Pass: every text is easy to read on both, also the grey second lines.
-  Hairlines and the edges of controls are one sharp pixel, text is sharp
-  and has no coloured fringes, and nothing is blurred at 100 percent.
-- Why by hand: the `glass-*` pictures show the kit over wallpapers made in
-  code, with a blur that only resembles that of Windows.
-
-### Pointer, keyboard and touchpad drive the kit
+### Pointer, keyboard and touchpad drive the controls
 
 - Status: unverified
-- Needs: a page with buttons, a switch, a slider, a segmented control, a
-  list longer than its room and a text field. A touchpad for step 5.
+- Needs: Notch in normal use, a clipboard history longer than its page,
+  music with a volume you may change, and a touchpad for step 5.
 - Appears: the panel, until you close it.
 - Steps:
   1. Move the pointer over the controls, press a button, drag off it and
      let go, then click it.
   2. Rest the pointer on an icon button for a second.
-  3. Press Tab through the page, use the arrow keys in the segmented
-     control and in the list, and press Space and Enter on a button.
-  4. Drag the slider, and press Escape while dragging.
+  3. Press Tab through a page, use the arrow keys in the switch between
+     `Focus` and `Systeem` and in the clipboard list, and press Space and
+     Enter on a button.
+  4. Drag the volume slider, and press Escape while dragging.
   5. Scroll the list with two fingers, flick it, and pull it past its end.
      Then scroll it with a mouse wheel.
-  6. Click in the text field, type, double-click a word, triple-click,
-     drag over some letters, and leave the panel alone for a minute with
-     the caret in the field.
+  6. Click in a text field, type, double-click a word, triple-click, drag
+     over some letters, and leave the panel alone for a minute with the
+     caret in the field.
 - Pass:
-  - Step 1: controls lighten under the pointer and more when held; a
-    button let go beside itself does nothing.
-  - Step 2: its tooltip appears after about half a second and goes when
-    the pointer leaves.
+  - Step 1: controls lighten under the pointer and more when held; a button
+    let go beside itself does nothing.
+  - Step 2: its tooltip appears after about half a second and goes when the
+    pointer leaves.
   - Step 3: a ring shows which control has the keyboard, only after a key
     was used; arrows move within a group; Space and Enter press.
   - Step 4: the knob stays under the pointer; Escape puts it back.
   - Step 5: the list follows the fingers, coasts after a flick, gives and
-    comes back at its ends, fades at an edge that hides rows, and all of
-    it is smooth.
+    comes back at its ends, fades at an edge that hides rows, and all of it
+    is smooth.
   - Step 6: one click puts the caret, two take the word, three the whole
     line, dragging selects from where the press began. The caret blinks,
     never disappears while typing, and Task Manager shows Notch at 0% CPU
     while it only blinks.
-- Why by hand: tests never send real input, and smoothness and processor
-  use only mean something on a visible display.
+- Why by hand: tests never send real input, and smoothness and processor use
+  only mean something on a visible display.
 
-### Typing in a field of the kit feels like Windows
+### Typing in a field feels like Windows
 
 - Status: unverified
-- Needs: a page with a text field of one line and one of several lines.
-  For step 4 an input method, such as the Japanese keyboard of Windows.
-- Appears: the panel, until you close it. Step 3 changes the double-click
-  speed of Windows; put it back afterwards.
+- Needs: Notch in normal use, on the page `Notities`. Step 3 changes the
+  double-click speed of Windows; put it back afterwards.
+- Appears: the panel, until you close it.
 - Steps:
-  1. In the field of several lines, type three lines of unequal length,
-     of which one is long enough to wrap. Move with the arrows, with
-     Ctrl+arrows, Home, End, Ctrl+Home and Ctrl+End, and the same with
-     Shift held.
+  1. In a note, type three lines of unequal length, of which one is long
+     enough to wrap. Move with the arrows, with Ctrl+arrows, Home, End,
+     Ctrl+Home and Ctrl+End, and the same with Shift held.
   2. Press Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+Y, and
      Ctrl+Backspace and Ctrl+Delete in the middle of a sentence.
   3. In Settings, Bluetooth and devices, Mouse, Additional mouse settings,
      set the double-click speed to slow, restart Notch, and double-click a
      word slowly.
-  4. Switch to the input method, type a word and pick a candidate.
 - Pass:
-  - Step 1: Up and Down keep their column across a short line and follow
-    the lines as they wrap; Home and End stay on the line the caret is
-    on; Shift stretches the selection.
+  - Step 1: Up and Down keep their column across a short line and follow the
+    lines as they wrap; Home and End stay on the line the caret is on; Shift
+    stretches the selection.
   - Step 2: each does what it does in Notepad; undo takes typing back in
     words, not letters.
   - Step 3: the slow double click still takes the word.
-  - Step 4: the word being composed is underlined, the candidate window
-    stands at the caret, and the chosen word replaces the underlined one.
-- Why by hand: tests hand keys to the kit as values and never send real
-  input, and an input method only works with a focused, visible window.
+- Why by hand: tests hand keys to the controls as values and never send real
+  input.
 
-### Pictures of the kit are sharp and arrive calmly
-
-- Status: unverified
-- Needs: a page that shows thumbnails or artwork through the kit, such as
-  the file shelf or the player.
-- Appears: the panel, until you close it.
-- Steps:
-  1. Put a photo, a PDF and a file without a thumbnail on the shelf, or
-     play a song with artwork.
-  2. Look at the corners and the edges of the pictures, also on a display
-     at 150 percent.
-  3. Close and open the panel ten times.
-- Pass: every picture has round corners without jagged edges and is not
-  gritty or blurred. While a picture is made its place is a quiet dark
-  surface, and the picture fades in once. A file without a thumbnail
-  shows an icon. Memory in Task Manager does not grow from opening and
-  closing.
-- Why by hand: tests draw pictures made in the test, off screen. Real
-  thumbnails and artwork come from the shell and from a player.
-
-### Contrast themes, text size and animations off are followed
-
-- Status: unverified
-- Needs: the same page. This changes three settings of Windows; put each
-  back afterwards.
-- Appears: the panel and the Settings app.
-- Steps:
-  1. In Settings, Accessibility, Contrast themes, apply Night sky, look at
-     the panel, then apply Desert, look again, and set it back to None.
-  2. In Settings, Accessibility, Text size, set 150 percent, look, and set
-     it back.
-  3. In Settings, Accessibility, Visual effects, turn Animation effects
-     off, use a switch and scroll the list, and turn them on again.
-- Pass:
-  - Step 1: the panel takes the colours of the theme, every control has
-    an outline, what is chosen or under the pointer has the highlight
-    colour with readable text on it, and nothing is told by colour alone.
-  - Step 2: all text is larger, nothing overlaps, and what no longer fits
-    ends in an ellipsis.
-  - Step 3: states change at once, nothing slides or fades, and the
-    loading ring stands still.
-- Why by hand: a test never changes a real setting of Windows.
 ## Clipboard
 
 There is one clipboard for the whole PC, and the hidden desktop the tests
 use shares it. So no test reads it, writes to it, listens to it or presses
-a key for a paste, not even once. The tests cover everything around it
-with a clipboard that exists inside the test: what is kept and what is
-refused, the byte layouts, the pictures, the keys of a paste. The part
-that talks to Windows was written and read with care and has never run.
-Every check below is the first time it does.
+a key for a paste, not even once. The tests cover everything around it with
+a clipboard that exists inside the test: what is kept and what is refused,
+the byte layouts, the pictures, the keys of a paste, and the page itself.
+The part that talks to the real clipboard of Windows is covered by none of
+them.
 
-All of them need the clipboard page in Notch. It does not exist yet: so
-far there is the history and the connection to Windows, with nothing on
-screen to show them. When the page is built, the steps must name the exact
-clicks, and where a step says "the history" it means that page.
+All of them use Notch in normal use. "The history" is the page `Klembord`,
+which Ctrl+Alt+V opens. What is copied while Notch is not running is not in
+it.
 
 ### Copied text, formatted text, files and pictures are kept
 
 - Status: unverified
-- Needs: the clipboard page. Notepad, a browser, Explorer and the Snipping
-  Tool.
+- Needs: Notepad, a browser, Explorer and the Snipping Tool.
 - Appears: Notch with its clipboard page, and those four programs, for a
   few minutes.
 - Steps:
@@ -2199,7 +2094,7 @@ clicks, and where a step says "the history" it means that page.
 ### What a password manager copies is never kept
 
 - Status: unverified
-- Needs: the clipboard page. A password manager that runs as a program of
+- Needs: a password manager that runs as a program of
   its own, such as KeePassXC, Bitwarden or 1Password, with a made-up entry
   in it. Use no real password for this check.
 - Appears: Notch with its clipboard page and the password manager.
@@ -2228,7 +2123,7 @@ clicks, and where a step says "the history" it means that page.
 ### What is copied in a private browser window is not kept
 
 - Status: unverified
-- Needs: the clipboard page. Edge or Chrome, and Firefox if you use it.
+- Needs: Edge or Chrome, and Firefox if you use it.
 - Appears: Notch with its clipboard page and a private browser window.
 - Steps:
   1. Copy a line in Notepad, so that the history has a newest item you
@@ -2246,50 +2141,60 @@ clicks, and where a step says "the history" it means that page.
   README as a limit of that browser.
 - Why by hand: needs the real clipboard and a real browser.
 
-### An item from the history is pasted into Notepad and into Word
+### An item from the history is pasted into the app you were in
 
 - Status: unverified
-- Needs: the clipboard page, with the items of the first check in it.
-  Notepad and Word.
+- Needs: the items of the first check in the history, Notepad, Word and an
+  Explorer window.
 - Appears: Notch with its clipboard page, Notepad and Word. Notch presses
   Ctrl+V for you in the window you were typing in: this is the only place
   where it presses keys, and only after your click or key on an item.
 - Steps:
-  1. Click in an empty Notepad window, so that it has the cursor. Open
-     the history and choose the plain line.
-  2. Do the same with the formatted words from the browser.
-  3. Click in an empty Word document. Open the history and choose the
-     formatted words.
-  4. Choose the same item again with Shift held, which pastes plain text.
-  5. Choose a picture, with the cursor in Word.
-  6. Choose the item of three files, with an Explorer folder in front.
-  7. Choose an older text item, then press Ctrl+V yourself in Notepad.
-  8. Open the history once more.
+  1. Click in an empty Notepad window, so that it has the cursor. Open the
+     history and press Enter. Open it again and click the formatted words
+     from the browser.
+  2. Open it again and press the key of the number 2, on the number row
+     without Shift, and then once with Shift.
+  3. Open it again, type part of a line and press Shift+Enter.
+  4. Click in an empty Word document and choose the formatted words. Choose
+     the same item again with Shift held, which pastes plain text. Then
+     choose a picture.
+  5. With an Explorer folder in front, choose the item of three files.
+  6. Choose an older text item, then press Ctrl+V yourself in Notepad.
+  7. Open the history, close the Notepad window from the taskbar, then press
+     Enter.
+  8. Back in Notepad, open it and hold Enter down for a second.
+  9. Open the history once more.
 - Pass:
-  - Step 1 and 2: the text appears in Notepad, once, at the cursor.
-    Notepad has the keyboard again afterwards: typing goes on there.
-  - Step 3: the words appear in Word with their link and bold text.
-  - Step 4: the same words appear without any formatting.
-  - Step 5: the picture appears in Word as it was copied.
-  - Step 6: the three files are copied into the folder.
-  - Step 7: Ctrl+V pastes that older item: choosing an item also puts it
-    on the clipboard.
-  - Step 8: pasting added no new items. No item is there twice.
-  - No key stays stuck: after each paste, typing a letter gives that
-    letter and not a shortcut.
-- Known limit, not a fault: Windows does not let a normal program press
-  keys in a window that runs as administrator. Pasting into such a window
-  puts the item on the clipboard and then needs your own Ctrl+V.
-- Why by hand: pressing keys in another window and replacing what is on
-  the clipboard are never done in a test.
+  - Step 1: the newest line appears in Notepad, once, at the cursor, then
+    the words. Notepad has the keyboard again afterwards.
+  - Step 2: the second line is pasted, on a Belgian keyboard as on a US one;
+    with Shift it arrives without formatting. No digit is left in the search
+    field.
+  - Step 3: the line that was searched for arrives as plain text.
+  - Step 4: the words appear with their link and bold text, then without any
+    formatting. The picture appears as it was copied.
+  - Step 5: the three files are copied into the folder.
+  - Step 6: Ctrl+V pastes that older item: choosing an item also puts it on
+    the clipboard.
+  - Step 7: Notch says `Plakken lukte niet. Druk zelf op Ctrl+V.`, and
+    Ctrl+V in another app pastes the line.
+  - Step 8: the line is pasted once, and no empty lines follow it.
+  - Step 9: pasting added no new items. No item is there twice.
+  - No key stays stuck: after each paste, typing a letter gives that letter
+    and not a shortcut.
+- Known limit, not a fault: Windows does not let a normal program press keys
+  in a window that runs as administrator. Pasting into such a window puts
+  the item on the clipboard and then needs your own Ctrl+V.
+- Why by hand: pressing keys in another window and replacing what is on the
+  clipboard are never done in a test.
 
 ## App tiles
 
-This check needs a page in the panel that shows app tiles, such as
-notifications or the media source. Until that is built it cannot be done.
-The parts under it (which app gets a mark, reading an icon from Windows,
-the gray, the cache, where an icon lands on the pixels) are tested in the
-background, and a scene draws the tiles with painted icons.
+The page `Meldingen` and the list of players show app tiles. The parts under
+them (which app gets a mark, reading an icon from Windows, the gray, the
+cache, where an icon lands on the pixels) are tested in the background, and
+a scene draws the tiles with painted icons.
 
 ### Apps show their own icon in clear gray
 
@@ -2310,18 +2215,14 @@ background, and a scene draws the tiles with painted icons.
   their square and look about equally large. GitHub Desktop shows the
   white GitHub mark. The icon of nine dots shows for a moment at most, or
   for an app Windows has no icon for.
-- Why by hand: the scenes draw only painted icons, and nothing in the
-  tests looks at the apps on your PC.
 - Why by hand: the scenes draw only icons of Windows itself, and nothing
   in the tests looks at the apps on your PC.
 
 ## Home and the small notch
 
-These checks need the pages in the panel window: the notch shows on
-screen, and the panel opens on the home page. Until that is wired up they
-cannot be done. What each state looks like, what every control asks for
-and where the keyboard goes is tested in the background; the scenes
-`small-notch`, `home-*` and `panel-*` show the pictures.
+These checks use Notch in normal use. What each state looks like, what every
+control asks for and where the keyboard goes is tested in the background;
+the scenes `small-notch`, `home-*` and `panel-*` show the pictures.
 
 ### Swiping, scrolling and clicking on the small notch
 
@@ -2335,8 +2236,10 @@ and where the keyboard goes is tested in the background; the scenes
      the right.
   3. Rest the pointer on it and swipe sideways with two fingers, once with
      a long flick that coasts on.
-  4. Turn the mouse wheel up a few notches, then down. Then turn it fast.
-  5. Click it with the middle button. Turn the wheel up one notch.
+  4. Open the volume slider of Windows beside Notch. Turn the mouse wheel
+     up a few notches, one at a time, then down. Then turn it fast.
+  5. Click it with the middle button, twice, then once more. Turn the wheel
+     up one notch.
   6. Click it. Close the panel with Escape. Then rest the pointer on it
      without a click.
   7. Pause the music, and wait ten minutes.
@@ -2347,10 +2250,12 @@ and where the keyboard goes is tested in the background; the scenes
     not open.
   - Step 3: one track per swipe, also with the long flick.
   - Step 4: the volume shows for a moment in the place of the music and
-    matches what you hear. A calm turn goes in steps of two percent, a fast
-    one covers more. Afterwards the music is back.
-  - Step 5: the sound goes off and the speaker is struck through; the
-    wheel turns it on again.
+    matches the slider of Windows. A calm turn goes in steps of two percent,
+    a fast one covers more, without jumping to the end. Afterwards the music
+    is back.
+  - Step 5: Windows shows the output as muted, then not, without a change of
+    the volume. While muted the speaker is struck through; the wheel turns
+    the sound on again.
   - Step 6: both open the panel.
   - Step 7: while paused the bars are a row of dots. After ten minutes the
     date and the time are there.
@@ -2411,9 +2316,7 @@ and where the keyboard goes is tested in the background; the scenes
   3. Compare the week and the two events with your own calendar.
   4. Within ten minutes before a meeting with a link, press the button to
      join.
-  5. Swipe to another page and back, with the mouse beside the controls and
-     with two fingers.
-  6. Press Tab a few times, Left and Right, Ctrl+Tab, and Escape.
+  5. Press Tab a few times, Left and Right, Ctrl+Tab, and Escape.
 - Pass:
   - Step 1: the artwork, then today and the time. Nothing shouts.
   - Step 2: each button does what it says at once; play turns into pause.
@@ -2423,9 +2326,7 @@ and where the keyboard goes is tested in the background; the scenes
     of a calendar with something on that day. The events are the next two,
     with the right times.
   - Step 4: the browser or the meeting app opens the right meeting.
-  - Step 5: the page follows the mouse one to one and gives a little at
-    the ends. One swipe is one page.
-  - Step 6: a ring shows where the keyboard is, a page you come back to has
+  - Step 5: a ring shows where the keyboard is, a page you come back to has
     it where you left it, and Escape closes the panel.
 - Why by hand: judging the first look, feeling a swipe and opening a real
   meeting are for a person.
@@ -2445,10 +2346,12 @@ and where the keyboard goes is tested in the background; the scenes
   Windows.
 ## Screen reader
 
-These checks need pages with a list, a text field and a slider; do those
-once such a page works. What a screen reader is given and what comes back from it
-is tested in the background, with a client of UI Automation on a hidden
-desktop. What Narrator makes of it is only known here.
+The lists, fields and sliders for these checks are on the pages `Klembord`
+(a list), `Agenda` (a text field) and `Media` (the volume slider). What a
+screen reader is given and what comes back from it is tested in the
+background, with a client of UI Automation on a hidden desktop. What
+Narrator makes of it is only known here. No page announces anything by
+itself yet, so there is no check for an announcement.
 
 The keys are those of the standard layout. "Narrator" stands for the
 Caps Lock or the Insert key. Words in quotes come from Notch and have to be
@@ -2499,8 +2402,7 @@ show its own start window the first time.
 ### Narrator reads a list
 
 - Status: unverified
-- Needs: a page with a list that is longer than fits, such as the
-  clipboard history.
+- Needs: a clipboard history that is longer than fits on its page.
 - Appears: Narrator and the panel.
 - Steps:
   1. Go to the first row with Narrator+Right.
@@ -2515,7 +2417,7 @@ show its own start window the first time.
 ### Narrator reads and fills a text field
 
 - Status: unverified
-- Needs: a page with a text field.
+- Needs: the line to type an event on the page `Agenda`.
 - Appears: Narrator and the panel.
 - Steps:
   1. Go to the field with Narrator+Right.
@@ -2532,8 +2434,8 @@ show its own start window the first time.
 ### Narrator reads and moves a slider
 
 - Status: unverified
-- Needs: a page with a slider, such as the volume. This changes your
-  volume; put it back afterwards.
+- Needs: the volume slider on the page `Media`. This changes your volume;
+  put it back afterwards.
 - Appears: Narrator and the panel.
 - Steps:
   1. Go to the slider with Narrator+Right.
@@ -2544,25 +2446,7 @@ show its own start window the first time.
   - Step 2: each press moves the knob one step, and Narrator says the new
     value once.
 
-### Narrator says an announcement
-
-- Status: unverified
-- Needs: a page that announces something, such as copying from the history.
-- Appears: Narrator and the panel.
-- Steps:
-  1. Go to a button that copies and press Narrator+Enter.
-  2. Do it again at once, three times quickly.
-  3. Press Narrator+X.
-  4. Close Narrator with Windows+Ctrl+Enter, wait a minute, and quit Notch.
-- Pass:
-  - Step 1: the announcement is said once, and Narrator stays where it
-    was.
-  - Step 2: the announcement is said again, and never piles up for longer
-    than you were pressing.
-  - Step 3: the announcement is repeated.
-  - Step 4: Notch is gone within a second.
-- Why by hand: no test may start a screen reader, and only a person can
-  hear whether what is said makes sense.
+## The calendar page
 
 ### The calendar feels like one thing that moves
 
@@ -2601,8 +2485,8 @@ show its own start window the first time.
 - Status: unverified
 - Appears: the panel, on the calendar page.
 - Steps:
-  1. Click the line under the days and type `morgen 14u30 tandarts`, one
-     letter at a time.
+  1. Click the line `Nieuwe afspraak` under the days and type
+     `morgen 14u30 tandarts`, one letter at a time.
   2. Press Enter.
   3. Type `elke maandag 9u stand-up` and click the plus.
   4. Open the event of tomorrow, click the pencil, change the time and
@@ -2624,17 +2508,16 @@ show its own start window the first time.
 ### A calendar link is fetched, and comes back after being offline
 
 - Status: unverified
-- Needs: the settings of the calendars, which are not built yet, and the
-  secret iCal link of a calendar of your own.
+- Needs: the secret iCal link of a calendar of your own.
 - Appears: the settings window and the panel. Notch contacts the server of
   that calendar.
 - Steps:
-  1. Add the link in the settings and open the calendar page.
+  1. In the settings, under `Agenda`, paste the link with Ctrl+V in `Link`
+     under `Agenda toevoegen` and press `Toevoegen`. Open the calendar page.
   2. Compare today and the coming week with the calendar itself, with an
      event in another time zone, one that lasts all day and one time of a
      series that was moved.
-  3. Turn on airplane mode and click the round arrow under the line to
-     type in. Turn airplane mode off and click it again.
+  3. Turn on airplane mode and click the round arrow (`Nu bijwerken`). Turn airplane mode off and click it again.
   4. Open the `calendar` folder in the data folder of Notch and search the
      files for a part of the link.
 - Pass:
@@ -2653,9 +2536,9 @@ show its own start window the first time.
 - Status: unverified
 - Appears: the panel and the light of your camera.
 - Steps:
-  1. Open the calls page while you are not in a call and press Spiegel.
+  1. Open the calls page while you are not in a call and press `Spiegel`.
   2. Move your left hand.
-  3. Press Spiegel sluiten, open it again and turn to another page, open it
+  3. Press `Spiegel sluiten`, open it again and turn to another page, open it
      again and close the panel.
   4. Turn the camera off in the privacy settings of Windows and press
      Spiegel.
@@ -2669,18 +2552,6 @@ show its own start window the first time.
   - Step 5: the mirror shows you and the call keeps its picture.
 - Why by hand: no test switches a camera on.
 
-### The call page follows a real call
-
-- Status: unverified
-- Appears: the panel during a call in Teams, Zoom or Meet.
-- Steps: join a call, open the calls page, press the microphone button
-  twice, bring another window in front and press Naar gesprek, leave the
-  call.
-- Pass: the app and the running time are right; muting is heard by the
-  others and undone again; the call window comes in front, also when it was
-  minimised; after leaving, the page says there is no call.
-- Why by hand: it takes a real call. The small live video in the middle of
-  the page is checked with the video of the media page.
 ## The widgets page
 
 ### Widgets with real data
@@ -2688,7 +2559,7 @@ show its own start window the first time.
 - Status: unverified
 - Appears: the panel on the widgets page.
 - Steps:
-  1. Open the widgets page on a new data folder and choose "Widget kiezen".
+  1. Open the widgets page on a new data folder and press `Widget kiezen`.
   2. Add the weather for your own town, the GitHub stars and the checklist.
   3. Turn the network off, wait for the next refresh and open the page again.
   4. Turn the network on. Press the button on the stars card.
@@ -2706,44 +2577,27 @@ show its own start window the first time.
 
 ## The tray page
 
-### Files, a conversion and a phone in one go
+### A conversion from the tray page, with the panel closed meanwhile
 
 - Status: unverified
-- Needs: copies of three photos in a folder made for the check, and a
-  phone on the same Wi-Fi.
-- Appears: the panel; the first time also the firewall prompt described
-  under "To your phone".
+- Needs: copies of three photos in a folder made for the check.
+- Appears: the panel and Explorer.
 - Steps:
-  1. Drag the photos to the top edge and stop over each of the three
-     targets. Look away and back: which one would take them?
-  2. Let go on Keep. Click one photo, then another with Ctrl held, then
-     the first again with Shift held. Double-click one.
-  3. Press Convert and choose JPG or PNG. While it runs, close the panel
-     and look at the small notch.
-  4. Open the panel. Drag what was made straight into an Explorer folder,
+  1. Keep the three photos. Click one, then another with Ctrl held, then the
+     first again with Shift held. Double-click one.
+  2. Press `Omzetten` and choose `JPG` or `PNG`. While it runs, close the
+     panel and look at the small notch.
+  3. Open the panel. Drag what was made straight into an Explorer folder,
      then press `Toon in map`.
-  5. Press `Naar je telefoon`. Scan the code from an arm's length with the
-     lamp on, and once more with the screen dimmed.
-  6. Send a photo from the phone. Drag it from the list on the right into
-     Explorer.
-  7. Swipe to another page and back.
 - Pass:
-  - Step 1: the target under the pointer is clear at a glance; the other
-    two step back without disappearing.
-  - Step 2: choosing works as in Explorer, and the double click opens the
+  - Step 1: choosing works as in Explorer, and the double click opens the
     photo in its own app.
-  - Step 3: the small notch shows a check mark and `Klaar`, and gives way
-    to the music or the time after a while.
-  - Step 4: the new files are in the folder, and the originals are as they
+  - Step 2: the small notch shows a check mark and `Klaar`, and gives way to
+    the music or the time after a while.
+  - Step 3: the new files are in the folder, and the originals are as they
     were.
-  - Step 5: the camera reads the code both times. The words about the
-    connection are there to read without looking for them.
-  - Step 6: the photo arrives in the list by itself and lands in the
-    folder.
-  - Step 7: sharing has stopped: the page on the phone says so. The photo
-    from the phone is on the tray.
-- Why by hand: real drags, a camera on a real screen and the look of a
-  target under a moving pointer are for a person.
+- Why by hand: real drags and a double click on a real file are for a
+  person.
 
 ### The tray with the keyboard alone
 
@@ -2764,58 +2618,9 @@ show its own start window the first time.
   - Step 4: the file opens.
 - Why by hand: the tests press the same keys; whether the ring is easy to
   follow only shows on a display.
-## AI page
-
-### A question from a real tool is answered
-
-- Status: unverified
-- Needs: Claude Code linked from the switch by the user themselves.
-- Appears: the question on the small notch and, once opened, on the AI page.
-- Steps: let Claude Code ask a question through Notch. Look at the small
-  notch, open the page and pick an answer. Ask again and close the question
-  with the cross, and once more while letting it run out.
-- Pass: the tool gets the picked answer the first time and no answer the
-  other two times.
-- Why by hand: it needs the real tool and its real settings.
-
-### Linking and unlinking the real tools
-
-- Status: unverified
-- Needs: the user's own decision to link.
-- Appears: the list of files that will change, before anything changes.
-- Steps: note the contents of the files it names. Turn the switch on, confirm,
-  start the tool once and see that it lists Notch. Turn the switch off.
-- Pass: the files are byte for byte what they were, apart from what the tool
-  itself wrote in between.
-- Why by hand: it changes settings of other programs, which no test does.
-
 ## The clipboard page
 
-Run these together with the checks under "Clipboard" above.
-
-### Pasting from the panel into the app you were in
-
-- Status: unverified
-- Needs: Notepad and Word.
-- Appears: the panel over Notepad or Word, and pasted text in it.
-- Steps:
-  1. Copy three lines of text, one of them formatted in Word.
-  2. Click in Notepad, open the panel on the clipboard and press Enter.
-  3. Open it again and press the key of the number 2, on the number row
-     without Shift, and then once with Shift.
-  4. Open it again, type part of a line and press Shift+Enter.
-  5. Open it, close the Notepad window from the taskbar, then press Enter.
-  6. Back in Notepad, open it and hold Enter down for a second.
-- Pass:
-  - Step 2: the newest line is pasted in Notepad.
-  - Step 3: the second line is pasted, on a Belgian keyboard as on a US
-    one; with Shift it arrives without formatting. No digit is left in the
-    search field.
-  - Step 4: the line that was searched for arrives as plain text.
-  - Step 5: the panel says pasting did not work, and Ctrl+V in another app
-    pastes the line.
-  - Step 6: the line is pasted once, and no empty lines follow it.
-- Why by hand: it needs the real clipboard and the real keyboard.
+Run this together with the checks under "Clipboard" above.
 
 ### A text and files are dragged out of the history
 
@@ -2834,6 +2639,8 @@ Run these together with the checks under "Clipboard" above.
 ## The notes page
 
 ### Writing, ticking and leaving
+
+- Status: unverified
 - Appears: the panel.
 - Steps:
   1. Open the notes and type at once, without clicking. Type `- melk`,
@@ -2851,51 +2658,32 @@ Run these together with the checks under "Clipboard" above.
 - Why by hand: tests send these as window input to a copy of the page, not
   through a real keyboard, and do not restart the program.
 
-### Text from another program, and an input method
-- Appears: the panel, a browser or an editor.
-- Steps:
-  1. Select a paragraph in the other program and drag it onto the panel.
-  2. Drag a file onto the panel while the notes show.
-  3. Switch to an input method with composition (Japanese, or the Windows
-     emoji panel) and type in a note.
-- Pass:
-  - Step 1: the page says it makes a new note, and it does, with that text.
-  - Step 2: the tray takes the file; no note appears.
-  - Step 3: what is being composed shows underlined at the caret and ends
-    up in the note.
-- Why by hand: a real drag and a real input method need the visible
-  desktop.
 ## The settings window
 
-Unverified: it has only been drawn off screen and worked by messages on a
-hidden desktop, also as the running app opens it.
+### The window behaves as a window of Windows
 
+- Status: unverified
+- Appears: the settings window, on two displays if there are two, and
+  Narrator in step 5.
 - Steps:
   1. Open the settings from the tray, and again while they are open.
   2. Look at the title bar and the taskbar button. Switch Windows apps to
      light, then back.
   3. Resize, move to a second display with another scaling, close and open
      again.
-  4. Under General, change a shortcut. Try one another program holds.
-  5. Under Pages, drag a page to another place with the mouse and a
+  4. Under `Pagina's`, drag a page to another place with the mouse and a
      touchpad.
-  6. Under Calendar, paste a link with Ctrl+V and add it.
-  7. Walk through every section with the keyboard, then with Narrator.
-  8. Type a name with an input method or with dead keys.
-  9. On a new profile, go through the first run.
+  5. Walk through every section with the keyboard, then with Narrator.
+  6. With an empty data folder, start Notch and go through the three screens
+     of the first run.
 - Pass:
   - Step 1: one window, which comes to the front.
   - Step 2: a title bar in Windows' own light or dark, the app's icon.
   - Step 3: sharp at both scalings, the same place and size after reopening,
-     never smaller than its contents allow.
-  - Step 4: the new keys work at once; a taken one is explained and the old
-     one keeps working.
-  - Step 5: the page follows the pointer.
-  - Step 6: only the server and the name show afterwards.
-  - Step 7: everything is reached and read by name.
-  - Step 8: the text comes out as typed. Text being composed is not shown in
-     the field until it is done.
-  - Step 9: three screens, nothing switched on without a click, and they do
-     not come back.
-- Why by hand: focus, the taskbar, two displays, touchpads and screen
-  readers cannot be tried without the visible desktop.
+    never smaller than its contents allow.
+  - Step 4: the page follows the pointer.
+  - Step 5: everything is reached and read by name.
+  - Step 6: three screens, nothing switched on without a click, and they do
+    not come back.
+- Why by hand: focus, the taskbar, two displays, touchpads and screen readers
+  cannot be tried without the visible desktop.
