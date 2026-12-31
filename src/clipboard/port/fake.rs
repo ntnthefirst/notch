@@ -337,6 +337,10 @@ impl Session for Open {
 }
 
 impl Port for FakePort {
+    fn another(&self) -> Box<dyn Port> {
+        Box::new(self.clone())
+    }
+
     fn backing(&self) -> Backing {
         Backing::Scripted
     }

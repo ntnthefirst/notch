@@ -48,7 +48,6 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
         run_key,
         classes,
         clipboard,
-        pasting,
         sound,
         players,
         listening,
@@ -79,6 +78,8 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
     };
     let sound = Shared::new(sound);
     let another = || -> Box<dyn Sound> { Box::new(sound.clone()) };
+    // The settings window reads it for a paste into a field.
+    let pasting = clipboard.another();
     let tools = Tools {
         home: home::Tools {
             opener: opener.clone(),

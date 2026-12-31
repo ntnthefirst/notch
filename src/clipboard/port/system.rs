@@ -31,6 +31,12 @@ impl Port for SystemClipboard {
         Backing::System
     }
 
+    fn another(&self) -> Box<dyn Port> {
+        Box::new(Self {
+            window: self.window,
+        })
+    }
+
     fn subscribe(&mut self) -> Result<Box<dyn Subscription>, ReadError> {
         Ok(Box::new(clipboard::listen(self.window.raw())?))
     }

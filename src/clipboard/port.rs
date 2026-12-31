@@ -208,6 +208,10 @@ pub trait Port {
     /// anything else.
     fn backing(&self) -> Backing;
 
+    /// A second port on the same clipboard, for a part of the app that
+    /// only reads it.
+    fn another(&self) -> Box<dyn Port>;
+
     /// Asks Windows to report every change of the clipboard. The reports
     /// go to whoever owns the port's window, who answers each one with
     /// [`crate::clipboard::watch::Watch::on_change`].
