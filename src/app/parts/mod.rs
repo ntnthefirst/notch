@@ -28,7 +28,7 @@
 //! | [`calls`] | connected |
 //! | [`notifications`] | connected |
 //! | [`focus`] | connected |
-//! | [`ai`] | not connected |
+//! | [`ai`] | connected |
 //! | [`widgets`] | not connected |
 //! | [`settings`] | connected |
 //! | [`smart`] | connected |

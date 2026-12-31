@@ -196,3 +196,18 @@ fn a_switch_links_and_unlinks_and_leaves_the_file_as_it_was() {
     assert_eq!(desktop(&part).state, Some(LinkState::Off));
     assert_eq!(read(&settings), ORIGINAL.as_bytes());
 }
+
+#[test]
+fn a_link_that_cannot_be_made_says_so_and_stays_usable() {
+    let dir = TestDir::new("ai-gone");
+    let hub = Rc::new(RefCell::new(Hub::new()));
+    let mut part = part(&dir, &hub);
+    part.look();
+    settled(&mut part, 0);
+    part.links.end();
+
+    part.carry_out(AiEffect::Link(Tool::ClaudeDesktop), 0);
+
+    assert_eq!(part.view.said, Some(Text::AiLinksGone));
+    assert!(part.view.tools.iter().all(|tool| !tool.busy));
+}

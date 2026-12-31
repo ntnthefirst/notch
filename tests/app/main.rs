@@ -8,6 +8,7 @@
 #![allow(clippy::unwrap_used)]
 
 mod accessibility;
+mod ai;
 mod asks;
 mod calls;
 mod clipboard;

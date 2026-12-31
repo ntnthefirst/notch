@@ -377,6 +377,9 @@ texts! {
         "This program's settings just changed. Try again.";
     /// Writing the tool's settings file failed.
     AiLinkNotSaved => "Opslaan lukte niet. Probeer het nog eens.", "Saving failed. Try again.";
+    /// The thread that links is gone.
+    AiLinksGone => "Koppelen lukt nu niet. Start Notch opnieuw.",
+        "Linking does not work right now. Restart Notch.";
     /// Notch's own record of what it added cannot be read or written.
     AiLinkNoRecord =>
         "Notch kan zijn eigen gegevens niet lezen of opslaan.",

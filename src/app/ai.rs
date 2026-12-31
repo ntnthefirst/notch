@@ -129,7 +129,7 @@ impl AiPart {
         }
         // What was said about an earlier change is old news by now.
         self.view.said = None;
-        self.links.ask(Job::Look, &mut self.view.tools);
+        self.ask(Job::Look);
         self.refresh(now_ms);
         true
     }
@@ -156,11 +156,11 @@ impl AiPart {
             }
             AiEffect::Link(tool) => {
                 self.view.said = None;
-                self.links.ask(Job::Link(tool), &mut self.view.tools);
+                self.ask(Job::Link(tool));
             }
             AiEffect::Unlink(tool) => {
                 self.view.said = None;
-                self.links.ask(Job::Unlink(tool), &mut self.view.tools);
+                self.ask(Job::Unlink(tool));
             }
         }
         self.refresh(now_ms);
@@ -177,7 +177,12 @@ impl AiPart {
 
     /// Looks up the links again, for a window that shows them.
     pub fn look(&mut self) {
-        self.links.ask(Job::Look, &mut self.view.tools);
+        self.ask(Job::Look);
+    }
+
+    fn ask(&mut self, job: Job) {
+        let gone = self.links.ask(job, &mut self.view.tools);
+        self.view.said = gone.or(self.view.said);
     }
 
     /// When the first question or notice runs out.

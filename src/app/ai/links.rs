@@ -72,16 +72,25 @@ impl Links {
 
     /// Hands a job to the thread. Until it is done no switch takes another
     /// change.
-    pub(super) fn ask(&self, job: Job, tools: &mut [ToolLink]) {
+    /// Returns the sentence to show when the thread is not there to take
+    /// it: it did not start, or it is gone.
+    pub(super) fn ask(&self, job: Job, tools: &mut [ToolLink]) -> Option<Text> {
         let changes = !matches!(job, Job::Look);
         let sent = self.worker.is_some()
             && self
                 .jobs
                 .as_ref()
                 .is_some_and(|jobs| jobs.send(job).is_ok());
-        if sent && changes {
-            tools.iter_mut().for_each(|tool| tool.busy = true);
-        }
+        tools
+            .iter_mut()
+            .for_each(|tool| tool.busy = sent && (changes || tool.busy));
+        (!sent).then_some(Text::AiLinksGone)
+    }
+
+    /// Ends the thread, as a fault in it would.
+    #[cfg(all(test, feature = "dev"))]
+    pub(super) fn end(&mut self) {
+        self.jobs = None;
     }
 
     pub(super) fn told(&self) -> impl Iterator<Item = Told> + '_ {
@@ -119,6 +128,9 @@ impl Hand {
     }
 
     fn link(&self, tool: Tool) -> Text {
+        if self.exe.as_os_str().is_empty() {
+            return Text::AiLinkNotSaved;
+        }
         let Some(places) = link::places(tool, &self.roots) else {
             return Text::AiToolMissing;
         };
