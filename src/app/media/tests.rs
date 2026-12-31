@@ -140,6 +140,7 @@ fn it_listens_only_while_a_page_shows_the_bars() {
     assert_eq!(stage.listening.bands(), None);
     stage.show();
     assert_eq!(stage.listening.bands(), Some(SPECTRUM_BANDS));
+    stage.without_icons();
     let bars = vec![0.5; SPECTRUM_BANDS];
     stage.listening.play(&bars);
     assert!(stage.part.heard(stage.now.get()));

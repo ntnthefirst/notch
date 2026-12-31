@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::app::media::{MediaPart, MediaPorts, Seat, Wake};
+use crate::appicons::AppIcons;
 use crate::appicons::fake::FakeIcons;
 use crate::calls::port::fake::FakeCalls;
 use crate::calls::{OpenWindow, WindowId};
@@ -132,6 +133,13 @@ impl Stage {
     /// The media page is on screen and something plays.
     pub fn show(&mut self) -> bool {
         self.follow(&[Want::Players, Want::Artwork, Want::Spectrum])
+    }
+
+    /// Ends the search for the icons of the players. They are found on
+    /// another thread, and each is news at a moment no test can know.
+    pub fn without_icons(&mut self) {
+        // Letting go of the old ones waits for their thread to end.
+        self.part.icons = AppIcons::new(FakeIcons::new().maker(), || {});
     }
 
     pub fn ask(&mut self, effect: MediaEffect) {
