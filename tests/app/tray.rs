@@ -4,15 +4,18 @@
 use std::path::PathBuf;
 
 use notch::app::parts::Ask;
+use notch::geometry::Point;
 use notch::ipc::{Request, Response};
 use notch::notifications::OpenError;
 use notch::opener::fake::Opened;
 use notch::pages::tray::model::View;
 use notch::pages::{Carried, Effect, TrayEffect};
+use notch::panel::Drops;
 use notch::platform::service_window::{message, timer};
 use notch::settings::pages::Page;
 use notch::shelf::carry::DragEnd;
 use notch::shelf::model::ItemId;
+use notch::shelf::payload::{Feedback, Offer, Payload};
 use notch::shelf::targets::{Action, Target};
 use notch::theme::handover::QUIET_MS;
 use notch::ui::Id;
@@ -172,5 +175,25 @@ fn a_file_that_cannot_be_opened_says_so() {
         let open = TrayEffect::Open(files[0].clone());
         app.stage().ask(Ask::Do(Effect::Tray(open)));
         app.until(|app| app.tray_problem().is_some());
+    });
+}
+
+#[test]
+fn files_dragged_in_from_another_program_are_kept() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("tray-drop");
+        let file = app.file("brief.txt");
+        app.open(Page::Tray);
+        app.until(|app| app.look(|_, cx| cx.models.tray.is_some()));
+        app.pass(SETTLE_MS);
+        // The target to keep files is the first of the three.
+        let at = Point::new(120.0, 100.0);
+        let offer = Offer::Files(vec![file.clone()]);
+        assert_ne!(app.stage().hover(&offer, at), Feedback::None);
+        app.pass(SETTLE_MS);
+        let payload = Payload::Files(vec![file.clone()]);
+        assert_ne!(app.stage().dropped(payload, at), Feedback::None);
+        app.until(|app| !app.kept().is_empty());
+        assert_eq!(app.kept()[0].1, file);
     });
 }

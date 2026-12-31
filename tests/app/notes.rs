@@ -2,12 +2,15 @@
 //! folder of the test profile.
 
 use notch::app::parts::Ask;
+use notch::geometry::Point;
 use notch::notes::store::NoteStore;
 use notch::pages::Effect;
+use notch::panel::Drops;
 use notch::platform::message::Message;
 use notch::platform::service_window::{message, timer};
 use notch::platform::window;
 use notch::settings::pages::Page;
+use notch::shelf::payload::{Feedback, Offer, Payload};
 use notch::shelf::targets::Action;
 use notch::storage::DataDir;
 use notch::theme::notes::AUTOSAVE_QUIET_MS;
@@ -127,5 +130,19 @@ fn notes_that_cannot_be_written_say_so() {
         app.deliver(message::TIMER, timer::PARTS, 0);
         app.until(|app| app.look(|_, cx| cx.models.notes.unwrap().problem.is_some()));
         assert_eq!(app.written(), ["eieren"]);
+    });
+}
+
+#[test]
+fn text_dragged_in_from_another_program_becomes_a_note() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("note-drag");
+        app.open_notes();
+        let at = Point::new(200.0, 100.0);
+        assert_ne!(app.stage().hover(&Offer::Text, at), Feedback::None);
+        app.pass(SETTLE_MS);
+        let payload = Payload::Text("gesleept".to_owned());
+        assert_ne!(app.stage().dropped(payload, at), Feedback::None);
+        app.until(|app| app.written() == ["gesleept"]);
     });
 }
