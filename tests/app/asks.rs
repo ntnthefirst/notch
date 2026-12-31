@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 
 use notch::app::parts::Ask;
+use notch::app::parts::settings::shown;
 use notch::app::requests::NO_PLACE_FOR_FILES;
 use notch::ipc::{Request, Response};
 use notch::pages::effect::Copied;
@@ -144,8 +145,12 @@ fn a_part_opens_the_panel_on_a_page_and_closes_it() {
         app.stage().ask(Ask::Close);
         app.pass(SETTLE_MS);
         assert_ne!(app.state(), State::Open);
-        // There is no window with the settings yet: the panel opens.
+        // The settings have a window of their own: the panel stays away.
         app.stage().ask(Ask::ShowSettings);
+        app.pass(SETTLE_MS);
+        assert!(shown().is_some());
+        assert_ne!(app.state(), State::Open);
+        app.stage().ask(Ask::Open(None));
         app.pass(SETTLE_MS);
         assert_eq!(app.state(), State::Open);
         app.stage().ask(Ask::Notice(true));
