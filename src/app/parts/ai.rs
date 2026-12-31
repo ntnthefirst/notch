@@ -2,7 +2,7 @@
 //! is [`AiPart`](crate::app::ai::AiPart), on the hub of
 //! [`Start::hub`](super::Start::hub).
 //!
-//! A question waits on the small notch and on its page. Nothing here
+//! A question waits on its page until it runs out. Nothing here
 //! answers one: only a press on an answer does.
 
 use super::{Changed, Lend, Lends, Name, Part, Start, With};
