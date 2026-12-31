@@ -1368,8 +1368,8 @@ texts! {
     PrefsStartWithWindows => "Starten met Windows", "Start with Windows";
     PrefsStartWithWindowsNote => "Notch start als je inlogt.", "Notch starts when you sign in.";
     PrefsExplorerNote =>
-        "Zet Vastmaken en Omzetten in het rechtsklikmenu van bestanden.",
-        "Adds Keep and Convert to the right-click menu of files.";
+        "Zet Vastmaken, Omzetten en Naar je telefoon in het rechtsklikmenu van bestanden.",
+        "Adds Keep, Convert and Send to phone to the right-click menu of files.";
     PrefsShowing => "Tevoorschijn komen", "Showing";
     PrefsMode => "De notch", "The notch";
     PrefsModeNote =>

@@ -29,7 +29,7 @@ only asked for once a minute, to notice when the reports stop.
 The first level of the right-click menu of Windows 11 is open only to
 programs that are installed as a package.
 
-Instead the two entries of Notch are in the classic menu, which opens with
+Instead the three entries of Notch are in the classic menu, which opens with
 "Show more options" or with Shift and a right-click. They are only there
 after you switch them on in the settings.
 
