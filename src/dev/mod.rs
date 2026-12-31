@@ -7,6 +7,7 @@
 pub mod desktop;
 pub mod gallery;
 pub mod guard;
+pub mod hum;
 pub mod idle;
 pub mod logo;
 pub mod offscreen;

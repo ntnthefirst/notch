@@ -12,6 +12,8 @@ struct State {
     listener: Option<(usize, Rc<RefCell<Notify>>)>,
     failure: Option<Deaf>,
     starts: u32,
+    /// Who makes the bars instead of a script.
+    source: Option<Box<dyn Listening>>,
 }
 
 /// A handle to the fake. Clones share one ear, so a test keeps one while
@@ -41,6 +43,12 @@ impl FakeListening {
         }
     }
 
+    /// Has `source` make the bars from here on, for a run that lasts
+    /// longer than a script. What is told or played goes nowhere then.
+    pub fn hand_to(&self, source: Box<dyn Listening>) {
+        self.state.borrow_mut().source = Some(source);
+    }
+
     /// Makes starting fail, until told otherwise.
     pub fn fail_with(&self, failure: Option<Deaf>) {
         self.state.borrow_mut().failure = failure;
@@ -66,11 +74,18 @@ impl Listening for FakeListening {
         if let Some(failure) = state.failure {
             return Err(failure);
         }
+        if let Some(source) = &mut state.source {
+            return source.start(bands, notify);
+        }
         state.listener = Some((bands, Rc::new(RefCell::new(notify))));
         Ok(())
     }
 
     fn stop(&mut self) {
-        self.state.borrow_mut().listener = None;
+        let mut state = self.state.borrow_mut();
+        state.listener = None;
+        if let Some(source) = &mut state.source {
+            source.stop();
+        }
     }
 }

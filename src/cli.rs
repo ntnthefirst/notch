@@ -61,8 +61,9 @@ pub enum DevCommand {
     /// Open and close the panel many times on a hidden desktop and write
     /// to this file what that cost in memory, handles and drawing time.
     Stress(PathBuf),
-    /// Run the panel hidden and idle on a hidden desktop for a minute and
-    /// write to this file what that cost in processor time and memory.
+    /// Run the panel on a hidden desktop, hidden and idle and as the small
+    /// notch with music, for a minute each, and write to this file what
+    /// that cost in processor time and memory.
     IdleCost(PathBuf),
 }
 
