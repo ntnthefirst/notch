@@ -4,9 +4,9 @@ Notch is a free panel for Windows that lives at the top edge of the screen and k
 
 ![The open panel on the home page: the playing song with its controls, this week with two appointments, and the time.](docs/images/home.png)
 
-The pictures on this page are drawn by Notch itself from made-up sample data, in its solid dark look, over a plain background. Where Windows can draw it, the panel can also be made of glass that blurs what lies behind it.
+The pictures on this page are drawn by Notch itself from made-up sample data, in its solid dark look, over a plain background. Where Windows can draw it well, the panel is glass that blurs what lies behind it. In the settings you choose between `Automatisch` (Automatic), which picks glass where it can, and `Effen` (Solid).
 
-No account, no telemetry, no ads. The app speaks Dutch and English and follows the display language of Windows.
+No account, no telemetry, no ads. The app speaks Dutch and English. It follows the display language of Windows unless you choose one in the settings.
 
 <!-- measured: memory, cpu, start -->
 
@@ -67,7 +67,7 @@ To Windows, `Ctrl+Alt` is the same as AltGr. A shortcut can therefore take a cha
 
 **Keyboard**, in the open panel: `Tab` moves between controls, `Left` and `Right` change page, `Ctrl+Tab` does so from anywhere, `Escape` closes. On the clipboard page, type to search, `Enter` pastes the chosen result, `1` to `9` paste directly while the search is empty, `Shift` pastes plain text and `Delete` removes. Controls are described to screen readers.
 
-**Touch**: Notch has no touch gestures of its own. A two-finger swipe on a touchpad counts as a swipe or scroll.
+**Touch**: a finger or a pen does what the main mouse button does, so dragging with it swipes too. There are no gestures for more than one finger on a touchscreen. A two-finger swipe on a touchpad counts as a swipe or scroll.
 
 ## Privacy
 
@@ -76,6 +76,7 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - your settings;
 - notes as text files, and deleted notes until you remove them for good;
 - your own events, and calendar links encrypted for your Windows account;
+- the last copy received of each calendar you added by a link, so it shows while you are offline. This copy is not encrypted;
 - the list of files on the shelf (their places, not copies);
 - widgets, and a record of what was added to other programs;
 - if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy.
@@ -94,7 +95,7 @@ Links and buttons you click open in your browser. The connection your AI tools u
 
 - Windows 10 22H2 or Windows 11, 64-bit.
 - No administrator rights and no installer.
-- Optional: Microsoft Office or LibreOffice to turn office documents into PDF, and Microsoft Word to turn PDF into Word.
+- Optional: Microsoft Office or LibreOffice to turn office documents into PDF. Microsoft Word or LibreOffice turns a PDF into a Word document.
 
 ## Building from source
 
