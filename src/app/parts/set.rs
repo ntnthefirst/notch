@@ -17,6 +17,7 @@ use super::tray::Tray;
 use super::widgets::Widgets;
 use super::{Lend, Lends, Name, Part, Start, With, neighbours};
 use crate::pages::Models;
+use crate::platform::window::WindowId;
 
 pub struct Set {
     pub home: Home,
@@ -74,6 +75,33 @@ impl Set {
             Name::Smart => &mut self.smart,
             Name::Accessibility => &mut self.accessibility,
         }
+    }
+
+    /// A worker of the part `name` has news.
+    pub fn heard(&mut self, name: Name, with: &mut With<'_>) {
+        self.part(name).heard(with);
+        // It may be woken to say something, which goes out with the tree.
+        if name == Name::Accessibility {
+            self.accessibility.tell(self, with);
+        }
+    }
+
+    /// A frame is on screen.
+    pub fn drawn(&mut self, with: &mut With<'_>) {
+        self.each(|part| part.drawn(with));
+        self.accessibility.tell(self, with);
+    }
+
+    /// A screen reader asks what is on the panel of `window`.
+    pub fn reader_object(
+        &mut self,
+        window: WindowId,
+        wparam: usize,
+        lparam: isize,
+        with: &mut With<'_>,
+    ) -> Option<isize> {
+        self.accessibility.attach(window)?;
+        self.accessibility.answer(wparam, lparam, self, with)
     }
 
     /// Calls every part, one after the other.

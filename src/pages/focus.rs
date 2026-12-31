@@ -167,6 +167,10 @@ impl Page for Focus {
         }
     }
 
+    fn text_of<'a>(&'a self, id: Id, _: &Context<'a>) -> Option<&'a str> {
+        (id == launcher::SEARCH).then(|| self.search.text())
+    }
+
     fn wants(&self, _cx: &Context<'_>) -> Wants {
         match self.view {
             View::Session => Wants::NONE,

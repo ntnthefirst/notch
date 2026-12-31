@@ -305,6 +305,13 @@ impl Page for Widgets {
         self.targets = Vec::new();
     }
 
+    fn text_of<'a>(&'a self, id: Id, _: &Context<'a>) -> Option<&'a str> {
+        match &self.mode {
+            Mode::Form(form) => form.text_of(id),
+            Mode::Cards | Mode::Gallery => None,
+        }
+    }
+
     fn wants(&self, _cx: &Context<'_>) -> Wants {
         Wants::NONE.with(Want::Widgets)
     }

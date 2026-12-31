@@ -49,7 +49,7 @@ impl Stage {
                 self.visit(|set, with| take_in(set, with, input));
             }
             Late::Heard(name) => {
-                self.visit(|set, with| set.part(name).heard(with));
+                self.visit(|set, with| set.heard(name, with));
             }
             Late::Hidden => {
                 self.alter(|inner| inner.scene = None);

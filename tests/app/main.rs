@@ -22,6 +22,7 @@ mod notes;
 mod notifications;
 mod pages;
 mod parts;
+mod reader_fields;
 mod reminders;
 mod requests;
 mod settings;

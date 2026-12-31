@@ -169,6 +169,12 @@ impl Form {
         }
     }
 
+    pub(super) fn text_of(&self, id: Id) -> Option<&str> {
+        let mut fields = self.fields.iter().enumerate();
+        let found = fields.find(|(index, _)| FIELD.item(*index as u64) == id);
+        found.map(|(_, (_, editor))| editor.text())
+    }
+
     fn editor(&mut self, id: Id) -> Option<&mut Editor> {
         let fields = self.fields.iter_mut().enumerate();
         fields

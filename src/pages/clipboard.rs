@@ -360,6 +360,10 @@ impl Page for Clipboard {
         self.swallow = false;
     }
 
+    fn text_of<'a>(&'a self, id: Id, _: &Context<'a>) -> Option<&'a str> {
+        (id == SEARCH).then(|| self.search.text())
+    }
+
     fn wants(&self, _cx: &Context<'_>) -> Wants {
         Wants::NONE.with(Want::Clippings)
     }

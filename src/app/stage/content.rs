@@ -54,7 +54,7 @@ impl Content for Stage {
             if self.opens.take() {
                 set.each(|part| part.opening(with));
             }
-            set.each(|part| part.drawn(with));
+            set.drawn(with);
         });
     }
 
@@ -93,7 +93,7 @@ impl Content for Stage {
     }
 
     fn object(&self, window: WindowId, wparam: usize, lparam: isize) -> Option<isize> {
-        self.enter(|set, with| set.accessibility.object(window, wparam, lparam, with))?
+        self.enter(|set, with| set.reader_object(window, wparam, lparam, with))?
     }
 }
 

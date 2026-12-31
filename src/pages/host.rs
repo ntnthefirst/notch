@@ -143,6 +143,11 @@ impl Host {
         &self.kit
     }
 
+    /// The text of the field `id`, for a screen reader.
+    pub fn text_of<'a>(&'a self, id: Id, cx: &Context<'a>) -> Option<&'a str> {
+        self.book.text_of(id, cx)
+    }
+
     /// The pages of the switcher, in order.
     pub fn pages(&self) -> &[PageId] {
         self.book.order()

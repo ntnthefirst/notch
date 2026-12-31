@@ -2522,8 +2522,8 @@ show its own start window the first time.
   2. Click in the field, type a short word, and press Narrator+Tab.
   3. Move through the word with Left and Right.
 - Pass:
-  - Step 1: the name of the field and that it can be edited. Its text is
-    not said yet: the panel does not lend it to screen readers.
+  - Step 1: the name of the field, that it can be edited, and the text in
+    it.
   - Step 2: Narrator says the keys as you type them, and then the name with
     the new text.
   - Step 3: the caret moves. Narrator does not say the letters it passes:

@@ -11,7 +11,7 @@ impl Stage {
         let Some(name) = Name::of(number) else {
             return;
         };
-        if self.enter(|set, with| set.part(name).heard(with)).is_none() {
+        if self.enter(|set, with| set.heard(name, with)).is_none() {
             let mut late = self.late.borrow_mut();
             if !late.contains(&Late::Heard(name)) {
                 late.push(Late::Heard(name));

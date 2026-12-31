@@ -192,6 +192,10 @@ impl Page for Calendar {
         self.detail = None;
     }
 
+    fn text_of<'a>(&'a self, id: Id, _: &Context<'a>) -> Option<&'a str> {
+        (id == entry::FIELD).then(|| self.typed.editor.text())
+    }
+
     fn wants(&self, _cx: &Context<'_>) -> Wants {
         Wants::NONE.with(Want::Agenda)
     }

@@ -4,10 +4,10 @@
 //! Nothing is made until a program asks what is on the panel, or there is
 //! something to say. From then on a tree is built of a frame only while
 //! someone listens.
-//!
-//! The text of a field is not told: the pages do not lend it.
+//! The text of a field is asked of the page that owns it while such a tree
+//! is built, so without a screen reader nothing of it is copied.
 
-use super::{Ask, Part, Start, Wake, With};
+use super::{Ask, Part, Set, Start, Wake, With};
 use crate::accessibility::{Tree, View};
 use crate::pages::Want;
 use crate::panel::content::View as Shown;
@@ -31,15 +31,24 @@ impl Accessibility {
     }
 
     /// A screen reader asks what is on the panel, with the two values of
-    /// its message. Without an answer Windows says what it knows.
-    pub fn object(
-        &mut self,
-        window: WindowId,
+    /// its message. Without an answer Windows says what it knows. After
+    /// [`Accessibility::attach`].
+    pub fn answer(
+        &self,
         wparam: usize,
         lparam: isize,
+        parts: &Set,
         with: &mut With<'_>,
     ) -> Option<isize> {
-        self.attach(window)?.answer(wparam, lparam, || tree(with))
+        let host = self.host.as_ref()?;
+        host.answer(wparam, lparam, || tree(parts, with))
+    }
+
+    /// Tells what changed on the panel, when someone listens.
+    pub fn tell(&self, parts: &Set, with: &mut With<'_>) {
+        if let Some(host) = &self.host {
+            host.drawn(|| tree(parts, with));
+        }
     }
 
     /// Has a screen reader say this.
@@ -50,7 +59,7 @@ impl Accessibility {
     }
 
     /// Without it, when Windows refuses, the panel is as it was.
-    fn attach(&mut self, window: WindowId) -> Option<&Host> {
+    pub fn attach(&mut self, window: WindowId) -> Option<&Host> {
         if self.host.is_none() {
             let wake = std::sync::Arc::clone(&self.wake);
             self.host = Host::attach(window, move || wake()).ok();
@@ -60,8 +69,8 @@ impl Accessibility {
 }
 
 /// What is on the panel, as the last frame drew it.
-fn tree(with: &With<'_>) -> Tree {
-    let Some(scene) = &with.scene else {
+fn tree(parts: &Set, with: &mut With<'_>) -> Tree {
+    let Some(scene) = with.scene else {
         return Tree::hidden();
     };
     let (shown, panel) = match scene.view {
@@ -69,35 +78,31 @@ fn tree(with: &With<'_>) -> Tree {
         Shown::Open(body) => (Target::Open, body),
         Shown::Between(between) => (Target::Open, between.body),
     };
-    let kit = with.host.kit();
     let has_keyboard = with.wants.has(Want::Keyboard);
-    let view = View {
-        shown,
-        lang: with.look.lang,
-        origin: (scene.origin.x, scene.origin.y),
-        panel,
-        scale: scene.scale,
-        focus: kit.interaction().focused().filter(|_| has_keyboard),
-        text: &|_| None,
-    };
-    Tree::build(kit.frame(), &view)
+    with.lend(parts, |host, cx| {
+        let kit = host.kit();
+        let text = |id| host.text_of(id, cx).map(str::to_owned);
+        let view = View {
+            shown,
+            lang: cx.lang,
+            origin: (scene.origin.x, scene.origin.y),
+            panel,
+            scale: scene.scale,
+            focus: kit.interaction().focused().filter(|_| has_keyboard),
+            text: &text,
+        };
+        Tree::build(kit.frame(), &view)
+    })
 }
 
 impl Part for Accessibility {
-    /// A screen reader asked for something, or there is something to say.
+    /// A screen reader asked for something.
     fn heard(&mut self, with: &mut With<'_>) {
         let Some(host) = &self.host else {
             return;
         };
         for request in host.requests() {
             with.ask(Ask::Reader(request));
-        }
-        host.drawn(|| tree(with));
-    }
-
-    fn drawn(&mut self, with: &mut With<'_>) {
-        if let Some(host) = &self.host {
-            host.drawn(|| tree(with));
         }
     }
 

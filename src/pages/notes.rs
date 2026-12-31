@@ -192,6 +192,18 @@ impl Page for Notes {
         self.ticking = false;
     }
 
+    fn text_of<'a>(&'a self, id: Id, cx: &Context<'a>) -> Option<&'a str> {
+        match id {
+            SEARCH => Some(self.search.text()),
+            FIELD => {
+                let notes = cx.models.notes?;
+                let open = notes.notes.get(notes.open?)?;
+                Some(open.editor().text())
+            }
+            _ => None,
+        }
+    }
+
     fn wants(&self, _cx: &Context<'_>) -> Wants {
         Wants::NONE.with(Want::Notes)
     }

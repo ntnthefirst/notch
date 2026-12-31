@@ -221,6 +221,14 @@ pub trait Page {
         None
     }
 
+    /// The text of the field `id` of this page, for a screen reader. Only
+    /// asked while one listens. A field that holds a secret is drawn as
+    /// [`Field::secret`](crate::ui::Field::secret) and never asked for.
+    fn text_of<'a>(&'a self, id: Id, cx: &Context<'a>) -> Option<&'a str> {
+        let _ = (id, cx);
+        None
+    }
+
     /// The page comes on screen.
     fn shown(&mut self, cx: &Context<'_>) {
         let _ = cx;

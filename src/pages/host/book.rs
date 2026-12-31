@@ -15,6 +15,7 @@ use super::super::page::{Page, PageId, Wants};
 use super::super::tray::Tray;
 use super::super::widgets::Widgets;
 use crate::settings::pages::Pages as PageSettings;
+use crate::ui::Id;
 
 /// Makes a page when the panel opens on it for the first time.
 pub type Factory = fn() -> Box<dyn Page>;
@@ -117,6 +118,11 @@ impl Book {
 
     pub(super) fn on_screen(&self) -> &[PageId] {
         &self.on_screen
+    }
+
+    /// The text of the field `id`, from the page it is on.
+    pub(super) fn text_of<'a>(&'a self, id: Id, cx: &Context<'a>) -> Option<&'a str> {
+        self.open.iter().find_map(|page| page.text_of(id, cx))
     }
 
     /// What the pages on screen want kept going.
