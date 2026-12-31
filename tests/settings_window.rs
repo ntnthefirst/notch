@@ -124,7 +124,8 @@ fn the_window_is_drawn_clicked_and_closed_and_remembers_its_place() {
         let side = Id::new("settings.side");
         click(&window, side.item(1));
         assert_eq!(window.section(), Some(Section::Appearance));
-        click(&window, Id::new("settings.surface").item(2));
+        // Two choices: automatic and solid.
+        click(&window, Id::new("settings.surface").item(1));
         assert_eq!(
             app.model.borrow().settings.appearance.surface.code(),
             "solid"
