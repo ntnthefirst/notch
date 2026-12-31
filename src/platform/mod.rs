@@ -30,6 +30,7 @@ pub mod dragdrop;
 pub mod event;
 pub mod files;
 pub mod focus;
+pub mod folder_watch;
 pub mod folders;
 pub mod foreground;
 pub mod health;
