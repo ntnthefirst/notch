@@ -37,11 +37,13 @@ pub struct Set {
 
 impl Set {
     pub fn connect(tools: Tools, start: &mut Start<'_>) -> Self {
+        // First: another part adds to its counters.
+        let smart = Smart::connect(tools.smart, start);
         Self {
             home: Home::connect(tools.home),
             media: Media::connect(tools.media, start),
             calendar: Calendar::connect(tools.calendar, start),
-            tray: Tray::connect(tools.tray, start),
+            tray: Tray::connect(tools.tray, smart.counters(), start),
             clipboard: Clipboard::connect(tools.clipboard, start),
             notes: Notes::connect(start),
             calls: Calls::connect(tools.calls, start),
@@ -50,7 +52,7 @@ impl Set {
             ai: Ai::connect(tools.ai, start),
             widgets: Widgets::connect(tools.widgets, start),
             settings: Settings::connect(tools.settings, start),
-            smart: Smart::connect(tools.smart, start),
+            smart,
             accessibility: Accessibility::connect(start),
         }
     }

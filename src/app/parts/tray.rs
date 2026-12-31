@@ -1,6 +1,7 @@
 //! The tray: kept files, conversions and sending to a phone. The app
 //! behind it is [`TrayApp`].
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -17,6 +18,7 @@ use crate::settings::Settings;
 use crate::settings::pages::Page;
 use crate::shelf::carry::DragEnd;
 use crate::shelf::targets::Action;
+use crate::smart::counters::Counters;
 
 pub struct Tools {
     pub opener: Arc<dyn Opener>,
@@ -45,7 +47,9 @@ fn shows_page(settings: &Settings) -> bool {
 }
 
 impl Tray {
-    pub fn connect(tools: Tools, start: &mut Start<'_>) -> Self {
+    /// Which format is used is counted in `counters`, with the other
+    /// habits.
+    pub fn connect(tools: Tools, counters: Rc<RefCell<Counters>>, start: &mut Start<'_>) -> Self {
         let parts = Parts {
             data: start.data.clone(),
             lang: start.look.lang,
@@ -55,7 +59,7 @@ impl Tray {
             downloads: folders::downloads().ok(),
             thumbnails: Box::new(|wake| Thumbnails::start(move || wake())),
             abilities: convert::abilities,
-            counters: Rc::default(),
+            counters,
         };
         Self {
             app: Some(TrayApp::start(parts, start.wake(Name::Tray))),

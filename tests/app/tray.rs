@@ -119,6 +119,10 @@ fn a_conversion_runs_the_helper_and_its_end_shows() {
         app.click(ZIP);
         app.until(|app| !app.fakes().children.asked().is_empty());
         app.leave();
+        // Which format was picked is kept with the other habits.
+        let habits = app.profile.data_dir().join("habits.txt");
+        let habits = std::fs::read_to_string(habits).unwrap();
+        assert!(habits.contains("\tzip\t"), "{habits}");
         // The stand-in writes nothing, so it ends without a result.
         app.until(|app| app.look(|_, cx| cx.models.tray.unwrap().finished.is_some()));
         app.assert_asleep();
