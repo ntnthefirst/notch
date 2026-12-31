@@ -3,6 +3,7 @@
 //! frame shows.
 
 mod convert;
+mod document;
 mod phone;
 mod shelf;
 
@@ -13,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use super::*;
 use crate::children::fake::FakeChildren;
+use crate::convert::plan::Target;
 use crate::convert::zip::testing;
 use crate::dev::offscreen::Offscreen;
 use crate::geometry::Rect;
@@ -24,6 +26,8 @@ use crate::phone::sharing::fake::FakeSharing;
 use crate::platform::bitmap::Pixels;
 use crate::platform::thumbnails::Thumbnails;
 use crate::render::Canvas;
+use crate::smart::document::Program;
+use crate::smart::document::fake::FakeDocument;
 use crate::storage::testing::TestDir;
 use crate::ui::Id;
 
@@ -40,6 +44,7 @@ struct Rig<'a> {
     dir: TestDir,
     opener: FakeOpener,
     children: FakeChildren,
+    document: FakeDocument,
     sharing: FakeSharing,
     counters: Rc<RefCell<Counters>>,
     woken: mpsc::Receiver<()>,
@@ -50,6 +55,7 @@ fn parts(
     dir: &TestDir,
     opener: &FakeOpener,
     children: &FakeChildren,
+    document: &FakeDocument,
     sharing: &FakeSharing,
     counters: &Rc<RefCell<Counters>>,
 ) -> Parts {
@@ -58,6 +64,7 @@ fn parts(
         lang: Lang::Nl,
         opener: Arc::new(opener.clone()),
         children: Arc::new(children.clone()),
+        document: Arc::new(document.clone()),
         sharing: Box::new(sharing.clone()),
         downloads: Some(sharing.receive_folder()),
         thumbnails: Box::new(|wake: Wake| {
@@ -79,9 +86,10 @@ impl<'a> Rig<'a> {
     fn on(offscreen: &'a Offscreen, dir: TestDir) -> Self {
         let (wake, woken) = mpsc::channel();
         let (opener, children) = (FakeOpener::new(), testing::tar());
+        let document = FakeDocument::new();
         let sharing = FakeSharing::new(dir.path());
         let counters = Rc::default();
-        let parts = parts(&dir, &opener, &children, &sharing, &counters);
+        let parts = parts(&dir, &opener, &children, &document, &sharing, &counters);
         let app = TrayApp::start(
             parts,
             Arc::new(move || {
@@ -96,6 +104,7 @@ impl<'a> Rig<'a> {
             dir,
             opener,
             children,
+            document,
             sharing,
             counters,
             woken,

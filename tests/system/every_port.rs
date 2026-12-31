@@ -25,6 +25,8 @@ use notch::ports::{Fakes, Ports};
 use notch::profile::Profile;
 use notch::settings::shortcut::Shortcut;
 use notch::shelf::carry::DragEnd;
+use notch::smart::document::Program;
+use notch::smart::downloads::Downloads;
 use notch::storage::DataDir;
 use notch::strings::Lang;
 use notch::system::brightness::{Percent, Refusal};
@@ -78,6 +80,8 @@ fn no_port_is_forgotten() {
             live_view: _,
             camera: _,
             front: _,
+            document: _,
+            downloads: _,
             ai_tools: _,
             // The network.
             network: _,
@@ -133,6 +137,21 @@ fn the_registry_is_a_fake() {
         assert!(fakes.classes.key(r"*\shell\Notch.Keep").is_some());
         menu.disable().unwrap();
         assert!(fakes.classes.paths().is_empty());
+    });
+}
+
+#[test]
+fn the_document_and_the_downloads_are_fakes() {
+    on_hidden_desktop(|| {
+        let (ports, fakes) = ports("files");
+        let file = Path::new(r"C:\Sample\a.docx");
+        fakes.document.put(Ok(file.to_owned()));
+        assert_eq!(ports.document.find(Program::Word), Ok(file.to_owned()));
+        assert_eq!(fakes.document.asked(), [Program::Word]);
+
+        let folder = ports.downloads.folder().unwrap();
+        assert!(folder.starts_with(env!("CARGO_TARGET_TMPDIR")));
+        assert_eq!(fakes.downloads.folder(), Some(folder));
     });
 }
 

@@ -34,6 +34,8 @@
 //! | showing the window of another app live | `live_view::port::LiveView` | `SystemLiveView` | `FakeLiveView` |
 //! | the camera, for the mirror | `calls::mirror::Camera` | `SystemCamera` | `FakeCamera` |
 //! | the window in front and what is selected in it | `smart::front::Front` | `SystemFront` | `FakeFront` |
+//! | the document that is open in Office | `smart::document::OpenDocument` | `SystemDocument` | `FakeDocument` |
+//! | the folder with the downloads | `smart::downloads::Downloads` | `SystemDownloads` | `FakeDownloads`, a folder below the test profile |
 //! | the internet | `net::Fetcher` | `WinHttpFetcher` | `net::testing::FakeFetcher` |
 //! | opening the PC to a phone | `phone::sharing::Sharing` | `SystemSharing` | `FakeSharing`, on 127.0.0.1 only |
 //! | running a helper program | `children::Children` | `SystemChildren` | `FakeChildren` |
@@ -95,6 +97,8 @@ use crate::platform::http::WinHttpFetcher;
 use crate::platform::service_window::Handle;
 use crate::profile::{Kind, Profile};
 use crate::shelf::carry::{Carry, SystemCarry};
+use crate::smart::document::{OpenDocument, SystemDocument};
+use crate::smart::downloads::{Downloads, SystemDownloads};
 use crate::smart::front::{Front, SystemFront};
 use crate::sound::{Sound, SystemSound};
 use crate::system::dimmer::{Dimmer, SystemDimmer};
@@ -124,6 +128,8 @@ pub struct Ports {
     pub live_view: Box<dyn LiveView>,
     pub camera: Box<dyn Camera>,
     pub front: Arc<dyn Front>,
+    pub document: Arc<dyn OpenDocument>,
+    pub downloads: Arc<dyn Downloads>,
     pub network: Arc<dyn Fetcher + Send + Sync>,
     pub sharing: Box<dyn Sharing>,
     pub children: Arc<dyn Children>,
@@ -167,6 +173,8 @@ impl Ports {
             live_view: Box::new(SystemLiveView::default()),
             camera: Box::new(SystemCamera),
             front: Arc::new(SystemFront),
+            document: Arc::new(SystemDocument),
+            downloads: Arc::new(SystemDownloads),
             network: Arc::new(WinHttpFetcher),
             sharing: Box::new(SystemSharing),
             children: Arc::new(SystemChildren),
@@ -200,6 +208,8 @@ impl Ports {
             live_view: Box::new(fakes.live_view.clone()),
             camera: Box::new(fakes.camera.clone()),
             front: Arc::new(fakes.front.clone()),
+            document: Arc::new(fakes.document.clone()),
+            downloads: Arc::new(fakes.downloads.clone()),
             network: Arc::new(fakes.network.clone()),
             sharing: Box::new(fakes.sharing.clone()),
             children: Arc::new(fakes.children.clone()),
@@ -234,6 +244,8 @@ pub struct Fakes {
     pub live_view: crate::live_view::port::fake::FakeLiveView,
     pub camera: crate::calls::mirror::fake::FakeCamera,
     pub front: crate::smart::front::fake::FakeFront,
+    pub document: crate::smart::document::fake::FakeDocument,
+    pub downloads: crate::smart::downloads::fake::FakeDownloads,
     pub network: crate::net::testing::FakeFetcher,
     pub sharing: crate::phone::sharing::fake::FakeSharing,
     pub children: crate::children::fake::FakeChildren,
@@ -264,6 +276,8 @@ impl Fakes {
             live_view: Default::default(),
             camera: Default::default(),
             front: Default::default(),
+            document: Default::default(),
+            downloads: crate::smart::downloads::fake::FakeDownloads::new(data),
             network: Default::default(),
             sharing: crate::phone::sharing::fake::FakeSharing::new(data),
             children: Default::default(),

@@ -10,6 +10,7 @@ use crate::platform::thumbnails::{Found, Purpose};
 use crate::qr::Matrix;
 use crate::shelf::model::{ItemId, Shelf};
 use crate::shelf::select::Mods;
+use crate::smart::document::Program;
 use crate::strings::Text;
 
 /// What the page is about right now.
@@ -133,6 +134,8 @@ pub enum TrayEffect {
     Open(PathBuf),
     /// Turn the files that wait into this.
     Convert(Target),
+    /// Make a PDF of the document that is open in this program.
+    SaveOpenDocument(Program),
     /// Stop the conversion.
     Cancel,
     /// Put the files that were made on the list.
@@ -151,6 +154,7 @@ impl fmt::Debug for TrayEffect {
             Self::Remove(ids) => write!(f, "Remove({})", ids.len()),
             Self::Open(_) => f.write_str("Open(..)"),
             Self::Convert(target) => write!(f, "Convert({target:?})"),
+            Self::SaveOpenDocument(program) => write!(f, "SaveOpenDocument({program:?})"),
             Self::Cancel => f.write_str("Cancel"),
             Self::KeepMade => f.write_str("KeepMade"),
             Self::ShareAgain => f.write_str("ShareAgain"),

@@ -5,25 +5,29 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use super::{Changed, Lend, Lends, Name, Part, Start, With};
+use super::{Ask, Changed, Lend, Lends, Name, Part, Start, With};
 use crate::app::tray::{Moment, Parts, TrayApp};
 use crate::children::Children;
 use crate::convert;
 use crate::opener::Opener;
 use crate::pages::{Models, TrayEffect, Want, Wants};
 use crate::phone::sharing::Sharing;
-use crate::platform::folders;
 use crate::platform::thumbnails::Thumbnails;
 use crate::settings::Settings;
 use crate::settings::pages::Page;
 use crate::shelf::carry::DragEnd;
 use crate::shelf::targets::Action;
 use crate::smart::counters::Counters;
+use crate::smart::document::OpenDocument;
+use crate::smart::downloads::Downloads;
 
 pub struct Tools {
     pub opener: Arc<dyn Opener>,
     pub children: Arc<dyn Children>,
     pub sharing: Box<dyn Sharing>,
+    pub document: Arc<dyn OpenDocument>,
+    /// Where files from a phone go.
+    pub downloads: Arc<dyn Downloads>,
 }
 
 pub struct Tray {
@@ -55,8 +59,9 @@ impl Tray {
             lang: start.look.lang,
             opener: tools.opener,
             children: tools.children,
+            document: tools.document,
             sharing: tools.sharing,
-            downloads: folders::downloads().ok(),
+            downloads: tools.downloads.folder(),
             thumbnails: Box::new(|wake| Thumbnails::start(move || wake())),
             abilities: convert::abilities,
             counters,
@@ -104,6 +109,9 @@ impl Part for Tray {
         let now = moment(with);
         let fresh = self.app.as_mut().is_some_and(|app| app.take_in(now));
         with.redraw_if(fresh);
+        if self.app.as_mut().is_some_and(TrayApp::take_call_for_page) {
+            with.ask(Ask::Open(Some(Page::Tray)));
+        }
     }
 
     fn follow(&mut self, with: &mut With<'_>) {

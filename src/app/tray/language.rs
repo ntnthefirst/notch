@@ -27,7 +27,7 @@ impl TrayApp {
             }
         });
         if started.is_err() {
-            self.problem = Some(Text::FileOpenFailed.get(self.lang).to_owned());
+            self.not_opened(Text::FileOpenFailed.get(self.lang).to_owned());
         }
     }
 }

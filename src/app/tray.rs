@@ -21,6 +21,7 @@
 
 mod album;
 mod conversion;
+mod document;
 mod keeping;
 mod language;
 mod phone;
@@ -36,7 +37,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use crate::children::Children;
-use crate::convert::plan::{Abilities, Target};
+use crate::convert::plan::Abilities;
 use crate::opener::{NotOpened, Opener};
 use crate::pages::drops::Carried;
 use crate::pages::tray::model::View;
@@ -47,7 +48,8 @@ use crate::shelf::carry::{Carry, DragEnd, Held};
 use crate::shelf::model::Shelf;
 use crate::shelf::targets::Action;
 use crate::shelf::{disk, store};
-use crate::smart::counters::{Counters, Usage, Used};
+use crate::smart::counters::Counters;
+use crate::smart::document::{NoDocument, OpenDocument};
 use crate::storage::{DataDir, Note};
 use crate::strings::{Lang, Text};
 use album::Album;
@@ -69,8 +71,10 @@ pub struct Parts {
     pub lang: Lang,
     pub opener: Arc<dyn Opener>,
     pub children: Arc<dyn Children>,
+    /// What is open in Office, for a PDF of it.
+    pub document: Arc<dyn OpenDocument>,
     pub sharing: Box<dyn Sharing>,
-    /// Where files from a phone go: `platform::folders::downloads`.
+    /// Where files from a phone go.
     pub downloads: Option<PathBuf>,
     /// `Thumbnails::start`.
     pub thumbnails: MakeThumbnails,
@@ -98,6 +102,8 @@ enum News {
     NotSaved,
     NotOpened(NotOpened),
     Choices(Choices),
+    /// The file that is open in Office, for the wait with this number.
+    Document(u64, Result<PathBuf, NoDocument>),
     Offers(Offers),
     /// From the session with this number.
     Phone(u64, Event),
@@ -108,6 +114,7 @@ pub struct TrayApp {
     lang: Lang,
     opener: Arc<dyn Opener>,
     children: Arc<dyn Children>,
+    document: Arc<dyn OpenDocument>,
     abilities: fn() -> Abilities,
     counters: Rc<RefCell<Counters>>,
     view: View,
@@ -117,6 +124,7 @@ pub struct TrayApp {
     /// alone: the next start may be able to.
     is_unread: bool,
     problem: Option<String>,
+    calls_for_page: bool,
     converting: Converting,
     phone: Phone,
     album: Album,
@@ -137,12 +145,14 @@ impl TrayApp {
             lang: parts.lang,
             opener: parts.opener,
             children: parts.children,
+            document: parts.document,
             abilities: parts.abilities,
             counters: parts.counters,
             view: View::Shelf,
             shelf: None,
             is_unread: false,
             problem: None,
+            calls_for_page: false,
             converting: Converting::new(),
             phone: Phone::new(parts.sharing, parts.downloads, parts.lang),
             album: Album::new(parts.thumbnails, post.wake()),
@@ -251,6 +261,7 @@ impl TrayApp {
             }
             TrayEffect::Open(path) => self.open(path),
             TrayEffect::Convert(target) => self.convert(target, now),
+            TrayEffect::SaveOpenDocument(program) => self.save_open_document(program),
             TrayEffect::Cancel => self.converting.cancel(),
             TrayEffect::KeepMade => {
                 self.keep(self.converting.made().to_vec());
@@ -280,8 +291,7 @@ impl TrayApp {
             Action::Convert(_) if self.converting.is_running() => {
                 // One at a time. The user sees which one, and that the
                 // other files have to wait.
-                self.view = View::Convert;
-                self.problem = Some(Text::ConvertStillBusy.get(self.lang).to_owned());
+                self.still_busy();
                 true
             }
             Action::Convert(files) => {
@@ -336,8 +346,15 @@ impl TrayApp {
             News::NotSaved => {
                 self.problem = Some(store::save_failed_sentence(self.lang).to_owned());
             }
-            News::NotOpened(failure) => self.problem = Some(failure.sentence(self.lang)),
-            News::Choices(choices) => return self.converting.choices(choices),
+            News::NotOpened(failure) => self.not_opened(failure.sentence(self.lang)),
+            News::Choices(choices) => {
+                let expected = self.converting.choices(choices);
+                if let Some(target) = self.converting.take_wanted() {
+                    self.convert(target, now);
+                }
+                return expected;
+            }
+            News::Document(ticket, found) => return self.document(ticket, found),
             News::Offers(offers) => {
                 let had_folders = offers.had_folders;
                 if !self.phone.offers(offers) {
@@ -353,22 +370,6 @@ impl TrayApp {
             News::Phone(session, event) => return self.phone.event(session, event, &self.worker),
         }
         true
-    }
-
-    fn convert(&mut self, target: Target, now: Moment) {
-        let started = self
-            .converting
-            .start(target, self.lang, &self.children, &self.post);
-        if started {
-            let mut counters = self.counters.borrow_mut();
-            counters.record(Usage::Format, FILES_COME_FROM, target.key(), now.unix_ms);
-        }
-    }
-
-    /// The formats the user picked before, most used first.
-    fn formats_used(&self) -> Vec<Used> {
-        let apps = self.counters.borrow().summary().into_iter();
-        apps.flat_map(|app| app.formats).collect()
     }
 }
 

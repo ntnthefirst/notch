@@ -26,7 +26,7 @@ struct Real {
     calls: &'static [&'static str],
 }
 
-const REAL: [Real; 22] = [
+const REAL: [Real; 24] = [
     Real {
         name: concat!("Shell", "Tray"),
         file: "tray/system.rs",
@@ -152,6 +152,21 @@ const REAL: [Real; 22] = [
         passed_on_by: "smart/front/mod.rs",
         platform: "platform/foreground",
         calls: &["current", "selected_files"],
+    },
+    Real {
+        name: concat!("System", "Document"),
+        file: "smart/document/system.rs",
+        passed_on_by: "smart/document/mod.rs",
+        platform: "platform/office",
+        calls: &["document_in_front"],
+    },
+    Real {
+        name: concat!("System", "Downloads"),
+        file: "smart/downloads/system.rs",
+        passed_on_by: "smart/downloads/mod.rs",
+        // Asking where the folder is reads nothing in it.
+        platform: "platform/folders",
+        calls: &[],
     },
     Real {
         name: concat!("WinHttp", "Fetcher"),

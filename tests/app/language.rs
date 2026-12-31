@@ -77,6 +77,8 @@ impl App {
     }
 
     fn choose_language(&self, choice: u64) {
+        // The panel came to say that the file did not open.
+        self.put_away();
         let window = self.open_settings();
         self.click_in(&window, SIDE.item(GENERAL));
         self.click_in(&window, Id::new("settings.language").item(choice));

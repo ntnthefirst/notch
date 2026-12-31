@@ -46,6 +46,8 @@ pub(super) struct Converting {
     step: Step,
     /// Counts the looks, so that the answer to an old one is recognised.
     looks: u64,
+    /// What to make of the files at once, when they can become that.
+    wanted: Option<Target>,
     unseen: Option<Unseen>,
 }
 
@@ -57,6 +59,7 @@ impl Converting {
             note: None,
             step: Step::Choosing,
             looks: 0,
+            wanted: None,
             unseen: None,
         }
     }
@@ -89,6 +92,43 @@ impl Converting {
         }
     }
 
+    /// The files are still being looked up. Returns the number of the
+    /// wait.
+    pub(super) fn wait_for_files(&mut self) -> u64 {
+        self.clear();
+        self.step = Step::Looking;
+        self.looks
+    }
+
+    /// Whether that wait is still going on.
+    pub(super) const fn waits_for(&self, ticket: u64) -> bool {
+        ticket == self.looks && matches!(self.step, Step::Looking)
+    }
+
+    /// Back to no files at all.
+    pub(super) fn clear(&mut self) {
+        self.looks += 1;
+        self.inputs.clear();
+        self.targets.clear();
+        self.note = None;
+        self.wanted = None;
+        self.unseen = None;
+        self.step = Step::Choosing;
+    }
+
+    /// Goes on with `target` as soon as the choices are there.
+    pub(super) fn want(&mut self, target: Target) {
+        self.wanted = Some(target);
+    }
+
+    /// What to start with now that there is a choice. Without that target
+    /// among them the choice is the user's.
+    pub(super) fn take_wanted(&mut self) -> Option<Target> {
+        let chooses = matches!(self.step, Step::Choosing);
+        let wanted = self.wanted.take_if(|_| chooses)?;
+        self.targets.contains(&wanted).then_some(wanted)
+    }
+
     /// New files to convert: finds out what they are and what they can
     /// become. `used` are the formats the user picked before.
     pub(super) fn look(
@@ -99,11 +139,8 @@ impl Converting {
         worker: &Worker,
         post: &Post,
     ) {
-        self.looks += 1;
+        self.clear();
         self.inputs = inputs;
-        self.targets.clear();
-        self.note = None;
-        self.unseen = None;
         self.step = Step::Looking;
         let (ticket, files, post) = (self.looks, self.inputs.clone(), post.clone());
         worker.run(move || {
