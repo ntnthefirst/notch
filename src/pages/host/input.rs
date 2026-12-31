@@ -258,7 +258,7 @@ impl Host {
 
     /// Takes what the kit made of an event to the tab or the page whose
     /// element it is about.
-    fn dispatch(&mut self, action: Action, cx: &Context<'_>, effects: &mut Vec<Effect>) {
+    pub(super) fn dispatch(&mut self, action: Action, cx: &Context<'_>, effects: &mut Vec<Effect>) {
         let id = match action {
             Action::Activate(id) | Action::Adjust { id, .. } | Action::Point { id, .. } => id,
             Action::None | Action::Unused => return,

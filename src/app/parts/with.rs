@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::Name;
+use crate::accessibility::Request;
 use crate::ai::hub::Hub;
 use crate::app::look::Look;
 use crate::app::media::Seat;
@@ -134,6 +135,8 @@ pub enum Ask {
     Saving(bool),
     /// Have a screen reader say this.
     Announce(String),
+    /// Do what a screen reader asked for.
+    Reader(Request),
 }
 
 /// What a part has at hand while it is called.

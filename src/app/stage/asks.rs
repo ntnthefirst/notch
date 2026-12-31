@@ -88,6 +88,15 @@ impl Stage {
                 self.alter(|inner| inner.saving = on);
                 self.tell_parts(Changed::Saving);
             }
+            Ask::Reader(request) => {
+                self.visit(|set, with| {
+                    let effects = with.lend(set, |host, cx| host.request(request, cx));
+                    with.redraw();
+                    for effect in effects {
+                        set.carry_out(effect, with);
+                    }
+                });
+            }
             Ask::Announce(words) => {
                 self.visit(|set, with| set.accessibility.announce(&words, with));
             }
