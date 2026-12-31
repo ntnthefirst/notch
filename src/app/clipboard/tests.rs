@@ -134,8 +134,10 @@ impl Rig<'_> {
         let mut close = false;
         for effect in effects {
             match effect {
-                Effect::Clipboard(effect) => close |= self.app.carry_out(effect),
-                Effect::CopyText(text) => self.app.copy_text(&text),
+                Effect::Clipboard(effect) => close |= self.app.carry_out(effect) == After::Paste,
+                Effect::CopyText(text) => {
+                    self.app.copy_text(&text);
+                }
                 other => panic!("{other:?}"),
             }
         }

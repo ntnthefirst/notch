@@ -24,7 +24,7 @@ const PLAY: Id = Id::new("media").child("play");
 
 /// Whether the user has a screen reader on. It would hear of the panel of
 /// a test as well, and start to speak.
-fn a_screen_reader_runs() -> bool {
+pub fn a_screen_reader_runs() -> bool {
     let mut runs = BOOL(0);
     // SAFETY: this question writes one BOOL, to a place that is valid for
     // it, and changes nothing.

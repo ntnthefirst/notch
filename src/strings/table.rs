@@ -187,6 +187,8 @@ texts! {
     ClipDelete => "Verwijderen", "Delete";
     ClipDeleteHint => "Verwijderen (Delete)", "Delete (Delete)";
     ClipList => "Gekopieerd", "Copied";
+    /// Said by a screen reader after a copy that worked.
+    ClipCopied => "Gekopieerd", "Copied";
     /// The page before the app has the history.
     ClipLoading => "Klembord laden", "Loading clipboard";
     ClipEmpty => "Nog niets gekopieerd", "Nothing copied yet";

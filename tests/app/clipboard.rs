@@ -15,6 +15,7 @@ use notch::reveal::State;
 use notch::settings::pages::Page;
 use notch::shelf::carry::DragEnd;
 
+use crate::accessibility::a_screen_reader_runs;
 use crate::support::{App, SETTLE_MS, on_a_hidden_desktop};
 
 const EDITOR: PasteTarget = PasteTarget(20);
@@ -164,6 +165,46 @@ fn text_is_copied_pasted_into_a_field_and_dragged_out() {
             .ask(Ask::CarryText(Copied::from("regel".to_owned())));
         assert_eq!(app.fakes().carry.said(), ["regel"]);
         assert!(app.clip_problem().is_some());
+    });
+}
+
+#[test]
+fn a_copy_that_worked_is_announced_without_what_was_copied() {
+    on_a_hidden_desktop(|| {
+        // A screen reader would read this out to whoever uses the PC.
+        if a_screen_reader_runs() {
+            println!("skipped: a screen reader is on");
+            return;
+        }
+        let app = with_a_line("clip-announced");
+        let copy = || {
+            let text = Copied::from("geheim".to_owned());
+            app.stage().ask(Ask::Do(Effect::CopyText(text)));
+        };
+        copy();
+        assert_eq!(app.stage().take_announced(), ["Gekopieerd"]);
+
+        // Pasting is not copying: what arrives in the editor says enough.
+        app.click_first();
+        app.pass(10);
+        app.put_away();
+        app.paste_moment();
+        assert_eq!(app.pasted(), [Event::Pasted(EDITOR)]);
+        assert!(app.stage().take_announced().is_empty());
+
+        // With nowhere to paste, the item is only copied.
+        app.fakes().clipboard.set_focused(None);
+        app.open(Page::Clipboard);
+        app.pass(SETTLE_MS);
+        app.click_first();
+        assert_eq!(app.stage().take_announced(), ["Gekopieerd"]);
+
+        // Another program holds the clipboard: the page says so itself.
+        app.fakes().clipboard.hold_busy(u32::MAX);
+        copy();
+        app.click_first();
+        assert!(app.clip_problem().is_some());
+        assert!(app.stage().take_announced().is_empty());
     });
 }
 

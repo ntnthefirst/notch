@@ -2454,8 +2454,7 @@ The lists, fields and sliders for these checks are on the pages `Klembord`
 (a list), `Agenda` (a text field) and `Media` (the volume slider). What a
 screen reader is given and what comes back from it is tested in the
 background, with a client of UI Automation on a hidden desktop. What
-Narrator makes of it is only known here. No page announces anything by
-itself yet, so there is no check for an announcement.
+Narrator makes of it is only known here.
 
 The keys are those of the standard layout. "Narrator" stands for the
 Caps Lock or the Insert key. Words in quotes come from Notch and have to be
@@ -2502,6 +2501,20 @@ show its own start window the first time.
     as 2 of 6. The open one is said to be selected, and only that one.
   - Step 3: that page opens and Narrator says that it is selected.
   - Step 4: nothing changes.
+
+### Narrator says that something was copied
+
+- Status: unverified
+- Needs: an answer to copy, such as the one the clipboard page offers for a
+  sum: copy `12*12` in Notepad first.
+- Appears: Narrator and the panel.
+- Steps:
+  1. Open the panel on `Klembord` and go to `Uitkomst kopiëren` with
+     Narrator+Right.
+  2. Press Narrator+Enter.
+- Pass:
+  - Step 2: Narrator says "Gekopieerd", once, and does not read out what
+    was copied because of it.
 
 ### Narrator reads a list
 

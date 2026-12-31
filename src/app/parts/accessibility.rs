@@ -19,6 +19,10 @@ pub struct Accessibility {
     panel: WindowId,
     wake: Wake,
     host: Option<Host>,
+    /// What was to be said, for a test: without a screen reader nothing
+    /// else shows it.
+    #[cfg(feature = "dev")]
+    pub(crate) said: Vec<String>,
 }
 
 impl Accessibility {
@@ -27,6 +31,8 @@ impl Accessibility {
             panel: start.panel,
             wake: start.wake(super::Name::Accessibility),
             host: None,
+            #[cfg(feature = "dev")]
+            said: Vec::new(),
         }
     }
 
@@ -53,6 +59,8 @@ impl Accessibility {
 
     /// Has a screen reader say this.
     pub fn announce(&mut self, words: &str, _: &mut With<'_>) {
+        #[cfg(feature = "dev")]
+        self.said.push(words.to_owned());
         if let Some(host) = self.attach(self.panel) {
             host.announce(words);
         }

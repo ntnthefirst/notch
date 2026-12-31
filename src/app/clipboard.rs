@@ -15,8 +15,8 @@
 //! - After every frame and all input it passes the wants of the host to
 //!   [`ClipboardApp::set_wants`]; a panel that hides passes `Wants::NONE`.
 //! - `Effect::Clipboard` goes to [`ClipboardApp::carry_out`]. When that
-//!   returns true the loop closes the panel, gives the keyboard back, and
-//!   once the key or button that asked is up calls
+//!   returns [`After::Paste`] the loop closes the panel, gives the keyboard
+//!   back, and once the key or button that asked is up calls
 //!   [`ClipboardApp::paste_now`]. When that returns false it opens the
 //!   panel on the clipboard again, which says why.
 //! - `Effect::CopyText`, from any page, goes to
@@ -76,6 +76,16 @@ pub struct ClipboardApp {
     /// The window the user came from.
     target: Option<PasteTarget>,
     pending: Option<Pending>,
+}
+
+/// What is left for the rest of the app after a wish of the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum After {
+    Nothing,
+    /// The item is on the clipboard now, and nothing is going to paste it.
+    Copied,
+    /// The panel has to close so that [`ClipboardApp::paste_now`] can paste.
+    Paste,
 }
 
 /// The history, lent for one frame or one input.
@@ -164,20 +174,23 @@ impl ClipboardApp {
         }
     }
 
-    /// Does what the page asked. Returns true when the panel has to close
-    /// so that [`ClipboardApp::paste_now`] can paste.
-    pub fn carry_out(&mut self, effect: ClipEffect) -> bool {
+    /// Does what the page asked.
+    pub fn carry_out(&mut self, effect: ClipEffect) -> After {
         self.problem = None;
         match effect {
             ClipEffect::Paste { id, plain } => {
                 let mode = PasteMode::from_shift(plain);
                 if self.target.is_some() {
                     self.pending = Some(Pending { id, mode });
-                    return true;
+                    return After::Paste;
                 }
                 // With nowhere to paste, the item is still wanted.
                 let copied = self.history.copy(id, mode);
+                let done = copied.is_ok();
                 self.report(copied.and(Err(PasteError::NotPasted)));
+                if done {
+                    return After::Copied;
+                }
             }
             ClipEffect::Pin { id, pinned } => self.change(|watch| {
                 watch.set_pinned(id, pinned);
@@ -195,7 +208,7 @@ impl ClipboardApp {
                 self.listen();
             }
         }
-        false
+        After::Nothing
     }
 
     fn change(&mut self, change: impl FnOnce(&mut Watch)) {
@@ -223,10 +236,12 @@ impl ClipboardApp {
     }
 
     /// Puts a text on the clipboard: an answer to a sum, or what another
-    /// page offers to copy.
-    pub fn copy_text(&mut self, text: &Copied) {
+    /// page offers to copy. Returns whether it got there.
+    pub fn copy_text(&mut self, text: &Copied) -> bool {
         let written = self.history.write_text(text.as_str());
+        let done = written.is_ok();
         self.report(written);
+        done
     }
 
     /// The text on the clipboard, for a field of the panel. What is marked

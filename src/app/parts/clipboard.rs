@@ -7,12 +7,13 @@
 //! has the keyboard again, and sends the keys a moment later.
 
 use super::{Ask, Changed, Lend, Lends, Name, Part, Start, With};
-use crate::app::clipboard::{ClipboardApp, Lent, Parts};
+use crate::app::clipboard::{After, ClipboardApp, Lent, Parts};
 use crate::clipboard::port::Port;
 use crate::pages::effect::Copied;
 use crate::pages::{ClipEffect, Models, Typing};
 use crate::settings::pages::Page;
 use crate::shelf::carry::DragEnd;
+use crate::strings::Text;
 use crate::theme::clipboard::PASTE_AFTER_MS;
 
 pub struct Tools {
@@ -47,9 +48,13 @@ impl Clipboard {
         let Some(app) = &mut self.app else {
             return;
         };
-        if app.carry_out(effect) {
-            with.ask(Ask::Close);
-            self.paste_at = Some(with.now.ms.saturating_add(PASTE_AFTER_MS));
+        match app.carry_out(effect) {
+            After::Paste => {
+                with.ask(Ask::Close);
+                self.paste_at = Some(with.now.ms.saturating_add(PASTE_AFTER_MS));
+            }
+            After::Copied => say_copied(with),
+            After::Nothing => {}
         }
         with.redraw();
     }
@@ -57,7 +62,9 @@ impl Clipboard {
     /// Puts a text of any page on the clipboard.
     pub fn copy_text(&mut self, text: &Copied, with: &mut With<'_>) {
         if let Some(app) = &mut self.app {
-            app.copy_text(text);
+            if app.copy_text(text) {
+                say_copied(with);
+            }
             with.redraw();
         }
     }
@@ -81,6 +88,13 @@ impl Clipboard {
             with.redraw();
         }
     }
+}
+
+/// Tells a screen reader that a copy worked, never what was copied. A
+/// failure needs no words of its own: the page shows it.
+fn say_copied(with: &mut With<'_>) {
+    let words = Text::ClipCopied.get(with.lang());
+    with.ask(Ask::Announce(words.to_owned()));
 }
 
 impl Part for Clipboard {

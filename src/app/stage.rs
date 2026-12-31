@@ -323,6 +323,13 @@ impl Stage {
         self.hold(|set, with| with.lend(set, |host, cx| look(host, cx)))
     }
 
+    /// What a screen reader was to be told since the last look.
+    #[cfg(feature = "dev")]
+    pub fn take_announced(&self) -> Vec<String> {
+        let taken = self.hold(|set, _| std::mem::take(&mut set.accessibility.said));
+        taken.unwrap_or_default()
+    }
+
     /// Has something done as if a part had asked for it.
     #[cfg(feature = "dev")]
     pub fn ask(&self, ask: Ask) {
