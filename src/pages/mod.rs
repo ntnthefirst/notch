@@ -25,6 +25,7 @@ pub mod input;
 pub mod layout;
 pub mod media;
 pub mod notes;
+pub mod notice;
 pub mod notifications;
 pub mod page;
 #[cfg(feature = "dev")]
@@ -44,6 +45,7 @@ pub use effect::{Copied, Effect, How, Link, Reply};
 pub use host::{Between, Host};
 pub use input::{Input, Loose, Wheel};
 pub use notes::{NotesEffect, NotesModel};
+pub use notice::{ForApp, Notice, SmartEffect};
 pub use page::{Drag, Page, PageId, Want, Wants, icon, title};
 pub use shared::{ARTWORK, Place, SharedId};
 pub use tray::{TrayEffect, TrayModel};
