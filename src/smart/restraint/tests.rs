@@ -124,6 +124,10 @@ fn nothing_appears_during_focus_full_screen_or_screen_sharing() {
     for (situation, refusal) in cases {
         assert_eq!(situation.refusal(), Some(refusal));
         for kind in OfferKind::ALL {
+            // The one exception has a test of its own below.
+            if (kind, refusal) == (OfferKind::Nudge, Refusal::Focus) {
+                continue;
+            }
             let mut restraint = Restraint::default();
             assert_eq!(
                 restraint.request(kind, "app.exe", situation, 0),
@@ -347,4 +351,47 @@ fn every_kind_of_offer_has_its_own_stable_name() {
         assert!(OfferKind::ALL.contains(&OfferKind::Context(offer)));
     }
     assert_eq!(OfferKind::from_id("hologram"), None);
+}
+
+#[test]
+fn only_the_nudge_may_show_during_a_focus_session() {
+    let focus = Situation {
+        focus_running: true,
+        ..CALM
+    };
+    for kind in OfferKind::ALL {
+        let mut restraint = Restraint::default();
+        let answer = restraint.request(kind, "discord.exe", focus, 0);
+        if kind == OfferKind::Nudge {
+            assert_eq!(answer, Ok(()));
+            assert!(restraint.update(focus, SECOND_MS).is_some());
+        } else {
+            assert_eq!(answer, Err(Refusal::Focus), "{kind:?}");
+        }
+    }
+    // The session does not ask for it over a film or on a shared screen.
+    for (situation, refusal) in [
+        (
+            Situation {
+                full_screen: true,
+                ..focus
+            },
+            Refusal::FullScreen,
+        ),
+        (
+            Situation {
+                screen_sharing: true,
+                ..focus
+            },
+            Refusal::ScreenSharing,
+        ),
+    ] {
+        let mut restraint = Restraint::default();
+        let nudge = |restraint: &mut Restraint, situation| {
+            restraint.request(OfferKind::Nudge, "discord.exe", situation, 0)
+        };
+        assert_eq!(nudge(&mut restraint, situation), Err(refusal));
+        assert_eq!(nudge(&mut restraint, focus), Ok(()));
+        assert_eq!(restraint.update(situation, 1), None);
+    }
 }

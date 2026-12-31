@@ -1,7 +1,8 @@
 //! Restraint: when the notch may show something nobody asked for.
 //!
 //! - One unrequested appearance at a time.
-//! - None during focus, full screen or screen sharing.
+//! - None during focus, full screen or screen sharing. The nudge back to
+//!   a focus session is the one exception: the session asked for it.
 //! - Every appearance is brief and leaves by itself.
 //! - An offer that was dismissed three times in a row, for one app, is no
 //!   longer made until the user resets that. Using an offer clears its
@@ -34,16 +35,22 @@ pub enum OfferKind {
     Context(Offer),
     /// A download that just finished: open it, keep it or convert it.
     Download,
+    /// An AI tool asks something and waits.
+    Question,
+    /// A distracting app stays in front during a focus session.
+    Nudge,
 }
 
 impl OfferKind {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Context(Offer::SmallScreen),
         Self::Context(Offer::Convert),
         Self::Context(Offer::SaveAsPdf),
         Self::Context(Offer::MuteMicrophone),
         Self::Context(Offer::Mirror),
         Self::Download,
+        Self::Question,
+        Self::Nudge,
     ];
 
     /// The name of this kind in exports. Never change one: stored
@@ -56,6 +63,8 @@ impl OfferKind {
             Self::Context(Offer::MuteMicrophone) => "mute",
             Self::Context(Offer::Mirror) => "mirror",
             Self::Download => "download",
+            Self::Question => "question",
+            Self::Nudge => "nudge",
         }
     }
 
@@ -68,15 +77,18 @@ impl OfferKind {
         match self {
             Self::Context(_) => tuning::CONTEXT_OFFER_MS,
             Self::Download => tuning::DOWNLOAD_OFFER_MS,
+            Self::Question => tuning::QUESTION_NOTICE_MS,
+            Self::Nudge => tuning::NUDGE_NOTICE_MS,
         }
     }
 
     /// How long after leaving the same offer for the same app stays away.
-    /// Every download is news, so those are never spaced out.
+    /// Every download and every question is news, so those are never spaced
+    /// out, and a focus session spaces its nudges itself.
     const fn repeat_gap_ms(self) -> u64 {
         match self {
             Self::Context(_) => tuning::OFFER_REPEAT_GAP_MS,
-            Self::Download => 0,
+            Self::Download | Self::Question | Self::Nudge => 0,
         }
     }
 }
@@ -136,6 +148,17 @@ impl Situation {
         } else {
             None
         }
+    }
+
+    /// The same for one kind of appearance. The user started the focus
+    /// session, and the nudge is a part of it.
+    pub const fn refusal_of(self, kind: OfferKind) -> Option<Refusal> {
+        let focus_running = self.focus_running && !matches!(kind, OfferKind::Nudge);
+        Self {
+            focus_running,
+            ..self
+        }
+        .refusal()
     }
 }
 
@@ -199,7 +222,7 @@ impl Restraint {
         now_ms: u64,
     ) -> Result<(), Refusal> {
         self.update(situation, now_ms);
-        if let Some(refusal) = situation.refusal() {
+        if let Some(refusal) = situation.refusal_of(kind) {
             return Err(refusal);
         }
         let key = (kind, app::key(process).unwrap_or_default());
@@ -232,7 +255,7 @@ impl Restraint {
     /// situation changes and at [`Appearance::expires_at_ms`].
     pub fn update(&mut self, situation: Situation, now_ms: u64) -> Option<&Appearance> {
         let over = self.showing.as_ref().is_some_and(|showing| {
-            situation.refusal().is_some() || now_ms >= showing.expires_at_ms
+            situation.refusal_of(showing.kind).is_some() || now_ms >= showing.expires_at_ms
         });
         if over {
             self.leave(now_ms);

@@ -4,11 +4,12 @@
 use super::{Content, Moment, State};
 use crate::convert::format::ImageFormat;
 use crate::convert::plan::Target;
+use crate::focus::Nudge;
 use crate::smart::context::Offer;
 use crate::smart::counters::{Counters, Usage};
 use crate::smart::rank::{Music, Shown, Signals, rank};
 use crate::smart::restraint::{Appearance, Dismissals, OfferKind, Restraint, Situation};
-use crate::strings::Lang;
+use crate::strings::{Lang, Text};
 
 /// The layer only weighs what the other pages know: it does not load
 /// and it does not fail.
@@ -78,6 +79,8 @@ impl Sample {
         let text = match self.offer.as_ref()?.kind {
             OfferKind::Context(offer) => offer.label(),
             OfferKind::Download => Offer::Convert.label(),
+            OfferKind::Question => Text::AiQuestion,
+            OfferKind::Nudge => Nudge::TEXT,
         };
         Some(text.get(self.lang))
     }
