@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use notch::app::parts::settings::shown;
 use notch::clipboard::port::fake::{Clip, Event};
+use notch::dev::usage::Usage;
 use notch::platform::app_window;
 use notch::platform::message::{Button, Message, PointerEvent};
 use notch::platform::px::PxPoint;
@@ -18,7 +19,7 @@ use notch::storage::DataDir;
 use notch::ui::Id;
 use windows::Win32::UI::Input::KeyboardAndMouse::{SetKeyboardState, VK_CONTROL};
 
-use crate::support::{App, on_a_hidden_desktop};
+use crate::support::{App, alone_on_a_hidden_desktop, on_a_hidden_desktop};
 
 const SIDE: Id = Id::new("settings.side");
 const GENERAL: u64 = 0;
@@ -191,5 +192,34 @@ fn what_was_learned_is_cleared_and_a_link_can_be_pasted() {
             window.centre(edit).is_some()
         });
         assert!(added);
+    });
+}
+
+/// Whether fifty openings of the window give back what they took.
+fn one_round(app: &App) -> bool {
+    let before = Usage::now().unwrap();
+    for _ in 0..50 {
+        let window = app.open_settings();
+        let id = window.id();
+        drop(window);
+        close(app, id);
+        assert!(shown().is_none());
+    }
+    let after = Usage::now().unwrap();
+    println!("window: {before:?} -> {after:?}");
+    after.user_objects <= before.user_objects
+        && after.gdi_objects <= before.gdi_objects
+        && after.handles <= before.handles
+}
+
+#[test]
+fn the_window_gives_back_what_it_takes() {
+    // The counts are of the whole process: no other test may be at work.
+    alone_on_a_hidden_desktop(|| {
+        let app = App::with_pages("settings-rounds");
+        one_round(&app);
+        // Windows adds a thread of its own now and then, so one round of
+        // a few without growth tells it apart from a leak.
+        assert!((0..4).any(|_| one_round(&app)));
     });
 }
