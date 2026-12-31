@@ -28,6 +28,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use crate::appicons::{AppIcons, AppIdentity, Tile};
+use crate::focus::HeldNotification;
 use crate::notifications::inbox::Inbox;
 use crate::notifications::{
     Access, Arrival, Center, Demand, Focus, ListenError, OpenError, Update, Watcher,
@@ -59,6 +60,10 @@ pub struct NotificationsApp {
     unopened: Option<OpenError>,
     tiles: Vec<(String, Tile)>,
     focus: Focus,
+    demand: Demand,
+    /// The next list is what arrived while nothing looked, before the
+    /// session that now holds: none of it is held back.
+    settling: bool,
     watcher: Option<Watcher>,
     news: (Sender<News>, Receiver<News>),
     wake: Wake,
@@ -75,6 +80,8 @@ impl NotificationsApp {
             unopened: None,
             tiles: Vec::new(),
             focus: Focus::Off,
+            demand: Demand::Off,
+            settling: false,
             watcher: None,
             news: mpsc::channel(),
             wake,
@@ -107,6 +114,7 @@ impl NotificationsApp {
     /// Says how closely the notifications are followed. Never asks the
     /// user for anything.
     pub fn set_demand(&mut self, inbox: &dyn Inbox, demand: Demand) {
+        self.demand = demand;
         if let Some(watcher) = &self.watcher {
             watcher.set_demand(demand);
         } else if demand != Demand::Off {
@@ -134,7 +142,9 @@ impl NotificationsApp {
                 News::Read(Update::Notifications(list)) => {
                     self.listed = true;
                     self.unread = None;
-                    arrivals.extend(self.center.sync(list, self.focus));
+                    let settling = std::mem::take(&mut self.settling);
+                    let focus = if settling { Focus::Off } else { self.focus };
+                    arrivals.extend(self.center.sync(list, focus));
                 }
                 News::Read(Update::Failed(error)) => self.unread = Some(error),
                 News::Answered(access) => {
@@ -222,10 +232,25 @@ impl NotificationsApp {
 
     /// Holds what arrives while a focus session runs.
     pub fn set_focus(&mut self, focus: Focus) {
-        self.focus = focus;
         if focus == Focus::Off {
-            self.center.release(&[]);
+            self.release(&[]);
+        } else {
+            self.settling |= self.focus == Focus::Off && self.demand == Demand::Off;
+            self.focus = focus;
         }
+    }
+
+    /// Ends the holding, with what the session hands back in the order the
+    /// notifications arrived.
+    pub fn release(&mut self, handed_back: &[HeldNotification]) {
+        self.focus = Focus::Off;
+        self.settling = false;
+        self.center.release(handed_back);
+    }
+
+    /// Whether the notifications are being followed, or could not be.
+    pub fn is_started(&self) -> bool {
+        self.watcher.is_some() || self.unread.is_some()
     }
 
     /// Looks up the tiles of the apps that are listed.

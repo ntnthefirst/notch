@@ -1,6 +1,6 @@
 //! What a few parts need of each other. Called after every part has
-//! followed what happened, so what they read here is up to date. Nothing
-//! is exchanged yet: none of these parts is connected.
+//! followed what happened, so what they read here is up to date. The window
+//! with the settings is not connected yet.
 //!
 //! Anything that is not between these parts goes through
 //! [`Ask`](super::Ask) instead.
@@ -15,13 +15,20 @@ use super::settings::Settings;
 use super::smart::Smart;
 
 /// A focus session holds notifications back and lets them go at its end,
-/// and wants to know which app is in front during a call.
+/// and wants to know which app is in front during a call, which it reads for itself.
 pub fn calls_and_focus(
     _calls: &mut Calls,
-    _notifications: &mut Notifications,
-    _focus: &mut Focus,
-    _with: &mut With<'_>,
+    notifications: &mut Notifications,
+    focus: &mut Focus,
+    with: &mut With<'_>,
 ) {
+    for (app, id) in notifications.take_held() {
+        focus.hold(&app, id);
+    }
+    let released = focus.take_released();
+    let holding = focus.holds() && with.settings.focus.hold_notifications;
+    notifications.hold_back(holding, &released, with);
+    notifications.attend(with);
 }
 
 /// The window with the settings shows how the AI tools are linked, which

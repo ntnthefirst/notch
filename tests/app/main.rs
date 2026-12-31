@@ -17,6 +17,7 @@ mod focus;
 mod glass;
 mod leaving;
 mod notes;
+mod notifications;
 mod pages;
 mod parts;
 mod reminders;
