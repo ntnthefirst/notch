@@ -98,3 +98,7 @@ pub const BUSY_RETRIES: u32 = 4;
 /// other program to be done, short enough that the copy is there before
 /// the user opens the history.
 pub const BUSY_RETRY_MS: u32 = 150;
+
+/// How long after the panel closed the keys of a paste are sent, so that
+/// the key that asked is up again.
+pub const PASTE_AFTER_MS: u64 = 150;

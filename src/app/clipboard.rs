@@ -22,7 +22,9 @@
 //! - `Effect::CopyText`, from any page, goes to
 //!   [`ClipboardApp::copy_text`].
 //! - For `Effect::CarryText` it borrows nothing and calls
-//!   `Carry::carry_text` with the port, as for `Effect::Carry`.
+//!   `Carry::carry_text` with the port, as for `Effect::Carry`, and passes
+//!   the end of the drag to [`ClipboardApp::dragged_out`].
+//! - `Effect::PasteText` types what [`ClipboardApp::text_to_paste`] gives.
 
 mod pictures;
 #[cfg(test)]
@@ -44,6 +46,7 @@ use crate::pages::effect::Copied;
 use crate::pages::{ClipEffect, ClipModel, Want, Wants};
 use crate::platform::service_window::ServiceWindow;
 use crate::platform::thumbnails::Found;
+use crate::shelf::carry::DragEnd;
 use crate::strings::{Lang, Text};
 use pictures::Pictures;
 
@@ -219,6 +222,23 @@ impl ClipboardApp {
     pub fn copy_text(&mut self, text: &Copied) {
         let written = self.history.write_text(text.as_str());
         self.report(written);
+    }
+
+    /// The text on the clipboard, for a field of the panel. What is marked
+    /// as private is not handed out: a field may be one that is saved.
+    pub fn text_to_paste(&mut self) -> Option<String> {
+        match self.history.read_text() {
+            Ok(text) => text,
+            Err(error) => {
+                self.problem = Some(self.sentence(error));
+                None
+            }
+        }
+    }
+
+    /// A drag of a text out of the panel ended.
+    pub fn dragged_out(&mut self, end: DragEnd) {
+        self.problem = end.sentence().map(|text| text.get(self.lang).to_owned());
     }
 
     fn report(&mut self, result: Result<(), PasteError>) {

@@ -123,6 +123,17 @@ impl LiveHistory {
         state.port.write(&[Form::Text(text)])
     }
 
+    /// The text on the clipboard at this moment, when it may be read.
+    pub fn read_text(&self) -> Result<Option<String>, ReadError> {
+        let mut state = self
+            .core
+            .state
+            .try_borrow_mut()
+            .map_err(|_| ReadError::Busy)?;
+        let state = &mut *state;
+        state.watch.read_text(state.port.as_mut())
+    }
+
     /// Reads the history and its pictures, for showing them. `None` while
     /// a change is being looked at.
     pub fn view<R>(&self, read: impl FnOnce(&Watch) -> R) -> Option<R> {

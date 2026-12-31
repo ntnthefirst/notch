@@ -23,7 +23,7 @@
 //! | [`media`] | connected |
 //! | [`calendar`] | connected |
 //! | [`tray`] | not connected |
-//! | [`clipboard`] | not connected |
+//! | [`clipboard`] | connected |
 //! | [`notes`] | not connected |
 //! | [`calls`] | not connected |
 //! | [`notifications`] | not connected |

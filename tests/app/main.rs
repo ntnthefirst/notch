@@ -8,6 +8,7 @@
 #![allow(clippy::unwrap_used)]
 
 mod asks;
+mod clipboard;
 mod drops;
 mod files;
 mod glass;

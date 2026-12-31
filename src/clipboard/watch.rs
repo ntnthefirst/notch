@@ -114,6 +114,22 @@ impl Watch {
         }
     }
 
+    /// The text on the clipboard, for the user who asks to paste it. The
+    /// history does not come into it, and what is marked as private is not
+    /// read here either.
+    pub fn read_text(&self, port: &mut dyn Port) -> Result<Option<String>, ReadError> {
+        let mut session = port.open()?;
+        let glance = session.glance()?;
+        let Decision::Record(permit) = privacy::decide(&glance.signals) else {
+            return Ok(None);
+        };
+        if !glance.holds.text {
+            return Ok(None);
+        }
+        let text = session.text(&permit, &self.limits)?;
+        Ok(Some(text.plain))
+    }
+
     fn look(&mut self, port: &mut dyn Port, now: SystemTime) -> Result<Outcome, ReadError> {
         let (taken, source_app, permit) = {
             let mut session = port.open()?;
