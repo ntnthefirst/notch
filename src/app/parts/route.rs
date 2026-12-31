@@ -14,7 +14,11 @@ impl Set {
             Effect::Media { .. } | Effect::MediaPage(_) => self.media.carry_out(&effect, with),
             Effect::SetVolume(_) | Effect::SetMuted(_) => self.volume(&effect, with),
             Effect::OpenLink(link) => self.home.open_link(&link),
-            Effect::ShowApp(window) => self.home.show_app(window, with),
+            Effect::ShowApp(window) => {
+                if !self.calls.show_app(window, with) {
+                    self.home.show_app(window, with);
+                }
+            }
             Effect::CopyText(text) => self.clipboard.copy_text(&text, with),
             Effect::PasteText => self.clipboard.paste_text(with),
             // The host shows a page itself. From a part it is a wish to

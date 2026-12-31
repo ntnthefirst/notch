@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use super::{Changed, Lend, Lends, Name, Part, Start, Wake, With};
 use crate::app::calls::CallsApp;
+use crate::calls::WindowId;
 use crate::calls::mirror::Camera;
 use crate::live_view::LiveView;
 use crate::pages::calls::CALL_VIEW;
@@ -75,6 +76,16 @@ impl Calls {
     pub fn carry_out(&mut self, effect: &Effect, with: &mut With<'_>) {
         self.app.effect(effect, &*with.calls, &mut *self.sound);
         with.redraw();
+    }
+
+    /// Goes back to the window of the call, when that is what `window` is:
+    /// a refusal then says why on the calls page. Returns whether it was.
+    pub fn show_app(&mut self, window: WindowId, with: &mut With<'_>) -> bool {
+        let ours = self.app.call().is_some_and(|call| call.window == window);
+        if ours {
+            self.carry_out(&Effect::ShowApp(window), with);
+        }
+        ours
     }
 
     /// Whether the user shares a screen, during which nothing shows that
