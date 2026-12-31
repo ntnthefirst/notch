@@ -1,17 +1,22 @@
 //! The tray: kept files, conversions and sending to a phone. The app
-//! behind it is [`TrayApp`](crate::app::tray::TrayApp).
-//!
-//! Not connected: it starts nothing yet.
+//! behind it is [`TrayApp`].
 
-use crate::children::Children;
-use crate::opener::Opener;
-use crate::pages::TrayEffect;
-use crate::phone::sharing::Sharing;
-use crate::shelf::carry::DragEnd;
-use crate::shelf::targets::Action;
+use std::rc::Rc;
 use std::sync::Arc;
 
-use super::{Lends, Nothing, Part, Start, With};
+use super::{Changed, Lend, Lends, Name, Part, Start, With};
+use crate::app::tray::{Moment, Parts, TrayApp};
+use crate::children::Children;
+use crate::convert;
+use crate::opener::Opener;
+use crate::pages::{Models, TrayEffect, Want, Wants};
+use crate::phone::sharing::Sharing;
+use crate::platform::folders;
+use crate::platform::thumbnails::Thumbnails;
+use crate::settings::Settings;
+use crate::settings::pages::Page;
+use crate::shelf::carry::DragEnd;
+use crate::shelf::targets::Action;
 
 pub struct Tools {
     pub opener: Arc<dyn Opener>,
@@ -19,36 +24,119 @@ pub struct Tools {
     pub sharing: Box<dyn Sharing>,
 }
 
-pub struct Tray;
+pub struct Tray {
+    /// `None` once the app ends.
+    app: Option<TrayApp>,
+    /// The page is one the user wants, so files have somewhere to go.
+    on: bool,
+    /// What the app was told last about the pictures and the phone.
+    wanted: (bool, bool),
+}
+
+const fn moment(with: &With<'_>) -> Moment {
+    Moment {
+        ms: with.now.ms,
+        unix_ms: with.now.wall.unix_ms,
+    }
+}
+
+fn shows_page(settings: &Settings) -> bool {
+    settings.pages.visible().contains(&Page::Tray)
+}
 
 impl Tray {
-    pub fn connect(_: Tools, _: &mut Start<'_>) -> Self {
-        Self
+    pub fn connect(tools: Tools, start: &mut Start<'_>) -> Self {
+        let parts = Parts {
+            data: start.data.clone(),
+            lang: start.look.lang,
+            opener: tools.opener,
+            children: tools.children,
+            sharing: tools.sharing,
+            downloads: folders::downloads().ok(),
+            thumbnails: Box::new(|wake| Thumbnails::start(move || wake())),
+            abilities: convert::abilities,
+            counters: Rc::default(),
+        };
+        Self {
+            app: Some(TrayApp::start(parts, start.wake(Name::Tray))),
+            on: shows_page(start.settings),
+            wanted: (false, false),
+        }
     }
 
-    pub fn carry_out(&mut self, _: TrayEffect, _: &mut With<'_>) {}
+    pub fn carry_out(&mut self, effect: TrayEffect, with: &mut With<'_>) {
+        if let Some(app) = &mut self.app {
+            app.carry_out(effect, moment(with));
+            with.redraw();
+        }
+    }
 
     /// Keeps, converts or sends files. Returns whether the panel is to open
     /// on the tray.
-    pub fn take(&mut self, _: Action, _: &mut With<'_>) -> bool {
-        false
+    pub fn take(&mut self, action: Action, with: &mut With<'_>) -> bool {
+        let Some(app) = &mut self.app else {
+            return false;
+        };
+        with.redraw();
+        app.take(action)
     }
 
     /// Whether files have somewhere to go. Asked before they are taken.
     pub fn takes_files(&self) -> bool {
-        false
+        self.on && self.app.is_some()
     }
 
     /// Files that were dragged out of the panel have landed, or not.
-    pub fn dragged_out(&mut self, _: DragEnd, _: &mut With<'_>) {}
+    pub fn dragged_out(&mut self, end: DragEnd, with: &mut With<'_>) {
+        if let Some(app) = &mut self.app {
+            app.dragged_out(end);
+            with.redraw();
+        }
+    }
 }
 
-impl Part for Tray {}
+impl Part for Tray {
+    fn heard(&mut self, with: &mut With<'_>) {
+        let now = moment(with);
+        let fresh = self.app.as_mut().is_some_and(|app| app.take_in(now));
+        with.redraw_if(fresh);
+    }
+
+    fn follow(&mut self, with: &mut With<'_>) {
+        let (wants, now): (Wants, _) = (with.wants, moment(with));
+        let wanted = (wants.has(Want::Thumbnails), wants.has(Want::Sharing));
+        if let Some(app) = &mut self.app {
+            app.set_wants(wants, now);
+        }
+        // Starting to share, or to show pictures, changes what the page
+        // shows.
+        with.redraw_if(std::mem::replace(&mut self.wanted, wanted) != wanted);
+    }
+
+    fn changed(&mut self, what: Changed, with: &mut With<'_>) {
+        if what == Changed::Settings {
+            self.on = shows_page(with.settings);
+        }
+    }
+
+    fn close(&mut self) {
+        self.app = None;
+    }
+}
+
+/// The tray of one frame.
+pub struct Kept<'a>(Option<&'a TrayApp>);
+
+impl Lend for Kept<'_> {
+    fn fill<'a>(&'a self, models: &mut Models<'a>) {
+        models.tray = self.0.and_then(TrayApp::model);
+    }
+}
 
 impl Lends for Tray {
-    type Lent<'a> = Nothing;
+    type Lent<'a> = Kept<'a>;
 
-    fn lend(&self) -> Nothing {
-        Nothing
+    fn lend(&self) -> Kept<'_> {
+        Kept(self.app.as_ref())
     }
 }

@@ -115,11 +115,12 @@ fn a_part_drags_files_and_text_out() {
 fn without_a_place_for_it_nothing_is_taken() {
     on_a_hidden_desktop(|| {
         let app = App::with_pages("no-place");
-        // With their pages switched off, text has no place.
+        // With their pages switched off, files and text have no place.
         app.stage().ask(Ask::Settings(Box::new(|settings| {
+            settings.pages.set_enabled(Page::Tray, false);
             settings.pages.set_enabled(Page::Notes, false);
         })));
-        app.open(Page::Tray);
+        app.open(Page::Home);
         let paths = vec![PathBuf::from(REPORT)];
         let at = notch::geometry::Point::new(400.0, 100.0);
         for offer in [Offer::Files(paths), Offer::Text] {
