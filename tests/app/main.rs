@@ -13,6 +13,7 @@ mod drops;
 mod files;
 mod glass;
 mod leaving;
+mod notes;
 mod pages;
 mod parts;
 mod reminders;
