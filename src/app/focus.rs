@@ -99,6 +99,8 @@ pub struct FocusPart {
     timer: Option<Countdown>,
     rules: NudgeRules,
     board: FocusBoard,
+    /// The session length the settings have chosen.
+    length: usize,
     /// Notifications a session gave back, until they are collected.
     released: Vec<HeldNotification>,
     system: SystemBoard,
@@ -134,6 +136,7 @@ impl FocusPart {
             timer: None,
             rules: NudgeRules::default(),
             board: FocusBoard::default(),
+            length: 0,
             released: Vec::new(),
             system: SystemBoard::default(),
             sound: None,
@@ -173,6 +176,12 @@ impl FocusPart {
     /// The apps that draw a nudge, for the sessions from now on.
     pub fn set_rules(&mut self, rules: NudgeRules) {
         self.rules = rules;
+    }
+
+    /// The session length of the settings, for the page.
+    pub fn set_length(&mut self, length: usize) {
+        self.length = length;
+        self.board.length = length;
     }
 
     /// Carries out what the page asked. What another part has to do comes
@@ -244,7 +253,7 @@ impl FocusPart {
         if self.session.is_some() {
             return;
         }
-        self.board = FocusBoard::default();
+        self.board = self.fresh_board();
         self.session = Some(Session::start(length_ms, self.rules.clone(), now_ms));
         self.watch_front(now_ms);
     }
@@ -255,8 +264,15 @@ impl FocusPart {
             self.released.extend(ended.released);
             self.board = FocusBoard {
                 summary: Some(ended.summary),
-                ..FocusBoard::default()
+                ..self.fresh_board()
             };
+        }
+    }
+
+    fn fresh_board(&self) -> FocusBoard {
+        FocusBoard {
+            length: self.length,
+            ..FocusBoard::default()
         }
     }
 

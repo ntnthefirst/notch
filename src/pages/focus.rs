@@ -63,8 +63,8 @@ struct Zones {
 
 pub struct Focus {
     view: View,
-    /// Which of the session lengths is chosen.
-    length: usize,
+    /// Which of the session lengths the user picked, when one was.
+    length: Option<usize>,
     search: Editor,
     /// Which of the apps found Enter opens.
     picked: usize,
@@ -76,7 +76,7 @@ impl Default for Focus {
     fn default() -> Self {
         Self {
             view: View::default(),
-            length: 0,
+            length: None,
             search: Editor::new(Mode::SingleLine),
             picked: 0,
             apps: Scroll::default(),
@@ -86,6 +86,12 @@ impl Default for Focus {
 }
 
 impl Focus {
+    /// The session length the next start takes.
+    fn length(&self, cx: &Context<'_>) -> usize {
+        let chosen = cx.models.focus_board.map_or(0, |board| board.length);
+        self.length.unwrap_or(chosen)
+    }
+
     /// The switch at the top left and the zones around it.
     fn zones(&self, ui: &mut Ui<'_>, area: Rect, cx: &Context<'_>) -> Result<Zones> {
         let gap = 2.0 * ZONE_GAP;
@@ -113,7 +119,7 @@ impl Page for Focus {
         let zones = self.zones(ui, place.area(), cx)?;
         match self.view {
             View::Session => {
-                session::draw(ui, zones.lead, zones.middle, cx, self.length)?;
+                session::draw(ui, zones.lead, zones.middle, cx, self.length(cx))?;
                 timer::draw(ui, zones.side, cx)
             }
             View::System => {
@@ -137,7 +143,12 @@ impl Page for Focus {
         }
         match self.view {
             View::Session => {
-                if !session::act(action, cx, reply, &mut self.length) {
+                let mut length = self.length(cx);
+                let used = session::act(action, cx, reply, &mut length);
+                if length != self.length(cx) {
+                    self.length = Some(length);
+                }
+                if !used {
                     timer::act(action, cx, reply);
                 }
             }

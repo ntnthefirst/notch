@@ -14,6 +14,9 @@ use crate::system::quick::{Action, Quick};
 /// What a focus session says besides its running model.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FocusBoard {
+    /// Which of the session lengths is chosen until the user picks one
+    /// on the page.
+    pub length: usize,
     /// How the session that ended last went, until it is dismissed.
     pub summary: Option<Summary>,
     /// The hint that a distracting app has been in front for a while.
