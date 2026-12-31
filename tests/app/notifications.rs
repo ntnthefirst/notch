@@ -5,6 +5,7 @@ use notch::app::parts::Ask;
 use notch::notifications::Content;
 use notch::notifications::Notification;
 use notch::notifications::{Access, ListenError};
+use notch::opener::fake::Opened;
 use notch::pages::Effect;
 use notch::pages::focus::FocusEffect;
 use notch::settings::pages::Page;
@@ -56,6 +57,22 @@ fn nothing_is_read_until_the_page_is_looked_at_and_presses_reach_windows() {
         inbox.report();
         app.until(|app| app.shows(PAGE.child("line").item(2)));
 
+        app.pass(200);
+        app.click(PAGE.child("open"));
+        app.until(|app| !app.fakes().opener.opened().is_empty());
+        assert_eq!(
+            app.fakes().opener.opened(),
+            [Opened::App("Chat".to_owned())]
+        );
+
+        app.open(Page::Notifications);
+        app.until(|app| app.shows(PAGE.child("clear")));
+        app.click(PAGE.child("clear"));
+        app.until(|app| app.counted() == (0, 0));
+
+        inbox.put(Ok(vec![note(1, 1), note(2, 2), note(3, 3)]));
+        inbox.report();
+        app.until(|app| app.shows(PAGE.child("line").item(3)));
         app.pass(200);
         app.click(PAGE.child("mute"));
         app.until(|app| app.shows(PAGE.child("unmute")));
