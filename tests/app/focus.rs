@@ -41,6 +41,18 @@ impl App {
         self.clock.now().millis()
     }
 
+    /// Windows starts or stops saving the battery, and says so.
+    fn save_battery(&self, on: bool) {
+        self.fakes().meters.put_power(Ok(Reading {
+            ac_line: 0,
+            battery_flag: 0,
+            percent: 15,
+            status_flag: u8::from(on),
+            seconds_left: u32::MAX,
+        }));
+        self.deliver(message::POWER, POWER_CHANGED, 0);
+    }
+
     /// Lets time pass until the timer of the parts is due, and rings it.
     pub fn ring_at_most(&self, latest_ms: u64) {
         while let Some(due) = self.stage().timer().filter(|due| *due <= latest_ms) {
@@ -119,17 +131,30 @@ fn battery_saver_is_followed() {
         app.open(Page::Focus);
         let saver = |app: &App| app.look(|_, cx| cx.models.system.unwrap().saver);
         assert!(!saver(&app));
-        app.fakes().meters.put_power(Ok(Reading {
-            ac_line: 0,
-            battery_flag: 0,
-            percent: 15,
-            status_flag: 1,
-            seconds_left: u32::MAX,
-        }));
-        app.deliver(message::POWER, POWER_CHANGED, 0);
+        app.save_battery(true);
         assert!(saver(&app));
         app.leave();
         app.assert_asleep();
+    });
+}
+
+#[test]
+fn battery_saver_keeps_the_calendars_from_being_fetched() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("focus-saver-calendar");
+        let asked = || app.fakes().network.asked().len();
+        drop(app.paste_a_calendar());
+        // What the user adds is fetched, and again after a while.
+        app.until(|app| asked() > 0 && app.stage().timer().is_some());
+        app.save_battery(true);
+        let before = asked();
+        app.clock.advance_ms(24 * 60 * MINUTE_MS);
+        let now = app.now_ms();
+        app.ring_at_most(now);
+        app.pass(1_000);
+        assert_eq!(asked(), before);
+        app.save_battery(false);
+        app.until(|_| asked() > before);
     });
 }
 
