@@ -11,6 +11,9 @@ use crate::ui::Needs;
 /// What is known about the content of the last frame.
 #[derive(Debug, Default)]
 pub(super) struct Drawn {
+    /// The shell was on its way in the last frame. Where it arrives is
+    /// still to be drawn, or the panel still has to leave the screen.
+    pub(super) midway: bool,
     /// Something on the panel moves.
     pub(super) moves: bool,
     /// Something changed since the last frame, which was only just drawn.
@@ -116,9 +119,10 @@ impl Controller {
     }
 
     /// Keeps the frame timer running for exactly as long as there is
-    /// something to draw again.
+    /// something to draw again. A shell that arrives while a frame is being
+    /// drawn is not done: that frame shows it short of its place.
     pub(super) fn settle_frames(&mut self, now: Tick, out: &mut Vec<Command>) {
-        let moving = !self.morph.is_settled(now.seconds());
+        let moving = self.drawn.midway || !self.morph.is_settled(now.seconds());
         let wanted = self.visible && (moving || self.drawn.moves || self.drawn.stale);
         if wanted != self.animating {
             self.animating = wanted;

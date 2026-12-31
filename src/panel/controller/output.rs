@@ -35,6 +35,7 @@ impl Controller {
         match frame {
             Some(frame) => {
                 self.visible = true;
+                self.drawn.midway = moving;
                 self.drawn.stale = false;
                 self.drawn.at = Some(now.millis());
                 out.push(Command::Present(frame));

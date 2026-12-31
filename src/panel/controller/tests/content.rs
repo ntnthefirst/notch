@@ -106,3 +106,41 @@ fn a_frame_that_failed_is_tried_again_and_then_less_and_less() {
     let out = bench.controller.undrawn(bench.now());
     assert_eq!(out, [retry(REDRAW_FIRST_MS)]);
 }
+
+/// Runs frames that each take `took` milliseconds to draw, for as long as
+/// the frame timer runs. Returns everything that was asked for.
+fn frames_that_take(bench: &mut Bench, took: u64, mut out: Vec<Command>) -> Vec<Command> {
+    let mut last = out.clone();
+    for _ in 0..1000 {
+        if !frames(&last).is_empty() {
+            bench.ms += took;
+            out.extend(bench.drawn(Needs::default()));
+        }
+        if !bench.controller.is_animating() {
+            return out;
+        }
+        bench.ms += u64::from(FRAME_MS);
+        last = bench.controller.frame(bench.now());
+        out.extend(last.clone());
+    }
+    panic!("the frames never end");
+}
+
+#[test]
+fn a_shell_that_arrives_while_a_frame_is_drawn_still_gets_its_last_frame() {
+    for took in 0..40 {
+        let (mut bench, _) = Bench::start(Mode::AutoHide);
+        let out = bench.controller.toggle(bench.now(), &bench.desk);
+        let out = frames_that_take(&mut bench, took, out);
+        let centre = bench.controller.placement().unwrap().centre();
+        let small = Morph::new(Target::Small).shape(0.0, centre);
+        assert_eq!(last_shell(&out), small, "{took} ms");
+
+        // Put away again, the window has to go.
+        bench.ms += 1000;
+        let out = bench.controller.toggle(bench.now(), &bench.desk);
+        let out = frames_that_take(&mut bench, took, out);
+        assert!(out.contains(&Command::Hide), "{took} ms");
+        assert_eq!(bench.drawn(Needs::default()), []);
+    }
+}
