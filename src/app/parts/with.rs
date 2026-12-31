@@ -14,6 +14,7 @@ use crate::calendar::date::Timestamp;
 use crate::calendar::zone::Zones;
 use crate::calls::port::Port as Calls;
 use crate::hotkeys::GlobalShortcuts;
+use crate::look::Chooser;
 use crate::motion::Pace;
 use crate::pages::effect::Copied;
 use crate::pages::{Carried, Context, Effect, Host, Typing, Wall, Wants};
@@ -77,6 +78,12 @@ pub struct Start<'a> {
     pub data: DataDir,
     pub settings: &'a Settings,
     pub look: &'a Look,
+    /// The language Windows is set to, whatever language is chosen.
+    pub windows_lang: Lang,
+    /// The pointer and the windows on the desktop, to keep.
+    pub desk: &'a Rc<dyn Desk>,
+    /// What says why this PC shows no glass.
+    pub chooser: &'a Rc<Chooser>,
     pub zones: Arc<dyn Zones + Send + Sync>,
     pub now: Moment,
     pub hub: Rc<RefCell<Hub>>,

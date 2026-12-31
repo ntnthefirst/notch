@@ -111,7 +111,9 @@ enum Late {
 
 impl Stage {
     pub fn new(build: Build<'_>) -> Result<Self> {
-        let look = (build.look)();
+        let mut look = (build.look)();
+        let windows_lang = look.lang;
+        look.lang = build.settings.general.language.resolve(windows_lang);
         let mut host = Host::new()?;
         host.set_pages(&build.settings.pages);
         host.set_text_scale(look.text_scale);
@@ -122,6 +124,9 @@ impl Stage {
             data: build.data.clone(),
             settings: &build.settings,
             look: &look,
+            windows_lang,
+            desk: &build.desk,
+            chooser: &build.chooser,
             zones: Arc::clone(&build.zones),
             now: Moment::read(&*build.clock, &*build.zones, &look.zone),
             hub: build.hub,

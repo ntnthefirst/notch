@@ -137,6 +137,8 @@ impl Stage {
         document.set(settings);
         let _ = store::save(&self.data, &document);
         self.tell_parts(Changed::Settings);
+        // Another language may have been chosen.
+        self.windows_changed(false);
     }
 
     fn tell_parts(&self, what: Changed) {

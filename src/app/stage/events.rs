@@ -29,9 +29,10 @@ impl Stage {
     /// A setting of Windows, its clock or its time zone changed. Most of
     /// what Windows announces makes no difference here.
     pub fn windows_changed(&self, clock_too: bool) {
-        let look = (self.read_look)();
+        let mut look = (self.read_look)();
         let mut is_new = clock_too;
         self.alter(|inner| {
+            look.lang = inner.settings.general.language.resolve(look.lang);
             is_new |= inner.look != look;
             inner.host.set_text_scale(look.text_scale);
             inner.look = look;
