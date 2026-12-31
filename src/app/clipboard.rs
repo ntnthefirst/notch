@@ -110,6 +110,11 @@ impl ClipboardApp {
         app
     }
 
+    /// Sentences from now on are in `lang`.
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.lang = lang;
+    }
+
     fn listen(&mut self) {
         if let Err(error) = self.history.listen() {
             self.problem = Some(self.sentence(error));

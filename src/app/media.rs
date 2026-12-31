@@ -33,6 +33,7 @@
 mod artwork;
 mod asked;
 mod ear;
+mod language;
 mod live;
 mod news;
 mod output;
@@ -55,14 +56,14 @@ use crate::appicons::{AppIcons, AppIdentity, Tile};
 use crate::calls::port::Port as Calls;
 use crate::live_view::LiveView;
 use crate::media::listening::Listening;
-use crate::media::players::{self, MediaEvent, Players};
+use crate::media::players::{self, MediaEvent, Players, Unwatched};
 use crate::media::{Media, Session, source};
 use crate::pages::media::{Around, Player};
 use crate::pages::{AppMark, Models, Sound as Level, Want, Wants};
 use crate::sound::{Change, DeviceEvent, Sound};
 use crate::strings::Lang;
 use crate::theme::media::WAVE_BANDS;
-use crate::theme::media_page::{PLAYER_TILE, TROUBLE_MS, WAVE_BANDS as SPECTRUM_BANDS};
+use crate::theme::media_page::{PLAYER_TILE, WAVE_BANDS as SPECTRUM_BANDS};
 use crate::theme::pages::APP_MARK;
 
 /// The ports the media part owns, out of [`Ports`](crate::ports::Ports).
@@ -93,7 +94,7 @@ pub struct MediaPart {
 
     media: Media,
     /// Why the players cannot be seen at all.
-    blind: Option<String>,
+    blind: Option<(Unwatched, String)>,
     trouble: Option<Trouble>,
     /// The app behind every session, and the tile of the current one.
     /// Not `named` means that they have to be looked up again.
@@ -144,7 +145,7 @@ impl MediaPart {
         let watched = self
             .players
             .watch(Box::new(move |event| teller.tell(News::Player(event))));
-        self.blind = watched.err().map(|error| error.sentence(self.lang));
+        self.blind = watched.err().map(|why| (why, why.sentence(self.lang)));
         // A new watch starts with these on.
         self.players
             .set_timeline_events(self.wants.has(Want::Players));
@@ -159,10 +160,10 @@ impl MediaPart {
                 News::Player(event) => self.player_said(event, now_ms),
                 News::Sound(change) => self.sound_said(change),
                 News::Levels(turn, levels) => self.ear.heard(turn, levels),
-                News::Deaf(turn, sentence) => {
+                News::Deaf(turn, why) => {
                     let matters = self.ear.lost(turn);
                     if matters {
-                        self.say(sentence, now_ms);
+                        self.say(why.sentence(self.lang), now_ms);
                     }
                     matters
                 }
@@ -194,9 +195,10 @@ impl MediaPart {
                 self.say(sentence.unwrap_or_default(), now_ms);
                 true
             }
-            MediaEvent::Unavailable(_) => {
+            MediaEvent::Unavailable(error) => {
+                let why = Unwatched(error.code().0);
                 self.media = Media::new();
-                self.blind = sentence;
+                self.blind = Some((why, why.sentence(self.lang)));
                 self.named = false;
                 true
             }
@@ -315,13 +317,6 @@ impl MediaPart {
         }
     }
 
-    fn say(&mut self, sentence: String, now_ms: u64) {
-        self.trouble = Some(Trouble {
-            sentence,
-            until_ms: now_ms.saturating_add(TROUBLE_MS),
-        });
-    }
-
     /// Puts the models of media in `models`.
     pub fn lend<'a>(&'a self, models: &mut Models<'a>) {
         models.media = Some(&self.media);
@@ -339,7 +334,11 @@ impl MediaPart {
         models.around = Around {
             players: &self.apps,
             output: self.output.name.as_deref(),
-            trouble: self.blind.as_deref().or(trouble),
+            trouble: self
+                .blind
+                .as_ref()
+                .map(|(_, said)| said.as_str())
+                .or(trouble),
             blind: self.blind.is_some(),
             live: self.live.lend(),
         };

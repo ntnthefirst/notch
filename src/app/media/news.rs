@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use crate::media::ArtworkId;
+use crate::media::listening::Deaf;
 use crate::media::players::MediaEvent;
 use crate::platform::bitmap::Pixels;
 use crate::sound::Change;
@@ -20,8 +21,8 @@ pub(super) enum News {
     /// The bars of the sound that plays, and which start of listening
     /// they are from.
     Levels(u32, Vec<f32>),
-    /// Listening ended, with what there is to say about it.
-    Deaf(u32, String),
+    /// Listening ended, and why.
+    Deaf(u32, Deaf),
     /// The icon of an app was found.
     Icon,
     /// A picture was unpacked, or could not be.

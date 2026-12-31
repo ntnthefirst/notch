@@ -92,8 +92,10 @@ impl Part for Notes {
     }
 
     fn changed(&mut self, what: Changed, with: &mut With<'_>) {
-        if what == Changed::Settings {
-            self.on = shows_page(with.settings);
+        match (what, &mut self.app) {
+            (Changed::Settings, _) => self.on = shows_page(with.settings),
+            (Changed::Windows, Some(app)) => app.set_lang(with.lang()),
+            _ => {}
         }
     }
 

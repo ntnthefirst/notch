@@ -90,6 +90,13 @@ impl Live {
         });
     }
 
+    /// Says why the picture is not there in `lang`.
+    pub fn set_lang(&mut self, lang: Lang) {
+        if let Some((why, said)) = self.watching.as_mut().and_then(|w| w.failure.as_mut()) {
+            *said = why.sentence(lang);
+        }
+    }
+
     pub fn stop(&mut self) {
         if self.watching.take().is_some() {
             self.port.close();

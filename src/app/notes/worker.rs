@@ -7,7 +7,6 @@ use std::thread;
 
 use crate::notes::model::{Note, NoteId, Notes, Stamp};
 use crate::notes::store::NoteStore;
-use crate::strings::Lang;
 use crate::theme::notes::STOP_WAIT;
 
 /// Tells the owner, from any thread, that there is news.
@@ -85,8 +84,8 @@ pub(super) enum News {
         notes: Box<Notes>,
         /// The note that was open last.
         open: Option<NoteId>,
-        /// What could not be read.
-        warning: Option<String>,
+        /// How many files could not be read.
+        unread: usize,
     },
     Saved {
         id: NoteId,
@@ -170,7 +169,7 @@ pub(super) struct Worker {
 
 impl Disk {
     /// The notes as they are on disk, which the owner is told.
-    fn load(store: NoteStore, lang: Lang, after: u64, teller: &Teller) -> Self {
+    fn load(store: NoteStore, after: u64, teller: &Teller) -> Self {
         let mut loaded = store.load();
         loaded.notes.renumber_after(after);
         let open = store
@@ -179,7 +178,7 @@ impl Disk {
         teller.tell(News::Loaded {
             notes: Box::new(loaded.notes.snapshot()),
             open,
-            warning: loaded.warning(lang),
+            unread: loaded.unread(),
         });
         Self {
             store,
@@ -201,7 +200,6 @@ impl Worker {
     /// Starts the thread. `None` when there is no thread to be had.
     pub(super) fn start(
         store: NoteStore,
-        lang: Lang,
         wake: Wake,
         life: Arc<dyn Life>,
         from: From,
@@ -224,7 +222,7 @@ impl Worker {
                     if !life.goes_on() {
                         return;
                     }
-                    Disk::load(store, lang, after, &teller)
+                    Disk::load(store, after, &teller)
                 }
                 From::Memory(notes, open) => Disk {
                     store,

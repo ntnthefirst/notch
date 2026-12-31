@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use super::{Lend, Lends, Name, Part, Start, With};
+use super::{Changed, Lend, Lends, Name, Part, Start, With};
 use crate::app::media::{MediaPart, MediaPorts};
 use crate::appicons::system::MakeFetch;
 use crate::live_view::LiveView;
@@ -76,6 +76,12 @@ impl Part for Media {
 
     fn hidden(&mut self, _: &mut With<'_>) {
         self.app.release();
+    }
+
+    fn changed(&mut self, what: Changed, with: &mut With<'_>) {
+        if what == Changed::Windows {
+            self.app.set_lang(with.lang());
+        }
     }
 
     fn close(&mut self) {

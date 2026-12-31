@@ -28,10 +28,10 @@ impl Deaf {
 }
 
 /// What a report has to tell the user. `None` while there are bars.
-pub fn sentence(capture: &Capture<'_>, lang: Lang) -> Option<String> {
+pub fn failure(capture: &Capture<'_>) -> Option<Deaf> {
     match capture {
         Capture::Levels(_) => None,
-        Capture::Lost(error) => Some(Deaf(error.code().0).sentence(lang)),
+        Capture::Lost(error) => Some(Deaf(error.code().0)),
     }
 }
 
@@ -79,14 +79,15 @@ mod tests {
         let scene = FakeListening::new();
         let mut listening = scene.clone();
         scene.fail_with(Some(Deaf(E_FAIL.0)));
-        let failure = listening.start(3, Box::new(|_| {})).unwrap_err();
+        let refused = listening.start(3, Box::new(|_| {})).unwrap_err();
         assert_eq!(scene.bands(), None);
         for lang in Lang::ALL {
-            let said = failure.sentence(lang);
+            let said = refused.sentence(lang);
             assert!(said.ends_with("(0x80004005)"), "{said}");
             let lost = Capture::Lost(E_FAIL.into());
-            assert_eq!(sentence(&lost, lang), Some(said));
-            assert_eq!(sentence(&Capture::Levels(&[]), lang), None);
+            let told = failure(&lost).map(|why| why.sentence(lang));
+            assert_eq!(told, Some(said));
+            assert_eq!(failure(&Capture::Levels(&[])), None);
         }
     }
 }

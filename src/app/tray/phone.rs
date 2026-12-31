@@ -61,6 +61,11 @@ impl Phone {
         }
     }
 
+    /// The language of the sessions that start from now on.
+    pub(super) const fn set_lang(&mut self, lang: Lang) {
+        self.lang = lang;
+    }
+
     #[cfg(all(test, feature = "dev"))]
     pub(super) const fn server(&self) -> Option<&Server> {
         self.server.as_ref()

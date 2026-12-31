@@ -175,6 +175,7 @@ impl Part for Calendar {
         match what {
             Changed::Windows => {
                 if let Some(app) = &mut self.app {
+                    app.set_lang(with.look.lang);
                     app.move_to(with.look.zone.clone(), with.look.order);
                 }
                 self.work(with);

@@ -28,7 +28,11 @@ impl Loaded {
     /// A sentence for the page when notes could not be read. Nothing when
     /// no note is missing.
     pub fn warning(&self, lang: Lang) -> Option<String> {
-        let unread = self.unread();
+        Self::warning_of(self.unread(), lang)
+    }
+
+    /// The sentence for this many files that were not read.
+    pub fn warning_of(unread: usize, lang: Lang) -> Option<String> {
         (unread > 0).then(|| {
             format!(
                 "{}: {unread}. {}",

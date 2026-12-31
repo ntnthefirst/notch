@@ -37,7 +37,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 
 use crate::notes::model::{NoteId, Notes};
-use crate::notes::store::Autosave;
+use crate::notes::store::{Autosave, Loaded};
 use crate::pages::{Effect, Host, NotesEffect, NotesModel, Want, Wants};
 use crate::shelf::targets::Action;
 use crate::storage::DataDir;
@@ -58,7 +58,8 @@ pub struct NotesApp {
     open: Option<NoteId>,
     /// What went wrong last with deleting or bringing back.
     problem: Option<Text>,
-    /// What could not be read.
+    /// How many files could not be read, and the sentence about it.
+    unread_files: usize,
     warning: Option<String>,
     /// The page is on screen.
     shown: bool,
@@ -92,6 +93,7 @@ impl NotesApp {
             unread: false,
             open: None,
             problem: None,
+            unread_files: 0,
             warning: None,
             shown: false,
             writing: Vec::new(),
@@ -109,6 +111,13 @@ impl NotesApp {
             app.unread = true;
         }
         app
+    }
+
+    /// Sentences from now on are in `lang`, also the one about files that
+    /// could not be read: it stays for as long as the app runs.
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.lang = lang;
+        self.warning = Loaded::warning_of(self.unread_files, lang);
     }
 
     /// The sentence about what went wrong. That something is not saved

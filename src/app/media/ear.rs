@@ -42,12 +42,11 @@ impl Ear {
             return Ok(true);
         };
         let (teller, turn) = (teller.clone(), self.turn);
-        let notify =
-            move |capture: Capture<'_>| match (listening::sentence(&capture, lang), capture) {
-                (Some(sentence), _) => teller.tell(News::Deaf(turn, sentence)),
-                (None, Capture::Levels(levels)) => teller.tell(News::Levels(turn, levels.to_vec())),
-                (None, Capture::Lost(_)) => {}
-            };
+        let notify = move |capture: Capture<'_>| match (listening::failure(&capture), capture) {
+            (Some(why), _) => teller.tell(News::Deaf(turn, why)),
+            (None, Capture::Levels(levels)) => teller.tell(News::Levels(turn, levels.to_vec())),
+            (None, Capture::Lost(_)) => {}
+        };
         let started = self.port.start(bands, Box::new(notify));
         started.map(|()| true).map_err(|deaf| deaf.sentence(lang))
     }

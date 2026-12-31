@@ -22,6 +22,7 @@
 mod album;
 mod conversion;
 mod keeping;
+mod language;
 mod phone;
 #[cfg(test)]
 #[cfg(feature = "dev")]
@@ -33,11 +34,10 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
-use std::thread;
 
 use crate::children::Children;
 use crate::convert::plan::{Abilities, Target};
-use crate::opener::Opener;
+use crate::opener::{NotOpened, Opener};
 use crate::pages::drops::Carried;
 use crate::pages::tray::model::View;
 use crate::pages::{TrayEffect, TrayModel, Want, Wants};
@@ -96,7 +96,7 @@ enum News {
     Keep(Looked),
     Refreshed(Looked),
     NotSaved,
-    NotOpened(String),
+    NotOpened(NotOpened),
     Choices(Choices),
     Offers(Offers),
     /// From the session with this number.
@@ -336,7 +336,7 @@ impl TrayApp {
             News::NotSaved => {
                 self.problem = Some(store::save_failed_sentence(self.lang).to_owned());
             }
-            News::NotOpened(sentence) => self.problem = Some(sentence),
+            News::NotOpened(failure) => self.problem = Some(failure.sentence(self.lang)),
             News::Choices(choices) => return self.converting.choices(choices),
             News::Offers(offers) => {
                 let had_folders = offers.had_folders;
@@ -353,21 +353,6 @@ impl TrayApp {
             News::Phone(session, event) => return self.phone.event(session, event, &self.worker),
         }
         true
-    }
-
-    /// Opens a file or folder. The program behind it can take its time, so
-    /// this gets a thread of its own and nothing else waits for it.
-    fn open(&mut self, path: PathBuf) {
-        let (opener, lang, post) = (Arc::clone(&self.opener), self.lang, self.post.clone());
-        let thread = thread::Builder::new().name("notch-open".to_owned());
-        let started = thread.spawn(move || {
-            if let Err(failure) = opener.file(&path) {
-                post.send(News::NotOpened(failure.sentence(lang)));
-            }
-        });
-        if started.is_err() {
-            self.problem = Some(Text::FileOpenFailed.get(self.lang).to_owned());
-        }
     }
 
     fn convert(&mut self, target: Target, now: Moment) {

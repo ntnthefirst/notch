@@ -6,7 +6,7 @@
 //! Pasting closes the panel first, so that the window the user came from
 //! has the keyboard again, and sends the keys a moment later.
 
-use super::{Ask, Lend, Lends, Name, Part, Start, With};
+use super::{Ask, Changed, Lend, Lends, Name, Part, Start, With};
 use crate::app::clipboard::{ClipboardApp, Lent, Parts};
 use crate::clipboard::port::Port;
 use crate::pages::effect::Copied;
@@ -127,6 +127,12 @@ impl Part for Clipboard {
 
     fn hidden(&mut self, _: &mut With<'_>) {
         self.says_why = false;
+    }
+
+    fn changed(&mut self, what: Changed, with: &mut With<'_>) {
+        if let (Changed::Windows, Some(app)) = (what, &mut self.app) {
+            app.set_lang(with.lang());
+        }
     }
 
     /// Ends the listening and forgets the history.

@@ -7,6 +7,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use super::NotesApp;
 use super::worker::{From, Job, News, Worker};
 use crate::notes::model::{Note, NoteId, Notes};
+use crate::notes::store::Loaded;
 use crate::notes::store::NoteStore;
 use crate::shelf::targets::Action;
 use crate::strings::Text;
@@ -47,7 +48,7 @@ impl NotesApp {
     pub(super) fn start_thread(&mut self, from: From) -> bool {
         let store = NoteStore::new(self.data.clone());
         let (wake, life) = (Arc::clone(&self.wake), Arc::clone(&self.life));
-        let started = Worker::start(store, self.lang, wake, life, from);
+        let started = Worker::start(store, wake, life, from);
         (self.worker, self.news) = started.unzip();
         self.worker.is_some()
     }
@@ -128,9 +129,10 @@ impl NotesApp {
             News::Loaded {
                 notes,
                 open,
-                warning,
+                unread,
             } => {
-                self.warning = warning;
+                self.unread_files = unread;
+                self.warning = Loaded::warning_of(unread, self.lang);
                 self.read(*notes, open);
                 for text in std::mem::take(&mut self.waiting) {
                     self.take(Action::Note(text), now_ms);

@@ -188,6 +188,11 @@ impl Calendars {
         }
     }
 
+    /// Sentences from now on are in `lang`.
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.lang = lang;
+    }
+
     /// Windows has another zone or writes dates another way now.
     pub fn move_to(&mut self, zone: String, order: DateOrder) {
         self.zone = ZoneRef::Named(zone.clone());
