@@ -240,6 +240,8 @@ mod hostile_tests;
 #[cfg(test)]
 mod limit_tests;
 #[cfg(test)]
+mod local_tests;
+#[cfg(test)]
 mod script_tests;
 #[cfg(test)]
 mod source_tests;
