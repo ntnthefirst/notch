@@ -10,17 +10,19 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use super::{Ask, Changed, Lend, Lends, Name, Part, Start, Wake, With};
+use super::{Ask, Changed, Lend, Lends, Name, Part, Start, Wake, With, offer};
 use crate::app::focus::{FocusPart, FocusPorts, Handed};
+use crate::app::smart::InFront;
 use crate::appicons::system::MakeFetch;
-use crate::focus::{HeldNotification, NudgeRules, Phase};
+use crate::focus::{HeldNotification, Nudge, NudgeRules, Phase};
+use crate::media::SessionId;
 use crate::opener::Opener;
 use crate::pages::{Effect, Models, Want};
 use crate::platform::power;
 use crate::platform::service_window::{ServiceWindow, Subscription, message};
 use crate::settings::focus::{Focus as Chosen, Length};
-use crate::settings::pages::Page;
 use crate::shelf::targets::Action as Dropped;
+use crate::smart::context::Offer;
 use crate::smart::front::Front;
 use crate::sound::Sound;
 use crate::system::dimmer::Dimmer;
@@ -71,6 +73,8 @@ pub struct Focus {
     _notices: [Subscription; 3],
     /// The system view is on screen.
     showing: bool,
+    /// A nudge that the small notch has not heard of.
+    nudge: Option<Nudge>,
     /// What the rest of the app was last told about battery saver.
     saver_told: bool,
     due: Option<u64>,
@@ -104,19 +108,25 @@ fn apply_settings(app: &mut FocusPart, chosen: &Chosen) {
 
 /// Has another part do a quick action.
 fn hand_on(handed: Handed, with: &mut With<'_>) {
-    let take = |action| Ask::Do(Effect::Take(action));
-    let ask = match handed.action {
-        Action::KeepSelection => take(Dropped::Keep(handed.files)),
-        Action::ConvertSelection => take(Dropped::Convert(handed.files)),
-        Action::SmallScreen => Ask::Open(Some(Page::Media)),
-        // The camera only starts on a press on that page.
-        Action::Mirror => Ask::Open(Some(Page::Calls)),
-        // Which document is open is not known: it is dropped on the tray.
-        Action::SaveAsPdf => Ask::Open(Some(Page::Tray)),
+    let app = InFront {
+        window: handed.window,
+        files: handed.files,
+        video: handed.video,
+    };
+    let offer = match handed.action {
+        Action::KeepSelection => {
+            let keep = Effect::Take(Dropped::Keep(app.files));
+            with.ask(Ask::Do(keep));
+            return;
+        }
+        Action::ConvertSelection => Offer::Convert,
+        Action::SmallScreen => Offer::SmallScreen,
+        Action::Mirror => Offer::Mirror,
+        Action::SaveAsPdf => Offer::SaveAsPdf,
         // Done where it was asked.
         Action::MuteMicrophone => return,
     };
-    with.ask(ask);
+    offer::carry_out(offer, app, false, with);
 }
 
 impl Focus {
@@ -145,6 +155,7 @@ impl Focus {
             news,
             watches_front,
             showing: false,
+            nudge: None,
             saver_told: false,
             due: None,
         }
@@ -187,6 +198,28 @@ impl Focus {
         self.app.take_released()
     }
 
+    /// A nudge, once, for the small notch.
+    pub fn take_nudge(&mut self) -> Option<Nudge> {
+        self.nudge.take()
+    }
+
+    /// Whether the user is in the app that the last nudge is about, and
+    /// did not say anything to it.
+    pub fn is_nudging(&self) -> bool {
+        self.app.board().nudge.is_some()
+    }
+
+    /// The program the quick actions of the system view are for.
+    pub fn process(&self) -> Option<&str> {
+        self.app.process().filter(|_| self.showing)
+    }
+
+    /// The session that plays a video in that program.
+    pub fn set_video(&mut self, video: Option<SessionId>, with: &mut With<'_>) {
+        let changed = self.app.set_video(video);
+        with.redraw_if(changed);
+    }
+
     fn show(&mut self, on: bool) {
         self.showing = on;
         if on {
@@ -204,7 +237,7 @@ impl Part for Focus {
     fn heard(&mut self, with: &mut With<'_>) {
         let news = self.news.take();
         if news & FRONT != 0 {
-            self.app.front_changed(with.now.ms);
+            self.nudge = self.app.front_changed(with.now.ms).or(self.nudge.take());
         }
         if news & POWER != 0 {
             self.app.power_changed();
@@ -244,9 +277,7 @@ impl Part for Focus {
     }
 
     fn tick(&mut self, with: &mut With<'_>) {
-        // A nudge stands on the focus page; the small notch has no place
-        // for one.
-        self.app.tick(with.now.ms);
+        self.nudge = self.app.tick(with.now.ms).or(self.nudge.take());
         with.redraw();
     }
 
@@ -259,7 +290,7 @@ impl Part for Focus {
             Changed::Settings => apply_settings(&mut self.app, &with.settings.focus),
             Changed::Awake => {
                 self.app.power_changed();
-                self.app.tick(with.now.ms);
+                self.nudge = self.app.tick(with.now.ms).or(self.nudge.take());
             }
             Changed::Windows => self.app.set_lang(with.look.lang),
             Changed::Saving | Changed::Answered => {}

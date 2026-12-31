@@ -9,6 +9,7 @@
 
 mod accessibility;
 mod ai;
+mod appearing;
 mod asks;
 mod calls;
 mod clipboard;
@@ -20,6 +21,7 @@ mod language;
 mod leaving;
 mod notes;
 mod notifications;
+mod offers;
 mod pages;
 mod parts;
 mod reader_fields;

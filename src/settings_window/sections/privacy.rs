@@ -57,7 +57,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             HABITS,
             Pending::ResetHabits,
             (Text::PrefsCountersRow, Text::PrefsCountersNote),
-            cx.model.habits.is_empty(),
+            cx.model.habits.is_empty() && !cx.model.waved_away,
         )
         .into(),
     ];

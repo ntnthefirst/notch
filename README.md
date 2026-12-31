@@ -41,6 +41,8 @@ No account, no telemetry, no ads. The app speaks Dutch and English. It follows t
 - **Widgets**: small cards made by you or your AI. Weather, countdown, checklist, GitHub stars and system health come with Notch.
 - **Focus and system**: focus sessions with a progress ring, held notifications and a gentle nudge for distracting apps; a timer, volume, brightness, battery and an app launcher.
 
+**What comes by itself.** The small notch only shows up unasked for a reminder, a question of an AI tool, a finished download, or a nudge during a focus session. It stays for a few seconds, never takes the keyboard and stays away in full screen; during a focus session only the nudge shows. What you wave away three times in a row stays away. Bring the notch up yourself and it offers what fits the app you work in: a small screen for a video, a PDF of the open document, converting the selected files, or the microphone and the mirror for a meeting.
+
 Which pages show, and in which order, is set in the settings window, as is everything else.
 
 ## Opening and using it

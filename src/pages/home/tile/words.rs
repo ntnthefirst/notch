@@ -17,10 +17,15 @@ const LABEL: Id = TILE.child("label");
 const RING: Id = TILE.child("ring");
 
 /// The place of the button along the bottom of `zone`, as wide as its
-/// label asks, and what is left above.
-pub(super) fn button_place(ui: &Ui<'_>, zone: Rect, label: &str) -> Result<(Rect, Rect)> {
+/// label asks and with `beside` left after it, and what is left above.
+pub(super) fn button_place(
+    ui: &Ui<'_>,
+    zone: Rect,
+    label: &str,
+    beside: f32,
+) -> Result<(Rect, Rect)> {
     let (top, row) = zone.split_bottom(CONTROL, SPACE);
-    let width = ui.button_width(label)?.min(zone.width());
+    let width = ui.button_width(label)?.min(zone.width() - beside);
     Ok((top, Rect::new(row.left(), row.top(), width, row.height())))
 }
 

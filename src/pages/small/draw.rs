@@ -7,7 +7,7 @@ use super::super::shared::{ARTWORK, Place};
 use super::super::smart::{Meeting, Showing};
 use super::super::text;
 use super::super::tray::model::Finished;
-use super::{NOTCH, reminder};
+use super::{NOTCH, notice, reminder};
 use crate::ai::hub::QuestionView;
 use crate::calls::Call;
 use crate::focus::Phase;
@@ -49,7 +49,13 @@ pub(super) fn slot(inner: Rect) -> (Rect, Rect) {
 
 /// Writes `figure` against the end of `rest`, in full, and returns what
 /// is left before it.
-fn trailing(ui: &mut Ui<'_>, rest: Rect, id: Id, figure: &str, tone: Tone) -> Result<Rect> {
+pub(super) fn trailing(
+    ui: &mut Ui<'_>,
+    rest: Rect,
+    id: Id,
+    figure: &str,
+    tone: Tone,
+) -> Result<Rect> {
     let style = style(ui).strong().tabular();
     let width = text::width(ui, figure, style)?.min(rest.width());
     let (left, rect) = rest.split_right(width, GAP);
@@ -83,7 +89,7 @@ pub(super) fn mark(ui: &Ui<'_>, lead: Rect, icon: Icon, style: Style, tone: Tone
 }
 
 /// Draws the small notch in `place`: what `showing` is, unless there is a
-/// reminder, or the volume while the user is changing it.
+/// reminder or a notice, or the volume while the user is changing it.
 pub(in super::super) fn draw(
     ui: &mut Ui<'_>,
     place: &mut Place<'_>,
@@ -100,6 +106,9 @@ pub(in super::super) fn draw(
     }
     if let Some(reminder) = cx.models.reminder {
         return reminder::draw(ui, body, cx, reminder);
+    }
+    if let Some(notice) = cx.models.notice {
+        return notice::draw(ui, body, cx, notice);
     }
     match showing {
         Showing::Question(question) => asked(ui, inner, cx, question),
@@ -119,6 +128,8 @@ pub(in super::super) fn draw(
         }
         Showing::Meeting(meeting) => coming_up(ui, inner, cx, meeting),
         Showing::Job(job) => finished(ui, inner, cx, job),
+        // Those come as a notice, which was drawn already.
+        Showing::Offers(_) => Ok(()),
     }
 }
 

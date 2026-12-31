@@ -147,7 +147,7 @@ What each of the other parts finds ready for it:
 
 | Part | |
 |---|---|
-| tray | `take` for drops and for files from Explorer, `takes_files` to open the door for both, `dragged_out` |
+| tray | `SaveOpenDocument` for the PDF of what is open in Office, `take` for drops and for files from Explorer, `takes_files` to open the door for both, `dragged_out` |
 | clipboard | `opening` before the keyboard is taken, `Ask::Close`, `Ask::Type`, `copy_text` and `paste_text` for every page |
 | notes | `take`, `takes_text`, `Ask::Do` for what its own effects lead to, `close` to write |
 | calls | Its own port in `With::calls`, a sound port, `shares_screen` |
@@ -155,7 +155,7 @@ What each of the other parts finds ready for it:
 | ai | `Start::hub`, `Changed::Answered` after a tool was answered |
 | widgets | `widgets::host`, which answers the tools |
 | settings | `show`, `Start::shortcuts`, `Ask::Settings` and `Changed::Settings`, `neighbours::settings` |
-| smart | `With::situation` for the rule on what nobody asked for |
+| smart | `With::situation` for the rule on what nobody asked for; `neighbours::appearances` lets its notices and the reminders of the calendar take turns, `neighbours::video` says what plays in the app in front |
 | accessibility | `object` for `WM_GETOBJECT`, `drawn`, `announce`, `hidden` |
 
 The sound port is shared: each part has one of its own and hears every

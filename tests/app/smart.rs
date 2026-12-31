@@ -31,6 +31,12 @@ fn the_page_used_from_an_app_is_counted_when_the_panel_leaves() {
         assert!(habits(&app).contains("page\tsample\tcalendar\t1000"));
         app.assert_asleep();
 
+        // The page the user went to counts, not the one it opened on.
+        app.open(Page::Calendar);
+        app.open(Page::Notes);
+        app.leave();
+        assert!(habits(&app).contains("page\tsample\tnotes\t1000"));
+
         // Without an app in front there is nothing to learn.
         app.fakes().front.put(None);
         let before = habits(&app);

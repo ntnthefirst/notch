@@ -35,6 +35,9 @@ pub struct Calendar {
     wanted: bool,
     /// Whether anything that nobody asked for may show.
     allowed: bool,
+    /// Something else shows that nobody asked for. A reminder that comes
+    /// due meanwhile waits for it to leave.
+    waits: bool,
     reminder: Option<Showing>,
 }
 
@@ -54,6 +57,7 @@ impl Calendar {
             due: None,
             wanted: false,
             allowed: true,
+            waits: false,
             reminder: None,
         }
     }
@@ -102,12 +106,25 @@ impl Calendar {
             with.ask(Ask::Notice(false));
             with.redraw();
         }
-        if self.allowed && self.reminder.is_none() {
+        if self.allowed && !self.waits && self.reminder.is_none() {
             self.reminder = due.into_iter().next().map(|about| {
                 with.ask(Ask::Notice(true));
                 with.redraw();
                 Showing { about, until: None }
             });
+        }
+    }
+
+    /// Whether a reminder stands on the small notch.
+    pub const fn is_reminding(&self) -> bool {
+        self.reminder.is_some()
+    }
+
+    /// Holds reminders back while something else shows by itself.
+    pub fn make_way(&mut self, waits: bool, with: &mut With<'_>) {
+        if waits != self.waits {
+            self.waits = waits;
+            self.remind(with);
         }
     }
 

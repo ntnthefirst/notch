@@ -16,6 +16,7 @@ use super::drops::Carried;
 use super::focus::FocusEffect;
 use super::media::MediaEffect;
 use super::notes::NotesEffect;
+use super::notice::SmartEffect;
 use super::notifications::NotificationsEffect;
 use super::page::PageId;
 use super::tray::TrayEffect;
@@ -84,6 +85,8 @@ pub enum Effect {
     Focus(FocusEffect),
     /// What only the AI page asks for.
     Ai(AiEffect),
+    /// The answer to what the smart layer shows or offers.
+    Smart(SmartEffect),
 }
 
 /// How the user got at an element: with how many presses of the button or

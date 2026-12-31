@@ -5,6 +5,7 @@
 mod focus_page;
 mod lend;
 mod reminder;
+mod smart;
 mod widgets_page;
 
 use std::sync::Arc;
@@ -37,6 +38,7 @@ use crate::theme::media_page::WAVE_BANDS as SPECTRUM;
 use crate::theme::palette::DARK;
 use crate::widgets::board::Board;
 use reminder::Remembered;
+use smart::{Fitting, Noticed};
 
 /// The usual scene plays this long before the moment of the samples, when
 /// no meeting is about to start yet.
@@ -124,6 +126,8 @@ pub struct World {
     pub system: Option<SystemBoard>,
     pub ai: Option<AiView>,
     reminder: Option<Remembered>,
+    noticed: Option<Noticed>,
+    fitting: Option<Fitting>,
     covers: Vec<(u64, Arc<Pixels>)>,
 }
 
@@ -186,6 +190,8 @@ impl World {
             system: None,
             ai: None,
             reminder: None,
+            noticed: None,
+            fitting: None,
             covers: Vec::new(),
         }
     }

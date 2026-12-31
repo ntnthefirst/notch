@@ -5,6 +5,7 @@ use super::calendar::{Planner, Reminder};
 use super::calls::CallsState;
 use super::clipboard::ClipModel;
 use super::notes::NotesModel;
+use super::notice::{ForApp, Notice};
 use super::notifications::NotificationsState;
 use super::tray::TrayModel;
 use crate::appicons::Tile;
@@ -138,6 +139,10 @@ pub struct Models<'a> {
     /// The reminder that asks for attention. It takes the small notch
     /// until the user or the app is done with it.
     pub reminder: Option<Reminder<'a>>,
+    /// What the smart layer shows on the small notch, after a reminder.
+    pub notice: Option<Notice<'a>>,
+    /// What fits the app in front, for the tile of the home page.
+    pub offers: Option<ForApp<'a>>,
 }
 
 impl Default for Models<'_> {
@@ -164,6 +169,8 @@ impl Default for Models<'_> {
             focus_board: None,
             system: None,
             reminder: None,
+            notice: None,
+            offers: None,
         }
     }
 }

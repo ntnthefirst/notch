@@ -4,6 +4,7 @@
 use std::cmp::Reverse;
 
 use super::context::{CalendarState, Context};
+use super::notice::ForApp;
 use super::tray::model::Finished;
 use crate::ai::hub::QuestionView;
 use crate::calendar::agenda::Entry;
@@ -11,6 +12,7 @@ use crate::calendar::event::Status as EventStatus;
 use crate::calls::Call;
 use crate::focus::{Countdown, Phase, Session as FocusSession};
 use crate::media::{Session as MediaSession, Status as MediaStatus};
+use crate::smart::context::Offer;
 use crate::smart::rank::{Music, Shown, Signals, Topic, rank};
 use crate::theme::clock::SECOND_MS;
 use crate::theme::smart::{
@@ -38,6 +40,8 @@ pub enum Showing<'a> {
     /// A conversion that has ended.
     Job(Finished<'a>),
     Music(&'a MediaSession),
+    /// What can be done for the app in front.
+    Offers(ForApp<'a>),
     /// Nothing asks for the place: the time.
     Clock,
 }
@@ -45,6 +49,17 @@ pub enum Showing<'a> {
 impl Showing<'_> {
     const fn is_music(&self) -> bool {
         matches!(self, Self::Music(_))
+    }
+
+    /// Whether this makes room for what fits the app in front. The app of
+    /// a call does: the user is there already, so going back to it says
+    /// nothing, and muting does.
+    fn leaves_room(&self, offers: &[Offer]) -> bool {
+        match self {
+            Self::Clock | Self::Music(_) => true,
+            Self::Call(_) => offers.contains(&Offer::MuteMicrophone),
+            _ => false,
+        }
     }
 }
 
@@ -169,6 +184,12 @@ fn until_job_changes(age_ms: u64) -> Option<u64> {
     }
 }
 
+/// Whether the small notch has room for what fits the app in front.
+pub fn has_room(cx: &Context<'_>) -> bool {
+    let offers = cx.models.offers.map_or(&[][..], |app| app.offers);
+    !offers.is_empty() && Ranking::default().small(cx).leaves_room(offers)
+}
+
 /// Keeps what the ranking showed last, so it does not flicker.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Ranking {
@@ -212,13 +233,19 @@ impl Ranking {
     }
 
     /// What the tile of the home page shows: the most important thing
-    /// that is not the music, which has a zone of its own on that page.
+    /// that is not the music, which has a zone of its own on that page,
+    /// or else what fits the app in front.
     pub fn tile<'a>(&self, cx: &Context<'a>) -> Showing<'a> {
-        self.topics(cx)
+        let matter = self
+            .topics(cx)
             .into_iter()
             .filter_map(|topic| behind(topic, cx))
             .find(|showing| !showing.is_music())
-            .unwrap_or(Showing::Clock)
+            .unwrap_or(Showing::Clock);
+        match cx.models.offers {
+            Some(app) if matter.leaves_room(app.offers) => Showing::Offers(app),
+            _ => matter,
+        }
     }
 
     /// When the ranking can change although no model does, on the clock

@@ -32,6 +32,32 @@ const ENTER: usize = 0x0D;
 const VK_V: usize = 0x56;
 
 impl App {
+    /// Clears what was learned, in the window with the settings.
+    pub fn clear_habits(&self) {
+        let window = self.open_settings();
+        self.click_in(&window, SIDE.item(PRIVACY));
+        self.click_in(&window, Id::new("settings.privacy.habits"));
+        self.click_in(&window, Id::new("settings.privacy.sure"));
+        let id = window.id();
+        drop(window);
+        close(self, id);
+    }
+
+    /// Adds a calendar by pasting its link in the window with the settings.
+    pub fn paste_a_calendar(&self) -> Rc<SettingsWindow> {
+        let window = self.open_settings();
+        let link = Clip::text("https://example.com/pasted.ics");
+        self.fakes().clipboard.copy(link);
+        self.click_in(&window, SIDE.item(CALENDAR));
+        self.click_in(&window, Id::new("settings.field.name"));
+        type_text(self, window.id(), "Work");
+        self.click_in(&window, Id::new("settings.field.link"));
+        press_ctrl(self, window.id(), VK_V);
+        app_window::send_key(window.id(), WM_KEYDOWN, ENTER);
+        self.settle();
+        window
+    }
+
     /// The settings window, opened as the tray menu opens it.
     pub(crate) fn open_settings(&self) -> Rc<SettingsWindow> {
         assert!(self.stage().show_settings());
@@ -163,23 +189,11 @@ fn what_was_learned_is_cleared_and_a_link_can_be_pasted() {
         let habits = app.profile.data_dir().join("habits.txt");
         let learned = std::fs::read_to_string(&habits).unwrap();
         assert!(learned.contains("sample"));
-        let window = app.open_settings();
-
-        app.click_in(&window, SIDE.item(PRIVACY));
-        app.click_in(&window, Id::new("settings.privacy.habits"));
-        app.click_in(&window, Id::new("settings.privacy.sure"));
+        app.clear_habits();
         let learned = std::fs::read_to_string(&habits).unwrap();
         assert!(!learned.contains("sample"));
 
-        let link = Clip::text("https://example.com/pasted.ics");
-        app.fakes().clipboard.copy(link);
-        app.click_in(&window, SIDE.item(CALENDAR));
-        app.click_in(&window, Id::new("settings.field.name"));
-        type_text(&app, window.id(), "Work");
-        app.click_in(&window, Id::new("settings.field.link"));
-        press_ctrl(&app, window.id(), VK_V);
-        app_window::send_key(window.id(), WM_KEYDOWN, ENTER);
-        app.settle();
+        let window = app.paste_a_calendar();
         assert!(
             app.fakes()
                 .clipboard

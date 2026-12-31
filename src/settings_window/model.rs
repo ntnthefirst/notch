@@ -62,6 +62,8 @@ pub struct Model {
     pub tools: Vec<ToolState>,
     /// What the local counters learned, when there are any.
     pub habits: Vec<AppUsage>,
+    /// Whether it is remembered that the user waved offers away.
+    pub waved_away: bool,
     /// Where the app keeps its files.
     pub data_folder: String,
     /// Why this PC shows no glass, when it does not.

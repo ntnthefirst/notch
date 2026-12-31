@@ -71,6 +71,7 @@ struct Seen {
     said: Option<Text>,
     calendars: Vec<CalendarEntry>,
     habits: Vec<AppUsage>,
+    waved_away: bool,
 }
 
 pub struct Settings {
@@ -193,6 +194,7 @@ impl Settings {
             said,
             calendars: entries.unwrap_or_default(),
             habits: smart.summary(with.now.wall.unix_ms),
+            waved_away: smart.has_dismissals(),
         };
         if !self.stale && now == self.seen {
             return;
@@ -201,7 +203,8 @@ impl Settings {
             Some(book) => book,
             None => &NoCalendars,
         };
-        let model = backend.model(book, now.habits.clone(), &now.tools);
+        let mut model = backend.model(book, now.habits.clone(), &now.tools);
+        model.waved_away = now.waved_away;
         let model_lang = model.lang();
         *self.mailbox.model.borrow_mut() = model;
         if now.said != self.seen.said {

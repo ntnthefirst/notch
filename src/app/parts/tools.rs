@@ -122,7 +122,7 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
             children,
             sharing,
             document,
-            downloads,
+            downloads: downloads.clone(),
         },
         clipboard: clipboard::Tools { port: clipboard },
         ai: ai::Tools { roots: ai_tools },
@@ -135,7 +135,7 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
             classes,
             clipboard: pasting,
         },
-        smart: smart::Tools { front },
+        smart: smart::Tools { front, downloads },
     };
     (own, tools)
 }

@@ -2,6 +2,7 @@
 //! gestures ask for. One thing at each end, on true black.
 
 mod draw;
+mod notice;
 mod reminder;
 #[cfg(test)]
 #[cfg(feature = "dev")]
@@ -20,6 +21,7 @@ use crate::theme::small::{ECHO_SECONDS, VOLUME_TRUST_MS};
 use crate::ui::{Action, Event, Id, Kit};
 
 pub(super) use draw::draw;
+pub(super) use notice::look;
 use reminder::SEEN;
 
 /// The whole small notch, as the one button it is: it opens the panel.
@@ -203,17 +205,21 @@ impl Small {
     }
 }
 
-/// The user used the notch, or a button of the reminder on it. Opening the
-/// panel on a reminder is having seen it.
+/// The user used the notch, or a button of the reminder or the notice on
+/// it. Opening the panel on a reminder is having seen it.
 fn activated(action: Action, cx: &Context<'_>, effects: &mut Vec<Effect>) {
     let Action::Activate(id) = action else {
         return;
     };
+    let reminds = cx.models.reminder.is_some();
     if id == NOTCH {
         effects.extend(reminder::pressed(SEEN, cx));
+        effects.extend(notice::opened(cx).filter(|_| !reminds));
         effects.push(Effect::Open);
-    } else {
+    } else if reminds {
         effects.extend(reminder::pressed(id, cx));
+    } else {
+        effects.extend(notice::pressed(id, cx));
     }
 }
 

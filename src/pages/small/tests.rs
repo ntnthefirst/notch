@@ -5,6 +5,7 @@ use super::draw::{DATE, FIGURE, LEVEL, RING_ID, TIME, WAVE, WORDS};
 use super::reminder::SNOOZE;
 use super::*;
 use crate::accessibility::audit;
+use crate::ai::Tool;
 use crate::dev::offscreen::Offscreen;
 use crate::dev::sample::State;
 use crate::pages::PageId;
@@ -14,9 +15,12 @@ use crate::pages::scenes::review::TEXTS;
 use crate::pages::scenes::world::minutes;
 use crate::pages::scenes::{Calendars, World};
 use crate::pages::shared::ARTWORK;
+use crate::smart::context::Offer;
 use crate::strings::Lang;
 use crate::theme::media::{SWIPE_DISTANCE, WHEEL_NOTCH};
 use crate::ui::{Key, Stroke};
+
+const MEETING_APP: &[Offer] = &[Offer::MuteMicrophone, Offer::Mirror];
 
 /// A small notch, drawn once.
 fn small(offscreen: &Offscreen, world: World) -> Bench<'_> {
@@ -142,6 +146,13 @@ fn everything_stays_on_the_notch_at_every_text_size() {
                 World::quiet(lang).at(0).with_timer(true),
                 World::new(lang).with_reminder("Tandarts en daarna boodschappen", Some(10)),
                 World::new(lang).with_reminder("Tandarts", None),
+                World::new(lang).asked_by(Some(Tool::ClaudeCode)),
+                World::new(lang).asked_by(None),
+                World::new(lang).with_download("jaarverslag 2026.docx", true),
+                World::new(lang).with_nudge().with_nudge_on_the_notch(),
+                World::new(lang)
+                    .in_front("Microsoft Edge", MEETING_APP, 0)
+                    .offered_on_the_notch(),
                 quiet,
             ];
             for world in worlds {

@@ -4,11 +4,13 @@
 
 use super::World;
 use super::world::minutes;
+use crate::ai::Tool;
 use crate::dev::sample::State;
 use crate::dev::scenes::Variant;
 use crate::geometry::{Point, Rect, Size};
 use crate::pages::{Host, Input, Wheel};
 use crate::render::{Canvas, Painter, Result};
+use crate::smart::context::Offer;
 use crate::strings::Lang;
 use crate::theme::color::SHELL;
 use crate::theme::kit::SPACE_ZONE;
@@ -19,10 +21,17 @@ use crate::theme::shell::{SMALL_CORNER, SMALL_HEIGHT, SMALL_WIDTH};
 const COLUMNS: usize = 2;
 const ROWS: usize = 9;
 
-pub(super) const SIZE: Size = Size::new(
-    COLUMNS as f32 * (SMALL_WIDTH + MARGIN) + MARGIN,
-    ROWS as f32 * (SMALL_HEIGHT + SPACE_ZONE) + SPACE_ZONE,
-);
+const SMART_ROWS: usize = 5;
+
+pub(super) const SIZE: Size = size(ROWS);
+pub(super) const SMART_SIZE: Size = size(SMART_ROWS);
+
+const fn size(rows: usize) -> Size {
+    Size::new(
+        COLUMNS as f32 * (SMALL_WIDTH + MARGIN) + MARGIN,
+        rows as f32 * (SMALL_HEIGHT + SPACE_ZONE) + SPACE_ZONE,
+    )
+}
 
 /// What the user does on the notch before it is drawn again.
 #[derive(Clone, Copy)]
@@ -69,6 +78,31 @@ fn states(lang: Lang) -> [(World, Gesture); COLUMNS * ROWS] {
     ]
 }
 
+/// What the smart layer shows, in reading order: a question, a download
+/// that can be converted and one that cannot, a nudge, and an offer for
+/// each app in front.
+fn smart_states(lang: Lang) -> [(World, Gesture); 2 * SMART_ROWS] {
+    let world = || World::new(lang);
+    let app = |name, offers, files| world().in_front(name, offers, files).offered_on_the_notch();
+    let explorer = match lang {
+        Lang::Nl => "Verkenner",
+        Lang::En => "Explorer",
+    };
+    [
+        world().asked_by(Some(Tool::ClaudeCode)),
+        world().asked_by(None),
+        world().with_download("verslag.docx", true),
+        world().with_download("installatie-3.2.1-x64.exe", false),
+        world().with_nudge().with_nudge_on_the_notch(),
+        app("Microsoft Edge", &[Offer::SmallScreen], 0),
+        app(explorer, &[Offer::Convert], 3),
+        app("Word", &[Offer::SaveAsPdf], 0),
+        app("Zoom", &[Offer::MuteMicrophone, Offer::Mirror], 0),
+        app("Teams", &[Offer::Mirror], 0),
+    ]
+    .map(|world| (world, Gesture::None))
+}
+
 /// One state on its own, on the stage of an open page.
 pub(super) fn one(canvas: &Canvas<'_>, variant: &Variant, world: &World) -> Result<()> {
     let body = Rect::new(MARGIN, SPACE_ZONE, SMALL_WIDTH, SMALL_HEIGHT);
@@ -81,17 +115,27 @@ pub(super) fn one(canvas: &Canvas<'_>, variant: &Variant, world: &World) -> Resu
 }
 
 pub(super) fn states_sheet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    sheet(canvas, variant, 1.0)
+    sheet(canvas, variant, 1.0, &states(variant.lang))
+}
+
+/// What the smart layer shows by itself and offers.
+pub(super) fn smart_sheet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    sheet(canvas, variant, 1.0, &smart_states(variant.lang))
 }
 
 /// The same sheet under the largest text Windows can ask for.
 pub(super) fn large_text(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    sheet(canvas, variant, 2.25)
+    sheet(canvas, variant, 2.25, &states(variant.lang))
 }
 
-fn sheet(canvas: &Canvas<'_>, variant: &Variant, text: f32) -> Result<()> {
+fn sheet(
+    canvas: &Canvas<'_>,
+    variant: &Variant,
+    text: f32,
+    states: &[(World, Gesture)],
+) -> Result<()> {
     let scale = variant.scale.factor();
-    for (index, (world, gesture)) in states(variant.lang).iter().enumerate() {
+    for (index, (world, gesture)) in states.iter().enumerate() {
         let (column, row) = (index % COLUMNS, index / COLUMNS);
         let body = Rect::new(
             MARGIN + column as f32 * (SMALL_WIDTH + MARGIN),

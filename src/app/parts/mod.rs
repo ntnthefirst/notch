@@ -50,6 +50,7 @@ pub mod media;
 pub mod neighbours;
 pub mod notes;
 pub mod notifications;
+mod offer;
 mod route;
 mod set;
 pub mod settings;
@@ -157,7 +158,8 @@ pub trait Part {
     /// panel, which goes where [`With::seat`] says.
     fn drawn(&mut self, _with: &mut With<'_>) {}
 
-    /// The open panel is about to shrink.
+    /// The open panel is about to shrink: because it closes, or for a
+    /// moment while it springs into place.
     fn closing(&mut self, _with: &mut With<'_>) {}
 
     /// The panel is gone from the screen: let go of everything that is

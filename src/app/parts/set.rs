@@ -17,6 +17,7 @@ use super::tray::Tray;
 use super::widgets::Widgets;
 use super::{Lend, Lends, Name, Part, Start, With, neighbours};
 use crate::pages::Models;
+use crate::pages::smart::has_room;
 use crate::platform::window::WindowId;
 
 pub struct Set {
@@ -121,6 +122,21 @@ impl Set {
             &mut self.focus,
             with,
         );
+        neighbours::video(&self.media, &mut self.focus, &mut self.smart, with);
+        // Only the models together say what the small notch shows.
+        let asks = self.smart.wants_room(with.now.ms);
+        if asks {
+            self.calls.read_microphone();
+        }
+        let room = asks && with.lend(self, |_, cx| has_room(cx));
+        neighbours::appearances(
+            &mut self.smart,
+            &mut self.calendar,
+            &self.ai,
+            &mut self.focus,
+            room,
+            with,
+        );
         neighbours::settings(
             &mut self.settings,
             &mut self.ai,
@@ -160,6 +176,7 @@ impl Set {
             focus: self.focus.lend(),
             ai: self.ai.lend(),
             widgets: self.widgets.lend(),
+            smart: self.smart.lend(),
         }
     }
 }
@@ -176,6 +193,7 @@ pub struct Lent<'a> {
     focus: <Focus as Lends>::Lent<'a>,
     ai: <Ai as Lends>::Lent<'a>,
     widgets: <Widgets as Lends>::Lent<'a>,
+    smart: <Smart as Lends>::Lent<'a>,
 }
 
 impl Lent<'_> {
@@ -191,6 +209,7 @@ impl Lent<'_> {
         self.focus.fill(&mut models);
         self.ai.fill(&mut models);
         self.widgets.fill(&mut models);
+        self.smart.fill(&mut models);
         models
     }
 }

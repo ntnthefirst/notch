@@ -88,6 +88,16 @@ impl Calls {
         ours
     }
 
+    /// Whether the microphone is muted, as far as is known.
+    pub fn is_muted(&self) -> bool {
+        self.app.state().microphone == Some(true)
+    }
+
+    /// Reads whether the microphone is muted, for an offer about it.
+    pub fn read_microphone(&mut self) {
+        self.app.read_microphone(&mut *self.sound);
+    }
+
     /// Whether the user shares a screen, during which nothing shows that
     /// nobody asked for. Windows does not say so: see `docs/limits.md`.
     pub fn shares_screen(&self) -> bool {

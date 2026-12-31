@@ -159,6 +159,7 @@ impl Backend {
                 .filter_map(|link| tool(link, self.ports.home.as_deref()))
                 .collect(),
             habits: habits.into_iter().map(|usage| self.named(usage)).collect(),
+            waved_away: false,
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
         }

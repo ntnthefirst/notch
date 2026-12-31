@@ -14,7 +14,7 @@ const PAGE: Id = Id::new("ai");
 const MINUTE_MS: u64 = 60_000;
 
 impl App {
-    fn put_a_question(&self) -> u64 {
+    pub fn put_a_question(&self) -> u64 {
         let asked = self.call(Request::Ask {
             client: tool(),
             question: "Go on?".to_owned(),
@@ -25,6 +25,11 @@ impl App {
             Ok(Response::Asked { question }) => question,
             other => panic!("not asked: {other:?}"),
         }
+    }
+
+    /// Whether nobody has answered it, and its time is not up.
+    pub fn is_pending(&self, question: u64) -> bool {
+        self.outcome(question) == Outcome::Pending
     }
 
     fn outcome(&self, question: u64) -> Outcome {

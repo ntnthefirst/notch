@@ -44,6 +44,7 @@ use std::sync::Arc;
 
 use crate::appicons::system::MakeFetch;
 use crate::focus::{Countdown, HeldNotification, Nudge, NudgeRules, Phase, Session};
+use crate::media::SessionId;
 use crate::pages::Effect;
 use crate::pages::context::Sound as Level;
 use crate::pages::focus::{FocusBoard, FocusEffect, SystemBoard};
@@ -78,9 +79,11 @@ pub struct FocusPorts {
 pub struct Handed {
     pub action: Action,
     /// The window it is for.
-    pub window: Option<FrontWindow>,
+    pub window: FrontWindow,
     /// The files selected in it.
     pub files: Vec<PathBuf>,
+    /// The session that plays a video in it.
+    pub video: Option<SessionId>,
 }
 
 /// Without the files, whose names are the user's.
@@ -111,7 +114,8 @@ pub struct FocusPart {
     /// The last window of another program that was in front.
     window: Option<FrontWindow>,
     selected: Vec<PathBuf>,
-    video_playing: bool,
+    /// What plays a video in that window.
+    video: Option<SessionId>,
     /// The system view is on screen.
     showing: bool,
     tiles: Tiles,
@@ -145,7 +149,7 @@ impl FocusPart {
             front: ports.front,
             window: None,
             selected: Vec::new(),
-            video_playing: false,
+            video: None,
             showing: false,
             tiles,
             work: None,

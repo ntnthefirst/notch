@@ -189,6 +189,25 @@ nudge such an app shows its maker's mark where Notch has it, and a plain
 tile otherwise. The order of apps you use often is kept while Notch runs
 and starts fresh after a restart.
 
+## A download counts as done when nothing holds it any more
+
+Windows says that a file appeared or got another name, not that a download
+is complete. Notch takes it as done when a browser gives the file its final
+name, or when a new file has stopped growing and no program holds it. A
+program that writes a file in pieces with pauses between them can be
+offered too early; opening it then shows what is there so far.
+
+What appears in the Downloads folder without a browser, such as a file you
+copy there, looks the same and is offered as well.
+
+## The open document of Office is that of one window
+
+Windows knows one running Word, Excel or PowerPoint by name. When you have
+the same program running twice, which is rare, the one that started first
+answers, also when the other is in front. A document that only exists in
+the cloud, or that has changes you did not save, gives no PDF: Notch says so
+and opens the tray. It never saves a document for you.
+
 ## A settings file made by linking stays after unlinking
 
 Linking an AI tool that has no settings file yet has to create one. Notch

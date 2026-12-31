@@ -3,19 +3,20 @@
 
 use super::media::{NEXT, PLAY, PREVIOUS};
 use super::next::EVENT;
-use super::tile::{ACTION, FIGURE, TILE};
+use super::tile::{ACTION, FIGURE, SECOND, TILE};
 use super::week::DAY;
 use super::*;
 use crate::calendar::sync::Failure;
 use crate::dev::offscreen::Offscreen;
 use crate::dev::sample::State;
 use crate::media::{Command, Control, Status};
-use crate::pages::Effect;
 use crate::pages::scenes::bench::Bench;
 use crate::pages::scenes::review::{self, review};
 use crate::pages::scenes::world::minutes;
 use crate::pages::scenes::{Calendars, World};
 use crate::pages::shared::ARTWORK;
+use crate::pages::{Effect, SmartEffect};
+use crate::smart::context::Offer;
 use crate::strings::Lang;
 
 const STATES: &[review::State] = &[
@@ -43,6 +44,12 @@ const STATES: &[review::State] = &[
     ("a conversion that failed", |lang| {
         World::new(lang).with_finished_job(0, true)
     }),
+    ("for the app in front", |lang| {
+        World::new(lang).in_front("Verkenner", &[Offer::Convert], 1_204)
+    }),
+    ("for a meeting app", |lang| {
+        World::quiet(lang).in_front("Webex", MEETING_APP, 0)
+    }),
     ("failed calendar", |lang| {
         World::new(lang).with_calendar(State::Failing)
     }),
@@ -52,6 +59,8 @@ const STATES: &[review::State] = &[
         world
     }),
 ];
+
+const MEETING_APP: &[Offer] = &[Offer::MuteMicrophone, Offer::Mirror];
 
 fn open(offscreen: &Offscreen, world: World) -> Bench<'_> {
     Bench::open(offscreen, world, PageId::Home)
@@ -211,4 +220,21 @@ fn the_tile_shows_a_finished_conversion_and_leads_to_it() {
         [] => assert_eq!(bench.host.current(), Some(PageId::Tray)),
         other => panic!("{other:?}"),
     }
+}
+
+#[test]
+fn the_tile_offers_what_fits_the_app_in_front() {
+    let offscreen = Offscreen::new().unwrap();
+    let asks = |offer| [Effect::Smart(SmartEffect::Offer(offer))];
+    let world = World::quiet(Lang::Nl).in_front("Zoom", MEETING_APP, 0);
+    let mut bench = open(&offscreen, world);
+    assert_eq!(bench.name(TILE), "Voor deze app");
+    assert_eq!(bench.name(FIGURE), "Zoom");
+    assert_eq!(bench.click(ACTION), asks(Offer::MuteMicrophone));
+    assert_eq!(bench.click(SECOND), asks(Offer::Mirror));
+    // What is going on goes first.
+    let world = World::quiet(Lang::Nl).with_focus(State::Full);
+    let busy = open(&offscreen, world.in_front("Zoom", MEETING_APP, 0));
+    assert_eq!(busy.name(TILE), "Focus");
+    assert!(!busy.has(SECOND));
 }

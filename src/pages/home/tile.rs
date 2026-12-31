@@ -4,7 +4,9 @@
 use super::super::context::Context;
 use super::super::effect::{Effect, Link, Reply};
 use super::super::format;
+use super::super::notice::{ForApp, SmartEffect, is_muted};
 use super::super::page::PageId;
+use super::super::small;
 use super::super::smart::{Meeting, Showing};
 use super::super::tray::model::Finished;
 use super::HOME;
@@ -16,8 +18,10 @@ use crate::focus::Phase;
 use crate::geometry::Rect;
 use crate::icons::{Icon, Style};
 use crate::render::Result;
+use crate::smart::context::Offer;
 use crate::strings::Text;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
+use crate::theme::kit::{CONTROL, SPACE};
 use crate::ui::{Button, Id, Role, Rolling, Tone, Ui};
 use words::{button_place, draw_words};
 
@@ -26,6 +30,7 @@ mod words;
 pub(super) const TILE: Id = HOME.child("tile");
 pub(super) const FIGURE: Id = TILE.child("figure");
 pub(super) const ACTION: Id = TILE.child("action");
+pub(super) const SECOND: Id = TILE.child("second");
 
 /// What stands before the label of the tile.
 #[derive(Clone, Copy)]
@@ -42,6 +47,7 @@ enum Act {
     Join(Link),
     Return(WindowId),
     Show(PageId),
+    Offer(Offer),
 }
 
 /// Everything the tile says about one thing.
@@ -59,6 +65,8 @@ struct Content {
     /// The button: its label, its tooltip, whether it is what the user
     /// most likely came for, and what it does.
     action: Option<(&'static str, &'static str, bool, Act)>,
+    /// A round button beside it, for the one other thing.
+    second: Option<Offer>,
     /// In how many milliseconds of the wall clock the figure changes.
     tick_ms: u64,
 }
@@ -78,6 +86,7 @@ fn clock(cx: &Context<'_>) -> Content {
             Some((format::day_month(cx.lang, now.date()), false)),
         ],
         action: None,
+        second: None,
         tick_ms: MINUTE_MS,
     }
 }
@@ -123,6 +132,7 @@ fn meeting(cx: &Context<'_>, meeting: Meeting<'_>) -> Content {
             Some((small, false)),
         ],
         action,
+        second: None,
         tick_ms: MINUTE_MS,
     }
 }
@@ -148,6 +158,7 @@ fn asked(cx: &Context<'_>, question: &QuestionView) -> Content {
             Some((question.project.clone(), false)),
         ],
         action: Some((Text::AiLook.get(lang), "", true, Act::Ai)),
+        second: None,
         tick_ms: SECOND_MS,
     }
 }
@@ -169,6 +180,7 @@ fn in_call(cx: &Context<'_>, call: &Call) -> Content {
             false,
             Act::Return(call.window),
         )),
+        second: None,
         tick_ms: SECOND_MS,
     }
 }
@@ -202,6 +214,7 @@ fn countdown(
         figure: format::remaining(left_ms),
         lines: [Some((line, false)), None],
         action: None,
+        second: None,
         tick_ms: if phase == Phase::Running {
             SECOND_MS
         } else {
@@ -232,6 +245,39 @@ fn finished(cx: &Context<'_>, job: Finished<'_>) -> Content {
         figure: figure.get(lang).to_owned(),
         lines: [Some((what, true)), None],
         action: Some((Text::JobShow.get(lang), "", false, Act::Show(PageId::Tray))),
+        second: None,
+        tick_ms: 0,
+    }
+}
+
+/// What can be done for the app in front: its name, or how many files are
+/// selected in it, and the buttons.
+fn for_app(cx: &Context<'_>, app: ForApp<'_>) -> Content {
+    let lang = cx.lang;
+    let first = app.offers.first().copied();
+    let figure = match first {
+        Some(Offer::Convert) => format::file_count(lang, app.files),
+        _ => app.name.to_owned(),
+    };
+    let (icon, _) = first.map_or((Icon::Apps, Text::TileForApp), |offer| {
+        small::look(offer, cx)
+    });
+    Content {
+        kind: 8,
+        mark: Mark::Icon(icon, Style::Outline, Tone::Accent),
+        label: Text::TileForApp.get(lang),
+        figure,
+        lines: [None, None],
+        action: first.map(|offer| {
+            let (_, full) = small::look(offer, cx);
+            let short = match offer {
+                Offer::MuteMicrophone if is_muted(cx) => Text::TileUnmute,
+                Offer::MuteMicrophone => Text::TileMute,
+                _ => full,
+            };
+            (short.get(lang), full.get(lang), true, Act::Offer(offer))
+        }),
+        second: app.offers.get(1).copied(),
         tick_ms: 0,
     }
 }
@@ -251,6 +297,7 @@ fn content(cx: &Context<'_>, showing: Showing<'_>) -> Content {
             countdown(cx, 4, Text::TileTimer, left, done, timer.phase(now))
         }
         Showing::Job(job) => finished(cx, job),
+        Showing::Offers(app) => for_app(cx, app),
         // The music has the left zone; the tile falls back to the time.
         Showing::Clock | Showing::Music(_) => clock(cx),
     }
@@ -293,12 +340,19 @@ impl Tile {
         ui.group(TILE, Role::Group, zone, content.label, |ui| {
             let top = match &content.action {
                 Some((label, detail, primary, _)) => {
-                    let (top, button) = button_place(ui, zone, label)?;
+                    let beside = content.second.map_or(0.0, |_| CONTROL + SPACE);
+                    let (top, button) = button_place(ui, zone, label, beside)?;
                     let mut look = Button::new(label).detail(detail);
                     if *primary {
                         look = look.primary();
                     }
                     ui.button(ACTION, button, look)?;
+                    if let Some(offer) = content.second {
+                        let (icon, label) = small::look(offer, cx);
+                        let left = button.right() + SPACE;
+                        let place = Rect::new(left, button.top(), CONTROL, button.height());
+                        ui.icon_button(SECOND, place, Button::new(label.get(cx.lang)), icon)?;
+                    }
                     top
                 }
                 None => zone,
@@ -314,13 +368,20 @@ impl Tile {
         showing: Showing<'_>,
         reply: &mut Reply<'_>,
     ) -> bool {
-        if id != ACTION {
+        if id != ACTION && id != SECOND {
             return false;
         }
-        match content(cx, showing).action {
+        let content = content(cx, showing);
+        if id == SECOND {
+            let offer = content.second.map(SmartEffect::Offer);
+            reply.asks(offer.map(Effect::Smart));
+            return true;
+        }
+        match content.action {
             Some((.., Act::Ai)) => reply.ask(Effect::GoTo(PageId::Ai)),
             Some((.., Act::Join(link))) => reply.ask(Effect::OpenLink(link)),
             Some((.., Act::Return(window))) => reply.ask(Effect::ShowApp(window)),
+            Some((.., Act::Offer(offer))) => reply.ask(Effect::Smart(SmartEffect::Offer(offer))),
             Some((.., Act::Show(page))) => reply.ask(Effect::GoTo(page)),
             None => {}
         }

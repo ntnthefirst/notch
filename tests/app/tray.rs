@@ -30,7 +30,7 @@ const ZIP: Id = TRAY.child("conversion").child("choices").child("zip");
 
 impl App {
     /// A file of this test, in its own folder.
-    fn file(&self, name: &str) -> PathBuf {
+    pub fn file(&self, name: &str) -> PathBuf {
         let folder = self.profile.data_dir().join("files");
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join(name);
@@ -42,7 +42,7 @@ impl App {
         self.stage().ask(Ask::Do(Effect::Take(action)));
     }
 
-    fn kept(&self) -> Vec<(ItemId, PathBuf)> {
+    pub fn kept(&self) -> Vec<(ItemId, PathBuf)> {
         self.look(|_, cx| {
             let Some(tray) = cx.models.tray else {
                 return Vec::new();
@@ -52,12 +52,20 @@ impl App {
         })
     }
 
-    fn view(&self) -> View {
+    /// The files that wait for a format.
+    pub fn to_convert(&self) -> Vec<PathBuf> {
+        self.look(|_, cx| {
+            let tray = cx.models.tray;
+            tray.map_or_else(Vec::new, |tray| tray.conversion.inputs.to_vec())
+        })
+    }
+
+    pub fn view(&self) -> View {
         self.look(|_, cx| cx.models.tray.unwrap().view)
     }
 
-    fn tray_problem(&self) -> Option<String> {
-        self.look(|_, cx| cx.models.tray.unwrap().problem.map(str::to_owned))
+    pub fn tray_problem(&self) -> Option<String> {
+        self.look(|_, cx| cx.models.tray?.problem.map(str::to_owned))
     }
 
     /// Opens the tray with these files on it.

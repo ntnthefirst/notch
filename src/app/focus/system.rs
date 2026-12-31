@@ -3,6 +3,8 @@
 
 use super::worker::{Done, Job};
 use super::{FocusPart, Handed};
+use crate::focus::Nudge;
+use crate::media::SessionId;
 use crate::pages::context::Sound as Level;
 use crate::pages::focus::Apps;
 use crate::smart::context::{self, AppClass, Foreground};
@@ -111,18 +113,30 @@ impl FocusPart {
         self.worker.send(Job::Open(id.to_owned()));
     }
 
-    /// Another window came to the front.
-    pub fn front_changed(&mut self, now_ms: u64) {
-        self.watch_front(now_ms);
+    /// Another window came to the front. Gives the nudge when one is due.
+    pub fn front_changed(&mut self, now_ms: u64) -> Option<Nudge> {
+        let nudge = self.watch_front(now_ms);
         if self.showing {
             self.front_looked();
         }
+        nudge
     }
 
-    /// Whether the app in front is playing a video.
-    pub fn set_video(&mut self, playing: bool) {
-        self.video_playing = playing;
+    /// The program the quick actions are for.
+    pub fn process(&self) -> Option<&str> {
+        let window = self.window.as_ref()?;
+        Some(&window.process)
+    }
+
+    /// The session that plays a video in that program. Returns whether
+    /// that is news.
+    pub fn set_video(&mut self, video: Option<SessionId>) -> bool {
+        if video == self.video {
+            return false;
+        }
+        self.video = video;
         self.offer();
+        true
     }
 
     fn front_looked(&mut self) {
@@ -150,7 +164,7 @@ impl FocusPart {
             quick::actions(&Foreground {
                 process: &window.process,
                 window_class: &window.window_class,
-                video_playing: self.video_playing,
+                video_playing: self.video.is_some(),
                 selected_files: self.selected.len(),
             })
         });
@@ -178,8 +192,9 @@ impl FocusPart {
         }
         Some(Handed {
             action,
-            window: self.window.clone(),
+            window: self.window.clone()?,
             files: self.selected.clone(),
+            video: self.video,
         })
     }
 

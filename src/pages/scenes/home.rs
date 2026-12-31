@@ -12,6 +12,7 @@ use crate::media::{Control, Controls, Status};
 use crate::pages::{Host, PageId};
 use crate::render::{Canvas, Result};
 use crate::shell::ShellGeometry;
+use crate::smart::context::Offer;
 use crate::theme::Palette;
 use crate::theme::gallery::{DESERT, NIGHT_SKY};
 use crate::theme::scene::MARGIN;
@@ -64,6 +65,19 @@ pub(super) fn call(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 /// A conversion that has just ended, beside the music and a free week.
 pub(super) fn job(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     let world = World::new(variant.lang).with_finished_job(0, false);
+    show(canvas, variant, &world, 1.0)
+}
+
+/// Files are selected in Explorer, beside the music.
+pub(super) fn for_app(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let world = World::new(variant.lang).in_front("Verkenner", &[Offer::Convert], 3);
+    show(canvas, variant, &world, 1.0)
+}
+
+/// A meeting app is in front: two things can be done for it.
+pub(super) fn for_meeting_app(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    const OFFERS: &[Offer] = &[Offer::MuteMicrophone, Offer::Mirror];
+    let world = World::new(variant.lang).in_front("Zoom", OFFERS, 0);
     show(canvas, variant, &world, 1.0)
 }
 

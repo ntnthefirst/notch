@@ -124,6 +124,8 @@ impl World {
                 focus_board: self.focus_board.as_ref(),
                 system: self.system.as_ref(),
                 reminder: self.reminder.as_ref().map(Remembered::lend),
+                notice: self.smart_notice(),
+                offers: self.offers(),
             },
         };
         draw(&cx)

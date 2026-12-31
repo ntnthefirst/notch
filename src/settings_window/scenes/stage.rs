@@ -144,6 +144,7 @@ pub(super) fn model(lang: Lang) -> Model {
                 files: sample_files(tool),
             })
             .collect(),
+        waved_away: false,
         habits: vec![AppUsage {
             app: "Visual Studio Code".to_owned(),
             pages: vec![Used {

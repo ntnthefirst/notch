@@ -2791,3 +2791,96 @@ Run this together with the checks under "Clipboard" above.
     not come back.
 - Why by hand: focus, the taskbar, two displays, touchpads and screen readers
   cannot be tried without the visible desktop.
+
+## What the notch does by itself
+
+The tests use real files in a folder of their own, a made-up app in front
+and a stand-in for Office, on a desktop nobody sees.
+
+### A real download is offered once it is done
+
+- Status: unverified
+- Needs: a browser, and the switch `Klare downloads aanbieden` under General
+  in the settings, which is on by itself.
+- Appears: the small notch, for a few seconds.
+- Steps:
+  1. Download a picture and a large file in Edge, Chrome and Firefox. Type
+     in another window meanwhile.
+  2. Press Openen, Bewaren and Omzetten on one download each, and the cross
+     on another.
+  3. Download several files at once.
+  4. Convert a file that is in Downloads, and send one from your phone.
+  5. Start a download, then a film in full screen.
+  6. Turn the switch off and download something.
+- Pass:
+  - Step 1: nothing shows before the file has its final name. The notch then
+    comes, leaves after some eight seconds, and no letter you typed was lost.
+  - Step 2: the file opens in its own program, stands in the tray, or waits
+    for a format.
+  - Step 3: one offer, about the newest.
+  - Step 4: neither is offered.
+  - Step 5: nothing shows over the film.
+  - Step 6: nothing shows.
+- Why by hand: no test may use a real browser or the real Downloads folder.
+
+### A question of a tool is noticed while you work
+
+- Status: unverified
+- Needs: a linked AI tool.
+- Appears: the small notch, for some ten seconds.
+- Steps:
+  1. Have the tool ask something while you type elsewhere.
+  2. Leave it alone. Have it ask again and click the notch.
+  3. Have it ask during a focus session, then stop the session.
+- Pass:
+  - Step 1: the notch names the tool, and the letters keep going where you
+    type.
+  - Step 2: it leaves and the tool still waits; the click opens the AI page
+    and answers nothing.
+  - Step 3: it only comes after the session.
+- Why by hand: whether it is noticed without getting in the way is for a
+  person to say.
+
+### The nudge brings you back
+
+- Status: unverified
+- Steps:
+  1. Start a focus session from a window you work in, then keep a
+     distracting app in front for a minute.
+  2. Press the arrow on the small notch.
+- Pass:
+  - Step 1: `Terug naar focus?` shows for some eight seconds.
+  - Step 2: the window you worked in is in front again.
+- Why by hand: Windows only lets another window come to the front on the
+  desktop of the user.
+
+### The document that is open in Word becomes a PDF
+
+- Status: unverified
+- Needs: Word, Excel and PowerPoint.
+- Appears: the Office windows you open yourself, and the panel.
+- Steps:
+  1. Open a saved document in Word, bring up the panel and press `Opslaan
+     als PDF` on the home page or on the small notch.
+  2. Type a letter, do not save, and press it again.
+  3. Do the same with a new document that was never saved.
+  4. Repeat the first step in Excel and in PowerPoint.
+  5. Open a dialog in Word, such as Page Setup, and press it.
+- Pass:
+  - Step 1: a PDF appears beside the document. The document stays open, in
+    front of the same page, and is not marked as changed.
+  - Steps 2 and 3: `Sla je document eerst op.` in the tray, and the document
+    is as you left it.
+  - Step 4: as step 1.
+  - Step 5: after at most ten seconds the tray says it finds no document.
+    Nothing in Word closes.
+- Why by hand: no test may talk to the Office of the user.
+
+### A video in the browser gets its small screen in one press
+
+- Status: unverified
+- Steps:
+  1. Play a video in Edge, bring up the panel, and press `Klein scherm` on
+     the home page.
+- Pass: the media page opens with the live picture of the video.
+- Why by hand: the tests use a stand-in for the live picture and the player.

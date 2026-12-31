@@ -45,8 +45,12 @@ impl Host {
         match self.face {
             Face::Small => {
                 self.small.input(&mut self.kit, input, cx, &mut effects);
-                if cx.models.reminder.is_some() && effects.contains(&Effect::Open) {
-                    self.open(Some(PageId::Calendar));
+                let page = match cx.models.reminder {
+                    Some(_) => Some(PageId::Calendar),
+                    None => cx.models.notice.and_then(|notice| notice.page()),
+                };
+                if page.is_some() && effects.contains(&Effect::Open) {
+                    self.open(page);
                 }
             }
             Face::Open => self.open_input(input, cx, &mut effects),

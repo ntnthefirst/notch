@@ -5,7 +5,8 @@
 //! The app runs whole, with a test profile, on a made-up monitor and a
 //! clock that moves when told. The tray, the shortcuts and the watch for
 //! full-screen talk to stand-ins, and a player that is one plays a song.
-//! Every time the panel is open, each page whose part is connected is
+//! Files are selected in a made-up Explorer, which the notch has an offer
+//! for. Every time the panel is open, each page whose part is connected is
 //! opened on it.
 //!
 //! All of it is done twice: with the solid panel, and with the glass one and
@@ -19,6 +20,7 @@
 
 use std::fmt::Write;
 use std::io;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use super::desktop::IsolatedDesktop;
@@ -38,6 +40,7 @@ use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::window;
 use crate::reveal::State;
 use crate::settings::pages::Page;
+use crate::smart::front::{FrontWindow, WindowId};
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
 /// The pages whose parts are connected: see `src/app/parts`.
@@ -113,6 +116,10 @@ impl Stage {
         let running = Running::start(&profile, &super::used_settings(), parts)?;
         if let Some(fakes) = running.fakes() {
             fakes.players.tell(song());
+            // Files are selected in the app in front, so every time the
+            // panel comes it asks for them and has something to offer.
+            fakes.front.put(Some(explorer()));
+            fakes.front.select(Ok(vec![PathBuf::from("foto.png")]));
         }
         window::pump();
         Ok(Self {
@@ -184,6 +191,15 @@ fn run_at(look: Look, dpi: u32, rounds: u32, cycles: u32) -> io::Result<Run> {
         open,
         frames: stage.panel().take_frame_stats(),
     })
+}
+
+/// Explorer, as the app the user works in.
+fn explorer() -> FrontWindow {
+    FrontWindow {
+        window: WindowId::from_raw(1),
+        process: "explorer.exe".to_owned(),
+        window_class: "CabinetWClass".to_owned(),
+    }
 }
 
 /// Something that plays, so that the pages have something to show.

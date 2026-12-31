@@ -137,3 +137,23 @@ fn during_full_screen_a_reminder_waits() {
         assert!(app.shows(SNOOZE));
     });
 }
+
+#[test]
+fn a_reminder_and_a_question_take_turns() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_a_reminder("turns");
+        let due = app.stage().timer().unwrap();
+        app.clock.advance_ms(due - app.clock_ms() - 3_000);
+        app.put_a_question();
+        app.pass(SETTLE_MS);
+        let asks = |app: &App| app.look(|_, cx| cx.models.notice.is_some());
+        assert!(asks(&app));
+        app.ring_at_most(due);
+        assert!(asks(&app) && !app.reminds());
+        // The question has its time first.
+        app.ring_at_most(due + 10_000);
+        app.pass(SETTLE_MS);
+        assert!(app.reminds() && !asks(&app));
+        assert_eq!(app.state(), State::Small);
+    });
+}
