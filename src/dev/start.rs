@@ -51,9 +51,9 @@ pub fn measure(desktop: &IsolatedDesktop, report: &mut String) -> io::Result<()>
 }
 
 fn wait(times: usize) -> io::Result<Waited> {
-    let profile = super::profile_for("start");
+    let lodging = super::Lodging::new("start");
     let began = Instant::now();
-    let running = Running::start(&profile, &super::used_settings(), Parts::system()?)?;
+    let running = Running::start(&lodging.0, &super::used_settings(), Parts::system()?)?;
     let started = began.elapsed();
     let panel = running.panel();
     let mut shown = Vec::with_capacity(times);
@@ -99,5 +99,7 @@ mod tests {
         let waited = desktop.run(|| wait(2)).unwrap().unwrap();
         assert_eq!(waited.shown.len(), 2);
         assert!(waited.shown.iter().all(|time| *time < PATIENCE));
+        let left = super::super::Lodging::new("start");
+        assert!(!left.0.data_dir().exists());
     }
 }

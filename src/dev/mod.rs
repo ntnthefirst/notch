@@ -51,11 +51,23 @@ fn used_settings() -> Settings {
 
 /// A test profile for a dev command that runs the whole app on a hidden
 /// desktop, so that the tray, the shortcuts and the windows of the user
-/// are never the real ones. Its folder only gives the profile its names:
-/// nothing is written there.
-fn profile_for(run: &str) -> Profile {
-    let folder = format!("notch-{run}-{}", std::process::id());
-    Profile::test(&std::env::temp_dir().join(folder))
+/// are never the real ones. Its folder goes when this is dropped, so the
+/// app has to be gone first.
+struct Lodging(Profile);
+
+impl Lodging {
+    fn new(run: &str) -> Self {
+        let folder = format!("notch-{run}-{}", std::process::id());
+        Self(Profile::test(&std::env::temp_dir().join(folder)))
+    }
+}
+
+impl Drop for Lodging {
+    fn drop(&mut self) {
+        // Only ever the folder named above, which no other run shares. When
+        // it cannot go, a few small files stay in the temporary folder.
+        let _ = std::fs::remove_dir_all(self.0.data_dir());
+    }
 }
 
 /// Runs one dev command to its end.

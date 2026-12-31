@@ -205,7 +205,7 @@ fn watch(desktop: &IsolatedDesktop, case: Case) -> io::Result<Watched> {
 /// The app as it runs, until the window of its panel is closed. Returns
 /// how many frames it drew.
 fn run_app(case: Case, window_made: &mpsc::Sender<WindowId>) -> io::Result<u32> {
-    let profile = super::profile_for(case.profile());
+    let lodging = super::Lodging::new(case.profile());
     let mut settings = super::used_settings();
     let mut parts = Parts::system()?;
     if case == Case::CursorMoving {
@@ -214,7 +214,7 @@ fn run_app(case: Case, window_made: &mpsc::Sender<WindowId>) -> io::Result<u32> 
     if case == Case::Music {
         settings.general.mode = Mode::AlwaysVisible;
     }
-    let running = Running::start(&profile, &settings, parts)?;
+    let running = Running::start(&lodging.0, &settings, parts)?;
     if !running.takes_requests() {
         // Without it the numbers would be of less than the app.
         return Err(io::Error::other(

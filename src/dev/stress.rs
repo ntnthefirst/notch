@@ -87,6 +87,8 @@ struct Stage {
     desk: Rc<ScriptedDesk>,
     clock: Rc<ManualClock>,
     chooser: Rc<Chooser>,
+    /// Last: the app has to be gone from it before it goes.
+    _lodging: super::Lodging,
 }
 
 impl Stage {
@@ -112,8 +114,8 @@ impl Stage {
             glass,
             ..Parts::system()?
         };
-        let profile = super::profile_for(&format!("stress-{}-{dpi}", name_of(look)));
-        let running = Running::start(&profile, &super::used_settings(), parts)?;
+        let lodging = super::Lodging::new(&format!("stress-{}-{dpi}", name_of(look)));
+        let running = Running::start(&lodging.0, &super::used_settings(), parts)?;
         if let Some(fakes) = running.fakes() {
             fakes.players.tell(song());
             // Files are selected in the app in front, so every time the
@@ -127,6 +129,7 @@ impl Stage {
             desk,
             clock,
             chooser,
+            _lodging: lodging,
         })
     }
 
