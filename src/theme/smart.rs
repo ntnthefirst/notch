@@ -64,6 +64,8 @@ pub const DROPOUT_GRACE_MS: u64 = 2 * SECOND_MS;
 pub const CONTEXT_OFFER_MS: u64 = 6 * SECOND_MS;
 /// How long a finished download is offered.
 pub const DOWNLOAD_OFFER_MS: u64 = 8 * SECOND_MS;
+/// A download that could not be offered for this long is no news any more.
+pub const DOWNLOAD_FRESH_MS: u64 = MINUTE_MS;
 /// How long the small notch says that an AI tool asks something. The
 /// question itself waits on its page.
 pub const QUESTION_NOTICE_MS: u64 = 10 * SECOND_MS;

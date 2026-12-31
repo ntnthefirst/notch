@@ -133,10 +133,9 @@ pub fn name(app_id: &str) -> String {
     }
 }
 
-/// The window in which `session` plays something to look at, among
-/// `windows`, which come front to back. `None` when it plays music, or
-/// when no window of the app is there.
-pub fn window_of(session: &Session, windows: &[OpenWindow]) -> Option<WindowId> {
+/// The program that plays something to look at in `session`, as a
+/// lowercase file name without `.exe`. `None` when it plays music.
+fn video_program(session: &Session) -> Option<String> {
     let known = find(session.app_id());
     let plays_video = match session.playback().kind {
         Kind::Video => true,
@@ -148,13 +147,25 @@ pub fn window_of(session: &Session, windows: &[OpenWindow]) -> Option<WindowId> 
         return None;
     }
     let own_program = app::key(session.app_id());
-    let program = known
-        .map(|known| known.program)
-        .or(own_program.as_deref())?;
+    known.map(|known| known.program.to_owned()).or(own_program)
+}
+
+/// Whether `session` plays something to look at in the program `process`
+/// at this moment.
+pub fn plays_video_in(session: &Session, process: &str) -> bool {
+    session.is_playing()
+        && video_program(session).is_some_and(|program| app::key(process) == Some(program))
+}
+
+/// The window in which `session` plays something to look at, among
+/// `windows`, which come front to back. `None` when it plays music, or
+/// when no window of the app is there.
+pub fn window_of(session: &Session, windows: &[OpenWindow]) -> Option<WindowId> {
+    let program = video_program(session)?;
     let title = session.track().title.to_lowercase();
     let mut own = windows
         .iter()
-        .filter(|window| app::key(&window.process).as_deref() == Some(program))
+        .filter(|window| app::key(&window.process).as_ref() == Some(&program))
         // A window without a title is a part of the app, not its face.
         .filter(|window| !window.title.trim().is_empty());
     let mut first = None;

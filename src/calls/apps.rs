@@ -40,6 +40,13 @@ impl CallApp {
             Self::Whereby => "Whereby",
         }
     }
+
+    /// The meeting app that runs as this program.
+    pub fn of_program(process: &str) -> Option<Self> {
+        let program = app::key(process)?;
+        let runs = |known: &&Installed| known.programs.contains(&program.as_str());
+        INSTALLED.iter().find(runs).map(|known| known.app)
+    }
 }
 
 /// A meeting app that runs as a program of its own.
@@ -152,10 +159,7 @@ impl Owner {
             }
             AppRef::Program(path) => {
                 let program = app::key(path)?;
-                let installed = INSTALLED
-                    .iter()
-                    .find(|known| known.programs.contains(&program.as_str()))
-                    .map(|known| Self::Installed(known.app));
+                let installed = CallApp::of_program(&program).map(Self::Installed);
                 let browser = context::classify(&program, "") == AppClass::Browser;
                 installed.or_else(|| browser.then_some(Self::Browser(program)))
             }
