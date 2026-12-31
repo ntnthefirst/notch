@@ -30,9 +30,9 @@
 //! | [`focus`] | not connected |
 //! | [`ai`] | not connected |
 //! | [`widgets`] | not connected |
-//! | [`settings`] | not connected |
-//! | [`smart`] | not connected |
-//! | [`accessibility`] | not connected |
+//! | [`settings`] | connected |
+//! | [`smart`] | connected |
+//! | [`accessibility`] | connected |
 //! | [`glass`] | connected, and not a [`Part`]: it draws the panel |
 //!
 //! A part that is not connected starts nothing, keeps its ports unused and

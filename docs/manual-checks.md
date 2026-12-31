@@ -2453,9 +2453,8 @@ and where the keyboard goes is tested in the background; the scenes
   Windows.
 ## Screen reader
 
-These checks need the window of the panel to answer screen readers, and
-pages with a list, a text field and a slider. Until that is built they
-cannot be done. What a screen reader is given and what comes back from it
+These checks need pages with a list, a text field and a slider; do those
+once such a page works. What a screen reader is given and what comes back from it
 is tested in the background, with a client of UI Automation on a hidden
 desktop. What Narrator makes of it is only known here.
 
@@ -2531,8 +2530,8 @@ show its own start window the first time.
   2. Click in the field, type a short word, and press Narrator+Tab.
   3. Move through the word with Left and Right.
 - Pass:
-  - Step 1: the name of the field, that it can be edited, and its text.
-    The grey hint in an empty field is not said.
+  - Step 1: the name of the field and that it can be edited. Its text is
+    not said yet: the panel does not lend it to screen readers.
   - Step 2: Narrator says the keys as you type them, and then the name with
     the new text.
   - Step 3: the caret moves. Narrator does not say the letters it passes:
@@ -2878,7 +2877,7 @@ Run these together with the checks under "Clipboard" above.
 ## The settings window
 
 Unverified: it has only been drawn off screen and worked by messages on a
-hidden desktop. Do these once the app opens it.
+hidden desktop, also as the running app opens it.
 
 - Steps:
   1. Open the settings from the tray, and again while they are open.

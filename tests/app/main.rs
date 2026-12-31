@@ -7,6 +7,7 @@
 // in these files belong to them. A helper that fails should fail the test.
 #![allow(clippy::unwrap_used)]
 
+mod accessibility;
 mod asks;
 mod clipboard;
 mod drops;
