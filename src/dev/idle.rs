@@ -147,6 +147,7 @@ pub fn measure() -> io::Result<String> {
     let rate = usage::cycles_per_second()?;
     let cores = thread::available_parallelism()?.get();
     let mut report = String::from(super::WHOLE_APP);
+    super::start::measure(&desktop, &mut report)?;
     for case in Case::ALL {
         let watched = watch(&desktop, case)?;
         let used = watched.after.time_since(&watched.before, rate);

@@ -182,4 +182,4 @@ app.assert_asleep();                     // no frame, no want, no timer
 set to, `look` shows the host and the models. `cargo run --features dev --
 --stress <file>` opens every connected page a few hundred times and writes
 down memory and handles; `--idle-cost <file>` what the hidden app costs, and
-the small notch while a song plays.
+the small notch while a song plays, and how fast the app starts and shows.

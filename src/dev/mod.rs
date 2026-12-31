@@ -14,6 +14,7 @@ pub mod offscreen;
 pub mod report;
 pub mod sample;
 pub mod scenes;
+pub mod start;
 pub mod stress;
 pub mod svg;
 pub mod usage;
