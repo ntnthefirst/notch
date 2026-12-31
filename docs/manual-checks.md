@@ -621,8 +621,7 @@ the panel is hidden, and not at all while notifications are switched off
 ### A WhatsApp or mail notification arrives and can be handled
 
 - Status: unverified
-- Needs: the focus page in Notch. It does not exist yet: step 6 waits for
-  it. WhatsApp Desktop or Outlook, and someone to send a message.
+- Needs: WhatsApp Desktop or Outlook, and someone to send a message.
 - Appears: the notifications page of Notch, the banner Windows itself
   shows for each message, and the app you click through to.
 - Steps:
@@ -935,13 +934,8 @@ delete them yourself once you are sure.
 ### Linking Claude Code brings a session and a question to Notch
 
 - Status: unverified
-- Needs: Claude Code on this PC, and two parts of Notch that do not exist
-  yet: the switch that links a program, and the page that shows sessions
-  and questions. So far there is the state behind that page, the MCP
-  server, the hook process, the pipe between them and the panel, and the
-  linking itself, with nothing on screen to drive them. Until then this
-  check cannot be done. When the page is built, the steps below must name
-  the exact clicks.
+- Needs: Claude Code on this PC. The switch that links it and the sessions
+  and questions are on the AI page.
 - Appears: the terminal you start Claude Code in, and the Notch panel with
   its page of sessions, for as long as you keep them open.
 - Steps:
@@ -1013,8 +1007,7 @@ delete them yourself once you are sure.
 ### Linking the Claude desktop app
 
 - Status: unverified
-- Needs: the Claude desktop app, and the switch in Notch, which does not
-  exist yet.
+- Needs: the Claude desktop app, and the switch for it on the AI page.
 - Appears: the Claude desktop app you open yourself, and the Notch panel.
 - Steps:
   1. Quit the Claude desktop app completely, also from the notification
@@ -1039,8 +1032,7 @@ delete them yourself once you are sure.
 ### Linking Codex
 
 - Status: unverified
-- Needs: Codex on this PC, and the switch in Notch, which does not exist
-  yet.
+- Needs: Codex on this PC, and the switch for it on the AI page.
 - Appears: the terminal you start Codex in, and the Notch panel.
 - Steps:
   1. Close Codex. In Notch, turn the switch for Codex on.
@@ -2694,7 +2686,7 @@ show its own start window the first time.
 ### Widgets with real data
 
 - Status: unverified
-- Appears: the panel on the widgets page. Needs the page joined to the app.
+- Appears: the panel on the widgets page.
 - Steps:
   1. Open the widgets page on a new data folder and choose "Widget kiezen".
   2. Add the weather for your own town, the GitHub stars and the checklist.
@@ -2777,8 +2769,7 @@ show its own start window the first time.
 ### A question from a real tool is answered
 
 - Status: unverified
-- Needs: the AI part connected (`docs/wiring.md`), and Claude Code linked from the
-  switch by the user themselves.
+- Needs: Claude Code linked from the switch by the user themselves.
 - Appears: the question on the small notch and, once opened, on the AI page.
 - Steps: let Claude Code ask a question through Notch. Look at the small
   notch, open the page and pick an answer. Ask again and close the question
@@ -2790,7 +2781,7 @@ show its own start window the first time.
 ### Linking and unlinking the real tools
 
 - Status: unverified
-- Needs: the AI part connected; the user's own decision to link.
+- Needs: the user's own decision to link.
 - Appears: the list of files that will change, before anything changes.
 - Steps: note the contents of the files it names. Turn the switch on, confirm,
   start the tool once and see that it lists Notch. Turn the switch off.
