@@ -5,9 +5,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use notch::ai::hub::Client;
-use notch::app::parts::widgets::NO_WIDGETS;
 use notch::ipc::{self, IpcError, Request, Response, client};
-use notch::json;
 use notch::platform::window;
 
 use crate::support::{App, on_a_hidden_desktop};
@@ -55,21 +53,6 @@ fn a_notice_from_a_tool_reaches_the_hub() {
         assert_eq!(answer, Ok(Response::Shown { notice: 1 }));
         assert_eq!(shown, [1]);
         assert_eq!(notices[0].title, "Build finished");
-    });
-}
-
-#[test]
-fn a_tool_that_brings_a_widget_hears_that_none_can_show_yet() {
-    on_a_hidden_desktop(|| {
-        let app = App::start("widget");
-        let answer = app.call(Request::SetWidget {
-            client: tool(),
-            id: "build".to_owned(),
-            widget: json::parse(r#"{"title":"Build"}"#).unwrap(),
-        });
-        assert_eq!(answer, Ok(Response::Refused(NO_WIDGETS.to_owned())));
-        let listed = app.call(Request::ListWidgets { client: tool() });
-        assert_eq!(listed, Ok(Response::Widgets(Vec::new())));
     });
 }
 

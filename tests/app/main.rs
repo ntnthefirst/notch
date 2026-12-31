@@ -28,3 +28,4 @@ mod smart;
 mod support;
 mod tray;
 mod trouble;
+mod widgets;

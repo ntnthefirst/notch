@@ -29,7 +29,7 @@
 //! | [`notifications`] | connected |
 //! | [`focus`] | connected |
 //! | [`ai`] | connected |
-//! | [`widgets`] | not connected |
+//! | [`widgets`] | connected |
 //! | [`settings`] | connected |
 //! | [`smart`] | connected |
 //! | [`accessibility`] | connected |
