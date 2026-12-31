@@ -47,10 +47,7 @@ pub fn handle(
             client,
             title,
             body,
-        } => match hub.notify(&client, &title, &body, now_ms) {
-            Some(notice) => Response::Shown { notice },
-            None => refused(NO_TITLE),
-        },
+        } => shown(hub.notify(&client, &title, &body, now_ms)),
         Request::Status {
             client,
             state,
@@ -82,17 +79,11 @@ pub fn handle(
         }
         Request::RemoveWidget { client, id } => {
             hub.seen(&client, now_ms);
-            match text::name(&id) {
-                Some(id) if widgets.remove(id) => Response::Done,
-                Some(_) => refused(NO_SUCH_WIDGET),
-                None => refused(BAD_WIDGET_ID),
-            }
+            remove_widget(widgets, &id)
         }
         Request::ListWidgets { client } => {
             hub.seen(&client, now_ms);
-            let mut ids = widgets.list();
-            ids.truncate(limits::WIDGETS_LISTED_MAX);
-            Response::Widgets(ids)
+            list_widgets(widgets)
         }
         Request::ReadEvents { client, max } => {
             let max = max.min(limits::EVENTS_PER_READ_MAX);
@@ -108,6 +99,13 @@ pub fn handle(
     }
 }
 
+fn shown(notice: Option<u64>) -> Response {
+    match notice {
+        Some(notice) => Response::Shown { notice },
+        None => refused(NO_TITLE),
+    }
+}
+
 fn set_widget(widgets: &mut dyn WidgetHost, id: &str, widget: &Value) -> Response {
     let Some(id) = text::name(id) else {
         return refused(BAD_WIDGET_ID);
@@ -119,6 +117,20 @@ fn set_widget(widgets: &mut dyn WidgetHost, id: &str, widget: &Value) -> Respons
         Ok(()) => Response::Done,
         Err(why) => Response::Refused(why),
     }
+}
+
+fn remove_widget(widgets: &mut dyn WidgetHost, id: &str) -> Response {
+    match text::name(id) {
+        Some(id) if widgets.remove(id) => Response::Done,
+        Some(_) => refused(NO_SUCH_WIDGET),
+        None => refused(BAD_WIDGET_ID),
+    }
+}
+
+fn list_widgets(widgets: &dyn WidgetHost) -> Response {
+    let mut ids = widgets.list();
+    ids.truncate(limits::WIDGETS_LISTED_MAX);
+    Response::Widgets(ids)
 }
 
 fn refused(why: &str) -> Response {

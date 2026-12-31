@@ -134,37 +134,21 @@ impl NotesApp {
                 self.unread_files = unread;
                 self.warning = Loaded::warning_of(unread, self.lang);
                 self.read(*notes, open);
-                for text in std::mem::take(&mut self.waiting) {
-                    self.take(Action::Note(text), now_ms);
-                }
-                if self.shown {
-                    self.ensure_open(now_ms);
-                }
+                self.take_waiting(now_ms);
             }
             News::Saved {
-                id,
-                stamp,
-                file,
-                done,
+                id, done: false, ..
+            } => self.not_written(id, now_ms),
+            News::Saved {
+                id, stamp, file, ..
             } => {
-                if !done {
-                    self.not_written(id, now_ms);
-                    return;
-                }
                 self.writing.retain(|writing| *writing != id);
                 self.unwritten.retain(|unwritten| *unwritten != id);
                 if let Some(notes) = self.notes.as_mut() {
                     notes.written(id, stamp, file);
                 }
             }
-            News::Deleted(id, false, file) => {
-                self.note_is_in(id, file);
-                self.answered(Move::Delete(id));
-                if self.notes.as_mut().is_some_and(|notes| notes.restore(id)) {
-                    self.open_note(id);
-                }
-                self.problem = Some(Text::NotesNotDeleted);
-            }
+            News::Deleted(id, false, file) => self.not_deleted(id, file),
             News::Restored(id, false, file) => {
                 self.note_is_in(id, file);
                 self.answered(Move::Restore(id));
@@ -192,6 +176,26 @@ impl NotesApp {
                 self.note_is_in(id, file);
                 self.answered(Move::Restore(id));
             }
+        }
+    }
+
+    /// A note that could not be deleted comes back where it was.
+    fn not_deleted(&mut self, id: NoteId, file: Option<u64>) {
+        self.note_is_in(id, file);
+        self.answered(Move::Delete(id));
+        if self.notes.as_mut().is_some_and(|notes| notes.restore(id)) {
+            self.open_note(id);
+        }
+        self.problem = Some(Text::NotesNotDeleted);
+    }
+
+    /// What waited for the notes to be read is carried out now.
+    fn take_waiting(&mut self, now_ms: u64) {
+        for text in std::mem::take(&mut self.waiting) {
+            self.take(Action::Note(text), now_ms);
+        }
+        if self.shown {
+            self.ensure_open(now_ms);
         }
     }
 

@@ -3,6 +3,7 @@
 use super::reminder::Remembered;
 use super::{Calendars, World};
 use crate::appicons::{Tile, icon_pixels};
+use crate::calendar::agenda::Agenda;
 use crate::dev::sample::Moment;
 use crate::media::source;
 use crate::pages::calendar::Planner;
@@ -45,6 +46,26 @@ impl World {
                 tile: tile.clone(),
             })
             .collect()
+    }
+
+    fn planner<'a>(&'a self, months: &'a Agenda<'a>) -> Option<Planner<'a>> {
+        (self.calendars != Calendars::Loading).then_some(Planner {
+            agenda: months,
+            zone: &self.zone,
+            order: Moment::entry_context().order,
+            calendars: &self.listed,
+            notice: self.notice,
+        })
+    }
+
+    fn calls(&self) -> CallsState<'_> {
+        CallsState {
+            microphone: self.microphone,
+            mirror: self.mirror.as_ref(),
+            camera_trouble: self.camera_trouble,
+            trouble: self.call_trouble,
+            picture_trouble: self.picture_trouble,
+        }
     }
 
     /// Lends the world to `draw` as the context of one frame.
@@ -92,24 +113,12 @@ impl World {
                     blind: self.blind,
                     live: self.live.lend(),
                 },
-                planner: (self.calendars != Calendars::Loading).then_some(Planner {
-                    agenda: &months,
-                    zone: &self.zone,
-                    order: Moment::entry_context().order,
-                    calendars: &self.listed,
-                    notice: self.notice,
-                }),
+                planner: self.planner(&months),
                 tray: self.tray.as_ref().map(TrayWorld::lend),
                 clipboard: self.clipboard.as_ref().map(ClipWorld::lend),
                 notes: self.notes.as_ref().map(NotesWorld::lend),
                 notifications: self.notifications.as_ref().map(|listed| listed.state()),
-                calls: CallsState {
-                    microphone: self.microphone,
-                    mirror: self.mirror.as_ref(),
-                    camera_trouble: self.camera_trouble,
-                    trouble: self.call_trouble,
-                    picture_trouble: self.picture_trouble,
-                },
+                calls: self.calls(),
                 widgets: self.widgets.as_ref(),
                 ai: self.ai.as_ref(),
                 focus_board: self.focus_board.as_ref(),

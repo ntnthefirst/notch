@@ -12,6 +12,7 @@ use crate::icons::{Icon, Style};
 use crate::render::Result;
 use crate::render::text::TextAlign;
 use crate::strings::Text;
+use crate::theme::TextStyle;
 use crate::theme::calls::{ABOUT_GAP, MARK, TROUBLE_LINES};
 use crate::theme::clock::SECOND_MS;
 use crate::theme::kit::{CONTROL, SPACE};
@@ -56,6 +57,35 @@ pub(super) fn draw(
     }
 }
 
+/// The mark of a call, with what it is beside it.
+fn heading(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>, style: TextStyle) -> Result<()> {
+    let (mark, words) = rect.split_left(MARK, ABOUT_GAP);
+    let square = mark.centered(Size::new(MARK, MARK));
+    ui.icon(square, Icon::Call, Style::Filled, Tone::Positive)?;
+    let heading = Label::new(Text::TileCall.get(cx.lang))
+        .style(style)
+        .tone(Tone::Secondary)
+        .id(LABEL);
+    ui.label(words, heading)?;
+    Ok(())
+}
+
+/// The size of the duration. With something to report there is only `room`
+/// for it, and a figure that would push the name of the app out of the zone
+/// gives way to a smaller one.
+fn figure_style(
+    ui: &mut Ui<'_>,
+    elapsed: &str,
+    width: f32,
+    room: Option<f32>,
+) -> Result<TextStyle> {
+    let mut styles = [DISPLAY, HEADLINE, TITLE].map(|style| text::name(ui, style).tabular());
+    if room.is_some_and(|room| text::line(ui, styles[0]) > room) {
+        styles = [styles[2]; 3];
+    }
+    text::fitting(ui, elapsed, styles, width)
+}
+
 fn going(
     ui: &mut Ui<'_>,
     zone: Rect,
@@ -78,14 +108,9 @@ fn going(
     let label = text::frame(ui, CAPTION);
     let app = text::name(ui, BODY.strong());
     let small = text::name(ui, CAPTION);
-    let mut styles = [DISPLAY, HEADLINE, TITLE].map(|style| text::name(ui, style).tabular());
-    // With something to report, a figure that would push the name of the
-    // app out of the zone gives way to a smaller one.
     let beside = text::line(ui, app) + ABOUT_GAP + 2.0 * text::line(ui, small);
-    if trouble.is_some() && text::line(ui, styles[0]) + beside > top.height() {
-        styles = [styles[2]; 3];
-    }
-    let figure = text::fitting(ui, &elapsed, styles, zone.width())?;
+    let room = trouble.map(|_| top.height() - beside);
+    let figure = figure_style(ui, &elapsed, zone.width(), room)?;
     // Under the figure, the sentence gets the lines there are.
     let room = top.height() - text::line(ui, figure) - ABOUT_GAP;
     let most = (room / text::line(ui, small)).floor().max(1.0) as u32;
@@ -108,14 +133,7 @@ fn going(
     ];
     let [mark_row, figure_row, app_row, trouble_row] = stack(top, rows);
     if let Some(rect) = mark_row {
-        let (mark, words) = rect.split_left(MARK, ABOUT_GAP);
-        let square = mark.centered(Size::new(MARK, MARK));
-        ui.icon(square, Icon::Call, Style::Filled, Tone::Positive)?;
-        let heading = Label::new(Text::TileCall.get(cx.lang))
-            .style(label)
-            .tone(Tone::Secondary)
-            .id(LABEL);
-        ui.label(words, heading)?;
+        heading(ui, rect, cx, label)?;
     }
     if let Some(rect) = figure_row {
         ui.number(

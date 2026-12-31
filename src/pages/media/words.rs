@@ -50,16 +50,13 @@ pub(super) fn draw(
     let artist_style = text::name(ui, BODY);
     let note = Text::LiveProtected.get(cx.lang);
     let note_style = text::frame(ui, CAPTION);
-    let artist_row = match artist {
-        "" => Row::NONE,
-        _ => Row::new(text::line(ui, artist_style), 0.0, 1),
+    let row = |ui: &Ui<'_>, shown: bool, style, priority| match shown {
+        true => Row::new(text::line(ui, style), 0.0, priority),
+        false => Row::NONE,
     };
+    let artist_row = row(ui, !artist.is_empty(), artist_style, 1);
     let shows = matches!(cx.models.around.live, Live::Shown { .. });
-    let note_row = if shows {
-        Row::new(text::line(ui, note_style), 0.0, 2)
-    } else {
-        Row::NONE
-    };
+    let note_row = row(ui, shows, note_style, 2);
     // What went wrong has to fit under the words.
     let kept = match cx.models.around.trouble {
         Some(_) => text::line(ui, note_style).max(NOTE_MARK) + WAVE_GAP,
@@ -76,22 +73,20 @@ pub(super) fn draw(
     );
     let [first, second, third] = stack(within, [title_row, artist_row, note_row]);
     let mut bottom = area.top();
-    if let Some(rect) = first {
-        ui.label(
-            rect,
-            Label::new(title).style(style).lines(lines).id(TITLE_ID),
-        )?;
-        bottom = rect.bottom();
-    }
-    let second_line = |style| Label::new(artist).style(style).tone(Tone::Secondary);
-    if let Some(rect) = second {
-        ui.label(rect, second_line(artist_style).id(ARTIST))?;
-        bottom = rect.bottom();
-    }
-    if let Some(rect) = third {
-        let label = Label::new(note).style(note_style).tone(Tone::Tertiary);
-        ui.label(rect, label.id(PROTECTED))?;
-        bottom = rect.bottom();
+    let title = Label::new(title).style(style).lines(lines).id(TITLE_ID);
+    let artist = Label::new(artist)
+        .style(artist_style)
+        .tone(Tone::Secondary)
+        .id(ARTIST);
+    let note = Label::new(note)
+        .style(note_style)
+        .tone(Tone::Tertiary)
+        .id(PROTECTED);
+    for (rect, label) in [(first, title), (second, artist), (third, note)] {
+        if let Some(rect) = rect {
+            ui.label(rect, label)?;
+            bottom = rect.bottom();
+        }
     }
     // The buttons beside a single line of words reach below it.
     if buttons.is_some() {

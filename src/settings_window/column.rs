@@ -249,10 +249,16 @@ fn row(ui: &mut Ui<'_>, line: &Line, place: Rect, fields: &Fields) -> Result<()>
         };
         controls::draw(ui, &line.control, rect, &line.title)?;
     }
-    let mut under = top.bottom() + SPACE;
+    let under = Point::new(left, top.bottom() + SPACE);
+    hanging(ui, line, under, inner.right(), fields)
+}
+
+/// What stands under a row, from `at` to `right`.
+fn hanging(ui: &mut Ui<'_>, line: &Line, at: Point, right: f32, fields: &Fields) -> Result<()> {
+    let mut under = at.y;
     for below in &line.below {
         let high = high_of(ui, below);
-        let rect = Rect::new(left, under, inner.right() - left, high);
+        let rect = Rect::new(at.x, under, right - at.x, high);
         controls::below(ui, below, rect, fields)?;
         under += high + SPACE;
     }

@@ -205,6 +205,20 @@ pub(super) fn draw(
         Purpose::Tile,
         pictures,
     )?;
+    captions(ui, words, grid, file, on, cx)
+}
+
+/// The name under the picture and, where there is room, what is known
+/// about the file. `on` is how far the tile is chosen.
+fn captions(
+    ui: &Ui<'_>,
+    words: Rect,
+    grid: &Grid,
+    file: &File<'_>,
+    on: f32,
+    cx: &Context<'_>,
+) -> Result<()> {
+    let palette = ui.palette();
     let quiet = palette.text_secondary.mix(palette.on_tint_secondary, on);
     let loud = palette.text.mix(palette.on_tint, on);
     let line = text::line(ui, name_style(ui));
