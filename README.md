@@ -81,9 +81,11 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - the last copy received of each calendar you added by a link, so it shows while you are offline. This copy is not encrypted;
 - the list of files on the shelf (their places, not copies);
 - widgets, and a record of what was added to other programs;
-- if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy.
+- if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy. The offers you waved away are kept the same way, and cleared with it.
 
 Clipboard history and notifications live in memory only and are gone when Notch closes. What a program marks as not to be recorded stays out of the history.
+
+To offer a finished download, Notch hears from Windows which files appear in your Downloads folder. Their names are not kept. Turn the switch off and the folder is not followed.
 
 Nothing about you is sent anywhere. There is no update check. Notch makes these connections:
 
