@@ -185,6 +185,8 @@ impl Stage {
             let had_keyboard = with.wants.has(Want::Keyboard);
             let out = act(set, with);
             with.wants = with.lend(set, |host, cx| host.wants(cx));
+            // What happened may have begun or ended a focus session.
+            with.situation.focus_running = set.focus.is_running(with.now.ms);
             set.follow(with);
             let wants_keyboard = with.wants.has(Want::Keyboard);
             if wants_keyboard != had_keyboard {
