@@ -6,8 +6,8 @@ use std::ffi::c_void;
 
 use notch::accessibility::Request;
 use notch::app::parts::Ask;
-use notch::media::players::fake::Call;
 use notch::media::Command;
+use notch::media::players::fake::Call;
 use notch::settings::pages::Page;
 use notch::ui::{Action, Id};
 use windows::Win32::Foundation::{BOOL, LPARAM, WPARAM};
@@ -73,8 +73,7 @@ fn what_a_reader_presses_is_pressed() {
         app.open(Page::Media);
         app.until(|app| app.shows(PLAY));
 
-        app.stage()
-            .ask(Ask::Reader(Request::Focus(PLAY)));
+        app.stage().ask(Ask::Reader(Request::Focus(PLAY)));
         let focused = app.look(|host, _| host.kit().interaction().focused());
         assert_eq!(focused, Some(PLAY));
 
@@ -82,7 +81,9 @@ fn what_a_reader_presses_is_pressed() {
             .ask(Ask::Reader(Request::Act(Action::Activate(PLAY))));
         app.until(|app| {
             let calls = app.fakes().players.calls();
-            calls.iter().any(|call| matches!(call, Call::Send(_, Command::Pause)))
+            calls
+                .iter()
+                .any(|call| matches!(call, Call::Send(_, Command::Pause)))
         });
     });
 }

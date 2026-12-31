@@ -39,8 +39,7 @@ impl Accessibility {
         lparam: isize,
         with: &mut With<'_>,
     ) -> Option<isize> {
-        self.attach(window)?
-            .answer(wparam, lparam, || tree(with))
+        self.attach(window)?.answer(wparam, lparam, || tree(with))
     }
 
     /// Has a screen reader say this.
