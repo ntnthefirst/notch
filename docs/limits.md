@@ -204,3 +204,12 @@ memory only, and writing a picture to disk to drag it would break that.
 
 Choose the picture and press Enter, or click it: it is put back on the
 clipboard and pasted.
+
+## Text marked as private cannot be pasted into Notch
+
+Password managers mark what they copy, so that clipboard histories leave
+it alone. Notch does not read such text at all, also not when you paste it
+into one of its own fields: a note, for one, is saved as a plain file.
+
+Pasting it in any other program works as always. In Notch it has to be
+typed.
