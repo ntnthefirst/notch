@@ -68,17 +68,18 @@ impl World {
         }
     }
 
+    fn calendar_state<'a>(&self, agenda: &'a Agenda<'a>) -> CalendarState<'a> {
+        match self.calendars {
+            Calendars::None => CalendarState::None,
+            Calendars::Loading => CalendarState::Loading,
+            Calendars::Ready(failure) => CalendarState::Ready { agenda, failure },
+        }
+    }
+
     /// Lends the world to `draw` as the context of one frame.
     pub fn lend<T>(&self, scale: f32, draw: impl FnOnce(&Context<'_>) -> T) -> T {
         let agenda = self.calendar.agenda();
-        let calendar = match self.calendars {
-            Calendars::None => CalendarState::None,
-            Calendars::Loading => CalendarState::Loading,
-            Calendars::Ready(failure) => CalendarState::Ready {
-                agenda: &agenda,
-                failure,
-            },
-        };
+        let calendar = self.calendar_state(&agenda);
         let months = self.plan.agenda();
         let tile = Tile::Icon(player::icon(icon_pixels(APP_MARK, scale)));
         let levels = self.media.as_ref().map(|sample| sample.levels.as_slice());

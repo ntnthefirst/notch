@@ -15,16 +15,17 @@ use std::sync::Arc;
 
 use super::look::Look;
 use super::parts::glass::Glass;
-use super::parts::tools::{self, Own};
+use super::parts::tools;
 use super::parts::{Changed, widgets};
 use super::requests::{self, Requests};
 use super::stage::{Build, ReadLook, Stage};
 use crate::ai::hub::Hub;
 use crate::fullscreen::{self, Change, Watcher};
 use crate::hotkeys::{Action, GlobalShortcuts};
-use crate::look::Watch;
+use crate::look::{Chooser, Facts, Watch};
 use crate::panel::clock::{Clock, SystemClock};
 use crate::panel::desk::{Desk, SystemDesk};
+use crate::panel::presenter::Presenter;
 use crate::panel::{self, Drops, Panel};
 use crate::platform::service_window::{ServiceWindow, Subscription};
 use crate::platform::timezone::SystemZones;
@@ -94,33 +95,14 @@ impl Running {
         #[cfg(feature = "dev")]
         let fakes = ports.fakes.clone();
         let (own, tools) = tools::hand_out(ports);
-        let Glass {
-            presenter,
-            chooser,
-            facts,
-        } = parts.glass;
+        let chooser = Rc::clone(&parts.glass.chooser);
         // Nothing was drawn yet, so nobody has to hear of it.
         let _ = chooser.set_setting(settings.appearance.surface);
-        let panel = Rc::new(Panel::create(
-            profile.window_class(),
-            panel::mode_of(settings),
-            Rc::clone(&parts.desk),
-            Rc::clone(&parts.clock),
-            presenter,
-        )?);
+        let presenter = parts.glass.presenter;
+        let panel = create_panel(profile, settings, &parts.desk, &parts.clock, presenter)?;
         let hub = Rc::new(RefCell::new(Hub::new()));
         let data = DataDir::new(profile.data_dir());
-        let Own {
-            tray: icon,
-            hotkeys,
-            screen,
-            calls,
-            carry,
-        } = own;
-        let shortcuts = Rc::new(shortcuts(&service, hotkeys, &panel));
-        // Which shortcuts another program holds is for the settings to
-        // show. The panel runs without them.
-        let _ = shortcuts.apply(&settings.shortcuts);
+        let shortcuts = shortcuts(&service, own.hotkeys, &panel, settings);
         let stage = Rc::new(Stage::new(Build {
             service: &service,
             remote: panel.remote(),
@@ -133,29 +115,21 @@ impl Running {
             settings: settings.clone(),
             hub: Rc::clone(&hub),
             shortcuts: &shortcuts,
-            calls,
-            carry,
+            calls: own.calls,
+            carry: own.carry,
             tools,
         })?);
         panel.connect(stage.clone());
-        let remote = panel.remote();
-        let repaint = move || remote.redraw();
-        let surface = Watch::start(&service, Rc::clone(&chooser), facts, repaint);
-        let watcher = Rc::new(watch(&service, screen, &parts.desk, &panel));
-        let tray = Rc::new(tray(&service, icon, &panel, &stage));
+        let surface = watch_surface(&service, &chooser, parts.glass.facts, &panel);
+        let watcher = Rc::new(watch(&service, own.screen, &parts.desk, &panel));
+        let tray = Rc::new(tray(&service, own.tray, &panel, &stage));
         reports::observe(&panel, &watcher, &tray, &stage);
         reports::on_language(&stage, &tray);
         reports::on_settings(&stage, &panel, &shortcuts, chooser);
         let drops = parts.drops.unwrap_or_else(|| stage.clone());
+        let desk = helpers_desk(&hub, &data, &drops, parts.clock, &stage);
         // Without the pipe the tools hear that Notch is not running. The
         // panel itself does not need it.
-        let desk = requests::Desk {
-            hub: Rc::clone(&hub),
-            widgets: widgets::host(&data),
-            files: Rc::clone(&drops),
-            clock: parts.clock,
-            answered: reports::with(&stage, |stage| stage.tell(Changed::Answered)),
-        };
         let requests = Requests::serve(profile, &service, desk).ok();
         // Without drags from other programs the panel is still a panel.
         let _ = panel.accept_drops(drops);
@@ -206,6 +180,53 @@ impl Drop for Running {
         // While everything it could still need is there.
         self.stage.close();
     }
+}
+
+/// The panel, not yet shown.
+fn create_panel(
+    profile: &Profile,
+    settings: &Settings,
+    desk: &Rc<dyn Desk>,
+    clock: &Rc<dyn Clock>,
+    presenter: Box<dyn Presenter>,
+) -> Result<Rc<Panel>> {
+    let panel = Panel::create(
+        profile.window_class(),
+        panel::mode_of(settings),
+        Rc::clone(desk),
+        Rc::clone(clock),
+        presenter,
+    )?;
+    Ok(Rc::new(panel))
+}
+
+/// What a helper process can reach of the app.
+fn helpers_desk(
+    hub: &Rc<RefCell<Hub>>,
+    data: &DataDir,
+    files: &Rc<dyn Drops>,
+    clock: Rc<dyn Clock>,
+    stage: &Rc<Stage>,
+) -> requests::Desk {
+    requests::Desk {
+        hub: Rc::clone(hub),
+        widgets: widgets::host(data),
+        files: Rc::clone(files),
+        clock,
+        answered: reports::with(stage, |stage| stage.tell(Changed::Answered)),
+    }
+}
+
+/// Draws the panel again when whether it can be glass changes.
+fn watch_surface(
+    service: &ServiceWindow,
+    chooser: &Rc<Chooser>,
+    facts: Box<dyn Fn() -> Facts>,
+    panel: &Panel,
+) -> Watch {
+    let remote = panel.remote();
+    let repaint = move || remote.redraw();
+    Watch::start(service, Rc::clone(chooser), facts, repaint)
 }
 
 /// The monitor of the panel as the full-screen watch wants it. Empty when
@@ -269,9 +290,10 @@ fn shortcuts(
     service: &ServiceWindow,
     port: Box<dyn crate::hotkeys::Hotkeys>,
     panel: &Rc<Panel>,
-) -> GlobalShortcuts {
+    settings: &Settings,
+) -> Rc<GlobalShortcuts> {
     let shown = Rc::downgrade(panel);
-    GlobalShortcuts::attach(service, port, move |action| {
+    let shortcuts = GlobalShortcuts::attach(service, port, move |action| {
         let Some(panel) = shown.upgrade() else {
             return;
         };
@@ -279,7 +301,11 @@ fn shortcuts(
             Action::Toggle => panel.toggle(),
             Action::OpenClipboard => panel.open_page(Page::Clipboard),
         }
-    })
+    });
+    // Which shortcuts another program holds is for the settings to show.
+    // The panel runs without them.
+    let _ = shortcuts.apply(&settings.shortcuts);
+    Rc::new(shortcuts)
 }
 
 /// Ends the app the orderly way: the window of the panel closes, which
