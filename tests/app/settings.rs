@@ -33,20 +33,20 @@ const VK_V: usize = 0x56;
 
 impl App {
     /// The settings window, opened as the tray menu opens it.
-    fn open_settings(&self) -> Rc<SettingsWindow> {
+    pub(crate) fn open_settings(&self) -> Rc<SettingsWindow> {
         assert!(self.stage().show_settings());
         let window = shown().unwrap();
         self.settle();
         window
     }
 
-    fn settle(&self) {
+    pub(crate) fn settle(&self) {
         for _ in 0..5 {
             assert_eq!(window::pump(), None);
         }
     }
 
-    fn click_in(&self, window: &SettingsWindow, element: Id) {
+    pub(crate) fn click_in(&self, window: &SettingsWindow, element: Id) {
         let Some((x, y)) = window.centre(element) else {
             panic!("not on screen: {element:?}");
         };
@@ -65,7 +65,7 @@ impl App {
     }
 }
 
-fn close(app: &App, window: WindowId) {
+pub(crate) fn close(app: &App, window: WindowId) {
     window::send(window, Message::Close);
     app.settle();
 }

@@ -31,12 +31,21 @@ impl Stage {
     pub fn windows_changed(&self, clock_too: bool) {
         let mut look = (self.read_look)();
         let mut is_new = clock_too;
+        let mut speaks = None;
         self.alter(|inner| {
-            look.lang = inner.settings.general.language.resolve(look.lang);
+            let windows_lang = look.lang;
+            look.lang = inner.settings.general.language.resolve(windows_lang);
+            // The settings follow Windows even while another language is
+            // chosen.
+            is_new |= std::mem::replace(&mut inner.windows_lang, windows_lang) != windows_lang;
             is_new |= inner.look != look;
+            speaks = (inner.look.lang != look.lang).then_some(look.lang);
             inner.host.set_text_scale(look.text_scale);
             inner.look = look;
         });
+        if let (Some(lang), Some(speak)) = (speaks, self.speak.borrow().as_ref()) {
+            speak(lang);
+        }
         if is_new {
             self.tell(Changed::Windows);
         }

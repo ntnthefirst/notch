@@ -144,6 +144,8 @@ pub struct With<'a> {
     pub now: Moment,
     pub settings: &'a Settings,
     pub look: &'a Look,
+    /// The language Windows is set to, whatever language is chosen.
+    pub windows_lang: Lang,
     /// The colours of the panel as it is drawn at this moment.
     pub palette: Palette,
     /// Whether battery saver is on.

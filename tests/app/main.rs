@@ -16,6 +16,7 @@ mod drops;
 mod files;
 mod focus;
 mod glass;
+mod language;
 mod leaving;
 mod notes;
 mod notifications;

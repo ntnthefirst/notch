@@ -254,6 +254,21 @@ impl ExplorerMenu {
         record::forget(&self.data).map_err(|_| MenuError::Record)
     }
 
+    /// Writes the entries in `lang` when they stand in the menu exactly as
+    /// this program wrote them in another language. Anything else, such as
+    /// entries of another copy or changed by hand, is left as it is.
+    pub fn translate(&mut self, lang: Lang) -> Result<(), MenuError> {
+        if self.status(lang)? != Status::Changed {
+            return Ok(());
+        }
+        for other in Lang::ALL.into_iter().filter(|other| *other != lang) {
+            if self.status(other)? == Status::On {
+                return self.enable(lang);
+            }
+        }
+        Ok(())
+    }
+
     /// Puts the entries in the menu or takes them out. Call this only
     /// because the user flipped the switch.
     pub fn switch(&mut self, on: bool, lang: Lang) -> Result<(), MenuError> {

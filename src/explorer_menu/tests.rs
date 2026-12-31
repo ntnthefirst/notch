@@ -291,3 +291,23 @@ fn every_error_has_a_sentence_in_both_languages() {
         }
     }
 }
+
+#[test]
+fn another_language_rewrites_only_what_is_as_it_was_written() {
+    let mut scene = Scene::new();
+    assert_eq!(scene.menu.enable(Lang::Nl), Ok(()));
+    assert_eq!(scene.menu.translate(Lang::En), Ok(()));
+    assert_eq!(scene.menu.status(Lang::En), Ok(Status::On));
+
+    // Another copy of the app does not point the entries at itself.
+    let before = snapshot(&scene.classes);
+    let mut elsewhere = scene.seen_from(r"D:\Tools\notch.exe");
+    assert_eq!(elsewhere.translate(Lang::Nl), Ok(()));
+    assert_eq!(snapshot(&scene.classes), before);
+
+    // Nor is what was changed by hand written over.
+    scene.classes.insert_value(KEEP, "", "Mine");
+    let before = snapshot(&scene.classes);
+    assert_eq!(scene.menu.translate(Lang::Nl), Ok(()));
+    assert_eq!(snapshot(&scene.classes), before);
+}

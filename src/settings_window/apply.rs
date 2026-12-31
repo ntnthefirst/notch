@@ -121,6 +121,19 @@ impl Backend {
         self.bindings = bindings;
     }
 
+    /// Windows may speak another language now, or another one was chosen:
+    /// the window follows, and so does the menu of Explorer when the user
+    /// has it switched on. Returns why the menu could not.
+    pub fn speak(&mut self, windows: Lang) -> Option<String> {
+        self.windows_lang = windows;
+        if !self.settings().general.explorer_menu {
+            return None;
+        }
+        let lang = self.lang();
+        let done = self.ports.menu.translate(lang);
+        done.err().map(|error| error.sentence(lang))
+    }
+
     fn lang(&self) -> Lang {
         self.settings().general.language.resolve(self.windows_lang)
     }

@@ -270,6 +270,12 @@ impl Part for Settings {
             let bindings = self.shortcuts.apply(&with.settings.shortcuts);
             backend.adopt(with.settings, bindings);
         }
+        if let (Changed::Windows, Some(backend)) = (what, &mut self.backend) {
+            let refused = backend.speak(with.windows_lang);
+            if let (Some(window), Some(_)) = (&self.window, &refused) {
+                window.say(refused);
+            }
+        }
         self.stale |= matches!(what, Changed::Settings | Changed::Windows);
     }
 

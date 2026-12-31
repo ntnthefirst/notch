@@ -39,11 +39,15 @@ use crate::settings::Settings;
 use crate::shelf::carry::Carry;
 use crate::smart::restraint::Situation;
 use crate::storage::DataDir;
+use crate::strings::Lang;
 
 /// Reads how Windows is set up.
 pub type ReadLook = Box<dyn Fn() -> Look>;
 /// Has the settings that are not about a page take effect.
 pub type Apply = Box<dyn Fn(&Settings)>;
+
+/// What hears of another language.
+pub type Speak = Box<dyn Fn(Lang)>;
 
 /// What the stage is built from.
 pub struct Build<'a> {
@@ -74,6 +78,7 @@ pub struct Stage {
     /// Knows whether the panel is glass or solid, and so its colours.
     chooser: Rc<Chooser>,
     apply: RefCell<Option<Apply>>,
+    speak: RefCell<Option<Speak>>,
     data: DataDir,
     carry: Box<dyn Carry>,
     /// What the parts asked for and is still to be done.
@@ -96,6 +101,8 @@ struct Inner {
     calls: Box<dyn Calls>,
     settings: Settings,
     look: Look,
+    /// The language Windows is set to, whatever language is chosen.
+    windows_lang: Lang,
     saving: bool,
     wants: Wants,
     scene: Option<Scene>,
@@ -141,6 +148,7 @@ impl Stage {
                 calls,
                 settings: build.settings,
                 look,
+                windows_lang,
                 saving: false,
                 wants: Wants::NONE,
                 scene: None,
@@ -153,6 +161,7 @@ impl Stage {
             read_look: build.look,
             chooser: build.chooser,
             apply: RefCell::new(None),
+            speak: RefCell::new(None),
             data: build.data,
             carry: build.carry,
             asks: RefCell::default(),
@@ -168,6 +177,18 @@ impl Stage {
     /// the shortcuts, when a part changes them.
     pub fn on_settings(&self, apply: Apply) {
         self.apply.replace(Some(apply));
+    }
+
+    /// The language the app speaks now.
+    pub fn lang(&self) -> Lang {
+        let held = self.inner.try_borrow();
+        held.map_or(Lang::En, |inner| inner.look.lang)
+    }
+
+    /// Who hears of another language that is not a part, such as the icon
+    /// in the notification area.
+    pub fn on_language(&self, speak: Speak) {
+        self.speak.replace(Some(speak));
     }
 
     /// Lets something happen, has every part follow it, and then does what
@@ -210,6 +231,7 @@ impl Stage {
             calls,
             settings,
             look,
+            windows_lang,
             saving,
             wants,
             scene,
@@ -220,6 +242,7 @@ impl Stage {
             now,
             settings,
             look,
+            windows_lang: *windows_lang,
             // Asked here and not kept: in a frame this is after the
             // presenter chose, which may have found that glass fails.
             palette: self.chooser.palette(look.contrast.as_ref()),

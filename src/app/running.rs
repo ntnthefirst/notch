@@ -26,7 +26,6 @@ use crate::look::Watch;
 use crate::panel::clock::{Clock, SystemClock};
 use crate::panel::desk::{Desk, SystemDesk};
 use crate::panel::{self, Drops, Panel};
-use crate::platform::locale;
 use crate::platform::service_window::{ServiceWindow, Subscription};
 use crate::platform::timezone::SystemZones;
 use crate::platform::window::{self, WindowId};
@@ -145,6 +144,7 @@ impl Running {
         let watcher = Rc::new(watch(&service, screen, &parts.desk, &panel));
         let tray = Rc::new(tray(&service, icon, &panel, &stage));
         reports::observe(&panel, &watcher, &tray, &stage);
+        reports::on_language(&stage, &tray);
         reports::on_settings(&stage, &panel, &shortcuts, chooser);
         let drops = parts.drops.unwrap_or_else(|| stage.clone());
         // Without the pipe the tools hear that Notch is not running. The
@@ -244,7 +244,7 @@ fn tray(
 ) -> TrayIcon {
     let shown = Rc::downgrade(panel);
     let stage = Rc::downgrade(stage);
-    let lang = Lang::from_tags(&locale::preferred_ui_languages());
+    let lang = stage.upgrade().map_or(Lang::En, |stage| stage.lang());
     TrayIcon::attach(service, port, lang, move |command| {
         let Some(panel) = shown.upgrade() else {
             return;
