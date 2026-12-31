@@ -42,7 +42,14 @@ use crate::settings::pages::Page;
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
 /// The pages whose parts are connected: see `src/app/parts`.
-const PAGES: [Page; 3] = [Page::Home, Page::Calendar, Page::Media];
+const PAGES: [Page; 6] = [
+    Page::Home,
+    Page::Calendar,
+    Page::Media,
+    Page::Tray,
+    Page::Clipboard,
+    Page::Notes,
+];
 /// How often the panel opens and closes between two readings.
 const CYCLES: u32 = 100;
 /// How many times that is done.
