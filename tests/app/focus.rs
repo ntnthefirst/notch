@@ -13,8 +13,10 @@ use notch::pages::focus::{FocusEffect, ids};
 use notch::panel::clock::Clock;
 use notch::platform::service_window::{message, timer};
 use notch::settings::focus::Length;
+use notch::settings::general::Language;
 use notch::settings::pages::Page;
 use notch::sound::{Level, SoundError};
+use notch::strings::Lang;
 use notch::system::battery::Reading;
 use notch::system::brightness::{Kind, Percent, Screen};
 use notch::system::dimmer::fake::Call;
@@ -35,7 +37,7 @@ impl App {
         self.look(|_, cx| cx.models.focus.is_some())
     }
 
-    fn now_ms(&self) -> u64 {
+    pub fn now_ms(&self) -> u64 {
         self.clock.now().millis()
     }
 
@@ -206,5 +208,25 @@ fn the_launcher_and_the_brightness_reach_windows() {
         assert_eq!(opened, [Opened::App("notepad".to_owned())]);
         app.leave();
         app.assert_asleep();
+    });
+}
+
+#[test]
+fn a_sentence_is_in_the_language_chosen_last() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("focus-language");
+        let failure = SoundError::Output(1);
+        app.fakes().sound.fail_with(Some(failure));
+        for (chosen, lang) in [(Language::English, Lang::En), (Language::Dutch, Lang::Nl)] {
+            app.stage().ask(Ask::Settings(Box::new(move |settings| {
+                settings.general.language = chosen;
+            })));
+            app.open(Page::Focus);
+            app.click(ids::SYSTEM_TAB);
+            app.pass(500);
+            let note = app.look(|_, cx| cx.models.system.unwrap().level_note.clone());
+            assert_eq!(note, Some(failure.sentence(lang)));
+            app.leave();
+        }
     });
 }

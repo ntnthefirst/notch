@@ -153,6 +153,11 @@ impl FocusPart {
         }
     }
 
+    /// The sentences from now on are in `lang`.
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.lang = lang;
+    }
+
     pub const fn session(&self) -> Option<&Session> {
         self.session.as_ref()
     }

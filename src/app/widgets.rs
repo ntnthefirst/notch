@@ -99,6 +99,11 @@ impl WidgetSources {
         }
     }
 
+    /// The sentences from now on are in `lang`.
+    pub fn set_lang(&mut self, lang: Lang) {
+        self.lang = lang;
+    }
+
     /// Nothing until the folder has been read.
     pub fn board(&self) -> Option<&Board> {
         self.loaded.then_some(&self.board)

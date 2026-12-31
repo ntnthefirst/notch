@@ -130,6 +130,9 @@ impl Part for Widgets {
             self.app.reload(with.now.ms);
             self.work(with);
         }
+        if what == Changed::Windows {
+            self.app.set_lang(with.look.lang);
+        }
     }
 }
 

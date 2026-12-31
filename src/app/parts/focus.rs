@@ -261,7 +261,8 @@ impl Part for Focus {
                 self.app.power_changed();
                 self.app.tick(with.now.ms);
             }
-            Changed::Windows | Changed::Saving | Changed::Answered => {}
+            Changed::Windows => self.app.set_lang(with.look.lang),
+            Changed::Saving | Changed::Answered => {}
         }
     }
 
