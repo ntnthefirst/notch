@@ -8,12 +8,48 @@ use crate::json::Value;
 use crate::net::Fetcher;
 use crate::pages::widgets::WidgetsEffect;
 use crate::storage::DataDir;
+use crate::system::battery::Reading;
+use crate::system::meters::{Meters, Unread};
+use crate::widgets::local::system::{CpuTimes, Memory};
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use super::{Lends, Nothing, Part, Start, With};
 
 pub struct Tools {
     pub network: Arc<dyn Fetcher + Send + Sync>,
+    pub meters: Box<dyn Meters>,
+}
+
+/// One set of meters for two parts.
+struct Shared(Rc<RefCell<Box<dyn Meters>>>);
+
+impl Meters for Shared {
+    fn power(&self) -> Result<Reading, Unread> {
+        self.0.borrow().power()
+    }
+
+    fn listen(&mut self) -> Result<(), Unread> {
+        self.0.borrow_mut().listen()
+    }
+
+    fn processor(&self) -> Option<CpuTimes> {
+        self.0.borrow().processor()
+    }
+
+    fn memory(&self) -> Option<Memory> {
+        self.0.borrow().memory()
+    }
+}
+
+/// Two ports in front of the same meters.
+pub fn share(meters: Box<dyn Meters>) -> (Box<dyn Meters>, Box<dyn Meters>) {
+    let shared = Rc::new(RefCell::new(meters));
+    (
+        Box::new(Shared(Rc::clone(&shared))),
+        Box::new(Shared(shared)),
+    )
 }
 
 pub struct Widgets;

@@ -80,6 +80,8 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
     let another = || -> Box<dyn Sound> { Box::new(sound.clone()) };
     // The settings window reads it for a paste into a field.
     let pasting = clipboard.another();
+    // The system view and the widget about this PC read the same meters.
+    let (meters, health) = widgets::share(meters);
     let tools = Tools {
         home: home::Tools {
             opener: opener.clone(),
@@ -120,7 +122,10 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
         },
         clipboard: clipboard::Tools { port: clipboard },
         ai: ai::Tools { roots: ai_tools },
-        widgets: widgets::Tools { network },
+        widgets: widgets::Tools {
+            network,
+            meters: health,
+        },
         settings: settings::Tools {
             run_key,
             classes,
