@@ -1,0 +1,91 @@
+//! Carries out what the window asked for, and hands on what belongs to
+//! other parts.
+
+use super::Settings;
+use crate::app::parts::calendar::Calendar;
+use crate::app::parts::smart::Smart;
+use crate::app::parts::{Ask, Part, With};
+use crate::calendar::store::StoreError;
+use crate::pages::ai::AiEffect;
+use crate::pages::{ClipEffect, Effect};
+use crate::platform::protect::SecretLink;
+use crate::settings_window::apply::{Book, Handed};
+use crate::settings_window::{CalendarEntry, SettingsEffect};
+
+/// Stands in when the calendars could not be started.
+pub(super) struct NoCalendars;
+
+impl Book for NoCalendars {
+    fn entries(&self) -> Vec<CalendarEntry> {
+        Vec::new()
+    }
+
+    fn add(&mut self, _: &str, _: u8, _: SecretLink) -> Result<(), StoreError> {
+        Err(StoreError::UnknownCalendar)
+    }
+
+    fn change(&mut self, _: u32, _: &str, _: u8) -> Result<(), StoreError> {
+        Err(StoreError::UnknownCalendar)
+    }
+
+    fn remove(&mut self, _: u32) -> Result<(), StoreError> {
+        Err(StoreError::UnknownCalendar)
+    }
+}
+
+impl Settings {
+    pub(super) fn carry(
+        &mut self,
+        effect: SettingsEffect,
+        calendar: &mut Calendar,
+        smart: &mut Smart,
+        with: &mut With<'_>,
+    ) {
+        let Some(backend) = &mut self.backend else {
+            return;
+        };
+        let of_calendars = matches!(
+            effect,
+            SettingsEffect::AddCalendar { .. }
+                | SettingsEffect::ChangeCalendar { .. }
+                | SettingsEffect::RemoveCalendar(_)
+        );
+        let outcome = match calendar.book() {
+            Some(book) => backend.carry(effect, book),
+            None => backend.carry(effect, &mut NoCalendars),
+        };
+        if let Some(window) = &self.window {
+            if outcome.sentence.is_some() {
+                window.say(outcome.sentence);
+            }
+            if outcome.added {
+                window.calendar_added();
+            }
+        }
+        match outcome.handed {
+            Some(Handed::Changed(changes)) if !changes.is_empty() => {
+                let now = backend.settings().clone();
+                with.ask(Ask::Settings(Box::new(move |settings| *settings = now)));
+            }
+            Some(Handed::ClearClipboard) => {
+                with.ask(Ask::Do(Effect::Clipboard(ClipEffect::ClearAll)));
+            }
+            Some(Handed::ResetHabits) => smart.reset(),
+            Some(Handed::Link(tool)) => link(AiEffect::Link(tool), with),
+            Some(Handed::Unlink(tool)) => link(AiEffect::Unlink(tool), with),
+            Some(Handed::Copy(text)) => with.ask(Ask::Do(Effect::CopyText(text))),
+            _ => {}
+        }
+        if of_calendars {
+            // They fetch what is new and the panel shows it.
+            calendar.heard(with);
+            with.redraw();
+        }
+        self.stale = true;
+    }
+}
+
+/// The AI part links and unlinks: one thread writes the files of the tools.
+fn link(effect: AiEffect, with: &mut With<'_>) {
+    with.ask(Ask::Do(Effect::Ai(effect)));
+}

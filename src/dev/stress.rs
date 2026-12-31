@@ -37,7 +37,6 @@ use crate::platform::display::Monitor;
 use crate::platform::px::{PxPoint, PxRect};
 use crate::platform::window;
 use crate::reveal::State;
-use crate::settings::Settings;
 use crate::settings::pages::Page;
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
@@ -106,7 +105,7 @@ impl Stage {
             ..Parts::system()?
         };
         let profile = super::profile_for(&format!("stress-{}-{dpi}", name_of(look)));
-        let running = Running::start(&profile, &Settings::default(), parts)?;
+        let running = Running::start(&profile, &super::used_settings(), parts)?;
         if let Some(fakes) = running.fakes() {
             fakes.players.tell(song());
         }

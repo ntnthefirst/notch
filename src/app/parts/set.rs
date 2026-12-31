@@ -91,7 +91,13 @@ impl Set {
             &mut self.focus,
             with,
         );
-        neighbours::settings(&mut self.settings, &self.ai, &self.calendar, with);
+        neighbours::settings(
+            &mut self.settings,
+            &mut self.ai,
+            &mut self.calendar,
+            &mut self.smart,
+            with,
+        );
     }
 
     /// The earliest moment at which a part has something to do.

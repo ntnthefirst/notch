@@ -24,6 +24,7 @@ use std::time::Duration;
 use crate::cli::DevCommand;
 pub use crate::platform::process::quiet_failures;
 use crate::profile::Profile;
+use crate::settings::Settings;
 use report::Report;
 
 /// Starts the sentence that reports a dev command that could not finish.
@@ -37,6 +38,14 @@ const IDLE: Duration = Duration::from_secs(30);
 /// numbers are about.
 const WHOLE_APP: &str = "the whole app with a test profile; the tray, the shortcuts and the \
                          watch for full-screen are stand-ins\n";
+
+/// The settings of an app that has run before: the measurements are not
+/// of the first run.
+fn used_settings() -> Settings {
+    let mut settings = Settings::default();
+    settings.general.first_run_done = true;
+    settings
+}
 
 /// A test profile for a dev command that runs the whole app on a hidden
 /// desktop, so that the tray, the shortcuts and the windows of the user

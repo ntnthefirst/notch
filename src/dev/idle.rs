@@ -27,7 +27,6 @@ use crate::platform::display::Monitor;
 use crate::platform::keys::Held;
 use crate::platform::px::PxPoint;
 use crate::platform::window::{self, WindowId};
-use crate::settings::Settings;
 
 /// Time for the app to start and for the cursor watcher to go to rest.
 const WARM_UP: Duration = Duration::from_secs(5);
@@ -152,7 +151,7 @@ fn run_app(moving: bool, window_made: &mpsc::Sender<WindowId>) -> io::Result<()>
     if moving {
         parts.desk = Rc::new(Wandering::new());
     }
-    let running = Running::start(&profile, &Settings::default(), parts)?;
+    let running = Running::start(&profile, &super::used_settings(), parts)?;
     if !running.takes_requests() {
         // Without it the numbers would be of less than the app.
         return Err(io::Error::other(

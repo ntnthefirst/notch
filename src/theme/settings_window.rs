@@ -38,6 +38,9 @@ pub const CONTROL_GAP: f32 = SPACE;
 /// The width of one segment of a segmented control at the least.
 pub const SEGMENT_MIN: f32 = 72.0;
 pub const FIELD_HEIGHT: f32 = CONTROL + 4.0;
+/// The most that a paste into a field takes, in bytes: far more than a
+/// link is long.
+pub const PASTE_MAX_BYTES: usize = 64 * 1024;
 
 /// The dot with the colour of a calendar, and the round target around a
 /// colour that can be picked.

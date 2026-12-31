@@ -60,6 +60,7 @@ fn no_port_is_forgotten() {
             run_key: _,
             classes: _,
             clipboard: _,
+            pasting: _,
             carry: _,
             // Sound.
             sound: _,

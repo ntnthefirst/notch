@@ -18,6 +18,7 @@ mod pages;
 mod parts;
 mod reminders;
 mod requests;
+mod settings;
 mod smart;
 mod support;
 mod tray;

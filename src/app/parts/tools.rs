@@ -48,6 +48,7 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
         run_key,
         classes,
         clipboard,
+        pasting,
         sound,
         players,
         listening,
@@ -119,7 +120,11 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
         clipboard: clipboard::Tools { port: clipboard },
         ai: ai::Tools { roots: ai_tools },
         widgets: widgets::Tools { network },
-        settings: settings::Tools { run_key, classes },
+        settings: settings::Tools {
+            run_key,
+            classes,
+            clipboard: pasting,
+        },
         smart: smart::Tools { front },
     };
     (own, tools)

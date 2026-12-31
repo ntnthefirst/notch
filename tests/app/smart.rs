@@ -1,7 +1,7 @@
 //! The counters of habits, from the panel to the file of the profile.
 
-use notch::smart::front::{FrontWindow, WindowId};
 use notch::settings::pages::Page;
+use notch::smart::front::{FrontWindow, WindowId};
 
 use crate::support::{App, on_a_hidden_desktop};
 
