@@ -21,7 +21,7 @@ use crate::platform::dispatch::Object;
 use crate::theme::convert::{OFFICE_POLL, PROCESS_KILL_WAIT};
 
 #[cfg(test)]
-mod played;
+pub(super) mod played;
 #[cfg(test)]
 mod tests;
 

@@ -57,6 +57,11 @@ impl Object {
         unsafe { CoCreateInstance(class, None, context) }.map(Self)
     }
 
+    /// The main object of a program that runs already.
+    pub fn running(program: &IUnknown) -> Result<Self> {
+        program.cast().map(Self)
+    }
+
     /// An object that is played by a test.
     #[cfg(test)]
     pub fn played(object: IDispatch) -> Self {

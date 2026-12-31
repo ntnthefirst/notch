@@ -50,6 +50,23 @@ texts! {
     DownloadOpen => "Openen", "Open";
     /// Button on the offer for a finished download: put it in the tray.
     DownloadKeep => "Bewaren", "Keep";
+    /// The cross on what the small notch shows by itself.
+    NoticeDismiss => "Niet nu", "Not now";
+    /// The nudge back to a focus session on the small notch, where there is
+    /// little room.
+    NudgeShort => "Terug naar focus?", "Back to focus?";
+    /// The tile of the home page, above what can be done for the app in
+    /// front.
+    TileForApp => "Voor deze app", "For this app";
+    /// The microphone on that tile, beside a second button.
+    TileMute => "Dempen", "Mute";
+    TileUnmute => "Zet aan", "Unmute";
+    /// Save as PDF, while no document can be found.
+    DocumentNotFound =>
+        "Ik vind geen opgeslagen document. Sleep het hierheen.",
+        "No saved document was found. Drag it here.";
+    /// Save as PDF, while the document has changes that are not saved.
+    DocumentNotSaved => "Sla je document eerst op.", "Save your document first.";
 
     /// Heading on the Privacy page, above the pages each app opens.
     CountersPages => "Pagina's per app", "Pages per app";
@@ -1356,6 +1373,10 @@ texts! {
     PrefsModeNote =>
         "Verstopt: duw de muis tegen de bovenrand.",
         "Hidden: push the mouse against the top edge.";
+    PrefsDownloads => "Klare downloads aanbieden", "Offer finished downloads";
+    PrefsDownloadsNote =>
+        "Openen, bewaren of omzetten. Uit: Notch volgt de map Downloads niet.",
+        "Open, keep or convert. Off: Notch does not follow the Downloads folder.";
     PrefsAutoHide => "Verstopt", "Hidden";
     PrefsAlways => "Altijd zichtbaar", "Always visible";
     PrefsShortcuts => "Sneltoetsen", "Shortcuts";
@@ -1475,8 +1496,8 @@ texts! {
         "Forgets everything Notch keeps of the clipboard.";
     PrefsCounters => "Geleerde gewoontes", "Learned habits";
     PrefsCountersNote =>
-        "Alleen namen van apps, pagina's en formaten. Blijft op deze pc.",
-        "Only names of apps, pages and formats. Stays on this PC.";
+        "Alleen namen van apps, pagina's en formaten. Blijft op deze pc. Na wissen komt ook terug wat je wegklikte.",
+        "Only names of apps, pages and formats. Stays on this PC. Clearing also brings back what you waved away.";
     PrefsUses => "keer", "times";
     PrefsCountersRow => "Wat Notch telt", "What Notch counts";
     PrefsSure => "Zeker weten?", "Are you sure?";

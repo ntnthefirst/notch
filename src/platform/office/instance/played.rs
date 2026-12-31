@@ -27,6 +27,8 @@ pub struct Script {
     pub open: Cell<i32>,
     /// The members that fail, with the code and how often.
     faults: RefCell<Vec<(&'static str, HRESULT, u32)>>,
+    /// The members that have this value.
+    values: RefCell<Vec<(&'static str, VARIANT)>>,
 }
 
 impl Script {
@@ -40,6 +42,12 @@ impl Script {
     /// Lets this member fail this often.
     pub fn fail(self: &Rc<Self>, member: &'static str, code: HRESULT, times: u32) -> Rc<Self> {
         self.faults.borrow_mut().push((member, code, times));
+        Rc::clone(self)
+    }
+
+    /// Gives this member a value.
+    pub fn give(self: &Rc<Self>, member: &'static str, value: VARIANT) -> Rc<Self> {
+        self.values.borrow_mut().push((member, value));
         Rc::clone(self)
     }
 
@@ -103,7 +111,14 @@ impl Part {
             note(format!("{member} = {}", arguments[0].1));
             return Ok(VARIANT::default());
         }
+        let values = script.values.borrow();
+        if let Some((_, value)) = values.iter().find(|(name, _)| *name == member) {
+            return Ok(value.clone());
+        }
         match member {
+            "ActiveDocument" | "ActiveWorkbook" | "ActivePresentation" => {
+                return Self::value(script, "front.");
+            }
             "Documents" | "Workbooks" | "Presentations" => return Self::value(script, "open."),
             "Count" => return Ok(script.open.get().into()),
             "DisplayAlerts" => return Ok(ALERTS_FOUND.into()),

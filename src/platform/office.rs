@@ -1,16 +1,19 @@
 //! The Office on this PC: whether it is there, which of its processes
 //! are ours, and what it means when it fails. Driving a program of it is
-//! in [`instance`].
+//! in [`instance`], asking the one of the user for its document in
+//! [`in_front`].
 
 use std::path::PathBuf;
 
 use windows::Win32::System::Com::CLSIDFromProgID;
 use windows::core::{Error, GUID, HRESULT, HSTRING};
 
+pub use self::in_front::{InFront, document_in_front};
 pub use self::instance::Instance;
 use super::dispatch::TURNED_AWAY;
 use super::{process, registry_value, windows_list};
 
+mod in_front;
 mod instance;
 #[cfg(test)]
 mod tests;

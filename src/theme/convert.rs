@@ -112,6 +112,9 @@ pub const OFFICE_DOCUMENT_TIMEOUT: Duration = Duration::from_secs(180);
 /// How long a call to an office program is made again while the program
 /// turns it away, as it does while it starts.
 pub const OFFICE_CALL_PATIENCE: Duration = Duration::from_secs(5);
+/// Longest the user waits for the Office that is open to say which document
+/// that is.
+pub const OFFICE_ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
 /// The longest path Excel opens, in characters. Word and PowerPoint take
 /// a little more.
 pub const OFFICE_PATH_MAX: usize = 218;
