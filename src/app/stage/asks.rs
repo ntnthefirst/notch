@@ -36,6 +36,10 @@ impl Stage {
                 break;
             }
         }
+        if redraw {
+            // The limit was reached: what was drawn is still out of date.
+            self.remote.redraw();
+        }
         self.busy.set(false);
     }
 
