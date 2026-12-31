@@ -246,6 +246,23 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Why by hand: smoothness on a real display cannot be read from a hidden
   desktop.
 
+### The notch comes at once and leaves every time
+
+- Status: unverified
+- Needs: Notch in normal use, and no pointer near the top edge.
+- Appears: the small notch, twenty times.
+- Steps:
+  1. Quit Notch from its tray icon and start `target\release\notch.exe`.
+     Press Ctrl+Alt+N as soon as the tray icon is there.
+  2. Press Ctrl+Alt+N forty times, with about a second in between.
+- Pass:
+  - Step 1: the icon is there within a blink, and so is the notch.
+  - Step 2: the notch comes out and slides away in turn. After the last
+    time nothing of it is left along the top edge, not even a thin line,
+    and Task Manager shows Notch at 0% CPU.
+- Why by hand: on a hidden desktop the start is timed without loading the
+  program, and nobody sees what is left on screen.
+
 ### What lies beside the shell stays usable, and the keyboard stays put
 
 - Status: unverified

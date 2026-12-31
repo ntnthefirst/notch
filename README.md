@@ -8,7 +8,19 @@ The pictures on this page are drawn by Notch itself from made-up sample data, in
 
 No account, no telemetry, no ads. The app speaks Dutch and English. It follows the display language of Windows unless you choose one in the settings.
 
-<!-- measured: memory, cpu, start -->
+**Light.** Measured on a release build with the test tools, on a hidden desktop, on one PC with Windows 11 and 16 logical processors:
+
+| | Measured |
+| --- | --- |
+| Processor, hidden | under 0.001% of the PC with the mouse still, 0.02% while it keeps moving |
+| Processor, small notch with music | 0.32% of the PC, which is 5% of one processor |
+| Memory, hidden | 9 MB after the start, at most 32 MB after every page was opened 1,200 times |
+| Memory, open | at most 35 MB |
+| Start | 0.13 to 0.16 seconds, without the time Windows takes to load the program |
+| First picture after you ask for it | 29 to 33 ms the first time, under 5 ms after that |
+| Program | one file of 3.7 MB |
+
+On a PC with fewer processors the shares are larger: with 4 of the same speed, music costs about 1.3%. Capturing the sound for the waveform and what Windows does to put the notch on screen are not in these numbers.
 
 ## The pages
 
@@ -48,6 +60,8 @@ Which pages show, and in which order, is set in the settings window, as is every
 ## Opening and using it
 
 The panel stays out of sight until you want it. Full-screen programs suppress it. You can also choose to have the small notch always on screen.
+
+It hangs from the top of your main screen. Animations, contrast themes and text size follow Windows. The panel itself does not grow with the text size: what you read follows it all the way, names and labels stop earlier.
 
 **Pointer**
 
