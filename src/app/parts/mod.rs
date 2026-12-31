@@ -25,7 +25,7 @@
 //! | [`tray`] | connected |
 //! | [`clipboard`] | connected |
 //! | [`notes`] | connected |
-//! | [`calls`] | not connected |
+//! | [`calls`] | connected |
 //! | [`notifications`] | not connected |
 //! | [`focus`] | connected |
 //! | [`ai`] | not connected |
