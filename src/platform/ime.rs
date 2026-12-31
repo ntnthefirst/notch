@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn the_caret_is_counted_in_bytes() {
-        let text: Vec<u16> = "aé日😀b".encode_utf16().collect();
+        let text: Vec<u16> = "aé日\u{1F600}b".encode_utf16().collect();
         assert_eq!(bytes_before(&text, 0), 0);
         assert_eq!(bytes_before(&text, 1), 1);
         assert_eq!(bytes_before(&text, 2), 3);

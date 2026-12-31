@@ -161,7 +161,7 @@ fn keys_and_characters_reach_it() {
         let content = with_content(&rig);
         rig.send(Message::KeyDown(0x27));
         rig.send(Message::KeyUp(0x27));
-        for unit in "\r€".encode_utf16().chain("😀".encode_utf16()) {
+        for unit in "\r€".encode_utf16().chain("\u{1F600}".encode_utf16()) {
             rig.send(Message::Char(unit));
         }
         assert_eq!(
@@ -170,7 +170,7 @@ fn keys_and_characters_reach_it() {
                 Input::Key(Stroke::new(Key::Right)),
                 Input::KeyUp(Key::Right),
                 Input::Text(Typing::Char('€')),
-                Input::Text(Typing::Char('😀')),
+                Input::Text(Typing::Char('\u{1F600}')),
             ]
         );
     });
