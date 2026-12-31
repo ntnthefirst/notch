@@ -1,6 +1,6 @@
 //! General behaviour: when the panel shows, which language it speaks,
-//! whether it starts with Windows and whether it is in the menu of
-//! Explorer.
+//! whether it starts with Windows, whether it is in the menu of Explorer
+//! and whether it offers finished downloads.
 
 use crate::strings::Lang;
 
@@ -47,6 +47,9 @@ section! {
     /// Off until the user asks for it: it changes a setting of Windows
     /// itself. The label of the switch is `Text::SettingExplorerMenu`.
     ExplorerMenu => explorer_menu: bool = false;
+    /// Whether the small notch offers to open, keep or convert a download
+    /// that has just finished. Off, the folder is not watched.
+    OfferDownloads => offer_downloads: bool = true;
     /// Whether the screens of the first run were seen, or skipped. They
     /// show once.
     FirstRunDone => first_run_done: bool = false;

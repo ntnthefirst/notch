@@ -13,6 +13,7 @@ const LANGUAGE: Id = Id::new("settings.language");
 const START: Id = Id::new("settings.start");
 const EXPLORER: Id = Id::new("settings.explorer");
 const MODE: Id = Id::new("settings.mode");
+const DOWNLOADS: Id = Id::new("settings.downloads");
 const RECORD: Id = Id::new("settings.shortcut.record");
 const RESET: Id = Id::new("settings.shortcut.reset");
 
@@ -58,6 +59,10 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         Line::new(MODE, cx.say(Text::PrefsMode))
             .note(cx.say(Text::PrefsModeNote))
             .control(mode)
+            .into(),
+        Line::new(DOWNLOADS, cx.say(Text::PrefsDownloads))
+            .note(cx.say(Text::PrefsDownloadsNote))
+            .switch(DOWNLOADS, general.offer_downloads, false)
             .into(),
         cx.head(Text::PrefsShortcuts),
     ];
@@ -122,6 +127,8 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
         act.change(|s| s.general.language = Language::ALL[n]);
     } else if let Some(n) = segment(id, MODE, Mode::ALL.len()) {
         act.change(|s| s.general.mode = Mode::ALL[n]);
+    } else if id == DOWNLOADS {
+        act.change(|s| s.general.offer_downloads = !s.general.offer_downloads);
     } else if id == START {
         act.out.push(SettingsEffect::StartWithWindows(
             !act.model.starts_with_windows,

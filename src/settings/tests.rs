@@ -52,7 +52,7 @@ fn a_new_settings_file_spells_out_every_setting() {
         saved(&fresh, "general"),
         concat!(
             r#"{"mode":"auto_hide","language":"system","#,
-            r#""start_with_windows":false,"explorer_menu":false,"first_run_done":false}"#
+            r#""start_with_windows":false,"explorer_menu":false,"offer_downloads":true,"first_run_done":false}"#
         )
     );
     assert_eq!(
@@ -213,7 +213,7 @@ fn unknown_keys_survive_a_save_in_their_place() {
         saved(&document, "general"),
         concat!(
             r#"{"note":[1,{"deep":null}],"mode":"always_visible","later":1.50,"#,
-            r#""language":"nl","start_with_windows":false,"explorer_menu":false,"first_run_done":false}"#
+            r#""language":"nl","start_with_windows":false,"explorer_menu":false,"offer_downloads":true,"first_run_done":false}"#
         )
     );
     assert_eq!(
@@ -235,7 +235,7 @@ fn a_save_writes_usable_values_over_unusable_ones() {
         saved(&document, "general"),
         concat!(
             r#"{"mode":"auto_hide","keep":1,"language":"system","#,
-            r#""start_with_windows":false,"explorer_menu":false,"first_run_done":false}"#
+            r#""start_with_windows":false,"explorer_menu":false,"offer_downloads":true,"first_run_done":false}"#
         )
     );
     assert_eq!(saved(&document, "appearance"), r#"{"surface":"automatic"}"#);
