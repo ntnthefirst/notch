@@ -23,6 +23,110 @@ powershell -NoProfile -File scripts/low.ps1 build --features dev
 New checks go at the end of the section they belong to. A change that could
 break a check that passed sets it back to `unverified`.
 
+## The short session
+
+One path through the real app on your own PC, at most 20 minutes, from the
+first start to quitting and removing it. It covers what tests cannot prove.
+Each step names the longer check, which you can do another time.
+
+**What appears.** The window of the first run, once. The notch and the panel
+at the top edge, an icon in the tray, and the windows you open yourself.
+There is no sound of its own.
+
+**What of yours can change.** Notch writes to `%LOCALAPPDATA%\Notch`. Your
+clipboard holds what you copy, the volume changes when you scroll in step 7,
+and step 10 writes a new file beside a copy you made. Notch changes no
+setting of Windows or of another program unless you flip one of its
+switches; step 13 has you change the scaling yourself. Leave every switch
+in the settings and on the AI page as it is. This path does not touch Claude,
+Codex or the menu of Explorer, starts no call and sends nothing.
+
+**How to stop at once.** Right-click the Notch icon in the tray and choose
+`Afsluiten`. If that does not work, end `notch.exe` in Task Manager. Then
+nothing of Notch is left running.
+
+**Before you begin** (not part of the 20 minutes). Build with
+`powershell -NoProfile -File scripts/low.ps1 build --release`. Have a music
+player ready with the volume low, Notepad, and copies of two photos in
+`Documents\notch-check`. If `%LOCALAPPDATA%\Notch` already exists, rename it,
+so that the first run shows.
+
+1. **First start.** Run `target\release\notch.exe`. Press `Volgende` twice,
+   leaving `Starten met Windows?` off, then `Klaar`. Expected: three screens,
+   then the window closes and the tray shows the Notch icon. Longer: `The
+   window behaves as a window of Windows`.
+2. **The top edge.** Move the pointer quickly along the top edge, then push
+   against its middle and stay. Move away. Expected: nothing while passing;
+   the notch comes out, grows into the panel and leaves again. Longer: `A
+   push against the top edge brings the notch out, a touch does not`.
+3. **Out of the way.** Type in Notepad and meanwhile open the panel, then
+   click in Notepad just below it. Expected: every letter lands in Notepad and
+   the click too; Notch has no taskbar button. Longer: `What lies beside the
+   shell stays usable, and the keyboard stays put`.
+4. **Full screen.** Make a video full-screen and push against the top edge.
+   Press Esc. Expected: nothing shows over the video, and afterwards the
+   notch comes out again. Longer: `The panel stays out of the way of
+   full-screen`.
+5. **Glass.** Show your wallpaper and open the panel. Expected: a dark blur of
+   what lies behind it, easy to read, with nothing sticking out beside the
+   corners. A solid panel is right where Windows cannot do glass; the settings
+   say why under `Weergave`. Longer: `The blur is there and stays inside the
+   panel`.
+6. **Smooth.** Open and close the panel ten times, then swipe through the
+   pages with two fingers or by dragging beside the buttons. Expected: even
+   movement without a jump or a flash. Longer: `Glass is smooth` and `Swipes
+   and the wheel on the open panel`.
+7. **Music.** Play a track. On the small notch swipe sideways, turn the wheel,
+   and click twice with the middle button. Open the page `Media` and pause.
+   Expected: artwork and a moving waveform, the next track, the volume, mute
+   and unmute. Set the volume back. Longer: `Swiping, scrolling and clicking
+   on the small notch`.
+8. **Copy and paste.** In Notepad copy two different lines. Put the cursor on
+   an empty line, press Ctrl+Alt+V and Enter; then again with the key 2.
+   Expected: the newest line, then the older one, pasted where you were typing.
+   Longer: `An item from the history is pasted into the app you were in`.
+9. **Files in and out.** Drag a photo from `notch-check` to the top edge and
+   let go on `Bewaren`. Then drag it from the page `Bestanden` into another
+   folder. Expected: it shows with its own picture, the folder gets a copy and
+   the original stays. Longer: `Files dragged from Explorer land on each
+   target`.
+10. **Convert.** Choose that photo, press `Omzetten` and choose `PNG` (`JPG`
+    for a PNG). Press `Toon in map`. Expected: a new file beside the original,
+    which is unchanged. Longer: `Photos from a phone stay upright and keep
+    their colours`.
+11. **A note.** Open the page `Notities`, type `- melk`, Enter, `brood`, and
+    close the panel at once. Open it again. Expected: two lines with boxes,
+    all of it still there. Longer: `Writing, ticking and leaving`.
+12. **A reminder.** On the page `Agenda` type the time two minutes from now,
+    such as `14u32 test`, and press Enter. Click the event, set `Herinnering`
+    to `Bij start`, and type on in Notepad. Expected: the small notch comes by
+    itself and takes no key; press `Gezien`. Delete the event. Longer: `A
+    reminder shows on the small notch`.
+13. **Screens.** If you have a second screen or can change the scaling, do so
+    and bring the notch out; then put it back. Expected: in the top middle of
+    the main screen, sharp, without a restart. Longer: `The panel sits right
+    on every screen layout`.
+14. **Sleep and wake.** Put the PC to sleep for a minute and wake it. Push
+    against the top edge and press Ctrl+Alt+N twice. Expected: the panel
+    works as before, with your note, and the icon is still there once. Longer:
+    `A reminder shows on the small notch` and `A real focus session and
+    timer`.
+15. **Quit and remove.** Choose `Afsluiten` from the tray icon. There is no
+    uninstaller: delete `target\release\notch.exe` and, unless you want to
+    keep your note, `%LOCALAPPDATA%\Notch`. Then run these.
+    ```powershell
+    Get-Process notch -ErrorAction SilentlyContinue
+    Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    reg query 'HKCU\Software\Classes\*\shell'
+    Get-ChildItem $env:TEMP -Filter 'notch-*'
+    ```
+    Expected: the icon is gone at once, no process, no value `Notch`, no key
+    that starts with `Notch.` (an error that the key is not found is fine) and
+    no folder. Your converted file stays, because it is yours. If you renamed
+    a data folder before you began, rename it back. Longer:
+    `Starting with Windows follows the switch and nothing else` and `The
+    switch adds three entries and takes away exactly those`.
+
 ## Test system
 
 ### The background tests stay out of sight
