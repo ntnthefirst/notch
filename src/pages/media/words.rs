@@ -45,8 +45,7 @@ pub(super) fn draw(
         Some(width) => area.split_right(width, TITLE_GAP).0,
         None => area,
     };
-    let title = title_of(session, cx);
-    let artist = session.track().artist.as_str();
+    let (title, artist) = (title_of(session, cx), session.track().artist.as_str());
     let artist_style = text::name(ui, BODY);
     let note = Text::LiveProtected.get(cx.lang);
     let note_style = text::frame(ui, CAPTION);

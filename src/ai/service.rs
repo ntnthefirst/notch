@@ -4,7 +4,7 @@
 //! and into the answer to send back. Nothing here reaches anything else in
 //! the panel: a request can only do what is spelled out below.
 
-use super::hub::Hub;
+use super::hub::{AskError, Client, Hub};
 use super::text;
 use crate::ipc::{Request, Response};
 use crate::json::{self, Value};
@@ -61,14 +61,8 @@ pub fn handle(
             question,
             options,
             timeout_ms,
-        } => match hub.ask(&client, &question, &options, timeout_ms, now_ms) {
-            Ok(question) => Response::Asked { question },
-            Err(error) => refused(error.sentence()),
-        },
-        Request::Outcome { client, question } => {
-            hub.seen(&client, now_ms);
-            Response::Outcome(hub.outcome(&client.id, question, now_ms))
-        }
+        } => asked(hub.ask(&client, &question, &options, timeout_ms, now_ms)),
+        Request::Outcome { client, question } => outcome(hub, &client, question, now_ms),
         Request::Withdraw { client, question } => {
             hub.withdraw(&client.id, question, now_ms);
             Response::Done
@@ -85,10 +79,7 @@ pub fn handle(
             hub.seen(&client, now_ms);
             list_widgets(widgets)
         }
-        Request::ReadEvents { client, max } => {
-            let max = max.min(limits::EVENTS_PER_READ_MAX);
-            Response::Events(hub.read_events(&client, max, now_ms))
-        }
+        Request::ReadEvents { client, max } => read_events(hub, &client, max, now_ms),
         Request::Bye { client } => {
             hub.client_gone(&client.id, now_ms);
             Response::Done
@@ -104,6 +95,23 @@ fn shown(notice: Option<u64>) -> Response {
         Some(notice) => Response::Shown { notice },
         None => refused(NO_TITLE),
     }
+}
+
+fn asked(question: Result<u64, AskError>) -> Response {
+    match question {
+        Ok(question) => Response::Asked { question },
+        Err(error) => refused(error.sentence()),
+    }
+}
+
+fn outcome(hub: &mut Hub, client: &Client, question: u64, now_ms: u64) -> Response {
+    hub.seen(client, now_ms);
+    Response::Outcome(hub.outcome(&client.id, question, now_ms))
+}
+
+fn read_events(hub: &mut Hub, client: &Client, max: u32, now_ms: u64) -> Response {
+    let max = max.min(limits::EVENTS_PER_READ_MAX);
+    Response::Events(hub.read_events(client, max, now_ms))
 }
 
 fn set_widget(widgets: &mut dyn WidgetHost, id: &str, widget: &Value) -> Response {

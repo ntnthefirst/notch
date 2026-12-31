@@ -86,6 +86,41 @@ fn figure_style(
     text::fitting(ui, elapsed, styles, width)
 }
 
+/// What went wrong, under the call.
+fn warning(
+    ui: &mut Ui<'_>,
+    rect: Rect,
+    sentence: &str,
+    style: TextStyle,
+    lines: u32,
+) -> Result<()> {
+    let warning = Label::new(sentence)
+        .style(style)
+        .tone(Tone::Warning)
+        .lines(lines)
+        .id(TROUBLE);
+    ui.label(rect, warning)?;
+    Ok(())
+}
+
+/// How many lines the sentence about what went wrong takes in the `room`
+/// under the figure, and the row it makes.
+fn trouble_lines(
+    ui: &mut Ui<'_>,
+    trouble: Option<&str>,
+    style: TextStyle,
+    width: f32,
+    room: f32,
+) -> Result<(u32, Row)> {
+    let Some(sentence) = trouble else {
+        return Ok((0, Row::NONE));
+    };
+    let most = (room / text::line(ui, style)).floor().max(1.0) as u32;
+    let lines = text::lines(ui, sentence, style, width, most.min(TROUBLE_LINES))?;
+    let height = lines as f32 * text::line(ui, style);
+    Ok((lines, Row::new(height, ABOUT_GAP, 1)))
+}
+
 fn going(
     ui: &mut Ui<'_>,
     zone: Rect,
@@ -111,20 +146,8 @@ fn going(
     let beside = text::line(ui, app) + ABOUT_GAP + 2.0 * text::line(ui, small);
     let room = trouble.map(|_| top.height() - beside);
     let figure = figure_style(ui, &elapsed, zone.width(), room)?;
-    // Under the figure, the sentence gets the lines there are.
     let room = top.height() - text::line(ui, figure) - ABOUT_GAP;
-    let most = (room / text::line(ui, small)).floor().max(1.0) as u32;
-    let lines = match trouble {
-        Some(sentence) => {
-            let most = most.min(TROUBLE_LINES);
-            text::lines(ui, sentence, small, zone.width(), most)?
-        }
-        None => 0,
-    };
-    let trouble_row = match trouble {
-        Some(_) => Row::new(lines as f32 * text::line(ui, small), ABOUT_GAP, 1),
-        None => Row::NONE,
-    };
+    let (lines, trouble_row) = trouble_lines(ui, trouble, small, zone.width(), room)?;
     let rows = [
         Row::new(text::line(ui, label).max(MARK), 0.0, 3),
         Row::new(text::line(ui, figure), ABOUT_GAP, 0),
@@ -149,12 +172,7 @@ fn going(
         ui.label(rect, Label::new(call.app.name()).style(app).id(APP))?;
     }
     if let (Some(rect), Some(sentence)) = (trouble_row, trouble) {
-        let warning = Label::new(sentence)
-            .style(small)
-            .tone(Tone::Warning)
-            .lines(lines)
-            .id(TROUBLE);
-        ui.label(rect, warning)?;
+        warning(ui, rect, sentence, small, lines)?;
     }
     Ok(())
 }
