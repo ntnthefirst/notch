@@ -40,13 +40,12 @@ impl Access {
 /// it knows what the user switched on and what is on screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Demand {
-    /// The user has notifications switched off. Nothing is read.
+    /// Switched off, or nobody looks and no session holds. Nothing is read.
     #[default]
     Off,
-    /// Switched on, with the panel out of sight.
+    /// A focus session holds them back, with their page out of sight.
     Hidden,
-    /// The panel is open or a call is shown: what is on screen has to be
-    /// right.
+    /// Their page is on screen: what it says has to be right.
     Shown,
 }
 

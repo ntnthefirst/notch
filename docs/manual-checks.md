@@ -528,8 +528,8 @@ What was learned without showing anything, on Windows 11 build 26300: for
 a program without a package, as Notch is, Windows reports notification
 access as allowed without a question, and refuses to report changes to
 the notifications (error 0x80070490). So Notch asks for the list: every 3
-seconds while the panel is open or a call is shown, every 15 seconds while
-the panel is hidden, and not at all while notifications are switched off
+seconds while their page is on screen, every 15 seconds while a focus
+session holds them back, and not at all at any other time
 (`docs/limits.md`). The checks below are written with that in mind.
 
 ### A call in Teams is seen from start to end

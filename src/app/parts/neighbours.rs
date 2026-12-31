@@ -1,6 +1,5 @@
 //! What a few parts need of each other. Called after every part has
-//! followed what happened, so what they read here is up to date. The window
-//! with the settings is not connected yet.
+//! followed what happened, so what they read here is up to date.
 //!
 //! Anything that is not between these parts goes through
 //! [`Ask`](super::Ask) instead.

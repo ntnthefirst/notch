@@ -119,7 +119,7 @@ The second command makes the pictures on this page again. Checks that only mean 
 
 ## What Windows does not allow
 
-- Notifications can arrive up to 15 seconds late while the panel is hidden.
+- Notifications are read while their page is open, up to 3 seconds late, and during a focus session. The small notch does not announce them.
 - The Explorer entries sit under "Show more options" on Windows 11.
 - A screen shared from an ordinary window is not noticed, so the panel can still appear.
 - Glass does not bend what lies behind it, and Windows 10 has no glass.

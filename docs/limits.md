@@ -14,10 +14,11 @@ notification comes or goes; for Notch the request is refused (error
 `0x80070490`, seen on Windows 11 build 26300).
 
 Instead Notch asks Windows for the list of notifications at a fixed pace:
-every 3 seconds while the panel is open or a call is shown, and every
-15 seconds while the panel is hidden. A notification can therefore show up
-to 15 seconds late in the small notch. Nothing is asked while notifications
-are switched off in Notch or while Windows does not allow reading them.
+every 3 seconds while their page is on screen, and every 15 seconds while a
+focus session holds them back. A notification can therefore show up to
+3 seconds late on its page. At any other time nothing is asked, to keep
+Notch light: the page catches up when it opens, and the small notch does
+not announce notifications.
 
 Every time reading starts, Notch asks for the reports again. When Windows
 gives them and one has been seen to arrive, they are used and the list is
