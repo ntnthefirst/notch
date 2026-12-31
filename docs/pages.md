@@ -29,7 +29,7 @@ list they belong to, so pages that are built side by side merge easily:
 | `src/pages/context.rs` | A field in `Models` and in its `Default`, for each model it reads |
 | `src/pages/scenes/world.rs` | The same field in `World`, `new` and `lend` |
 | `src/pages/effect.rs` | `Notes(NotesEffect)` in `Effect`, when it has wishes of its own |
-| `src/strings/table.rs` | Its texts in one block, Dutch first |
+| `src/strings/table/notes.rs` | Its texts, Dutch first; a new file also gets its two lines in `src/strings/table.rs` |
 
 The name and the icon of every page are there already (`title` and `icon`
 in `src/pages/page.rs`), and so is its place in the settings.

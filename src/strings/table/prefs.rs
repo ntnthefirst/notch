@@ -1,0 +1,193 @@
+//! The settings window and the first start.
+
+macro_rules! prefs {
+    ($left:tt $($gathered:tt)*) => {
+        gather! { $left $($gathered)*
+            /// The title of the settings window.
+            PrefsTitle => "Instellingen", "Settings";
+            PrefsGeneral => "Algemeen", "General";
+            PrefsAppearance => "Weergave", "Appearance";
+            PrefsPages => "Pagina's", "Pages";
+            PrefsCalendar => "Agenda", "Calendar";
+            PrefsNotifications => "Meldingen", "Notifications";
+            PrefsFocus => "Focus", "Focus";
+            PrefsAi => "AI", "AI";
+            PrefsPrivacy => "Privacy", "Privacy";
+            PrefsAbout => "Over", "About";
+
+            PrefsLanguage => "Taal", "Language";
+            PrefsLanguageNote => "Systeem volgt de taal van Windows.", "System follows the language of Windows.";
+            PrefsLanguageSystem => "Systeem", "System";
+            PrefsDutch => "Nederlands", "Dutch";
+            PrefsEnglish => "Engels", "English";
+            PrefsWindows => "Windows", "Windows";
+            PrefsStartWithWindows => "Starten met Windows", "Start with Windows";
+            PrefsStartWithWindowsNote => "Notch start als je inlogt.", "Notch starts when you sign in.";
+            PrefsExplorerNote =>
+                "Zet Vastmaken, Omzetten en Naar je telefoon in het rechtsklikmenu van bestanden.",
+                "Adds Keep, Convert and Send to phone to the right-click menu of files.";
+            PrefsShowing => "Tevoorschijn komen", "Showing";
+            PrefsMode => "De notch", "The notch";
+            PrefsModeNote =>
+                "Verstopt: duw de muis tegen de bovenrand.",
+                "Hidden: push the mouse against the top edge.";
+            PrefsDownloads => "Klare downloads aanbieden", "Offer finished downloads";
+            PrefsDownloadsNote =>
+                "Openen, bewaren of omzetten. Uit: Notch volgt de map Downloads niet.",
+                "Open, keep or convert. Off: Notch does not follow the Downloads folder.";
+            PrefsAutoHide => "Verstopt", "Hidden";
+            PrefsAlways => "Altijd zichtbaar", "Always visible";
+            PrefsShortcuts => "Sneltoetsen", "Shortcuts";
+            PrefsShortcutToggle => "Tonen en verbergen", "Show and hide";
+            PrefsShortcutClipboard => "Klembord openen", "Open clipboard";
+            PrefsRecording => "Druk op de toetsen", "Press the keys";
+            PrefsRecordingNote => "Escape annuleert.", "Escape cancels.";
+            PrefsRecord => "Wijzigen", "Change";
+            PrefsReset => "Standaard", "Default";
+
+            PrefsSurface => "Materiaal", "Material";
+            PrefsSurfaceNote =>
+                "Automatisch kiest glas waar deze pc het goed tekent.",
+                "Automatic picks glass where this PC draws it well.";
+            PrefsAutomatic => "Automatisch", "Automatic";
+            PrefsSolid => "Effen", "Solid";
+            PrefsNoGlassUnknown =>
+                "Geen glas: Windows zegt niet genoeg over deze pc.",
+                "No glass: Windows does not say enough about this PC.";
+            PrefsNoGlassTransparency =>
+                "Geen glas: transparantie-effecten staan uit in Windows.",
+                "No glass: transparency effects are off in Windows.";
+            PrefsNoGlassSaver =>
+                "Geen glas: batterijbesparing staat aan.",
+                "No glass: battery saver is on.";
+            PrefsNoGlassContrast =>
+                "Geen glas: je gebruikt een contrastthema.",
+                "No glass: you use a contrast theme.";
+            PrefsNoGlassRemote =>
+                "Geen glas: je bedient deze pc op afstand.",
+                "No glass: you use this PC remotely.";
+            PrefsNoGlassOld =>
+                "Geen glas: daarvoor is Windows 11 nodig.",
+                "No glass: it needs Windows 11.";
+            PrefsNoGlassFailed =>
+                "Geen glas: Windows kon het niet tekenen.",
+                "No glass: Windows could not draw it.";
+            PrefsFollowsWindows =>
+                "Beweging en tekstgrootte volgen de instellingen van Windows.",
+                "Motion and text size follow the settings of Windows.";
+
+            PrefsPagesNote =>
+                "Sleep of gebruik de pijlen om de volgorde te veranderen. Eén pagina opent als eerste.",
+                "Drag or use the arrows to change the order. One page opens first.";
+            PrefsDrag => "Verslepen", "Drag";
+            PrefsMoveUp => "Omhoog", "Move up";
+            PrefsMoveDown => "Omlaag", "Move down";
+            PrefsOpenFirst => "Als eerste openen", "Open first";
+            PrefsOpensFirst => "Opent als eerste", "Opens first";
+            PrefsShowPage => "Tonen", "Show";
+
+            PrefsCalendarAdd => "Agenda toevoegen", "Add a calendar";
+            PrefsCalendarAddNote =>
+                "Plak de iCal-link van je agenda. Alleen https. De link wordt versleuteld bewaard en niet meer getoond.",
+                "Paste the iCal link of your calendar. https only. The link is kept encrypted and never shown again.";
+            PrefsLink => "Link", "Link";
+            PrefsName => "Naam", "Name";
+            PrefsNameHint => "Leeg: de naam uit de agenda", "Empty: the name in the calendar";
+            PrefsColour => "Kleur", "Colour";
+            PrefsAdd => "Toevoegen", "Add";
+            PrefsYourCalendars => "Jouw agenda's", "Your calendars";
+            PrefsNoCalendars => "Nog geen agenda's toegevoegd.", "No calendars added yet.";
+            PrefsEdit => "Wijzigen", "Edit";
+            PrefsSave => "Opslaan", "Save";
+            PrefsRemove => "Verwijderen", "Remove";
+            PrefsBadLink =>
+                "Dit is geen https-link naar een agenda.",
+                "This is not an https link to a calendar.";
+            PrefsUnreachable => "Niet bijgewerkt", "Not up to date";
+            PrefsUnnamed => "Naamloze agenda", "Unnamed calendar";
+
+            PrefsHideContent => "Inhoud verbergen", "Hide content";
+            PrefsHideContentNote =>
+                "Toont alleen de app en het aantal meldingen.",
+                "Shows only the app and the number of notifications.";
+            PrefsMuted => "Gedempte apps", "Muted apps";
+            PrefsNoMuted =>
+                "Geen. Dempen doe je op de pagina Meldingen.",
+                "None. You mute an app on the Notifications page.";
+            PrefsUnmute => "Weer tonen", "Unmute";
+
+            PrefsSessionLength => "Duur van een sessie", "Session length";
+            PrefsMinutes => "min", "min";
+            PrefsHold => "Meldingen vasthouden", "Hold notifications";
+            PrefsHoldNote =>
+                "Ze komen tevoorschijn als de sessie voorbij is.",
+                "They show when the session is over.";
+            PrefsDistracting => "Afleidende apps", "Distracting apps";
+            PrefsDistractingNote =>
+                "Staat zo'n app tijdens focus een minuut vooraan, dan krijg je een seintje.",
+                "If one stays in front for a minute during focus, you get a nudge.";
+            PrefsAppName => "Naam van het programma", "Program name";
+            PrefsNoApps => "Geen afleidende apps.", "No distracting apps.";
+
+            PrefsAiNote =>
+                "Koppelen voegt Notch toe als MCP-server. Er komt eerst een kopie van het bestand en ontkoppelen haalt alleen weg wat Notch toevoegde.",
+                "Linking adds Notch as an MCP server. The file is copied first, and unlinking removes only what Notch added.";
+            PrefsChanges => "Wijzigt", "Changes";
+            PrefsNotInstalled => "Niet gevonden op deze pc.", "Not found on this PC.";
+
+            PrefsKept => "Wat Notch bewaart", "What Notch keeps";
+            PrefsDataFolder => "Map", "Folder";
+            PrefsKeptHere => "In die map", "In that folder";
+            PrefsCopy => "Kopiëren", "Copy";
+            PrefsKeptSettings => "Instellingen", "Settings";
+            PrefsKeptNotes => "Notities, ook verwijderde", "Notes, deleted ones too";
+            PrefsKeptEvents => "Eigen afspraken", "Your own events";
+            PrefsKeptLinks => "Agendalinks, versleuteld", "Calendar links, encrypted";
+            PrefsKeptWidgets => "Widgets", "Widgets";
+            PrefsKeptAi => "Wat bij AI-programma's is toegevoegd", "What was added to AI programs";
+            PrefsKeptMemory => "Alleen in het geheugen", "In memory only";
+            PrefsKeptClipboard => "Klembordgeschiedenis en meldingen", "Clipboard history and notifications";
+            PrefsClear => "Wissen", "Clear";
+            PrefsClearClipboard => "Klembordgeschiedenis", "Clipboard history";
+            PrefsClearClipboardNote =>
+                "Vergeet alles wat Notch van het klembord bijhoudt.",
+                "Forgets everything Notch keeps of the clipboard.";
+            PrefsCounters => "Geleerde gewoontes", "Learned habits";
+            PrefsCountersNote =>
+                "Alleen namen van apps, pagina's en formaten. Blijft op deze pc. Na wissen komt ook terug wat je wegklikte.",
+                "Only names of apps, pages and formats. Stays on this PC. Clearing also brings back what you waved away.";
+            PrefsUses => "keer", "times";
+            PrefsCountersRow => "Wat Notch telt", "What Notch counts";
+            PrefsSure => "Zeker weten?", "Are you sure?";
+            PrefsYesClear => "Ja, wissen", "Yes, clear";
+            PrefsYesRemove => "Ja, verwijderen", "Yes, remove";
+            PrefsCancel => "Annuleren", "Cancel";
+
+            PrefsVersion => "Versie", "Version";
+            PrefsLicence => "Licentie", "Licence";
+            PrefsUpdates => "Updates", "Updates";
+            PrefsNoUpdates => "Notch zoekt niet zelf naar updates.", "Notch does not check for updates.";
+            PrefsThirdParty => "Van anderen", "From others";
+            PrefsThirdWeather => "Weergegevens van Open-Meteo.com, CC BY 4.0.", "Weather data by Open-Meteo.com, CC BY 4.0.";
+            PrefsThirdIcons =>
+                "GitHub-teken uit Simple Icons (CC0). Het merk is van GitHub.",
+                "GitHub mark from Simple Icons (CC0). The mark belongs to GitHub.";
+            PrefsThirdRust => "De windows-crate van Microsoft, MIT of Apache 2.0.", "The windows crate by Microsoft, MIT or Apache 2.0.";
+
+            FirstOpenTitle => "Zo open je Notch", "How to open Notch";
+            FirstOpenNote =>
+                "Duw de muis tegen het midden van de bovenrand, of gebruik de sneltoets.",
+                "Push the mouse against the middle of the top edge, or use the shortcut.";
+            FirstStartTitle => "Starten met Windows?", "Start with Windows?";
+            FirstStartNote =>
+                "Dan staat Notch klaar als je inlogt. Je kunt dit later aanpassen.",
+                "Then Notch is ready when you sign in. You can change this later.";
+            FirstPagesTitle => "Welke pagina's wil je?", "Which pages do you want?";
+            FirstPagesNote => "Je kunt dit later aanpassen.", "You can change this later.";
+            FirstSkip => "Overslaan", "Skip";
+            FirstNext => "Volgende", "Next";
+            FirstDone => "Klaar", "Done";
+            FirstStep => "Stap", "Step";
+        }
+    };
+}
