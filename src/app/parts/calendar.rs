@@ -58,6 +58,11 @@ impl Calendar {
         }
     }
 
+    /// The subscribed calendars, for the window with the settings.
+    pub fn book(&mut self) -> Option<&mut Calendars> {
+        self.app.as_mut()
+    }
+
     pub fn carry_out(&mut self, effect: CalendarEffect, with: &mut With<'_>) {
         let Some(app) = &mut self.app else {
             return;
