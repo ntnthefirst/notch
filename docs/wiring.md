@@ -123,9 +123,25 @@ a worker, a timer, and a reminder nobody asked for.
    says in its module doc what it has to be told. Its ports arrive
    already, its effects are routed already, and what it lends is asked for
    already: `Set`, `route.rs` and `tools.rs` stay as they are.
-2. Change its line in the table of `src/app/parts/mod.rs`.
-3. Give `src/dev/stress.rs` its page.
-4. Test it as below, and go through its section in `docs/manual-checks.md`.
+2. Test it as below, in a file of its own in `tests/app`, and go through
+   its section in `docs/manual-checks.md`.
+3. Change its line in the table of `src/app/parts/mod.rs`, and add its page
+   to `PAGES` in `src/dev/stress.rs`.
+
+The parts that are left can be connected side by side, in three groups:
+
+| | Files in `src/app/parts` | The app behind them, in `src/app` | In `neighbours.rs` |
+|---|---|---|---|
+| a | `tray.rs`, `clipboard.rs`, `notes.rs` | `tray`, `clipboard`, `notes` | |
+| b | `calls.rs`, `notifications.rs`, `focus.rs`, `ai.rs`, `widgets.rs` | `calls`, `notifications`, `focus`, `ai`, `widgets` | `calls_and_focus` |
+| c | `settings.rs`, `smart.rs`, `accessibility.rs` | and `src/settings_window`, `src/smart`, `src/accessibility` | `settings` |
+
+A group touches the files of its own row and no others: not those of
+another row, and not the stage, `running.rs`, `set.rs`, `route.rs`,
+`tools.rs`, `with.rs` or a part that is connected. If something is missing
+there, say so instead of changing it. Step 3 is in files that all of them
+share: it is done by whoever puts the groups together, as is the line with
+`mod` in `tests/app/main.rs` when two of them add one.
 
 What each of the other parts finds ready for it:
 
