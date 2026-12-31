@@ -109,9 +109,15 @@ fn the_taskbar_message_has_a_number_windows_registered() {
 /// The names a module of the service window declares, read from the
 /// source: a number that is added there and not here fails the test.
 fn declared_in(module: &str) -> Vec<&'static str> {
-    let source = include_str!("../service_window.rs");
-    let start = source.find(&format!("pub mod {module} {{")).unwrap();
-    source[start..]
+    let window = include_str!("../service_window.rs");
+    let source = match window.find(&format!("pub mod {module} {{")) {
+        Some(start) => &window[start..],
+        None => {
+            assert_eq!(module, "message");
+            include_str!("message.rs")
+        }
+    };
+    source
         .lines()
         .take_while(|line| *line != "}")
         .filter_map(|line| {
