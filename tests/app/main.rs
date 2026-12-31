@@ -12,6 +12,7 @@ mod asks;
 mod clipboard;
 mod drops;
 mod files;
+mod focus;
 mod glass;
 mod leaving;
 mod notes;
