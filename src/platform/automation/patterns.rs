@@ -57,6 +57,7 @@ impl IValueProvider_Impl for Part_Impl {
     fn Value(&self) -> Result<BSTR> {
         self.read(|_, _, node| match &node.held {
             Held::Text(text) => Ok(text.as_str().into()),
+            Held::Protected(said) => Ok((*said).into()),
             _ => unsupported(),
         })
     }

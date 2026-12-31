@@ -13,16 +13,16 @@ use windows::Win32::UI::Accessibility::{
     UIA_AutomationIdPropertyId, UIA_ControlTypePropertyId, UIA_HasKeyboardFocusPropertyId,
     UIA_HeadingLevelPropertyId, UIA_HelpTextPropertyId, UIA_IsContentElementPropertyId,
     UIA_IsControlElementPropertyId, UIA_IsEnabledPropertyId, UIA_IsKeyboardFocusablePropertyId,
-    UIA_IsOffscreenPropertyId, UIA_LiveSettingPropertyId, UIA_LocalizedControlTypePropertyId,
-    UIA_NamePropertyId, UIA_PATTERN_ID, UIA_PROPERTY_ID, UIA_PositionInSetPropertyId,
-    UIA_SizeOfSetPropertyId, UiaRect,
+    UIA_IsOffscreenPropertyId, UIA_IsPasswordPropertyId, UIA_LiveSettingPropertyId,
+    UIA_LocalizedControlTypePropertyId, UIA_NamePropertyId, UIA_PATTERN_ID, UIA_PROPERTY_ID,
+    UIA_PositionInSetPropertyId, UIA_SizeOfSetPropertyId, UiaRect,
 };
 use windows::core::{IUnknown, IUnknownImpl, Result, VARIANT, implement};
 
 use super::root::{OPTIONS, Root, none};
 use super::shared::{Shared, refused};
 use super::values;
-use crate::accessibility::{Ask, Key, Node, Pattern, Refusal, Tree};
+use crate::accessibility::{Ask, Held, Key, Node, Pattern, Refusal, Tree};
 use crate::ui::Role;
 
 /// Knows which element it stands for and looks it up in the latest tree
@@ -86,6 +86,7 @@ fn property(node: &Node, id: UIA_PROPERTY_ID) -> VARIANT {
         UIA_IsEnabledPropertyId => node.enabled.into(),
         UIA_IsKeyboardFocusablePropertyId => node.focusable.into(),
         UIA_HasKeyboardFocusPropertyId => node.focused.into(),
+        UIA_IsPasswordPropertyId => matches!(node.held, Held::Protected(_)).into(),
         UIA_IsOffscreenPropertyId => node.offscreen.into(),
         UIA_PositionInSetPropertyId => number(node.place.map(|(place, _)| place)),
         UIA_SizeOfSetPropertyId => number(node.place.map(|(_, size)| size)),

@@ -64,6 +64,7 @@ fn value(held: &Held) -> Option<(UIA_PROPERTY_ID, VARIANT)> {
         Held::Toggle(on) => Some((UIA_ToggleToggleStatePropertyId, i32::from(*on).into())),
         Held::Range { now, .. } => Some((UIA_RangeValueValuePropertyId, (*now).into())),
         Held::Text(text) => Some((UIA_ValueValuePropertyId, text.as_str().into())),
+        Held::Protected(said) => Some((UIA_ValueValuePropertyId, (*said).into())),
     }
 }
 

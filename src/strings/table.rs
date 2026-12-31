@@ -991,6 +991,9 @@ texts! {
     ReaderTab => "Tabblad", "Tab";
     ReaderItem => "Item", "Item";
     ReaderField => "Tekstveld", "Text field";
+    /// What a screen reader reads as the value of a field whose text is a
+    /// secret, when there is something in it.
+    ReaderFilledIn => "Ingevuld", "Filled in";
     ReaderPicture => "Beeld", "Picture";
 
     /// In place of the live picture of a window: Windows keeps none of a

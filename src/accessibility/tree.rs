@@ -360,6 +360,8 @@ fn held(element: &Element, view: &View<'_>) -> Held {
             step,
         } => range(now, min, max, step),
         Value::Text { .. } => Held::Text((view.text)(element.id).unwrap_or_default()),
+        Value::Secret { filled: true } => Held::Protected(Text::ReaderFilledIn.get(view.lang)),
+        Value::Secret { filled: false } => Held::Protected(""),
     }
 }
 

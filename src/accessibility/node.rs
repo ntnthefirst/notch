@@ -104,6 +104,9 @@ pub enum Held {
     },
     /// The text of a field.
     Text(String),
+    /// A field whose text is a secret, with what is said instead of it:
+    /// that something is filled in, or nothing.
+    Protected(&'static str),
 }
 
 impl fmt::Debug for Held {
@@ -115,6 +118,7 @@ impl fmt::Debug for Held {
             // The text can be a note: it stays out of anything that may
             // end up in a log.
             Self::Text(text) => write!(f, "Text({} bytes)", text.len()),
+            Self::Protected(_) => f.write_str("Protected"),
         }
     }
 }

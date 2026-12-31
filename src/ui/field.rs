@@ -49,6 +49,9 @@ pub struct Field<'t> {
     pub plain: bool,
     /// Finds the checklist boxes in a text, when it has them.
     pub ticks: Option<Ticks>,
+    /// The text is a secret: a screen reader is only told whether there
+    /// is any.
+    pub secret: bool,
 }
 
 impl<'t> Field<'t> {
@@ -61,6 +64,7 @@ impl<'t> Field<'t> {
             style: BODY,
             plain: false,
             ticks: None,
+            secret: false,
         }
     }
 
@@ -71,6 +75,13 @@ impl<'t> Field<'t> {
     pub const fn plain(self) -> Self {
         Self {
             plain: true,
+            ..self
+        }
+    }
+
+    pub const fn secret(self) -> Self {
+        Self {
+            secret: true,
             ..self
         }
     }
@@ -158,14 +169,21 @@ impl Ui<'_> {
     /// its placeholder. Returns the room for its text.
     fn field_box(&mut self, id: Id, rect: Rect, field: &Field<'_>) -> Result<Rect> {
         let editor = field.editor;
-        self.frame
-            .add(id, Role::TextField, rect)
-            .name(field.name)
-            .value(Value::Text {
+        let value = if field.secret {
+            Value::Secret {
+                filled: !editor.is_empty(),
+            }
+        } else {
+            Value::Text {
                 len: editor.len(),
                 caret: editor.caret(),
                 anchor: editor.anchor(),
-            })
+            }
+        };
+        self.frame
+            .add(id, Role::TextField, rect)
+            .name(field.name)
+            .value(value)
             .disabled(field.disabled);
         let levels = self.look(
             id,

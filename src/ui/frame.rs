@@ -92,6 +92,11 @@ pub enum Value {
         caret: usize,
         anchor: usize,
     },
+    /// A field whose text is a secret, such as a calendar link. It is
+    /// never asked for: only whether something is filled in is known.
+    Secret {
+        filled: bool,
+    },
 }
 
 /// Where a string of an element lies in the text of its frame.
