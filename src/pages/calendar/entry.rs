@@ -11,7 +11,7 @@ use super::unfold::between;
 use super::words;
 use crate::calendar::date::Date;
 use crate::calendar::entry::{self, Context as Reader};
-use crate::calendar::event::Event;
+use crate::calendar::event::{Event, EventTime};
 use crate::calendar::store::{Draft, OWN_COLOUR};
 use crate::edit::{Editor, Mode};
 use crate::geometry::Rect;
@@ -228,11 +228,16 @@ impl Typed {
         } else {
             Text::EntryNoTitle.get(lang)
         };
-        let when = words::when_typed(lang, &draft.time, cx.wall.local.date());
+        let today = cx.wall.local.date();
+        let is_task = draft.task.is_some();
+        // A to-do without a time is for its day: "all day" says nothing.
+        let when = match &draft.time {
+            EventTime::AllDay { start, .. } if is_task => words::day(lang, *start, today),
+            time => words::when_typed(lang, time, today),
+        };
         let rule = draft.rule.as_ref();
         let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, rule));
         let more = words::facts(&[&repeats, &draft.location]);
-        let is_task = draft.task.is_some();
         let task = Text::TaskName.get(lang);
         let when = words::facts(&[if is_task { task } else { "" }, &when]);
 

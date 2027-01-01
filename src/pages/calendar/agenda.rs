@@ -85,7 +85,13 @@ pub(super) fn items<'s, 'a>(
 ) -> Vec<Item<'s, 'a>> {
     let mut items = agenda.day(day, now);
     if day == today {
-        items.extend(agenda.overdue(today));
+        // Beside today's own open to-dos, before what has a time.
+        let is_open = |item: &Item<'_, '_>| item.fills_day() && item.entry.event.is_open_task();
+        let at = items.iter().rposition(is_open).map_or_else(
+            || items.iter().take_while(|item| item.fills_day()).count(),
+            |last| last + 1,
+        );
+        items.splice(at..at, agenda.overdue(today));
     }
     items.retain(|item| item.entry.event.status != EventStatus::Cancelled);
     items
@@ -150,6 +156,7 @@ impl List {
         let height = 2.0 * EVENT_PAD + text::line(ui, BODY) + text::line(ui, CAPTION);
         let length = items.len() as f32 * height;
         let now = cx.env.now;
+        let join = joinable(items, cx.wall.instant());
         if self.day != Some(day) {
             *self = Self {
                 day: Some(day),
@@ -162,14 +169,14 @@ impl List {
                 let is_coming = item.phase != Phase::Past && !item.fills_day();
                 is_coming || (event.is_open_task() && item.phase != Phase::Past)
             };
-            if let Some(first) = items.iter().position(is_ahead) {
+            // A meeting that can be joined comes before everything.
+            if let Some(first) = join.or_else(|| items.iter().position(is_ahead)) {
                 let view = rect.height();
                 self.scroll.set_extent(length, view, now, Pace::Reduced);
                 let top = first as f32 * height;
                 self.scroll.reveal(top, top + view, now, Pace::Reduced);
             }
         }
-        let join = joinable(items, cx.wall.instant());
         self.follow_keyboard(ui, items.len(), join, height);
         // The plate under the pointer stands out at the left, so the bars
         // line up with everything above and below them.
