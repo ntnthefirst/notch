@@ -26,6 +26,7 @@ use crate::clipboard::item::{Content, Item, ItemId};
 use crate::clipboard::search::{Query, Results};
 use crate::edit::{Editor, Mode};
 use crate::geometry::Rect;
+use crate::goto::AppTarget;
 use crate::icons::Icon;
 use crate::render::Result;
 use crate::strings::Text;
@@ -51,6 +52,8 @@ pub const PIN: Id = CLIPBOARD.child("pin");
 pub const DELETE: Id = CLIPBOARD.child("delete");
 /// The line that says an entry was put in the calendar.
 pub const ADDED: Id = CLIPBOARD.child("added");
+/// The line that names the app the chosen item came from, as a button.
+pub const SOURCE: Id = CLIPBOARD.child("source");
 const STATE: Id = CLIPBOARD.child("state");
 
 /// Which row the pointer is on, and since when.
@@ -306,6 +309,11 @@ impl Page for Clipboard {
                 reply.ask(offer::wish(ClipEffect::Pause(!clip.paused)));
             }
             Action::Activate(CLEAR) => reply.ask(offer::wish(ClipEffect::ClearAll)),
+            Action::Activate(SOURCE) => {
+                let results = self.results(&clip);
+                let app = self.current(&results).and_then(Item::source_app);
+                reply.asks(app.map(|app| Effect::GoToApp(AppTarget::new(app))));
+            }
             Action::Activate(id) => self.activate(id, &clip, cx, reply),
             _ => {}
         }

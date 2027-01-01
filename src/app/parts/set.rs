@@ -16,6 +16,7 @@ use super::tools::Tools;
 use super::tray::Tray;
 use super::widgets::Widgets;
 use super::{Lend, Lends, Name, Part, Start, With, neighbours};
+use crate::calls::OpenWindow;
 use crate::pages::Models;
 use crate::pages::smart::has_room;
 use crate::platform::window::WindowId;
@@ -177,6 +178,7 @@ impl Set {
             ai: self.ai.lend(),
             widgets: self.widgets.lend(),
             smart: self.smart.lend(),
+            windows: self.home.windows(),
         }
     }
 }
@@ -194,6 +196,7 @@ pub struct Lent<'a> {
     ai: <Ai as Lends>::Lent<'a>,
     widgets: <Widgets as Lends>::Lent<'a>,
     smart: <Smart as Lends>::Lent<'a>,
+    windows: &'a [OpenWindow],
 }
 
 impl Lent<'_> {
@@ -210,6 +213,7 @@ impl Lent<'_> {
         self.ai.fill(&mut models);
         self.widgets.fill(&mut models);
         self.smart.fill(&mut models);
+        models.windows = self.windows;
         models
     }
 }

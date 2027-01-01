@@ -5,6 +5,7 @@ use super::super::context::Context;
 use super::super::effect::{Effect, How, Reply};
 use super::super::input::{Input, Loose, Wheel};
 use super::super::page::{Drag, Page, PageId};
+use super::super::shared;
 use super::drag::Pulled;
 use super::keyboard::By;
 use super::strip::Moved;
@@ -277,6 +278,12 @@ impl Host {
             return;
         }
         if let Some(effect) = corner::effect(id, self.pinned) {
+            if matches!(action, Action::Activate(_)) {
+                effects.push(effect);
+            }
+            return;
+        }
+        if let Some(effect) = shared::goes(id, cx) {
             if matches!(action, Action::Activate(_)) {
                 effects.push(effect);
             }

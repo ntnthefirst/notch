@@ -90,6 +90,7 @@ impl FocusPart {
         self.system.front = process.map(|process| Named {
             name: source::name(&process),
             tile: self.tiles.program(&process),
+            app: process,
         });
     }
 

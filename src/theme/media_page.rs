@@ -6,12 +6,13 @@ use super::kit::{
     CHIP, CONTROL, GRID, ICON, RADIUS_ROW, RADIUS_SMALL, ROW, SPACE, SPACE_TIGHT, SPACE_WIDE,
     SPACE_ZONE,
 };
-use super::pages::{BAND, BAND_GAP, PAGE_HEIGHT, PAGE_WIDTH, ZONE_GAP};
+use super::pages::{APP_MARK_OUT, BAND, BAND_GAP, PAGE_HEIGHT, PAGE_WIDTH, ZONE_GAP};
 use super::shell::OPEN_WIDTH;
 
-/// The artwork: a square as high as the page, its corners, and the free
+/// The artwork: a square as high as the page but for the tile of the app,
+/// which sticks out of its corner, then its corners, and the free
 /// space to the words beside it.
-pub const ARTWORK: f32 = PAGE_HEIGHT;
+pub const ARTWORK: f32 = PAGE_HEIGHT - APP_MARK_OUT;
 pub const ARTWORK_RADIUS: f32 = RADIUS_ROW;
 pub const ARTWORK_GAP: f32 = SPACE_ZONE;
 /// How far the light of the artwork reaches from the middle of it. It
@@ -93,7 +94,7 @@ pub const ARTWORK_PIXELS: u32 = 456;
 /// milliseconds, unless what it is about goes well before that.
 pub const TROUBLE_MS: u64 = 6_000;
 
-const _: () = assert!(MIDDLE_WIDTH % GRID == 0.0 && MIDDLE_WIDTH == 336.0);
+const _: () = assert!(MIDDLE_WIDTH % GRID == 0.0 && MIDDLE_WIDTH == 340.0);
 const _: () = assert!(GLOW_RADIUS < BAND + BAND_GAP + ARTWORK / 2.0);
 const _: () = assert!(ARTWORK_PIXELS as f32 >= 3.0 * ARTWORK);
 const _: () = assert!(LIVE_WIDTH < OPEN_WIDTH / 2.0);

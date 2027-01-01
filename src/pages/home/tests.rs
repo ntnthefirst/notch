@@ -272,3 +272,24 @@ fn the_tile_offers_what_fits_the_app_in_front() {
     assert_eq!(busy.name(TILE), "Focus");
     assert!(!busy.has(SECOND));
 }
+
+#[test]
+fn the_mark_of_the_player_goes_to_it_and_the_rest_stays() {
+    let offscreen = Offscreen::new().unwrap();
+    let mark = crate::pages::badge::id(ARTWORK.element());
+    let mut bench = open(&offscreen, World::new(Lang::Nl));
+    assert_eq!(bench.name(mark), "Naar Spotify");
+    match bench.click(mark).as_slice() {
+        [Effect::GoToApp(target)] => {
+            assert_eq!(target.app_id, "Spotify.exe");
+            assert_eq!(target.title, "Avondrood");
+        }
+        other => panic!("{other:?}"),
+    }
+    // Without a window there is no way to a bare program, and no button.
+    let mut world = World::new(Lang::Nl);
+    world.windows.clear();
+    let mut bench = open(&offscreen, world);
+    assert_eq!(bench.name(mark), "Speelt in Spotify");
+    assert!(bench.click(mark).is_empty());
+}

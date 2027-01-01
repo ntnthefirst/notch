@@ -30,6 +30,8 @@ pub struct FocusBoard {
 /// An app as it is named on screen.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Named {
+    /// The program, by which its window is found.
+    pub app: String,
     pub name: String,
     pub tile: Tile,
 }

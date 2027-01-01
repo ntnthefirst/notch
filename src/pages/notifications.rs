@@ -208,6 +208,8 @@ impl Page for Notifications {
         } else if id == PRIVACY {
             let hide = !state.center.hides_content();
             ask(NotificationsEffect::HideContent(hide));
+        } else if let Some(app) = Self::tile_of(id, &state) {
+            ask(NotificationsEffect::Open(app));
         } else if !self.pick(id, &state) {
             if let Some(effect) = self.about_chosen(id, &state) {
                 ask(effect);

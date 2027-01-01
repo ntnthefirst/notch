@@ -9,11 +9,16 @@
 
 use std::sync::Arc;
 
-use super::context::AppMark;
+use super::badge;
+use super::context::{AppMark, Context};
+use super::effect::Effect;
 use crate::appicons::{self, Tile};
 use crate::geometry::Rect;
+use crate::goto::{self, AppTarget};
+use crate::media::Media;
 use crate::platform::bitmap::Pixels;
-use crate::render::Result;
+use crate::render::{Painter, Result};
+use crate::strings::Text;
 use crate::theme::appicons::CORNER_SHARE;
 use crate::theme::pages::{APP_MARK, APP_MARK_OUT, APP_MARK_RIM};
 use crate::ui::{Id, Image, Picture, Role, Ui};
@@ -171,12 +176,43 @@ fn mark_place(rect: Rect) -> Rect {
 /// in the colour of the panel sets it off from the picture.
 fn app_mark(ui: &mut Ui<'_>, id: SharedId, rect: Rect, mark: AppMark<'_>) -> Result<()> {
     let tile = ui.snap_rect(mark_place(rect));
-    ui.record(id.element().child("app"), Role::Image, tile)
-        .name(mark.name);
-    let painter = ui.painter();
     let radius = APP_MARK * CORNER_SHARE + APP_MARK_RIM;
-    painter.fill_rounded(tile.grown(APP_MARK_RIM), radius, ui.palette().shell);
-    appicons::paint(painter, mark.tile, tile.origin, APP_MARK)
+    let shell = ui.palette().shell;
+    let paint = |painter: &Painter<'_>| {
+        painter.fill_rounded(tile.grown(APP_MARK_RIM), radius, shell);
+        appicons::paint(painter, mark.tile, tile.origin, APP_MARK)
+    };
+    let button = badge::id(id.element());
+    if mark.go {
+        return badge::draw(ui, button, tile, mark.name, paint);
+    }
+    ui.record(button, Role::Image, tile).name(mark.name);
+    paint(ui.painter())
+}
+
+/// The app of the session that plays, as its mark shows it: its name, and
+/// whether the mark leads to it.
+pub(super) fn player_mark<'a>(cx: &Context<'a>) -> Option<(String, &'a Tile, bool)> {
+    let app = cx.models.media_app?;
+    let id = cx.models.media.and_then(Media::current);
+    let go = id.is_some_and(|session| goto::reachable(session.app_id(), cx.models.windows));
+    let name = if go {
+        badge::label(cx.lang, app.name)
+    } else {
+        format!("{} {}", Text::MediaSource.get(cx.lang), app.name)
+    };
+    Some((name, app.tile, go))
+}
+
+/// What a press on `id` asks for, when it is the mark on the picture of
+/// what plays: the window that shows the song, if one does.
+pub(super) fn goes(id: Id, cx: &Context<'_>) -> Option<Effect> {
+    if id != badge::id(ARTWORK.element()) {
+        return None;
+    }
+    let session = cx.models.media.and_then(Media::current)?;
+    let target = AppTarget::titled(session.app_id(), &session.track().title);
+    Some(Effect::GoToApp(target))
 }
 
 /// The value `progress` of the way from `from` to `to`.
@@ -220,7 +256,11 @@ impl Travelling {
         let Some((name, tile)) = &self.mark else {
             return Ok(());
         };
-        let mark = AppMark { name, tile };
+        let mark = AppMark {
+            name,
+            tile,
+            go: false,
+        };
         let around = mark_place(self.rect).grown(APP_MARK_RIM);
         painter.translucent(around, self.mark_opacity, || {
             app_mark(ui, id, self.rect, mark)

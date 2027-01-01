@@ -236,3 +236,23 @@ into one of its own fields: a note, for one, is saved as a plain file.
 
 Pasting it in any other program works as always. In Notch it has to be
 typed.
+
+## Not every icon leads to its app
+
+Windows offers no way to show a program that has hidden itself in the
+notification area without a window, and a bare file name such as
+`Spotify.exe` is not enough to start it. It also does not say which window
+an AI tool runs in.
+
+Instead an icon is only a button while the app has a window or an app id
+that the Start menu knows. Without either it is a plain picture. The
+sessions of AI tools have no button.
+
+## Which window an icon leads to is a best guess
+
+Windows does not say which window of a program plays a song or sent
+something.
+
+Instead Notch takes the window of that program whose title mentions the
+song, and otherwise the one that was in front last. For a browser that can
+be a window with another tab in front.

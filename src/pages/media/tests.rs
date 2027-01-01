@@ -288,3 +288,20 @@ fn trouble_is_said_and_blindness_can_be_tried_again() {
     let bench = open(&offscreen, World::new(Lang::Nl));
     assert!(bench.has(WAVE));
 }
+
+#[test]
+fn the_icons_of_a_player_go_to_it() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = open(&offscreen, scene::music(Lang::En));
+    let mark = crate::pages::badge::id(crate::pages::shared::ARTWORK.element());
+    assert_eq!(bench.name(mark), "Go to Spotify");
+    assert!(matches!(bench.click(mark).as_slice(), [Effect::GoToApp(_)]));
+    let session = bench.world.media.as_ref().unwrap().media.sessions()[0].id();
+    let tile = crate::pages::badge::id(player(session));
+    assert!(matches!(bench.click(tile).as_slice(), [Effect::GoToApp(_)]));
+    // The rest of the row still chooses the player.
+    assert_eq!(
+        own(&bench.click(player(session))),
+        [MediaEffect::Choose(session)]
+    );
+}

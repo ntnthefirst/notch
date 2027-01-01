@@ -105,7 +105,9 @@ impl World {
                 media_app: self.media.as_ref().map(|_| AppMark {
                     name: "Spotify",
                     tile: &tile,
+                    go: false,
                 }),
+                windows: &self.windows,
                 waveform: levels,
                 sound: self.sound,
                 calendar,

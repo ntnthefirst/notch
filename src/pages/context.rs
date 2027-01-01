@@ -14,6 +14,7 @@ use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{DateTime, Timestamp};
 use crate::calendar::sync::Failure;
 use crate::calls::Call;
+use crate::calls::OpenWindow;
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::media::Media;
 use crate::pages::ai::AiView;
@@ -101,6 +102,8 @@ pub struct Models<'a> {
     /// The app that plays it, with its tile for a side of
     /// [`APP_MARK`](crate::theme::pages::APP_MARK).
     pub media_app: Option<AppMark<'a>>,
+    /// The open windows, which say what icons of apps lead somewhere.
+    pub windows: &'a [OpenWindow],
     /// The bars of the waveform, from 0 to 1, while sound is measured.
     pub waveform: Option<&'a [f32]>,
     /// The volume of the device that plays.
@@ -159,6 +162,7 @@ impl Default for Models<'_> {
             media: None,
             artwork: Picture::Missing,
             media_app: None,
+            windows: &[],
             waveform: None,
             sound: None,
             calendar: CalendarState::None,
@@ -191,9 +195,12 @@ impl Default for Models<'_> {
 /// before it lends it, for the side it is drawn at.
 #[derive(Clone, Copy, Debug)]
 pub struct AppMark<'a> {
-    /// What the app is called, for a screen reader.
+    /// What the app is called, for a screen reader. On a mark that can be
+    /// pressed it says where it leads.
     pub name: &'a str,
     pub tile: &'a Tile,
+    /// The mark is a button that goes to the app.
+    pub go: bool,
 }
 
 /// The volume of the device that plays.

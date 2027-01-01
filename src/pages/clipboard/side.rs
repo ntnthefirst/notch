@@ -3,15 +3,19 @@
 
 use super::model::ClipModel;
 use super::offer::{self, Offer};
-use super::{ADDED, CLIPBOARD, DELETE, OFFER, PIN, list, words};
+use super::{ADDED, CLIPBOARD, DELETE, OFFER, PIN, SOURCE, list, words};
 use crate::clipboard::item::{Content, Item};
 use crate::geometry::Rect;
+use crate::goto;
 use crate::icons::Icon;
+use crate::media::source;
+use crate::pages::badge;
 use crate::pages::context::Context;
 use crate::pages::{format, text};
 use crate::platform::thumbnails::Found;
 use crate::render::Result;
 use crate::strings::Text;
+use crate::theme::TextStyle;
 use crate::theme::clipboard_page::{
     CONTROL_GAP, PICTURE_RADIUS, PREVIEW_CHARS, PREVIEW_LINES, PROBLEM_LINES, SIDE_GAP,
     SWATCH_HEIGHT, SWATCH_RADIUS,
@@ -64,9 +68,41 @@ fn draw_origin(
     };
     let lines = text::lines(ui, &words, style, area.width(), most)?;
     let (above, rect) = area.split_bottom(lines as f32 * line, SPACE_TIGHT);
+    let source = item
+        .source_app()
+        .filter(|app| tone == Tone::Tertiary && goto::reachable(app, cx.models.windows));
+    let tone = match source {
+        Some(app) => source_button(ui, rect, &words, app, style, cx)?,
+        None => tone,
+    };
     let label = Label::new(&words).style(style).tone(tone);
     ui.label(rect, label.lines(lines).id(id))?;
     Ok(above)
+}
+
+/// Makes the line that names the app a way to it: as wide as its words.
+/// Returns the tone of those words, which brighten under the pointer.
+fn source_button(
+    ui: &mut Ui<'_>,
+    rect: Rect,
+    words: &str,
+    app: &str,
+    style: TextStyle,
+    cx: &Context<'_>,
+) -> Result<Tone> {
+    let width = text::width(ui, words, style)?.ceil().min(rect.width());
+    let hit = ui.snap_rect(Rect::new(rect.left(), rect.top(), width, rect.height()));
+    let name = badge::label(cx.lang, &source::name(app));
+    ui.record(SOURCE, Role::Button, hit)
+        .name(&name)
+        .detail(&name);
+    let levels = ui.levels(SOURCE, false);
+    ui.focus_ring(hit, SPACE_TIGHT, levels.focus, false);
+    Ok(if levels.hover.max(levels.focus) > 0.0 {
+        Tone::Primary
+    } else {
+        Tone::Tertiary
+    })
 }
 
 /// What the item holds, as large as the room allows.

@@ -23,6 +23,7 @@ use super::tray::TrayEffect;
 use super::widgets::WidgetsEffect;
 use crate::calendar::join::JoinLink;
 use crate::calls::WindowId;
+use crate::goto::AppTarget;
 use crate::media::{Command, SessionId};
 use crate::net::{HttpsUrl, Purpose};
 use crate::shelf::targets::Action as Dropped;
@@ -44,6 +45,9 @@ pub enum Effect {
     OpenLink(Link),
     /// Bring the app with this window to the front.
     ShowApp(WindowId),
+    /// Go to an app, whose icon was pressed: its window comes in front, or
+    /// it is started. The panel closes.
+    GoToApp(AppTarget),
     /// Put this text on the clipboard.
     CopyText(Copied),
     /// Hand over the text on the clipboard: the app answers with

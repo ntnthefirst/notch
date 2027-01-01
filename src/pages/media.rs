@@ -19,13 +19,13 @@ pub use around::{Around, Live, Player};
 pub use effect::MediaEffect;
 pub use live::VIDEO;
 
-use super::context::Context;
+use super::context::{AppMark, Context};
 use super::effect::{Effect, Reply};
 use super::home::glow;
 use super::input::Loose;
 use super::layout::hairline_between;
 use super::page::{Page, PageId, Want, Wants};
-use super::shared::{ARTWORK as SHARED_ARTWORK, Place};
+use super::shared::{self, ARTWORK as SHARED_ARTWORK, Place};
 use crate::geometry::{Point, Rect};
 use crate::icons::Icon;
 use crate::media::{Kind, Media as Model, Session, Status as Playing};
@@ -173,8 +173,13 @@ fn artwork(
             Kind::Video => Icon::Video,
             _ => Icon::Music,
         });
-    // Without the tile of its app: that one is in the list beside it.
-    place.picture(ui, SHARED_ARTWORK, art, image, None)
+    let source = shared::player_mark(cx);
+    let mark = source.as_ref().map(|(name, tile, go)| AppMark {
+        name,
+        tile,
+        go: *go,
+    });
+    place.picture(ui, SHARED_ARTWORK, art, image, mark)
 }
 
 /// Everything beside the picture: what it is and the buttons for the live

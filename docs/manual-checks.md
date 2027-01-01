@@ -3055,3 +3055,38 @@ and a stand-in for Office, on a desktop nobody sees.
   - Step 3: the panel opens on that page.
 - Why by hand: real media, real notification access and how the row looks
   while it changes.
+
+## From an icon to its app
+
+### An icon brings the app forward
+
+- Status: unverified
+- Steps:
+  1. Play a song in Spotify, minimise Spotify, bring up the panel and rest
+     the pointer on the small tile on the picture.
+  2. Press the tile. Do the same on the media page, and on the tile in the
+     list of players.
+  3. Close Spotify to the notification area and bring up the panel again.
+  4. Play a video in Edge with a second Edge window open, and press the tile.
+- Pass:
+  - Step 1: the tile grows a little and the tooltip says `Naar Spotify`.
+  - Step 2: Spotify comes in front, restored, and the panel closes.
+  - Step 3: the desktop Spotify has no button then (a plain picture); the
+    Store Spotify starts or shows itself when pressed.
+  - Step 4: the window with the video in its title comes forward.
+- Why by hand: only a real click gives Windows the right to bring another
+  window forward.
+
+### Notifications, clipboard and the app in front
+
+- Status: unverified
+- Steps:
+  1. With a notification of an app that is already open, press its line on
+     the notifications page; then close that app and press again.
+  2. Copy text in a browser, open the clipboard page and press the line
+     under the preview that names the browser.
+  3. On the system page, press the tile above the quick actions.
+- Pass: each time the app comes in front (or starts, in the second half of
+  step 1) and the panel closes. All of it also works with Tab and Enter, and
+  a screen reader reads `Naar` with the name of the app.
+- Why by hand: real windows of other programs.

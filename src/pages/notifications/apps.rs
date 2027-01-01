@@ -6,8 +6,11 @@ use super::super::text;
 use super::{APPS_AREA, Choice, NOTIFICATIONS, Notifications, NotificationsState};
 use crate::appicons::{self, Tile};
 use crate::geometry::{Rect, Size};
+use crate::goto;
 use crate::icons::Icon;
 use crate::notifications::Group;
+use crate::pages::badge;
+use crate::render::Painter;
 use crate::render::Result;
 use crate::strings::Text;
 use crate::theme::kit::{ROW, SPACE};
@@ -52,7 +55,16 @@ impl Notifications {
                     let tile = state.tiles.iter().find(|(key, _)| key == group.key);
                     let tile = tile.map_or(&Tile::Generic, |(_, tile)| tile);
                     let square = slots.leading.centered(Size::new(APP_TILE, APP_TILE));
-                    appicons::paint(ui.painter(), tile, square.origin, APP_TILE)?;
+                    let paint = |painter: &Painter<'_>| {
+                        appicons::paint(painter, tile, square.origin, APP_TILE)
+                    };
+                    // The button lies on the row, so the row comes first.
+                    if goto::reachable(group.app_id, cx.models.windows) {
+                        let name = badge::label(cx.lang, group.app_name);
+                        badge::draw(ui, badge::id(id), ui.snap_rect(square), &name, paint)?;
+                    } else {
+                        paint(ui.painter())?;
+                    }
                 }
                 for (index, app) in state.muted.iter().enumerate() {
                     let selected = matches!(chosen, Choice::Muted(key) if *key == app.key);
@@ -72,6 +84,15 @@ impl Notifications {
         self.reveal(ui, ids, height, &mut scroll, cx);
         self.apps = scroll;
         drawn
+    }
+
+    /// The app whose tile `id` is, by the id that opens it.
+    pub(super) fn tile_of(id: Id, state: &NotificationsState<'_>) -> Option<String> {
+        let groups = state.center.groups();
+        let group = groups
+            .iter()
+            .find(|group| badge::id(APP.child(group.key)) == id)?;
+        Some(group.app_id.to_owned())
     }
 
     /// Takes over the app whose row was used. Returns whether `id` is one.

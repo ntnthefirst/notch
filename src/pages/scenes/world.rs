@@ -17,8 +17,8 @@ use crate::calendar::agenda::Plan;
 use crate::calendar::date::Span;
 use crate::calendar::event::ZoneRef;
 use crate::calendar::sync::Failure;
-use crate::calls::Call;
 use crate::calls::mirror::CameraError;
+use crate::calls::{Call, OpenWindow, WindowId};
 use crate::dev::sample::{Moment, State, calendar, calls, media};
 use crate::focus::{Countdown, Session as FocusSession};
 use crate::live_view::View;
@@ -120,6 +120,8 @@ pub struct World {
     pub notes: Option<NotesWorld>,
     pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
+    /// The open windows: the player's, so its icons lead to it.
+    pub windows: Vec<OpenWindow>,
     pub mirror: Option<Arc<Pixels>>,
     pub camera_trouble: Option<CameraError>,
     pub call_trouble: Option<crate::pages::calls::CallTrouble>,
@@ -185,6 +187,12 @@ impl World {
             notes: None,
             notifications: None,
             microphone: Some(false),
+            windows: vec![OpenWindow {
+                id: WindowId(1),
+                process: "Spotify.exe".to_owned(),
+                title: "Spotify".to_owned(),
+                class: String::new(),
+            }],
             mirror: None,
             camera_trouble: None,
             call_trouble: None,

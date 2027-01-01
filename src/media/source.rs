@@ -112,6 +112,12 @@ fn find(app_id: &str) -> Option<&'static Known> {
     })
 }
 
+/// The program that owns the windows of a known app, as a lowercase file
+/// name without `.exe`.
+pub fn program(app_id: &str) -> Option<&'static str> {
+    find(app_id).map(|known| known.program)
+}
+
 /// What people call the app with this identifier.
 pub fn name(app_id: &str) -> String {
     if let Some(known) = find(app_id) {

@@ -328,3 +328,22 @@ fn every_change_of_the_search_is_told() {
     let words = super::Typed("kl".to_owned());
     assert_eq!(typed.last(), Some(&FocusEffect::Search(words)));
 }
+
+#[test]
+fn the_tile_of_the_app_in_front_goes_to_it() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut world = idle(Lang::Nl);
+    world.system = World::new(Lang::Nl).with_system(State::Full).system;
+    let front = world.system.as_ref().and_then(|board| board.front.clone());
+    let front = front.expect("an app in front");
+    world.windows.push(crate::calls::OpenWindow {
+        id: crate::calls::WindowId(9),
+        process: front.app.clone(),
+        title: front.name.clone(),
+        class: String::new(),
+    });
+    let mut bench = system(&offscreen, world);
+    let mark = super::quick::front_id();
+    assert_eq!(bench.name(mark), format!("Naar {}", front.name));
+    assert!(matches!(bench.click(mark).as_slice(), [Effect::GoToApp(_)]));
+}

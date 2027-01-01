@@ -4,7 +4,7 @@
 use super::super::context::{AppMark, Context};
 use super::super::effect::{Effect, Reply};
 use super::super::layout::{Row, stack, stacked_height};
-use super::super::shared::{ARTWORK as SHARED_ARTWORK, Place};
+use super::super::shared::{self, ARTWORK as SHARED_ARTWORK, Place};
 use super::super::text;
 use super::{HOME, glow};
 use crate::geometry::{Rect, Size};
@@ -103,11 +103,12 @@ pub(super) fn draw(ui: &mut Ui<'_>, place: &mut Place<'_>, cx: &Context<'_>) -> 
     let image = Image::new(title, cx.models.artwork)
         .radius(ARTWORK_RADIUS)
         .fallback(Icon::Music);
-    let source = cx.models.media_app.map(|app| {
-        let source = Text::MediaSource.get(cx.lang);
-        (format!("{source} {}", app.name), app.tile)
+    let source = shared::player_mark(cx);
+    let mark = source.as_ref().map(|(name, tile, go)| AppMark {
+        name,
+        tile,
+        go: *go,
     });
-    let mark = source.as_ref().map(|(name, tile)| AppMark { name, tile });
     place.picture(ui, SHARED_ARTWORK, art, image, mark)?;
     names(ui, words, title, &track.artist)?;
     transport(ui, buttons, session, cx)

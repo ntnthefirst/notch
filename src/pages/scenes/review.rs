@@ -11,8 +11,10 @@ use super::{World, shelf};
 use crate::accessibility::audit;
 use crate::dev::offscreen::Offscreen;
 use crate::geometry::Rect;
+use crate::pages::badge;
 use crate::pages::layout::page_area;
 use crate::pages::page::group_id;
+use crate::pages::shared::ARTWORK;
 use crate::pages::{Host, Input, PageId, title};
 use crate::strings::Lang;
 use crate::theme::kit::CHIP;
@@ -147,6 +149,7 @@ fn may_share(under: &Element, over: &Element) -> bool {
     is_container(under.role)
         || is_container(over.role)
         || (under.role == Role::Image && over.role == Role::Image)
+        || (under.role == Role::Image && over.id == badge::id(ARTWORK.element()))
         || (matches!(under.role, Role::ListItem | Role::Status) && holds(&under.rect, &over.rect))
         || is_figure_in_ring(under, over)
 }

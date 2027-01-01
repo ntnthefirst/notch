@@ -10,6 +10,7 @@
 //! input. `docs/pages.md` is the guide to building a page.
 
 pub mod ai;
+mod badge;
 pub mod calendar;
 pub mod calls;
 pub mod clipboard;

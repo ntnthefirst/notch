@@ -78,6 +78,7 @@ impl World {
         self.system = Some(SystemBoard {
             tiles,
             front: Some(Named {
+                app: process.to_owned(),
                 name: source::name(process),
                 tile: Tile::Generic,
             }),

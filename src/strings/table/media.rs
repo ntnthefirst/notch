@@ -13,6 +13,8 @@ macro_rules! media {
             MediaUntitled => "Zonder titel", "Untitled";
             /// What a screen reader calls the mark of the app that plays.
             MediaSource => "Speelt in", "Playing in";
+            /// Before the name of an app, on its icon, which leads there.
+            GoToApp => "Naar", "Go to";
             /// The buttons that steer what plays.
             MediaPrevious => "Vorige", "Previous";
             MediaPlay => "Afspelen", "Play";

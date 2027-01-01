@@ -12,6 +12,10 @@ pub const ROW_SIDE: f32 = 32.0;
 /// Side of the tile of an app that can be opened.
 pub const LAUNCH_SIDE: f32 = 44.0;
 
+/// How much larger the tile of an app is under the pointer, as it leads to
+/// the app.
+pub const BADGE_LIFT: f32 = 1.15;
+
 /// Corner radius of a tile, as a share of its side.
 pub const CORNER_SHARE: f32 = 0.28;
 

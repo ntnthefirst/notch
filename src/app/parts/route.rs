@@ -1,8 +1,11 @@
 //! Which part carries out which effect. The one place that knows.
 
+use super::home::Home;
 use super::{Ask, Set, With};
+use crate::goto::AppTarget;
 use crate::pages::drops::Carried;
 use crate::pages::effect::Copied;
+use crate::pages::notifications::NotificationsEffect;
 use crate::pages::{Effect, PageId, Want};
 use crate::settings::general::Mode;
 use crate::shelf::carry::DragEnd;
@@ -19,6 +22,11 @@ impl Set {
                 if !self.calls.show_app(window, with) {
                     self.home.show_app(window, with);
                 }
+            }
+            // The panel makes way, as after anything that leaves it.
+            Effect::GoToApp(target) => {
+                self.home.go_to(&target, with.calls);
+                with.ask(Ask::Close);
             }
             Effect::CopyText(text) => self.clipboard.copy_text(&text, with),
             Effect::PasteText => self.clipboard.paste_text(with),
@@ -40,6 +48,18 @@ impl Set {
             }))),
             Effect::Calendar(effect) => self.calendar.carry_out(effect, with),
             Effect::Calls(_) => self.calls.carry_out(&effect, with),
+            // A window of the app that is open already comes in front;
+            // without one the notifications part starts the app and says
+            // when that fails.
+            Effect::Notifications(NotificationsEffect::Open(ref app))
+                if Home::raise(&AppTarget::new(app), with.calls) =>
+            {
+                with.ask(Ask::Close);
+            }
+            Effect::Notifications(NotificationsEffect::Open(_)) => {
+                self.notifications.carry_out(&effect, with);
+                with.ask(Ask::Close);
+            }
             Effect::Notifications(_) => self.notifications.carry_out(&effect, with),
             Effect::Widgets(effect) => self.widgets.carry_out(&effect, with),
             Effect::Take(action) => self.take(action, with),

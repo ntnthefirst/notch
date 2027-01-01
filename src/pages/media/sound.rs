@@ -7,9 +7,12 @@ use super::super::text;
 use super::{MEDIA, MediaEffect, Player};
 use crate::appicons;
 use crate::geometry::{Rect, Size};
+use crate::goto::{self, AppTarget};
 use crate::icons::Icon;
 use crate::media::{Media, Session, SessionId};
 use crate::motion::Pace;
+use crate::pages::badge;
+use crate::render::Painter;
 use crate::render::Result;
 use crate::strings::Text;
 use crate::theme::kit::{ICON, ROW_GAP, ROW_PAD};
@@ -149,7 +152,24 @@ fn one(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>, about: &Player) -> Result<
     let slots = ui.row(player(about.session), rect, row)?;
     let tile = slots.leading.centered(Size::new(PLAYER_TILE, PLAYER_TILE));
     let tile = ui.snap_rect(tile);
-    appicons::paint(ui.painter(), &about.tile, tile.origin, PLAYER_TILE)
+    let paint =
+        |painter: &Painter<'_>| appicons::paint(painter, &about.tile, tile.origin, PLAYER_TILE);
+    // The button lies on the row, so the row is drawn first.
+    if session.is_some_and(|session| goto::reachable(session.app_id(), cx.models.windows)) {
+        let name = badge::label(cx.lang, &about.name);
+        return badge::draw(ui, badge::id(player(about.session)), tile, &name, paint);
+    }
+    paint(ui.painter())
+}
+
+/// What a press on `id` asks for, when it is the tile of a player: its
+/// window, with the song it plays, if there is one.
+fn goes(id: Id, cx: &Context<'_>) -> Option<Effect> {
+    let mut players = cx.models.around.players.iter();
+    let about = players.find(|about| badge::id(player(about.session)) == id)?;
+    let session = cx.models.media?.session(about.session)?;
+    let target = AppTarget::titled(session.app_id(), &session.track().title);
+    Some(Effect::GoToApp(target))
 }
 
 /// What people call an output: `Speakers`, of `Speakers (Maker of the
@@ -233,6 +253,9 @@ fn mute(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>, sound: Sound) -> Result<(
 
 /// A button or a row was used.
 pub(super) fn act(id: Id, cx: &Context<'_>, reply: &mut Reply<'_>) {
+    if let Some(effect) = goes(id, cx) {
+        return reply.ask(effect);
+    }
     let effect = match id {
         MUTE => match cx.models.sound {
             Some(sound) => Effect::SetMuted(!sound.muted),

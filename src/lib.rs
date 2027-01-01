@@ -22,6 +22,7 @@ pub mod explorer_menu;
 pub mod focus;
 pub mod fullscreen;
 pub mod geometry;
+pub mod goto;
 pub mod handover;
 pub mod hotkeys;
 pub mod icons;

@@ -236,3 +236,26 @@ fn a_list_at_rest_draws_nothing_and_ages_by_the_minute() {
     assert_eq!(age(Lang::Nl, 1), "nu");
     assert_eq!(age(Lang::Nl, 12 * MINUTE_MS + 1), "12 min");
 }
+
+#[test]
+fn the_icon_of_an_app_opens_it_and_its_row_still_chooses_it() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut world = full(Lang::Nl);
+    let listed = world.notifications.as_ref().unwrap();
+    let groups = listed.center.groups();
+    let (key, app) = (groups[1].key.to_owned(), groups[1].app_id.to_owned());
+    // The samples name plain programs, which need a window to be gone to.
+    world.windows.push(crate::calls::OpenWindow {
+        id: crate::calls::WindowId(9),
+        process: app.clone(),
+        title: app.clone(),
+        class: String::new(),
+    });
+    let mut bench = Bench::open(&offscreen, world, PageId::Notifications);
+    let row = APP.child(&key);
+    match bench.click(crate::pages::badge::id(row)).as_slice() {
+        [Effect::Notifications(NotificationsEffect::Open(opened))] => assert_eq!(*opened, app),
+        other => panic!("{other:?}"),
+    }
+    assert!(bench.click(row).is_empty());
+}

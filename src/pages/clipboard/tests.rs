@@ -2,7 +2,7 @@
 //! stands in every state, and the size and contrast of all of it.
 
 use super::model::ClipEffect;
-use super::{ADDED, CLEAR, DELETE, OFFER, PAUSE, PIN, SEARCH, row_id};
+use super::{ADDED, CLEAR, DELETE, OFFER, PAUSE, PIN, SEARCH, SOURCE, row_id};
 use crate::clipboard::item::{Item, ItemId, Kind};
 use crate::dev::offscreen::Offscreen;
 use crate::dev::sample::State;
@@ -290,4 +290,29 @@ fn every_state_is_named_reachable_and_readable() {
         ("waiting", waiting),
     ];
     review::review(PageId::Clipboard, states);
+}
+
+#[test]
+fn the_app_an_item_came_from_is_a_way_to_it() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut world = World::new(Lang::Nl);
+    world.clipboard = Some(ClipWorld::new(Lang::Nl, State::Full));
+    let app = items(&world)[0].source_app().unwrap().to_owned();
+    // The samples name plain programs, which need a window to be gone to.
+    world.windows.push(crate::calls::OpenWindow {
+        id: crate::calls::WindowId(9),
+        process: app.clone(),
+        title: app.clone(),
+        class: String::new(),
+    });
+    let mut bench = Bench::open(&offscreen, world, PageId::Clipboard);
+    assert!(bench.name(SOURCE).starts_with("Naar "));
+    match bench.click(SOURCE).as_slice() {
+        [Effect::GoToApp(target)] => assert_eq!(target.app_id, app),
+        other => panic!("{other:?}"),
+    }
+    // Once it is gone the line only says where the item came from.
+    bench.world.windows.clear();
+    bench.draw();
+    assert!(!bench.has(SOURCE));
 }

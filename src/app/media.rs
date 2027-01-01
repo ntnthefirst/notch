@@ -322,10 +322,11 @@ impl MediaPart {
     pub fn lend<'a>(&'a self, models: &mut Models<'a>) {
         models.media = Some(&self.media);
         models.artwork = self.artwork.picture();
-        models.media_app = self
-            .mark
-            .as_ref()
-            .map(|(name, tile)| AppMark { name, tile });
+        models.media_app = self.mark.as_ref().map(|(name, tile)| AppMark {
+            name,
+            tile,
+            go: false,
+        });
         models.waveform = self.ear.levels();
         models.sound = self.output.level;
         let trouble = self
