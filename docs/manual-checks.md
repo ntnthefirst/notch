@@ -2839,8 +2839,7 @@ Run this together with the checks under "Clipboard" above.
   Narrator in step 5.
 - Steps:
   1. Open the settings from the tray, and again while they are open.
-  2. Look at the title bar and the taskbar button. Switch Windows apps to
-     light, then back.
+  2. Look at the taskbar button.
   3. Resize, move to a second display with another scaling, close and open
      again.
   4. Under `Pagina's`, drag a page to another place with the mouse and a
@@ -2850,7 +2849,7 @@ Run this together with the checks under "Clipboard" above.
      of the first run.
 - Pass:
   - Step 1: one window, which comes to the front.
-  - Step 2: a title bar in Windows' own light or dark, the app's icon.
+  - Step 2: the app's icon.
   - Step 3: sharp at both scalings, the same place and size after reopening,
     never smaller than its contents allow.
   - Step 4: the page follows the pointer.
@@ -2859,6 +2858,52 @@ Run this together with the checks under "Clipboard" above.
     not come back.
 - Why by hand: focus, the taskbar, two displays, touchpads and screen readers
   cannot be tried without the visible desktop.
+
+### The title bar it draws is one to Windows
+
+- Status: unverified
+- Appears: the settings window, on two displays if there are two with
+  another scaling; its menu; the snap layouts of Windows 11.
+- Steps:
+  1. Open the settings with Windows apps on light, then again on dark.
+  2. Drag the window by the empty part of its title bar, also by the name.
+     Double click there, twice. Drag it while it is maximised.
+  3. Drag it against the top, a side and a corner of the display, and across
+     to the other display.
+  4. Rest the pointer on the button that maximises. Choose a layout.
+  5. Hover, press and click each button. Press one, slide off it and let go.
+  6. Resize from every edge and corner, above all from the top, also above
+     the buttons. Do it fast.
+  7. Maximise and push the pointer into the top right corner; click. Do the
+     same with a taskbar that hides itself, on each edge, and fetch it.
+  8. Right click the title bar; press Alt+Space; press Alt, and F10, by
+     themselves, and then Tab.
+  9. With the window open, switch apps to light and to dark, and turn a
+     contrast theme on and off.
+  10. Click another window and come back.
+  11. Repeat steps 1, 2, 6 and 10 on Windows 10.
+- Pass:
+  - Step 1: no flash of white or of another colour before it is drawn.
+  - Steps 2 and 3: as any window; snapping shows its preview, and the window
+    is sharp at once on the other display.
+  - Step 4: the layouts show at the button while it stays lit.
+  - Step 5: the button under the pointer lights up, the last one red. One
+    that is slid off does nothing and goes dark.
+  - Step 6: the pointer shows the right arrows, and no strip at the right or
+    the bottom is ever empty or white.
+  - Step 7: the corner closes it, nothing falls outside the display, and the
+    taskbar comes when it is called.
+  - Step 8: the menu of Windows, with what does not apply in grey. Alt and
+    F10 do nothing, and Tab works right after.
+  - Step 9: all of it changes at once, the edge included. The notch and the
+    panel stay black.
+  - Step 10: mark, name and buttons dim and come back.
+  - Steps 1 to 10: round corners, a shadow and one thin line around it on
+    Windows 11, the line along the top too.
+  - Step 11: square corners, and no clear or coloured row along the top.
+- Why by hand: what Windows draws around a window, its layouts, its menu
+  and a drag need the real desktop. The tests send the messages and look at
+  what the window answers and draws.
 
 ## What the notch does by itself
 

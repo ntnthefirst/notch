@@ -70,7 +70,9 @@ keeps belong to the render target they were handed to.
 - **Colours.** By role from `env.palette`: `palette::DARK`, `glass::GLASS`,
   or `Palette::high_contrast` with what
   `platform::accessibility::contrast_theme` returned. `look::Chooser::palette`
-  says which. An element never asks which of the three it has. Do not lay a
+  says which. The settings window has `palette::LIGHT` instead of `DARK`
+  while Windows has apps look light; the notch and the panel never do. An
+  element never asks which one it has. Do not lay a
   surface of the glass palette on another one more than once: each lets more
   light through, and the contrast was checked for a control on a card.
 - **Glass.** Every control is a piece of glass by itself when the palette is.
