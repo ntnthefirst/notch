@@ -15,7 +15,7 @@ No account, no telemetry, no ads. The app speaks Dutch and English. It follows t
 | Processor, hidden | under 0.001% of the PC with the mouse still, 0.02% while it keeps moving |
 | Processor, small notch with music | 0.38% of the PC, which is 6% of one processor |
 | Memory, hidden | 9 MB after the start, at most 32 MB after every page was opened 1,200 times |
-| Memory, open | at most 35 MB |
+| Memory, open | at most 38 MB |
 | Start | 0.13 to 0.16 seconds, without the time Windows takes to load the program |
 | First picture after you ask for it | under 40 ms the first time, under 5 ms after that |
 | Program | one file of 3.8 MB |
