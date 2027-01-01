@@ -81,14 +81,17 @@ impl Online {
     /// Takes over what was on disk.
     pub(super) fn fill(&mut self, loaded: desk::Online) {
         self.accounts = loaded.accounts;
-        let ids = self.accounts.all.iter().map(|account| account.id);
-        self.states = ids.map(|id| (id, State::default())).collect();
+        // One by one: collecting into a map brings a sort along for each.
+        self.states.clear();
+        for account in &self.accounts.all {
+            self.states.insert(account.id, State::default());
+        }
         let since = self.tickets;
-        let kept = loaded.shelves.into_iter().map(|(id, shelf)| {
+        self.shelves.clear();
+        for (id, shelf) in loaded.shelves {
             let shelf = Arc::new(shelf);
-            (id, Kept { shelf, since })
-        });
-        self.shelves = kept.collect();
+            self.shelves.insert(id, Kept { shelf, since });
+        }
     }
 
     /// Whether a calendar belongs to an account.
