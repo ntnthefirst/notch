@@ -206,6 +206,8 @@ impl Backend {
             SettingsEffect::Copy(text) => Outcome::handed(Handed::Copy(text)),
             SettingsEffect::Paste => Outcome::handed(Handed::Paste),
             SettingsEffect::Close => Outcome::handed(Handed::Close),
+            // The window does this by itself and never passes it on.
+            SettingsEffect::Window(_) => Outcome::default(),
         }
     }
 

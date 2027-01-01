@@ -16,6 +16,7 @@ use crate::settings::pages::Page;
 use crate::strings::Text;
 use crate::theme::kit::{CONTROL, SPACE, SPACE_WIDE};
 use crate::theme::settings_window::{FIRST_COLUMN, FIRST_PAD, NOTE_LINES, TITLE_LINES};
+use crate::theme::title_bar::HEIGHT;
 use crate::theme::typography::{BODY, CAPTION, HEADLINE};
 use crate::ui::{Button, Id, Label, Tone, Ui};
 
@@ -71,7 +72,7 @@ pub(super) fn draw(ui: &mut Ui<'_>, whole: Rect, model: &Model, state: &mut Stat
     let (title, note, blocks) = blocks(step, &Cx { model, state, lang });
     let width = (whole.width() - 2.0 * FIRST_PAD).min(FIRST_COLUMN);
     let left = whole.left() + (whole.width() - width) / 2.0;
-    let mut top = FIRST_PAD;
+    let mut top = HEIGHT + FIRST_PAD / 2.0;
     for (words, style, most, id, tone) in [
         (title, HEADLINE, TITLE_LINES, TITLE, Tone::Primary),
         (note, BODY, NOTE_LINES, NOTE, Tone::Secondary),

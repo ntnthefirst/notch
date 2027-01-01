@@ -2,14 +2,15 @@
 
 use std::cell::RefMut;
 
-use super::{FRAME, Inner, State, keys, reader};
+use super::{Area, FRAME, Inner, State, keys, reader};
 use crate::geometry::Point;
 use crate::pages::input::Wheel;
 use crate::pages::{Input, Typing};
-use crate::platform::app_window::{self as calls, Event, Handler, Pointer};
+use crate::platform::app_window::{self as calls, Event, Handler, Part, Pointer};
 use crate::platform::px::PxPoint;
 use crate::platform::window::{self, WindowId};
 use crate::settings::shortcut::Modifiers;
+use crate::settings_window::title_bar;
 use crate::theme::settings_window::MIN_SIZE;
 
 impl Handler for Inner {
@@ -19,16 +20,32 @@ impl Handler for Inner {
         }
         match event {
             Event::Paint => self.paint(id),
-            Event::Erase => return Some(1),
-            Event::Resized { .. } => self.invalidate(id),
-            Event::Rescaled { place, .. } => {
-                calls::move_to(id, place);
-                self.invalidate(id);
+            Event::Erase(ground) => {
+                calls::wipe(id, ground, self.palette().shell);
+                return Some(1);
             }
-            Event::Pointer(what, at) => self.pointer(id, what, at),
-            Event::PointerLeft => {
-                self.state()?.watched = false;
-                self.input(id, Input::Leave);
+            Event::Resized { .. } => self.resized(id),
+            Event::Rescaled { place, .. } => {
+                // As many pixels can hold another scale.
+                if let Some(mut state) = self.state() {
+                    state.surface = None;
+                }
+                calls::move_to(id, place);
+                self.resized(id);
+            }
+            Event::Pointer(what, at) => self.pointer(id, what, at, Area::Inside),
+            Event::OnBar(what, at) => {
+                self.pointer(id, what, calls::to_inside(id, at), Area::Bar);
+                // Windows goes on with a move: it shows the layouts to
+                // snap to. A press it would draw a button of its own for.
+                return (what != Pointer::Moved).then_some(0);
+            }
+            Event::PointerLeft => self.left(id, Area::Inside),
+            Event::BarLeft => self.left(id, Area::Bar),
+            Event::Active(active) => {
+                self.active.set(active);
+                self.invalidate(id);
+                return None;
             }
             Event::CaptureLost => {}
             Event::Wheel { dx, dy, at } => {
@@ -44,7 +61,7 @@ impl Handler for Inner {
             }
             Event::Timer(_) => return None,
             Event::SettingsChanged => {
-                calls::set_dark_title(id, !super::apps_use_light_theme());
+                self.frame(id);
                 self.invalidate(id);
             }
             Event::Object { wparam, lparam } => return self.object(id, wparam, lparam),
@@ -53,6 +70,11 @@ impl Handler for Inner {
             Event::Close => self.close(id),
         }
         Some(0)
+    }
+
+    fn part(&self, id: WindowId, at: PxPoint) -> Part {
+        let maximized = calls::is_maximized(id);
+        title_bar::part(at, calls::inside(id), Self::scale(id), maximized)
     }
 
     fn smallest(&self, id: WindowId) -> Option<(i32, i32)> {
@@ -88,15 +110,37 @@ impl Inner {
         calls::paint(id, state.as_ref().and_then(|state| state.surface.as_ref()));
     }
 
-    fn pointer(&self, id: WindowId, what: Pointer, at: PxPoint) {
+    /// Draws the window again before it shows in its new size, so that no
+    /// strip of it is ever empty.
+    fn resized(&self, id: WindowId) {
+        calls::extend_top(id);
+        self.invalidate(id);
+        calls::update(id);
+    }
+
+    /// The pointer left `area`. It may be in the other one by now.
+    fn left(&self, id: WindowId, area: Area) {
+        let gone = self.state().is_some_and(|mut state| {
+            let gone = state.watched == Some(area);
+            if gone {
+                state.watched = None;
+            }
+            gone
+        });
+        if gone {
+            self.input(id, Input::Leave);
+        }
+    }
+
+    fn pointer(&self, id: WindowId, what: Pointer, at: PxPoint, area: Area) {
         let at = dips(id, at);
         let input = match what {
             Pointer::Moved => {
-                let first = self
+                let entered = self
                     .state()
-                    .is_some_and(|mut state| !std::mem::replace(&mut state.watched, true));
-                if first {
-                    calls::watch_leave(id);
+                    .is_some_and(|mut state| state.watched.replace(area) != Some(area));
+                if entered {
+                    calls::watch_leave(id, area == Area::Bar);
                 }
                 Input::Move(at)
             }

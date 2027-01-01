@@ -169,15 +169,21 @@ impl Surface {
     /// through. Nothing outside the surface.
     #[cfg(feature = "dev")]
     pub fn opacity_at(&self, x: i32, y: i32) -> Option<u8> {
+        self.pixel_at(x, y).map(|[.., opacity]| opacity)
+    }
+
+    /// The blue, green, red and opacity of a pixel, for a test.
+    #[cfg(feature = "dev")]
+    pub fn pixel_at(&self, x: i32, y: i32) -> Option<[u8; 4]> {
         if x < 0 || y < 0 || x >= self.size.width || y >= self.size.height {
             return None;
         }
         let pixel = y as usize * self.size.width as usize + x as usize;
         // SAFETY: the bitmap holds `width * height` pixels of four bytes
         // each, top row first, for as long as this surface lives, and the
-        // pixel was just checked to be one of them. Opacity is the fourth
-        // byte of a pixel.
-        Some(unsafe { *self.bits.add(pixel * 4 + 3) })
+        // pixel was just checked to be one of them. Single bytes need no
+        // alignment.
+        Some(unsafe { *self.bits.add(pixel * 4).cast::<[u8; 4]>() })
     }
 }
 

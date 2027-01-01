@@ -1,8 +1,13 @@
-//! An ordinary window of the app: title bar, taskbar button, a size the
-//! user can change within limits. Its pixels are drawn by the app itself.
+//! An ordinary window of the app: taskbar button, a size the user can
+//! change within limits, everything Windows does with a window. All of its
+//! pixels are drawn by the app, the title bar included: the app says where
+//! in its picture that is, and Windows treats it as its own.
 
 mod calls;
 mod event;
+mod menu;
+mod outline;
+mod part;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -11,14 +16,19 @@ use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetWindowLongPtrW, HMENU,
-    IDC_ARROW, LoadCursorW, MINMAXINFO, RegisterClassExW, SetWindowLongPtrW, UnregisterClassW,
-    WINDOW_EX_STYLE, WM_GETMINMAXINFO, WM_NCDESTROY, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
+    HTCAPTION, HTCLIENT, IDC_ARROW, LoadCursorW, MINMAXINFO, RegisterClassExW, SetWindowLongPtrW,
+    UnregisterClassW, WINDOW_EX_STYLE, WM_GETMINMAXINFO, WM_NCCALCSIZE, WM_NCDESTROY, WM_NCHITTEST,
+    WM_NCRBUTTONUP, WM_SYSCOMMAND, WNDCLASSEXW, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{Error, HSTRING, PCWSTR, Result};
 
 pub use calls::*;
-pub use event::{Event, Pointer};
+pub use event::{Event, Ground, Pointer};
+pub use menu::{Command, command};
+pub use outline::{extend_top, frame, remeasure};
+pub use part::Part;
 
+use super::px::PxPoint;
 use super::window::WindowId;
 
 /// Answers what happens to the window.
@@ -29,6 +39,9 @@ pub trait Handler {
 
     /// The smallest the window may be made, its frame included, in pixels.
     fn smallest(&self, window: WindowId) -> Option<(i32, i32)>;
+
+    /// What lies at this pixel of the inside of the window.
+    fn part(&self, window: WindowId, at: PxPoint) -> Part;
 }
 
 /// What the user data of a window points at.
@@ -150,14 +163,9 @@ unsafe extern "system" fn trampoline(
         if message == WM_NCDESTROY {
             slot.alive.set(false);
         }
-        if message == WM_GETMINMAXINFO {
-            let (width, height) = slot.handler.smallest(window)?;
-            // SAFETY: with this message Windows passes a pointer to a
-            // structure it owns for the length of the call.
-            let limits = unsafe { (lparam.0 as *mut MINMAXINFO).as_mut() }?;
-            limits.ptMinTrackSize.x = width;
-            limits.ptMinTrackSize.y = height;
-            return Some(0);
+        // SAFETY: as above, the parameters are as Windows sent them.
+        if let Some(reply) = unsafe { as_a_frame(hwnd, message, wparam, lparam, slot) } {
+            return Some(reply);
         }
         // SAFETY: the arguments are those of the message being handled.
         let event = unsafe { event::read(message, wparam, lparam) }?;
@@ -167,5 +175,50 @@ unsafe extern "system" fn trampoline(
         Some(value) => LRESULT(value),
         // SAFETY: the arguments are passed on exactly as Windows gave them.
         None => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
+    }
+}
+
+/// Answers the messages that make the picture of the app into a window:
+/// how large it is, what lies where, its menu.
+///
+/// # Safety
+///
+/// The parameters have to be those Windows sent with the message.
+unsafe fn as_a_frame(
+    hwnd: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    slot: &Slot,
+) -> Option<isize> {
+    let window = WindowId::from_raw(hwnd.0 as isize);
+    match message {
+        WM_GETMINMAXINFO => {
+            let (width, height) = slot.handler.smallest(window)?;
+            // SAFETY: with this message Windows passes a pointer to a
+            // structure it owns for the length of the call.
+            let limits = unsafe { (lparam.0 as *mut MINMAXINFO).as_mut() }?;
+            limits.ptMinTrackSize.x = width;
+            limits.ptMinTrackSize.y = height;
+            Some(0)
+        }
+        // SAFETY: the caller vouches for the parameters.
+        WM_NCCALCSIZE => unsafe { outline::measure(hwnd, wparam, lparam) },
+        WM_NCHITTEST => {
+            // SAFETY: the arguments are passed on as Windows gave them.
+            let found = unsafe { DefWindowProcW(hwnd, message, wparam, lparam) };
+            if found.0 != HTCLIENT as isize {
+                // One of the edges that Windows kept.
+                return Some(found.0);
+            }
+            let at = calls::to_inside(window, event::point(lparam.0));
+            Some(slot.handler.part(window, at).code() as isize)
+        }
+        WM_NCRBUTTONUP if wparam.0 == HTCAPTION as usize => {
+            menu::show(window, event::point(lparam.0));
+            Some(0)
+        }
+        WM_SYSCOMMAND if menu::is_for_a_menu_bar(wparam.0, lparam.0) => Some(0),
+        _ => None,
     }
 }

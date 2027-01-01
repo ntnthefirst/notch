@@ -5,7 +5,7 @@ use crate::geometry::Size;
 
 /// The window when it has never been moved, and the smallest it gets.
 pub const DEFAULT_SIZE: Size = Size::new(880.0, 640.0);
-pub const MIN_SIZE: Size = Size::new(680.0, 480.0);
+pub const MIN_SIZE: Size = Size::new(680.0, 512.0);
 
 /// The column of sections on the left and the air around its rows.
 pub const SIDEBAR: f32 = 208.0;

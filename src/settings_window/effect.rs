@@ -9,6 +9,14 @@ use crate::platform::protect::SecretLink;
 use crate::settings::Settings;
 use crate::settings::shortcut::Shortcut;
 
+/// What the title bar asks of the window besides closing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WindowAct {
+    Minimize,
+    /// Fill the display, or go back to the size before that.
+    Maximize,
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub enum SettingsEffect {
     /// Store these settings and apply what differs.
@@ -38,6 +46,7 @@ pub enum SettingsEffect {
     Paste,
     /// Close the window.
     Close,
+    Window(WindowAct),
 }
 
 /// Names what is asked and nothing the user wrote.
@@ -58,6 +67,7 @@ impl fmt::Debug for SettingsEffect {
             Self::Copy(_) => f.write_str("Copy(..)"),
             Self::Paste => f.write_str("Paste"),
             Self::Close => f.write_str("Close"),
+            Self::Window(act) => write!(f, "Window({act:?})"),
         }
     }
 }

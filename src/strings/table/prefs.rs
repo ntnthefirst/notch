@@ -5,6 +5,11 @@ macro_rules! prefs {
         gather! { $left $($gathered)*
             /// The title of the settings window.
             PrefsTitle => "Instellingen", "Settings";
+            /// The buttons of its title bar, named as Windows names them.
+            BarMinimize => "Minimaliseren", "Minimize";
+            BarMaximize => "Maximaliseren", "Maximize";
+            BarRestore => "Vorig formaat", "Restore";
+            BarClose => "Sluiten", "Close";
             PrefsGeneral => "Algemeen", "General";
             PrefsAppearance => "Weergave", "Appearance";
             PrefsPages => "Pagina's", "Pages";
@@ -73,8 +78,8 @@ macro_rules! prefs {
                 "Geen glas: Windows kon het niet tekenen.",
                 "No glass: Windows could not draw it.";
             PrefsFollowsWindows =>
-                "Beweging en tekstgrootte volgen de instellingen van Windows.",
-                "Motion and text size follow the settings of Windows.";
+                "Dit venster is licht of donker, net als Windows. Ook beweging en tekstgrootte volgen Windows.",
+                "This window is light or dark, like Windows. Motion and text size follow Windows too.";
 
             PrefsPagesNote =>
                 "Sleep of gebruik de pijlen om de volgorde te veranderen. Eén pagina opent als eerste.",

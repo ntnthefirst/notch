@@ -15,6 +15,7 @@ use super::super::fields::{self, LINK};
 use super::super::first_run;
 use super::super::model::Model;
 use super::super::sections::{self, Act, Section};
+use super::super::title_bar;
 use crate::motion::Pace;
 
 impl Screen {
@@ -152,6 +153,10 @@ impl Screen {
     }
 
     fn activate(&mut self, id: Id, model: &Model, out: &mut Vec<SettingsEffect>) {
+        if let Some(effect) = title_bar::pressed(id) {
+            out.push(effect);
+            return;
+        }
         let chosen = (0..Section::ALL.len()).find(|&n| SIDE.item(n as u64) == id);
         if let Some(n) = chosen {
             self.state.go(Section::ALL[n]);

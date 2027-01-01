@@ -1,13 +1,16 @@
 //! Window messages of an ordinary window, read into values.
 
 use windows::Win32::Foundation::{LPARAM, RECT, WPARAM};
+use windows::Win32::Graphics::Gdi::HDC;
 use windows::Win32::UI::WindowsAndMessaging::{
     WM_APP, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND, WM_GETOBJECT,
     WM_KEYDOWN, WM_KEYUP, WM_KILLFOCUS, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEMOVE,
-    WM_MOUSEWHEEL, WM_PAINT, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCHAR, WM_SYSKEYDOWN, WM_SYSKEYUP,
-    WM_TIMER,
+    WM_MOUSEWHEEL, WM_NCACTIVATE, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP,
+    WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_PAINT, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCHAR,
+    WM_SYSCOLORCHANGE, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_TIMER,
 };
 
+use super::part::is_button;
 use crate::platform::px::{PxPoint, PxRect};
 
 /// What the main button and the pointer did.
@@ -18,12 +21,16 @@ pub enum Pointer {
     Released,
 }
 
+/// What the window is wiped on, for the length of one [`Event::Erase`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ground(pub(super) HDC);
+
 /// Something that happened to the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
     Paint,
     /// Windows is about to wipe the window before it is painted.
-    Erase,
+    Erase(Ground),
     /// The inside of the window has this size now, in pixels; zero while
     /// it is minimised.
     Resized {
@@ -39,6 +46,12 @@ pub enum Event {
     /// At this pixel of the inside of the window.
     Pointer(Pointer, PxPoint),
     PointerLeft,
+    /// On the title bar, at this pixel of the desktop. Of presses only
+    /// those on its buttons: the others move the window.
+    OnBar(Pointer, PxPoint),
+    BarLeft,
+    /// The window became the one in use, or no longer is.
+    Active(bool),
     CaptureLost,
     /// A wheel turned, over this pixel of the desktop.
     Wheel {
@@ -59,7 +72,7 @@ pub enum Event {
     },
     FocusLost,
     Timer(usize),
-    /// A setting of Windows changed.
+    /// A setting or a colour of Windows changed.
     SettingsChanged,
     /// A screen reader asks for the window.
     Object {
@@ -79,7 +92,7 @@ fn word(value: isize) -> i32 {
     i32::from(value as u16 as i16)
 }
 
-fn point(lparam: isize) -> PxPoint {
+pub(super) fn point(lparam: isize) -> PxPoint {
     PxPoint::new(word(lparam), word(lparam >> 16))
 }
 
@@ -97,7 +110,7 @@ pub(super) unsafe fn read(message: u32, wparam: WPARAM, lparam: LPARAM) -> Optio
     let key = |down, system| Event::Key { down, code, system };
     Some(match message {
         WM_PAINT => Event::Paint,
-        WM_ERASEBKGND => Event::Erase,
+        WM_ERASEBKGND => Event::Erase(Ground(HDC(wparam as *mut _))),
         WM_SIZE => Event::Resized {
             width: i32::from(lparam as u16),
             height: i32::from((lparam >> 16) as u16),
@@ -114,6 +127,14 @@ pub(super) unsafe fn read(message: u32, wparam: WPARAM, lparam: LPARAM) -> Optio
         WM_LBUTTONDOWN => Event::Pointer(Pointer::Pressed, point(lparam)),
         WM_LBUTTONUP => Event::Pointer(Pointer::Released, point(lparam)),
         WM_MOUSELEAVE => Event::PointerLeft,
+        WM_NCMOUSEMOVE => Event::OnBar(Pointer::Moved, point(lparam)),
+        // The second press of a quick pair counts like any other.
+        WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK if is_button(wparam) => {
+            Event::OnBar(Pointer::Pressed, point(lparam))
+        }
+        WM_NCLBUTTONUP if is_button(wparam) => Event::OnBar(Pointer::Released, point(lparam)),
+        WM_NCMOUSELEAVE => Event::BarLeft,
+        WM_NCACTIVATE => Event::Active(wparam != 0),
         WM_CAPTURECHANGED => Event::CaptureLost,
         WM_MOUSEWHEEL => Event::Wheel {
             dx: 0,
@@ -139,7 +160,7 @@ pub(super) unsafe fn read(message: u32, wparam: WPARAM, lparam: LPARAM) -> Optio
         },
         WM_KILLFOCUS => Event::FocusLost,
         WM_TIMER => Event::Timer(wparam),
-        WM_SETTINGCHANGE => Event::SettingsChanged,
+        WM_SETTINGCHANGE | WM_SYSCOLORCHANGE => Event::SettingsChanged,
         WM_GETOBJECT => Event::Object { wparam, lparam },
         WM_CLOSE => Event::Close,
         WM_APP..=LAST_APP_MESSAGE => Event::App(message - WM_APP),

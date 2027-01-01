@@ -9,6 +9,7 @@ use super::first_run;
 use super::model::Model;
 use super::sections::{self, Cx, Section};
 use super::state::State;
+use super::title_bar::{self, Stance};
 use crate::geometry::Rect;
 use crate::pages::text;
 use crate::render::{Canvas, Result};
@@ -17,6 +18,7 @@ use crate::theme::kit::{ROW, SPACE, SPACE_TIGHT};
 use crate::theme::settings_window::{
     COLUMN, CONTENT_PAD, HEAD_GAP, NOTE_LINES, SIDEBAR, SIDEBAR_GAP, SIDEBAR_PAD, SIDEBAR_SHARE,
 };
+use crate::theme::title_bar::{BUTTONS, HEIGHT};
 use crate::theme::typography::{BODY, CAPTION, HEADLINE};
 use crate::ui::{Env, Id, Kit, Label, Needs, Role, Row, Tone, Ui};
 
@@ -31,6 +33,7 @@ const NOTICE: Id = Id::new("settings.notice");
 pub struct Screen {
     kit: Kit,
     pub(super) state: State,
+    stance: Stance,
     /// Where the content of the last frame lay.
     view: Rect,
     /// The width of the last frame, to tell the sides apart.
@@ -42,6 +45,7 @@ impl Screen {
         Ok(Self {
             kit: Kit::new()?,
             state: State::default(),
+            stance: Stance::default(),
             view: Rect::new(0.0, 0.0, 0.0, 0.0),
             split: SIDEBAR,
         })
@@ -50,6 +54,11 @@ impl Screen {
     /// The text size setting of Windows.
     pub fn set_text_scale(&self, scale: f32) {
         self.kit.typesetter().set_text_scale(scale);
+    }
+
+    /// How the window stands, which its title bar shows.
+    pub fn stand(&mut self, stance: Stance) {
+        self.stance = stance;
     }
 
     /// Shows the screens of the first run instead of the sections.
@@ -100,6 +109,7 @@ impl Screen {
     }
 
     pub fn draw(&mut self, canvas: &Canvas<'_>, env: &Env<'_>, model: &Model) -> Result<Needs> {
+        let stance = self.stance;
         let state = &mut self.state;
         let size = canvas.size();
         let whole = Rect::new(0.0, 0.0, size.width, size.height);
@@ -107,9 +117,15 @@ impl Screen {
             let ground = ui.palette().shell.alpha(1.0);
             ui.painter().fill_rect(whole, ground);
             if state.first_run.is_some() {
+                let room = whole.width() - BUTTONS;
+                title_bar::draw(ui, whole, room, stance, model.lang())?;
                 first_run::draw(ui, whole, model, state)
             } else {
-                draw(ui, whole, model, state)
+                let side = sidebar(ui, whole.width());
+                let left = Rect::new(0.0, 0.0, side, whole.height());
+                ui.painter().fill_rect(left, ui.palette().side);
+                title_bar::draw(ui, whole, side, stance, model.lang())?;
+                draw(ui, whole, side, model, state)
             }
         })?;
         self.view = view;
@@ -128,14 +144,14 @@ fn sidebar(ui: &Ui<'_>, width: f32) -> f32 {
     ui.snap((SIDEBAR * growth(ui)).min(width * SIDEBAR_SHARE))
 }
 
-fn draw(ui: &mut Ui<'_>, whole: Rect, model: &Model, state: &mut State) -> Result<Rect> {
+/// Draws the list, `side` wide, and the section, all below the title bar.
+fn draw(ui: &mut Ui<'_>, whole: Rect, side: f32, model: &Model, state: &mut State) -> Result<Rect> {
     let lang = model.lang();
-    let side = sidebar(ui, whole.width());
-    let left = Rect::new(0.0, 0.0, side, whole.height());
+    let left = Rect::new(0.0, HEIGHT, side, whole.height() - HEIGHT);
     list(ui, left, lang, state)?;
     let rule = Rect::new(side, 0.0, ui.hairline(), whole.height());
     ui.painter().fill_rect(rule, ui.palette().hairline);
-    let area = Rect::new(side, 0.0, whole.width() - side, whole.height());
+    let area = Rect::new(side, HEIGHT, whole.width() - side, whole.height() - HEIGHT);
     let width = (area.width() - 2.0 * CONTENT_PAD).min(COLUMN);
     let column = Rect::new(
         area.left() + (area.width() - width) / 2.0,
@@ -154,13 +170,13 @@ fn draw(ui: &mut Ui<'_>, whole: Rect, model: &Model, state: &mut State) -> Resul
 fn list(ui: &mut Ui<'_>, area: Rect, lang: Lang, state: &mut State) -> Result<()> {
     let high = ROW * growth(ui);
     let count = Section::ALL.len() as f32;
-    let length = count * (high + SIDEBAR_GAP) + 2.0 * SIDEBAR_PAD;
+    let length = count * (high + SIDEBAR_GAP) + SPACE_TIGHT + SIDEBAR_PAD;
     let name = Text::PrefsTitle.get(lang);
     let chosen = state.section;
     ui.scroll_area(SIDE, area, name, &mut state.side, length, |ui, content| {
         let inner = Rect::new(
             content.left() + SIDEBAR_PAD,
-            content.top() + SIDEBAR_PAD,
+            content.top() + SPACE_TIGHT,
             content.width() - 2.0 * SIDEBAR_PAD,
             count * (high + SIDEBAR_GAP) - SIDEBAR_GAP,
         );
@@ -181,7 +197,7 @@ fn list(ui: &mut Ui<'_>, area: Rect, lang: Lang, state: &mut State) -> Result<()
 /// The title of the section and, under it, why something did not happen.
 /// Returns where the content starts.
 fn head(ui: &mut Ui<'_>, column: Rect, title: &str, state: &State) -> Result<f32> {
-    let mut top = CONTENT_PAD - SPACE;
+    let mut top = column.top() + SPACE_TIGHT;
     let high = text::line(ui, HEADLINE);
     let rect = Rect::new(column.left(), top, column.width(), high);
     ui.label(rect, Label::new(title).style(HEADLINE).id(TITLE))?;

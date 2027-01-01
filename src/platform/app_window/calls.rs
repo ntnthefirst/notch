@@ -3,27 +3,34 @@
 use std::ffi::c_void;
 
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
+use windows::Win32::Graphics::Dwm::{
+    DWMWA_CAPTION_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
+    DWMWCP_ROUND, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute,
+};
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, BitBlt, ClientToScreen, EndPaint, InvalidateRect, PAINTSTRUCT, SRCCOPY,
-    ScreenToClient,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, BeginPaint, BitBlt, ClientToScreen,
+    DIB_RGB_COLORS, EndPaint, HDC, InvalidateRect, PAINTSTRUCT, PatBlt, SRCCOPY, ScreenToClient,
+    StretchDIBits, UpdateWindow,
 };
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_CONTROL, VK_LWIN,
-    VK_MENU, VK_RWIN, VK_SHIFT,
+    GetKeyState, TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY,
+    VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClientRect, GetWindowPlacement, GetWindowRect, ICON_BIG, ICON_SMALL, SW_HIDE, SW_MAXIMIZE,
+    GetClientRect, GetWindowPlacement, ICON_BIG, ICON_SMALL, IsZoomed, SW_HIDE, SW_MAXIMIZE,
     SWP_NOACTIVATE, SWP_NOZORDER, SendMessageW, SetWindowPlacement, SetWindowPos, SetWindowTextW,
     ShowWindow, WINDOWPLACEMENT, WM_SETICON,
 };
 use windows::core::HSTRING;
 
+use super::event::Ground;
+use super::outline;
 use crate::platform::icon::Icon;
 use crate::platform::layered::Surface;
 use crate::platform::px::{PxPoint, PxRect, PxSize};
 use crate::platform::window::WindowId;
+use crate::theme::Color;
 
 /// Where a window stands when it is not maximised or minimised.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,16 +91,10 @@ pub fn move_to(window: WindowId, rect: PxRect) {
     };
 }
 
-/// How much wider and higher the window is than its inside.
-pub fn frame(window: WindowId) -> PxSize {
-    let mut outer = RECT::default();
-    // SAFETY: the rectangle is valid for the write.
-    let _ = unsafe { GetWindowRect(window.hwnd(), &mut outer) };
-    let inner = inside(window);
-    PxSize::new(
-        (outer.right - outer.left - inner.width).max(0),
-        (outer.bottom - outer.top - inner.height).max(0),
-    )
+/// Whether the window fills its display.
+pub fn is_maximized(window: WindowId) -> bool {
+    // SAFETY: the call checks the window itself.
+    unsafe { IsZoomed(window.hwnd()) }.as_bool()
 }
 
 /// Shows the window filling its display.
@@ -140,8 +141,16 @@ pub fn invalidate(window: WindowId) {
     let _ = unsafe { InvalidateRect(window.hwnd(), None, false) };
 }
 
-/// Answers `WM_PAINT` with the picture on `surface`, or with nothing.
+/// Has the window paint what is due now, and not when it has time.
+pub fn update(window: WindowId) {
+    // SAFETY: the call checks the window itself.
+    let _ = unsafe { UpdateWindow(window.hwnd()) };
+}
+
+/// Answers `WM_PAINT` with the picture on `surface`, or with nothing. The
+/// first row stays clear where Windows draws its line along the window.
 pub fn paint(window: WindowId, surface: Option<&Surface>) {
+    let line = i32::from(outline::has_top_line(window));
     let mut paint = PAINTSTRUCT::default();
     // SAFETY: `paint` is valid for the write. `EndPaint` follows on every
     // path. The context of the surface holds a bitmap of its size.
@@ -150,28 +159,71 @@ pub fn paint(window: WindowId, surface: Option<&Surface>) {
         if let Some(surface) = surface
             && !dc.is_invalid()
         {
-            let size = surface.size();
-            let _ = BitBlt(
-                dc,
-                0,
-                0,
-                size.width,
-                size.height,
-                surface.dc(),
-                0,
-                0,
-                SRCCOPY,
-            );
+            let PxSize { width, height } = surface.size();
+            // Black without opacity: what Windows draws shows through.
+            let _ = PatBlt(dc, 0, 0, width, line, BLACKNESS);
+            let (from, rows) = (surface.dc(), height - line);
+            let _ = BitBlt(dc, 0, line, width, rows, from, 0, line, SRCCOPY);
         }
         let _ = EndPaint(window.hwnd(), &paint);
     }
 }
 
-/// Makes Windows say when the pointer leaves the window, once.
-pub fn watch_leave(window: WindowId) {
+/// Wipes the window in one colour before it is painted, so that nothing
+/// else ever shows in it: not when it opens and not when it grows.
+pub fn wipe(window: WindowId, ground: Ground, color: Color) {
+    fill(ground.0, inside(window), color);
+}
+
+/// Fills a context from its corner. A brush would leave the pixels without
+/// opacity, and the frame that Windows draws behind them would show.
+fn fill(dc: HDC, size: PxSize, color: Color) {
+    let byte = |channel: f32| (channel * 255.0).round() as u32;
+    let pixel = 0xFF00_0000 | byte(color.r) << 16 | byte(color.g) << 8 | byte(color.b);
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: 1,
+            biHeight: 1,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let bits: *const u32 = &pixel;
+    // SAFETY: the picture is the one pixel that `bits` points to, as the
+    // header says, and both outlive the call.
+    unsafe {
+        StretchDIBits(
+            dc,
+            0,
+            0,
+            size.width,
+            size.height,
+            0,
+            0,
+            1,
+            1,
+            Some(bits.cast::<c_void>()),
+            &info,
+            DIB_RGB_COLORS,
+            SRCCOPY,
+        )
+    };
+}
+
+/// Makes Windows say when the pointer leaves the inside of the window, or
+/// its title bar, once.
+pub fn watch_leave(window: WindowId, on_bar: bool) {
     let mut track = TRACKMOUSEEVENT {
         cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-        dwFlags: TME_LEAVE,
+        dwFlags: if on_bar {
+            TME_LEAVE | TME_NONCLIENT
+        } else {
+            TME_LEAVE
+        },
         hwndTrack: window.hwnd(),
         dwHoverTime: 0,
     };
@@ -201,18 +253,31 @@ pub fn set_icons(window: WindowId, large: &Icon, small: &Icon) {
     }
 }
 
-/// Draws the title bar dark, or light. Older Windows ignores this.
-pub fn set_dark_title(window: WindowId, dark: bool) {
-    let value = i32::from(dark);
-    let pointer: *const i32 = &value;
-    // SAFETY: the attribute takes a BOOL, which `pointer` points to for
-    // the length of the call.
+/// Has Windows draw what it still draws of the window dark or light, on
+/// `ground`, and with round corners. Windows 10 knows only the first.
+pub fn dress_frame(window: WindowId, dark: bool, ground: Color) {
+    let byte = |channel: f32| (channel * 255.0).round() as u32;
+    let packed = byte(ground.r) | byte(ground.g) << 8 | byte(ground.b) << 16;
+    set_attribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(dark));
+    set_attribute(window, DWMWA_CAPTION_COLOR, packed);
+    set_attribute(
+        window,
+        DWMWA_WINDOW_CORNER_PREFERENCE,
+        DWMWCP_ROUND.0 as u32,
+    );
+}
+
+/// Sets one of the attributes that take four bytes.
+fn set_attribute(window: WindowId, which: DWMWINDOWATTRIBUTE, value: u32) {
+    let pointer: *const u32 = &value;
+    // SAFETY: the attributes this is called with take a BOOL, a colour or
+    // a number, all of four bytes, which `pointer` points to during the call.
     let _ = unsafe {
         DwmSetWindowAttribute(
             window.hwnd(),
-            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            which,
             pointer.cast::<c_void>(),
-            size_of::<i32>() as u32,
+            size_of::<u32>() as u32,
         )
     };
 }
@@ -239,4 +304,39 @@ pub fn held() -> [bool; 4] {
 pub fn send_key(window: WindowId, message: u32, code: usize) {
     // SAFETY: key and character messages carry plain numbers only.
     unsafe { SendMessageW(window.hwnd(), message, WPARAM(code), LPARAM(0)) };
+}
+
+/// Sends what the pointer did at this pixel of the desktop as Windows
+/// would, and returns the answer, for a test on a desktop nobody sees.
+#[cfg(feature = "dev")]
+pub fn send_at(window: WindowId, message: u32, code: usize, at: PxPoint) -> isize {
+    let packed = (at.y as u16 as u32) << 16 | u32::from(at.x as u16);
+    let lparam = LPARAM(packed as i32 as isize);
+    // SAFETY: as for `send_key`.
+    unsafe { SendMessageW(window.hwnd(), message, WPARAM(code), lparam).0 }
+}
+
+/// Whether the window is only a button on the taskbar, for a test.
+#[cfg(feature = "dev")]
+pub fn is_minimized(window: WindowId) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::IsIconic;
+    // SAFETY: the call checks the window itself.
+    unsafe { IsIconic(window.hwnd()) }.as_bool()
+}
+
+#[cfg(all(test, feature = "dev"))]
+mod tests {
+    use super::*;
+    use crate::render::Factory;
+
+    #[test]
+    fn what_is_wiped_is_opaque_and_in_its_colour() {
+        let size = PxSize::new(7, 5);
+        let surface = Surface::new(&Factory::new().unwrap(), size, 1.0).unwrap();
+        assert_eq!(surface.opacity_at(6, 4), Some(0));
+        fill(surface.dc(), size, Color::rgb(244, 243, 240));
+        for (x, y) in [(0, 0), (6, 4)] {
+            assert_eq!(surface.pixel_at(x, y), Some([240, 243, 244, 255]));
+        }
+    }
 }

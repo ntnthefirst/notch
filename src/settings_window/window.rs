@@ -1,6 +1,7 @@
 //! The real window: turns its messages into input for the [`Screen`],
 //! carries its effects to a [`Delegate`] and paints it.
 
+mod draw;
 mod events;
 mod keys;
 mod place;
@@ -14,28 +15,21 @@ use windows::core::Result;
 
 use self::keys::Units;
 use super::apply::{Handed, Outcome};
-use super::{Model, Screen, SettingsEffect};
-use crate::brand::{self, ClassIcons};
+use super::{Model, Screen, SettingsEffect, WindowAct};
+use crate::brand::ClassIcons;
 use crate::motion::Pace;
 use crate::pages::{Input, Typing};
 use crate::panel::desk::Desk;
-use crate::platform::accessibility;
-use crate::platform::app_window::{self as calls, AppWindow};
+use crate::platform::app_window::{self as calls, AppWindow, Command};
 use crate::platform::automation::Host;
 use crate::platform::layered::Surface;
-use crate::platform::module::Module;
-use crate::platform::registry::Key;
 use crate::platform::window::{self, WindowId};
 use crate::render::Factory;
 use crate::storage::DataDir;
 use crate::strings::Text;
-use crate::theme::palette::{DARK, Palette};
-use crate::ui::Env;
 
 /// The timer of the next frame.
 const FRAME: usize = 1;
-/// Between the frames of an animation, in milliseconds.
-const FRAME_MS: u32 = 15;
 const BASE_DPI: f32 = 96.0;
 
 /// What the app does for the window.
@@ -56,8 +50,16 @@ struct State {
     /// The picture is older than what it has to show.
     stale: bool,
     units: Units,
-    /// Windows was asked to say when the pointer leaves.
-    watched: bool,
+    /// What Windows was asked to say the pointer leaves.
+    watched: Option<Area>,
+}
+
+/// The two parts of the window the pointer enters and leaves apart.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Area {
+    Inside,
+    /// What Windows takes for its title bar.
+    Bar,
 }
 
 /// What the window procedure works on.
@@ -72,6 +74,8 @@ struct Inner {
     icons: RefCell<Option<ClassIcons>>,
     started: Instant,
     closed: Cell<bool>,
+    /// The window is the one in use.
+    active: Cell<bool>,
 }
 
 /// The settings window, at most one of which the app keeps. Dropping it
@@ -107,12 +111,13 @@ impl SettingsWindow {
                 surface: None,
                 stale: true,
                 units: Units::default(),
-                watched: false,
+                watched: None,
             }),
             reader: RefCell::new(None),
             icons: RefCell::new(None),
             started: Instant::now(),
             closed: Cell::new(false),
+            active: Cell::new(false),
         });
         let lang = inner.delegate.model().lang();
         let title = Text::PrefsTitle.get(lang);
@@ -152,6 +157,8 @@ impl SettingsWindow {
         }
         self.inner.desk.give_keyboard_to(id);
         self.refresh();
+        // What it shows is there as soon as the window is.
+        calls::update(id);
     }
 
     /// Where the middle of an element of the last frame is, in pixels of
@@ -175,6 +182,14 @@ impl SettingsWindow {
     pub fn section(&self) -> Option<super::Section> {
         let state = self.inner.state.try_borrow().ok()?;
         Some(state.screen.section())
+    }
+
+    /// The red, green and blue of a pixel of the last frame, for a test.
+    #[cfg(feature = "dev")]
+    pub fn pixel(&self, x: i32, y: i32) -> Option<[u8; 3]> {
+        let state = self.inner.state.try_borrow().ok()?;
+        let [blue, green, red, _] = state.surface.as_ref()?.pixel_at(x, y)?;
+        Some([red, green, blue])
     }
 
     /// Shows one sentence about something that was done outside the
@@ -229,69 +244,11 @@ impl Inner {
         if dpi == 0 { 1.0 } else { dpi as f32 / BASE_DPI }
     }
 
-    /// The icons, the title bar and the screen reader.
-    fn dress(&self, window: WindowId) {
-        let dpi = calls::dpi(window);
-        let module = Module::current();
-        if let Ok(icons) = module.and_then(|module| brand::class_icons(&module, dpi)) {
-            calls::set_icons(window, &icons.large, &icons.small);
-            *self.icons.borrow_mut() = Some(icons);
-        }
-        calls::set_dark_title(window, !apps_use_light_theme());
-        let wake = move || {
-            let _ = window::post(window, reader::WAKE, 0, 0);
-        };
-        *self.reader.borrow_mut() = Host::attach(window, wake).ok().map(Rc::new);
-    }
-
     fn invalidate(&self, window: WindowId) {
         if let Ok(mut state) = self.state.try_borrow_mut() {
             state.stale = true;
         }
         calls::invalidate(window);
-    }
-
-    /// Draws the frame that is due.
-    fn render(&self, window: WindowId) -> Result<()> {
-        let model = self.delegate.model();
-        let size = calls::inside(window);
-        let scale = Self::scale(window);
-        calls::set_title(window, Text::PrefsTitle.get(model.lang()));
-        let mut state = self.state.borrow_mut();
-        let state = &mut *state;
-        state.stale = false;
-        if size.width <= 0 || size.height <= 0 {
-            state.surface = None;
-            return Ok(());
-        }
-        let surface = match state.surface.take() {
-            Some(surface) if surface.size() == size => surface,
-            _ => Surface::new(&self.factory, size, scale)?,
-        };
-        let contrast = accessibility::contrast_theme().map(|c| Palette::high_contrast(&c));
-        let env = Env {
-            palette: contrast.as_ref().unwrap_or(&DARK),
-            pace: self.pace(),
-            caret_blink: accessibility::caret_blink(),
-            ..Env::dark(scale, self.now())
-        };
-        state.screen.set_text_scale(accessibility::text_scale());
-        let screen = &mut state.screen;
-        let needs = surface.draw(&self.factory, |canvas| screen.draw(canvas, &env, &model))?;
-        state.surface = Some(surface);
-        let next = if needs.animating {
-            Some(FRAME_MS)
-        } else {
-            needs
-                .wake_at
-                .map(|at| ((at - self.now()).max(0.0) * 1000.0) as u32 + 1)
-        };
-        match next {
-            // Without a timer the next input draws the next frame.
-            Some(ms) => drop(window::start_timer(window, FRAME, ms)),
-            None => window::stop_timer(window, FRAME),
-        }
-        Ok(())
     }
 
     /// Hands `input` to the screen and carries out what it asks.
@@ -309,9 +266,16 @@ impl Inner {
 
     fn perform(&self, window: WindowId, effects: Vec<SettingsEffect>) {
         for effect in effects {
-            if effect == SettingsEffect::Close {
-                self.close(window);
-                continue;
+            match effect {
+                SettingsEffect::Close => {
+                    self.close(window);
+                    continue;
+                }
+                SettingsEffect::Window(act) => {
+                    self.stand(window, act);
+                    continue;
+                }
+                _ => {}
             }
             let outcome = self.delegate.carry(effect);
             if let Ok(mut state) = self.state.try_borrow_mut() {
@@ -332,6 +296,18 @@ impl Inner {
                 _ => {}
             }
         }
+    }
+
+    /// Has Windows change how the window stands. Its button moves away from
+    /// under the pointer without the pointer leaving it.
+    fn stand(&self, window: WindowId, act: WindowAct) {
+        self.input(window, Input::Leave);
+        let command = match act {
+            WindowAct::Minimize => Command::Minimize,
+            WindowAct::Maximize if calls::is_maximized(window) => Command::Restore,
+            WindowAct::Maximize => Command::Maximize,
+        };
+        calls::command(window, command);
     }
 
     /// Saves where the window stands, lets the screen say what closing
@@ -360,10 +336,4 @@ impl Inner {
         window::destroy(window);
         self.delegate.closed();
     }
-}
-
-/// Whether apps are to look light, as far as Windows says.
-fn apps_use_light_theme() -> bool {
-    let themes = Key::open_user(r"Software\Microsoft\Windows\CurrentVersion\Themes");
-    themes.is_ok_and(|key| key.dword("Personalize", "AppsUseLightTheme") == Some(1))
 }

@@ -51,6 +51,7 @@ pub mod shell;
 pub mod small;
 pub mod smart;
 pub mod system;
+pub mod title_bar;
 pub mod tray;
 pub mod tray_page;
 pub mod widgets;

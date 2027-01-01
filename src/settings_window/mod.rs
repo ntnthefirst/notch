@@ -45,11 +45,13 @@ pub mod scenes;
 mod screen;
 mod sections;
 mod state;
+mod title_bar;
 mod window;
 
-pub use effect::SettingsEffect;
+pub use effect::{SettingsEffect, WindowAct};
 pub use first_run::STEPS;
 pub use model::{CalendarEntry, LangChoice, Model, ToolState};
 pub use screen::Screen;
 pub use sections::Section;
+pub use title_bar::Stance;
 pub use window::{Delegate, SettingsWindow};
