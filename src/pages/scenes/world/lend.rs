@@ -143,6 +143,7 @@ impl World {
                     .is_some_and(|listed| listed.center.count() > 0),
                 home: self.home,
                 mail: self.mail.as_ref().map(MailWorld::lend),
+                newer_version: self.newer_version,
             },
         };
         draw(&cx)

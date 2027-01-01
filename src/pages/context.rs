@@ -157,6 +157,8 @@ pub struct Models<'a> {
     pub home: HomeModel,
     /// The mail. `None` without an account.
     pub mail: Option<MailModel<'a>>,
+    /// Whether there is a newer version of Notch, which the gear shows.
+    pub newer_version: bool,
 }
 
 impl Default for Models<'_> {
@@ -190,6 +192,7 @@ impl Default for Models<'_> {
             has_notifications: false,
             home: HomeModel::default(),
             mail: None,
+            newer_version: false,
         }
     }
 }

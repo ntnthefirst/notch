@@ -58,6 +58,10 @@ pub const BUBBLE_FRESH: f64 = 0.7;
 /// bright as the one of the tabs.
 pub const CORNER_INSET: f32 = MARGIN - (TAB - ICON) / 2.0;
 pub const CORNER_LIGHT: f32 = 0.75;
+/// The dot on the gear that says there is a newer version, and the ring
+/// around it that keeps it apart from the icon.
+pub const MARK: f32 = 6.0;
+pub const MARK_RING: f32 = 1.5;
 
 /// The most tabs the switcher is laid out for without getting narrower:
 /// every page there is.

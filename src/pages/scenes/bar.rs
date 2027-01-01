@@ -24,6 +24,9 @@ pub const SCENES: &[Scene] = &[
     Scene::new("bar-glass", OPEN, Axes::NONE, glass),
     Scene::new("bar-held", OPEN, Axes::NONE, held),
     Scene::new("bar-settings", OPEN, Axes::LANG, settings),
+    Scene::new("bar-newer", OPEN, Axes::LANG, newer),
+    Scene::new("bar-newer-rest", OPEN, Axes::NONE, newer_at_rest),
+    Scene::new("bar-newer-contrast", OPEN, Axes::NONE, newer_in_contrast),
     Scene::new("bar-pinned", OPEN, Axes::LANG, pinned),
     Scene::new("bar-contrast", OPEN, Axes::NONE, contrast),
     Scene::new("bar-contrast-light", OPEN, Axes::NONE, contrast_light),
@@ -63,6 +66,8 @@ struct Act {
     /// How long after that the picture is taken.
     after: f64,
     pinned: bool,
+    /// There is a newer version of Notch.
+    newer: bool,
     bubble: Bubble,
 }
 
@@ -73,6 +78,7 @@ fn show(canvas: &Canvas<'_>, variant: &Variant, palette: Option<Palette>, act: A
     if let Some(palette) = palette {
         world.palette = palette;
     }
+    world.newer_version = act.newer;
     let mut stage = Stage::new(canvas, variant, PageId::Home)?;
     if act.pinned {
         stage.host.set_pinned(Mode::AlwaysVisible);
@@ -110,6 +116,7 @@ fn at_tab(index: usize, after: f64) -> Act {
         held: false,
         after,
         pinned: false,
+        newer: false,
         bubble: Bubble::White,
     }
 }
@@ -121,6 +128,7 @@ fn at_corner(from_right: u8) -> Act {
         held: false,
         after: SETTLED,
         pinned: false,
+        newer: false,
         bubble: Bubble::White,
     }
 }
@@ -160,6 +168,29 @@ fn held(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 
 fn settings(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, None, at_corner(1))
+}
+
+/// A dot on the gear: there is a newer version of Notch.
+fn newer(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    marked(canvas, variant, None, at_corner(1))
+}
+
+fn newer_at_rest(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    marked(canvas, variant, None, at_tab(NEAR, SETTLED))
+}
+
+fn newer_in_contrast(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let palette = Palette::high_contrast(&NIGHT_SKY);
+    marked(canvas, variant, Some(palette), at_corner(1))
+}
+
+fn marked(
+    canvas: &Canvas<'_>,
+    variant: &Variant,
+    palette: Option<Palette>,
+    act: Act,
+) -> Result<()> {
+    show(canvas, variant, palette, Act { newer: true, ..act })
 }
 
 /// The pin that is in, with what a press does now.
