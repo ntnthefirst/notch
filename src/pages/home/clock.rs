@@ -38,20 +38,20 @@ pub(super) const NEW_EVENT: Id = CLOCK.child("event");
 pub(super) fn draw(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, with_week: bool) -> Result<()> {
     ui.wake_at(cx.next_tick(MINUTE_MS));
     if !with_week || zone.width() < CLOCK_WEEK_FROM {
-        return time(ui, zone, cx, CLOCK_SIZES[0]);
+        return time(ui, zone, cx, false);
     }
     if zone.width() < CLOCK_WIDE_FROM {
         let (top, strip) = zone.split_bottom(week::strip_height(ui), CLOCK_DATE_GAP);
         // Large text leaves no room for both; the time is what it is for.
         if top.height() < text::line(ui, time_style(ui, 1.0)) {
-            return time(ui, zone, cx, CLOCK_SIZES[0]);
+            return time(ui, zone, cx, false);
         }
-        time(ui, top, cx, CLOCK_SIZES[1])?;
+        time(ui, top, cx, true)?;
         return week::strip(ui, strip, cx);
     }
     let share = ui.snap(zone.width() * CLOCK_SHARE);
     let (left, right) = zone.split_left(share, BETWEEN);
-    time(ui, left, cx, CLOCK_SIZES[0])?;
+    time(ui, left, cx, false)?;
     hairline_between(ui, left, right);
     beside(ui, right, cx)
 }
@@ -61,24 +61,29 @@ fn time_style(ui: &Ui<'_>, size: f32) -> TextStyle {
 }
 
 /// The time with the weekday and the date under it, together in the
-/// middle of the height of `zone`, at most `largest` times the largest
-/// text.
-fn time(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, largest: f32) -> Result<()> {
+/// middle of the height of `zone`. In `brief` those two are one line of
+/// small print, for a place that has the week as well.
+fn time(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, brief: bool) -> Result<()> {
     let now = cx.wall.local;
     let figure = format::clock(now.time());
     let (strong, small) = (text::name(ui, TITLE), text::name(ui, BODY));
-    let under = text::line(ui, strong) + text::line(ui, small) + CLOCK_GAP;
+    let weekday = format::weekday_long(cx.lang, now.date().weekday());
+    let mut date = format::day_month(cx.lang, now.date());
+    let mut second = Row::new(text::line(ui, strong), CLOCK_GAP, 1);
+    let mut third = Row::new(text::line(ui, small), 0.0, 2);
+    if brief {
+        date = format!("{weekday} {date}");
+        third.gap = CLOCK_GAP;
+        second = Row::NONE;
+    }
+    let under = second.height + third.height + CLOCK_GAP;
     let room = (zone.height() - under).max(0.0);
-    let sizes = CLOCK_SIZES.map(|size| time_style(ui, size.min(largest)));
+    let sizes = CLOCK_SIZES.map(|size| time_style(ui, size));
     let fits = |style: &TextStyle| text::line(ui, *style) <= room;
     let first = sizes.iter().position(fits).unwrap_or(sizes.len() - 1);
     let tall = [0, 1, 2].map(|at: usize| sizes[at.max(first)]);
     let style = text::fitting(ui, &figure, tall, zone.width())?;
-    let rows = [
-        Row::new(text::line(ui, style), 0.0, 0),
-        Row::new(text::line(ui, strong), CLOCK_GAP, 1),
-        Row::new(text::line(ui, small), 0.0, 2),
-    ];
+    let rows = [Row::new(text::line(ui, style), 0.0, 0), second, third];
     let height = stacked_height(&stack(zone, rows));
     let block = ui.snap_rect(zone.centered(Size::new(zone.width(), height)));
     let [first, second, third] = stack(block, rows);
@@ -86,11 +91,9 @@ fn time(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, largest: f32) -> Result<(
         ui.label(rect, Label::new(&figure).style(style).id(TIME))?;
     }
     if let Some(rect) = second {
-        let weekday = format::weekday_long(cx.lang, now.date().weekday());
         ui.label(rect, Label::new(weekday).style(strong).id(WEEKDAY))?;
     }
     if let Some(rect) = third {
-        let date = format::day_month(cx.lang, now.date());
         let label = Label::new(&date).style(small).tone(Tone::Secondary);
         ui.label(rect, label.id(DATE))?;
     }
