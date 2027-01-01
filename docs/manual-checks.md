@@ -3109,3 +3109,30 @@ and a stand-in for Office, on a desktop nobody sees.
     `Bijgewerkt om` with the time, or what went wrong.
   - Step 4: the to-dos and their ticks are still there.
 - Why by hand: real files in the data folder and a real feed on the network.
+## Waves and bare icons
+
+### The waveform breathes with a loud song
+
+- Status: unverified
+- Steps:
+  1. Play a loud song with a steady beat and look at the small notch for half
+     a minute, then open the media page.
+  2. Wait for a quiet passage, then pause.
+- Pass:
+  - Step 1: no bar stays at the top. The beat stands out and the bars move
+    fluently, without jumps.
+  - Step 2: the quiet passage is clearly lower. At pause the bars sink into a
+    row of dots within a second or two.
+- Why by hand: movement over time with real music.
+
+### Icon buttons come up under the pointer
+
+- Status: unverified
+- Steps:
+  1. On the media, notes, clipboard and files pages, move the pointer over an
+     icon button, press it, and walk the buttons with Tab.
+  2. Do the same once with a contrast theme.
+- Pass: at rest there is only the icon; a round ground comes up softly on
+  hover, press and keyboard focus. Play/pause and a switch that is on keep
+  their ground. With a contrast theme every button keeps its outline.
+- Why by hand: the softness of the change and the system theme.
