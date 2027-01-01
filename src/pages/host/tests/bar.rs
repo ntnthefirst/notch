@@ -3,8 +3,11 @@
 
 use super::super::corner::{PIN, SETTINGS};
 use super::*;
+use crate::pages::scenes::shelf;
 use crate::settings::general::Mode;
-use crate::ui::Value;
+use crate::theme::pages::MARGIN;
+use crate::theme::shell::OPEN_WIDTH;
+use crate::ui::{Role, Value};
 
 /// The middle of the tab of `page`.
 fn middle(bench: &Bench<'_>, page: PageId) -> Point {
@@ -108,4 +111,50 @@ fn the_keyboard_gets_to_the_corner_and_back() {
     bench.key(Key::Left);
     bench.key(Key::BackTab);
     assert_eq!(bench.focused(), Some(tab(PageId::Calendar)));
+}
+
+/// The tooltip of `id`, once the pointer has rested there.
+fn tooltip(bench: &mut Bench<'_>, id: Id) -> Rect {
+    let at = bench.element(id).rect.center();
+    bench.act(Input::Leave);
+    bench.settle();
+    bench.act(Input::Move(at));
+    bench.settle();
+    bench.settle();
+    let elements = bench.host.kit().frame().elements();
+    let shown = elements.iter().find(|found| found.role == Role::Tooltip);
+    shown.unwrap().rect
+}
+
+#[test]
+fn every_tooltip_of_the_band_stays_on_the_panel() {
+    let offscreen = Offscreen::new().unwrap();
+    for scale in [1.0, 1.25, 1.5, 2.0] {
+        for (lang, text) in [
+            (Lang::Nl, 1.0),
+            (Lang::En, 1.0),
+            (Lang::Nl, 2.25),
+            (Lang::En, 2.25),
+        ] {
+            let mut host = Host::with_pages(&shelf()).unwrap();
+            host.set_text_scale(text);
+            host.open(Some(PageId::Calendar));
+            let mut bench = Bench::with_host(&offscreen, World::new(lang), host, scale);
+            bench.settle();
+            let mut ids = vec![SETTINGS, PIN];
+            ids.extend(bench.host.pages().iter().map(|page| tab(*page)));
+            // The pin once more, for what it says while it is in.
+            ids.push(PIN);
+            for (index, id) in ids.iter().enumerate() {
+                if index + 1 == ids.len() {
+                    bench.host.set_pinned(Mode::AlwaysVisible);
+                }
+                let tip = tooltip(&mut bench, *id);
+                let what = format!("{id:?} {lang:?} text {text} at {scale}: {tip:?}");
+                assert!(tip.left() >= MARGIN, "{what}");
+                assert!(tip.right() <= OPEN_WIDTH - MARGIN, "{what}");
+                assert!(tip.bottom() <= PANEL.bottom(), "{what}");
+            }
+        }
+    }
 }

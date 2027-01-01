@@ -95,7 +95,8 @@ pub struct Ui<'a> {
     pub(super) pictures: &'a mut Store<Option<Held>>,
     /// Room for the rectangles of a selection, kept between frames.
     pub(super) rects: &'a mut Vec<Rect>,
-    /// The whole drawing area.
+    /// Where tooltips have to stay: the whole drawing area, or the part of
+    /// it that the page says.
     pub(super) bounds: Rect,
     pub(super) needs: Needs,
 }
@@ -136,6 +137,12 @@ impl<'a> Ui<'a> {
     /// The thickness of a line of one pixel, in DIPs.
     pub fn hairline(&self) -> f32 {
         layout::hairline(self.env.scale)
+    }
+
+    /// Keeps the tooltips of this frame inside `area`, for a page that does
+    /// not cover everything that is drawn on.
+    pub fn keep_tooltips_in(&mut self, area: Rect) {
+        self.bounds = area;
     }
 
     /// Records an element that a page draws itself, so pointer, keyboard

@@ -12,7 +12,9 @@ use super::switcher::{self, Bubble, Tabs};
 use super::{Face, Host, corner};
 use crate::geometry::Rect;
 use crate::render::{Canvas, Fade, Result};
-use crate::theme::pages::{OPEN_FROM, SLIDE_FADE, SMALL_GONE_AT};
+use crate::theme::kit::SPACE_TIGHT;
+use crate::theme::pages::{MARGIN, OPEN_FROM, SLIDE_FADE, SMALL_GONE_AT};
+use crate::ui::layout::Insets;
 use crate::ui::{Needs, Role, Ui};
 
 /// The notch on its way between small and open.
@@ -193,8 +195,12 @@ impl<'a> Bar<'a> {
 }
 
 /// Draws the band of the open panel `body`: the switcher in its middle,
-/// and the two buttons at its right end.
+/// and the two buttons at its right end. What they say when the pointer
+/// rests on them stays on the panel, as far from its sides as the page.
 fn bar(ui: &mut Ui<'_>, body: Rect, cx: &Context<'_>, bar: Bar<'_>) -> Result<()> {
+    // The kit keeps a tooltip this little bit off the sides by itself.
+    let aside = MARGIN - SPACE_TIGHT;
+    ui.keep_tooltips_in(body.inset(Insets::new(aside, 0.0, aside, 0.0)));
     let tabs = Tabs {
         pages: bar.book.order(),
         strip: bar.strip.sample(cx.env.now),
