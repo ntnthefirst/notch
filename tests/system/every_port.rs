@@ -83,6 +83,7 @@ fn no_port_is_forgotten() {
             document: _,
             downloads: _,
             ai_tools: _,
+            ai_gate: _,
             // The network.
             network: _,
             sharing: _,
@@ -246,6 +247,8 @@ fn what_is_private_is_a_fake() {
         assert_eq!(ports.front.current(), None);
         let data = Path::new(env!("CARGO_TARGET_TMPDIR")).join("ports-private");
         assert_eq!(ports.ai_tools, Roots::below(&data));
+        // The port the user's own instance asks for stays free.
+        assert_eq!(ports.ai_gate.first_port, 0);
         assert!(ports.ai_tools.home.unwrap().starts_with(&data));
     });
 }

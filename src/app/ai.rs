@@ -6,9 +6,10 @@
 //!
 //! 1. [`AiPart::new`] once, on the thread of the panel, with the hub that
 //!    [`Requests::serve`](crate::app::requests::Requests::serve) answers
-//!    from, the roots of [`Ports::ai_tools`](crate::ports::Ports) and the
-//!    path of the program. `wake` posts a message to that thread; on it
-//!    the run loop calls [`AiPart::heard`] and draws when it is true.
+//!    from and a [`Setup`]: the two ports for AI tools of
+//!    [`Ports`](crate::ports::Ports) and the path of the program. `wake`
+//!    posts a message to that thread; on it the run loop calls
+//!    [`AiPart::heard`] and draws when it is true.
 //! 2. `heard` also after every request the pipe answered, so that the
 //!    small notch knows of a question while the panel is closed.
 //! 3. [`AiPart::follow`] with the wants of the host: after every frame and
@@ -20,8 +21,12 @@
 //! 6. [`AiPart::due`] says when to call `heard` again though nothing
 //!    happened: a question or a notice runs out.
 //!
+//! The address that tools can talk to belongs to the same thread as the
+//! links: whether it is there follows from them.
+//!
 //! Dropping the part waits for a change of a link that is being made.
 
+mod endpoint;
 mod links;
 #[cfg(test)]
 #[cfg(feature = "dev")]
@@ -35,40 +40,47 @@ use std::sync::Arc;
 use links::{Job, Links, Told};
 
 use crate::ai::Tool;
+use crate::ai::connection::Share;
 use crate::ai::hub::Hub;
 use crate::ai::link::{self, Roots};
+use crate::mcp::http::{Gate, Key};
 use crate::pages::ai::{AiEffect, AiView, LinkState};
-use crate::pages::{Models, Want, Wants};
+use crate::pages::{Copied, Models, Want, Wants};
 use crate::storage::DataDir;
 use crate::theme::ai::NOTICE_EXPIRY_MS;
 
 /// Wakes the thread of the panel.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
+/// Where things are for the AI tools.
+pub struct Setup {
+    /// Where the tools keep their settings.
+    pub roots: Roots,
+    /// The data folder of the app.
+    pub records: DataDir,
+    /// The program the tools are told to start.
+    pub exe: PathBuf,
+    pub gate: Gate,
+}
+
 pub struct AiPart {
     hub: Rc<RefCell<Hub>>,
     links: Links,
     view: AiView,
+    /// The key to the address, kept out of what the pages see.
+    key: Option<Key>,
     /// The page that shows the links is on screen.
     watched: bool,
 }
 
 impl AiPart {
-    /// `records` is the data folder of the app and `exe` the program the
-    /// tools are told to start.
-    pub fn new(
-        hub: Rc<RefCell<Hub>>,
-        roots: Roots,
-        records: DataDir,
-        exe: PathBuf,
-        wake: Wake,
-    ) -> Self {
+    pub fn new(hub: Rc<RefCell<Hub>>, setup: Setup, wake: Wake) -> Self {
         // One small file, read here so that it is known before the page
         // was ever shown.
         let linked = Tool::ALL
             .into_iter()
-            .any(|tool| link::is_linked(tool, &records));
-        let links = Links::new(roots, records, exe, wake);
+            .any(|tool| link::is_linked(tool, &setup.records));
+        let links = Links::new(setup, wake);
         let view = AiView {
             linked,
             tools: links::unknown(),
@@ -78,6 +90,7 @@ impl AiPart {
             hub,
             links,
             view,
+            key: None,
             watched: false,
         }
     }
@@ -86,8 +99,16 @@ impl AiPart {
     /// the panel has to be drawn again.
     pub fn heard(&mut self, now_ms: u64) -> bool {
         let mut changed = false;
-        for Told { tools, said } in self.links.told() {
+        for told in self.links.told() {
+            let Told {
+                tools,
+                connection,
+                key,
+                said,
+            } = told;
             changed = true;
+            self.view.connection = Some(connection);
+            self.key = key;
             self.view.linked = tools
                 .iter()
                 .any(|tool| matches!(tool.state, Some(LinkState::On { .. })));
@@ -164,14 +185,11 @@ impl AiPart {
                     hub.dismiss_notice(notice, now_ms);
                 }
             }
-            AiEffect::Link(tool) => {
-                self.view.said = None;
-                self.ask(Job::Link(tool));
-            }
-            AiEffect::Unlink(tool) => {
-                self.view.said = None;
-                self.ask(Job::Unlink(tool));
-            }
+            AiEffect::Link(tool) => self.change(Job::Link(tool)),
+            AiEffect::Unlink(tool) => self.change(Job::Unlink(tool)),
+            AiEffect::Relink(tool) => self.change(Job::Relink(tool)),
+            AiEffect::Connect(on) => self.change(Job::Connect(on)),
+            AiEffect::NewKey => self.change(Job::NewKey),
         }
         self.refresh(now_ms);
     }
@@ -188,6 +206,23 @@ impl AiPart {
     /// Looks up the links again, for a window that shows them.
     pub fn look(&mut self) {
         self.ask(Job::Look);
+    }
+
+    /// The connection in a form for another tool, while it is there.
+    pub fn share(&self, form: Share) -> Option<Copied> {
+        let url = self.view.connection.as_ref()?.url.as_deref()?;
+        let text = form.text(url, self.key.as_ref()?);
+        Some(if form.has_key() {
+            Copied::secret(text)
+        } else {
+            text.into()
+        })
+    }
+
+    fn change(&mut self, job: Job) {
+        // What was said about the last change is old news now.
+        self.view.said = None;
+        self.ask(job);
     }
 
     fn ask(&mut self, job: Job) {

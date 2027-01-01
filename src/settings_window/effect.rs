@@ -2,9 +2,10 @@
 
 use std::fmt;
 
-use crate::ai::Tool;
+use crate::ai::connection::Share;
 use crate::hotkeys::Action;
 use crate::pages::Copied;
+use crate::pages::ai::AiEffect;
 use crate::platform::protect::SecretLink;
 use crate::settings::Settings;
 use crate::settings::pages::Page;
@@ -26,8 +27,10 @@ pub enum SettingsEffect {
     ExplorerMenu(bool),
     /// Register this shortcut; keep the old one when that fails.
     Shortcut(Action, Shortcut),
-    Link(Tool),
-    Unlink(Tool),
+    /// Link or unlink a tool, or change the address tools talk to.
+    Ai(AiEffect),
+    /// Put the connection for AI tools on the clipboard, in this form.
+    Share(Share),
     AddCalendar {
         name: String,
         colour: u8,
@@ -60,8 +63,8 @@ impl fmt::Debug for SettingsEffect {
             Self::StartWithWindows(on) => write!(f, "StartWithWindows({on})"),
             Self::ExplorerMenu(on) => write!(f, "ExplorerMenu({on})"),
             Self::Shortcut(action, shortcut) => write!(f, "Shortcut({action:?}, {shortcut})"),
-            Self::Link(tool) => write!(f, "Link({tool:?})"),
-            Self::Unlink(tool) => write!(f, "Unlink({tool:?})"),
+            Self::Ai(effect) => write!(f, "Ai({effect:?})"),
+            Self::Share(form) => write!(f, "Share({form:?})"),
             Self::AddCalendar { colour, .. } => write!(f, "AddCalendar(colour {colour})"),
             Self::ChangeCalendar { id, .. } => write!(f, "ChangeCalendar({id})"),
             Self::RemoveCalendar(id) => write!(f, "RemoveCalendar({id})"),

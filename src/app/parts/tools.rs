@@ -63,7 +63,7 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
     let Ports {
         tray, hotkeys, screen, run_key, classes, clipboard, sound, players, listening,
         inbox, dimmer, meters, installed, icons, opener, calls, live_view, camera, front,
-        document, downloads, network, sharing, children, carry, ai_tools,
+        document, downloads, network, sharing, children, carry, ai_tools, ai_gate,
         #[cfg(feature = "dev")]
             fakes: _,
     } = ports;
@@ -97,7 +97,10 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
         },
         tray: tray_tools(&common, children, sharing, document, downloads.clone()),
         clipboard: clipboard::Tools { port: clipboard },
-        ai: ai::Tools { roots: ai_tools },
+        ai: ai::Tools {
+            roots: ai_tools,
+            gate: ai_gate,
+        },
         widgets: widgets::Tools {
             network,
             meters: health,

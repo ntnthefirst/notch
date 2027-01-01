@@ -5,7 +5,9 @@
 use std::fmt;
 
 use crate::ai::Tool;
+use crate::ai::link::Route;
 use crate::look::Obstacle;
+use crate::pages::ai::Connected;
 use crate::settings::Settings;
 use crate::smart::counters::AppUsage;
 use crate::strings::Lang;
@@ -41,6 +43,8 @@ pub struct ToolState {
     pub linked: bool,
     /// A change of the link is being made.
     pub busy: bool,
+    /// What the link tells the tool to do, when there is one.
+    pub route: Option<Route>,
     /// The files that linking changes, as the user knows them.
     pub files: Vec<String>,
 }
@@ -60,6 +64,8 @@ pub struct Model {
     pub shortcut_problems: [Option<String>; 2],
     pub calendars: Vec<CalendarEntry>,
     pub tools: Vec<ToolState>,
+    /// The address those tools talk to, once it has been looked up.
+    pub connection: Option<Connected>,
     /// What the local counters learned, when there are any.
     pub habits: Vec<AppUsage>,
     /// Whether it is remembered that the user waved offers away.

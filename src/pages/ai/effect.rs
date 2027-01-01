@@ -15,4 +15,10 @@ pub enum AiEffect {
     /// The user saw what linking changes and asked for it.
     Link(Tool),
     Unlink(Tool),
+    /// Link it anew, to the address and the key in use now.
+    Relink(Tool),
+    /// Let tools connect to the address, or stop that.
+    Connect(bool),
+    /// Every tool that has the old key is shut out.
+    NewKey,
 }

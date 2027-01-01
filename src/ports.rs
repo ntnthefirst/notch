@@ -41,6 +41,7 @@
 //! | running a helper program | `children::Children` | `SystemChildren` | `FakeChildren` |
 //! | dragging files out of the panel | `shelf::carry::Carry` | `SystemCarry` | `FakeCarry` |
 //! | the settings of the AI tools | `ai::link::Roots` | the folders of the user | folders below the test profile |
+//! | the address for the AI tools | `mcp::http::Gate` | the fixed port, 127.0.0.1 only | any free port, 127.0.0.1 only |
 //!
 //! What is not in the table and why:
 //!
@@ -87,6 +88,7 @@ use crate::explorer_menu::{Classes, SystemClasses};
 use crate::fullscreen::{Screen, SystemScreen};
 use crate::hotkeys::{Hotkeys, SystemHotkeys};
 use crate::live_view::port::{LiveView, SystemLiveView};
+use crate::mcp::http::Gate;
 use crate::media::listening::{Listening, SystemListening};
 use crate::media::players::{Players, SystemPlayers};
 use crate::net::Fetcher;
@@ -136,6 +138,8 @@ pub struct Ports {
     pub carry: Box<dyn Carry>,
     /// Where the AI tools of the user keep their settings.
     pub ai_tools: Roots,
+    /// The way from the address for those tools to the panel.
+    pub ai_gate: Gate,
     /// The other ends of the fakes, when the ports are fakes.
     #[cfg(feature = "dev")]
     pub fakes: Option<Fakes>,
@@ -146,13 +150,13 @@ impl Ports {
     /// Windows reports for the real ports.
     pub fn for_profile(profile: &Profile, window: Handle) -> Self {
         match profile.kind() {
-            Kind::User => Self::system(window),
+            Kind::User => Self::system(profile, window),
             #[cfg(feature = "dev")]
-            Kind::Test => Self::fake(profile.data_dir()),
+            Kind::Test => Self::fake(profile),
         }
     }
 
-    fn system(window: Handle) -> Self {
+    fn system(profile: &Profile, window: Handle) -> Self {
         Self {
             tray: Box::new(ShellTray::new(window)),
             hotkeys: Box::new(SystemHotkeys::new(window)),
@@ -180,13 +184,15 @@ impl Ports {
             children: Arc::new(SystemChildren),
             carry: Box::new(SystemCarry),
             ai_tools: Roots::from_env(),
+            ai_gate: Gate::of(profile),
             #[cfg(feature = "dev")]
             fakes: None,
         }
     }
 
     #[cfg(feature = "dev")]
-    fn fake(data: &Path) -> Self {
+    fn fake(profile: &Profile) -> Self {
+        let data = profile.data_dir();
         let fakes = Fakes::new(data);
         Self {
             tray: Box::new(fakes.tray.clone()),
@@ -215,6 +221,7 @@ impl Ports {
             children: Arc::new(fakes.children.clone()),
             carry: Box::new(fakes.carry.clone()),
             ai_tools: Roots::below(data),
+            ai_gate: Gate::of(profile),
             fakes: Some(fakes),
         }
     }

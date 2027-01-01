@@ -111,7 +111,7 @@ fn a_path_with_quotes_in_it_cannot_break_out_of_its_string() {
     let exe = Path::new("C:\\odd \"name\" [x]\\notch.exe");
     let places = fixture.places(Tool::Codex);
     assert_eq!(
-        link(Tool::Codex, &places, exe, &fixture.records(), NOW),
+        link(Tool::Codex, &places, exe, None, &fixture.records(), NOW),
         Ok(Linked::Full)
     );
     let linked = read(&places.servers);

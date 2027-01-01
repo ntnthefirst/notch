@@ -1,8 +1,12 @@
 //! The window does what its controls say, and says nothing it may not.
 
+use crate::ai::Tool;
+use crate::ai::connection::Share;
+use crate::ai::link::Route;
 use crate::dev::offscreen::Offscreen;
 use crate::hotkeys::Action;
 use crate::motion::Pace;
+use crate::pages::ai::{AiEffect, Connected};
 use crate::pages::{Input, Typing};
 use crate::settings::appearance::{Bubble, Colours};
 use crate::settings::pages::Page;
@@ -309,5 +313,58 @@ fn a_tool_that_is_not_there_cannot_be_linked() {
     let tool = Id::new("settings.ai.tool");
     assert_eq!(window.click(tool.child("codex")), []);
     let out = window.click(tool.child("claude-code"));
-    assert!(matches!(out[..], [SettingsEffect::Unlink(_)]));
+    assert_eq!(
+        out,
+        [SettingsEffect::Ai(AiEffect::Unlink(Tool::ClaudeCode))]
+    );
+}
+
+#[test]
+fn the_connection_is_switched_copied_and_renewed() {
+    let mut window = Window::open(Section::Ai);
+    let id = |name: &str| Id::new(&format!("settings.ai.{name}"));
+    assert!(window.shows("http://127.0.0.1:47600/mcp"));
+    for (button, effect) in [
+        ("connect", SettingsEffect::Ai(AiEffect::Connect(false))),
+        ("address", SettingsEffect::Share(Share::Address)),
+        ("command", SettingsEffect::Share(Share::Command)),
+        ("json", SettingsEffect::Share(Share::Json)),
+    ] {
+        assert_eq!(window.click(id(button)), [effect], "{button}");
+    }
+    // A new key takes a second click, for it cuts off what is linked.
+    for (second, effects) in [
+        ("cancel", vec![]),
+        ("sure", vec![SettingsEffect::Ai(AiEffect::NewKey)]),
+    ] {
+        assert_eq!(window.click(id("key")), []);
+        assert_eq!(window.click(id(second)), effects, "{second}");
+    }
+}
+
+#[test]
+fn a_link_of_before_can_be_made_anew() {
+    let mut window = Window::open(Section::Ai);
+    let again = Id::new("settings.ai.relink").child("claude-code");
+    let usual = window.stage.screen.kit().frame().get(again).is_some();
+    assert!(!usual);
+    window.stage.model.tools[0].route = Some(Route::OldAddress);
+    window.draw();
+    let relink = SettingsEffect::Ai(AiEffect::Relink(Tool::ClaudeCode));
+    assert_eq!(window.click(again), [relink]);
+
+    // With the address off, switching it on is enough.
+    let on = window.stage.model.connection.take();
+    window.stage.model.connection = on.clone().map(|now| Connected { on: false, ..now });
+    window.draw();
+    assert!(window.shows("Zet hieronder de verbinding aan"));
+    assert!(window.stage.screen.kit().frame().get(again).is_none());
+    window.stage.model.connection = on;
+
+    // Claude Desktop can only start programs, so there is nothing to move.
+    window.stage.model.tools[1].linked = true;
+    window.stage.model.tools[1].route = Some(Route::Program);
+    window.draw();
+    let again = Id::new("settings.ai.relink").child("claude-desktop");
+    assert!(window.stage.screen.kit().frame().get(again).is_none());
 }

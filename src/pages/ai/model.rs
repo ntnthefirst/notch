@@ -5,6 +5,7 @@ use std::fmt;
 
 use crate::ai::Tool;
 use crate::ai::hub::{NoticeView, QuestionView, SessionView};
+use crate::ai::link::Route;
 use crate::strings::Text;
 
 /// Everything the page shows. The times in the views are as they were at
@@ -19,6 +20,8 @@ pub struct AiView {
     pub tools: Vec<ToolLink>,
     /// How the last change of a link went.
     pub said: Option<Text>,
+    /// Nothing until it has been looked up.
+    pub connection: Option<Connected>,
     /// A tool is linked, which is known before the tools are looked up.
     pub linked: bool,
 }
@@ -57,12 +60,22 @@ impl fmt::Debug for AiView {
     }
 }
 
+/// How the address that tools can talk to stands.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Connected {
+    pub on: bool,
+    /// Nothing when it is off, and when no port was free.
+    pub url: Option<String>,
+}
+
 /// How one tool stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ToolLink {
     pub tool: Tool,
     /// Nothing while it has not been looked up.
     pub state: Option<LinkState>,
+    /// What the link tells the tool to do, when there is one.
+    pub route: Option<Route>,
     /// A change is being made.
     pub busy: bool,
     /// What linking would add, file by file.

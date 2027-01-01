@@ -22,7 +22,7 @@ mod tests;
 pub use answers::{BACK, answer_id};
 pub use confirm::LINK;
 pub use effect::AiEffect;
-pub use model::{AiView, Change, LinkState, ToolLink};
+pub use model::{AiView, Change, Connected, LinkState, ToolLink};
 pub use tools::switch_id;
 
 use super::context::Context;

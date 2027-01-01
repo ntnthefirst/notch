@@ -4,10 +4,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use super::*;
+use crate::ai::Tool;
+use crate::ai::connection::Share;
 use crate::autostart::fake::FakeRunKey;
 use crate::calendar::store::StoreError;
 use crate::explorer_menu::fake::FakeClasses;
-use crate::pages::ai::{Change, LinkState, ToolLink};
+use crate::pages::ai::{AiEffect, Change, LinkState, ToolLink};
 use crate::platform::protect::SecretLink;
 use crate::settings_window::CalendarEntry;
 use crate::smart::counters::AppUsage;
@@ -202,10 +204,17 @@ fn habits_go_by_the_names_people_know() {
 #[test]
 fn linking_is_left_to_the_app() {
     let mut world = world();
-    let link = world.carry(SettingsEffect::Link(Tool::Codex));
-    assert_eq!(link.handed, Some(Handed::Link(Tool::Codex)));
-    let unlink = world.carry(SettingsEffect::Unlink(Tool::Codex));
-    assert_eq!(unlink.handed, Some(Handed::Unlink(Tool::Codex)));
+    for effect in [
+        AiEffect::Link(Tool::Codex),
+        AiEffect::Unlink(Tool::Codex),
+        AiEffect::Connect(true),
+        AiEffect::NewKey,
+    ] {
+        let outcome = world.carry(SettingsEffect::Ai(effect));
+        assert_eq!(outcome.handed, Some(Handed::Ai(effect)));
+    }
+    let share = world.carry(SettingsEffect::Share(Share::Json));
+    assert_eq!(share.handed, Some(Handed::Share(Share::Json)));
 }
 
 #[test]
@@ -215,6 +224,7 @@ fn a_tool_shows_once_it_was_looked_up() {
     let link = |tool, state| ToolLink {
         tool,
         state,
+        route: None,
         busy: false,
         changes: vec![Change {
             file: home.join(".codex/config.toml").display().to_string(),

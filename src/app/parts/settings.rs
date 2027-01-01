@@ -24,7 +24,7 @@ use crate::autostart::{Autostart, RunKey};
 use crate::clipboard::port::Port;
 use crate::explorer_menu::{Classes, ExplorerMenu};
 use crate::hotkeys::{Binding, GlobalShortcuts};
-use crate::pages::ai::ToolLink;
+use crate::pages::ai::{Connected, ToolLink};
 use crate::pages::{Models, Want};
 use crate::panel::desk::Desk;
 use crate::platform::app_name;
@@ -68,6 +68,7 @@ pub fn shown() -> Option<Rc<SettingsWindow>> {
 #[derive(Default, PartialEq)]
 struct Seen {
     tools: Vec<ToolLink>,
+    connection: Option<Connected>,
     said: Option<Text>,
     calendars: Vec<CalendarEntry>,
     habits: Vec<AppUsage>,
@@ -171,7 +172,7 @@ impl Settings {
         // Also what closing the window asks for: the first run counts as
         // seen.
         for effect in self.mailbox.take() {
-            self.carry(effect, calendar, smart, with);
+            self.carry(effect, ai, calendar, smart, with);
         }
         if self.mailbox.closed.get() {
             self.window = None;
@@ -187,10 +188,11 @@ impl Settings {
         let (Some(window), Some(backend)) = (&self.window, &self.backend) else {
             return;
         };
-        let (tools, said) = links(ai);
+        let (tools, connection, said) = links(ai);
         let entries = calendar.book().map(|book| book.entries());
         let now = Seen {
             tools,
+            connection,
             said,
             calendars: entries.unwrap_or_default(),
             habits: smart.summary(with.now.wall.unix_ms),
@@ -205,6 +207,7 @@ impl Settings {
         };
         let mut model = backend.model(book, now.habits.clone(), &now.tools);
         model.waved_away = now.waved_away;
+        model.connection.clone_from(&now.connection);
         let model_lang = model.lang();
         *self.mailbox.model.borrow_mut() = model;
         if now.said != self.seen.said {
@@ -252,13 +255,13 @@ fn look_up(ai: &mut Ai, with: &mut With<'_>) {
 }
 
 /// How the links stand, as the AI part lends it to its page.
-fn links(ai: &Ai) -> (Vec<ToolLink>, Option<Text>) {
+fn links(ai: &Ai) -> (Vec<ToolLink>, Option<Connected>, Option<Text>) {
     let lent = ai.lend();
     let mut models = Models::default();
     lent.fill(&mut models);
-    models
-        .ai
-        .map_or_else(Default::default, |view| (view.tools.clone(), view.said))
+    models.ai.map_or_else(Default::default, |view| {
+        (view.tools.clone(), view.connection.clone(), view.said)
+    })
 }
 
 impl Part for Settings {

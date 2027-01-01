@@ -13,12 +13,12 @@ pub use book::Book;
 
 use super::effect::SettingsEffect;
 use super::model::{LangChoice, Model, ToolState};
-use crate::ai::Tool;
+use crate::ai::connection::Share;
 use crate::autostart::Autostart;
 use crate::explorer_menu::ExplorerMenu;
 use crate::hotkeys::{Action, Binding, Bindings, State};
 use crate::pages::Copied;
-use crate::pages::ai::{LinkState, ToolLink};
+use crate::pages::ai::{AiEffect, LinkState, ToolLink};
 use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
 use crate::settings::shortcuts::Shortcuts;
@@ -61,8 +61,9 @@ pub enum Handed {
     ClearClipboard,
     ResetHabits,
     /// For [`AiPart::carry_out`](crate::app::ai::AiPart::carry_out).
-    Link(Tool),
-    Unlink(Tool),
+    Ai(AiEffect),
+    /// For [`AiPart::share`](crate::app::ai::AiPart::share).
+    Share(Share),
     Copy(Copied),
     Paste,
     ShowPage(Page),
@@ -141,7 +142,8 @@ impl Backend {
     }
 
     /// What the window is drawn from. `habits` is what the local counters
-    /// learned, `tools` how the AI part says the links stand.
+    /// learned, `tools` how the AI part says the links stand. What it says
+    /// of the address is for the caller to add.
     pub fn model(&self, book: &dyn Book, habits: Vec<AppUsage>, tools: &[ToolLink]) -> Model {
         let lang = self.lang();
         let problem = |action: Action| {
@@ -161,6 +163,7 @@ impl Backend {
                 .filter_map(|link| tool(link, self.ports.home.as_deref()))
                 .collect(),
             habits: habits.into_iter().map(|usage| self.named(usage)).collect(),
+            connection: None,
             waved_away: false,
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
@@ -188,8 +191,8 @@ impl Backend {
                 Err(error) => Outcome::said(error.sentence(lang)),
             },
             SettingsEffect::Shortcut(action, shortcut) => self.shortcut(action, shortcut),
-            SettingsEffect::Link(tool) => Outcome::handed(Handed::Link(tool)),
-            SettingsEffect::Unlink(tool) => Outcome::handed(Handed::Unlink(tool)),
+            SettingsEffect::Ai(effect) => Outcome::handed(Handed::Ai(effect)),
+            SettingsEffect::Share(form) => Outcome::handed(Handed::Share(form)),
             SettingsEffect::AddCalendar { name, colour, link } => {
                 match book.add(&name, colour, link) {
                     Ok(()) => Outcome {
@@ -282,6 +285,7 @@ fn tool(link: &ToolLink, home: Option<&Path>) -> Option<ToolState> {
         installed: state != LinkState::NotFound,
         linked: matches!(state, LinkState::On { .. }),
         busy: link.busy,
+        route: link.route,
         files: files.map(|c| short(Path::new(&c.file), home)).collect(),
     })
 }

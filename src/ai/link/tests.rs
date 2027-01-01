@@ -1,6 +1,7 @@
 //! Every file these tests touch is a made-up one under `target/`. Nothing
 //! here asks where the real settings of any tool are.
 
+mod address;
 mod codex;
 mod records;
 
@@ -58,9 +59,15 @@ impl Fixture {
             tool,
             &self.places(tool),
             Path::new(EXE),
+            None,
             &self.records(),
             NOW,
         )
+    }
+
+    fn link_to(&self, tool: Tool, address: &Address<'_>) -> Result<Linked, LinkError> {
+        let (places, records) = (self.places(tool), self.records());
+        link(tool, &places, Path::new(EXE), Some(address), &records, NOW)
     }
 
     fn unlink(&self, tool: Tool) -> Result<Unlinked, LinkError> {
@@ -186,7 +193,7 @@ fn unlinking_keeps_a_layout_the_app_would_not_write_itself() {
     let places = places(Tool::ClaudeDesktop, &roots).unwrap();
     let records = dir.data_dir();
     let exe = dir.path().join("notch.exe");
-    link(Tool::ClaudeDesktop, &places, &exe, &records, 1_000).unwrap();
+    link(Tool::ClaudeDesktop, &places, &exe, None, &records, 1_000).unwrap();
     assert_eq!(linked(Tool::ClaudeDesktop, &records), Some(Linked::Full));
     unlink(Tool::ClaudeDesktop, &records, 2_000).unwrap();
     assert_eq!(fs::read_to_string(&settings).unwrap(), original);

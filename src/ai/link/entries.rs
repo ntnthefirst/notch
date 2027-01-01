@@ -1,6 +1,6 @@
 //! The lines that a link adds to a tool's settings.
 
-use super::toml;
+use super::{Address, toml};
 use crate::ai::hook::HookEvent;
 use crate::json::patch::Addition;
 use crate::json::{Object, Value};
@@ -12,7 +12,20 @@ const SERVERS_JSON: &str = "mcpServers";
 pub(super) const SERVERS_TOML: &str = "mcp_servers";
 pub(super) const NOTIFY_TOML: &str = "notify";
 
-/// The MCP server entry for a JSON settings file.
+/// The entry for a JSON settings file that points at the running app.
+pub(super) fn address_entry(to: &Address<'_>) -> Addition {
+    let mut headers = Object::new();
+    headers.insert("Authorization", to.key.bearer());
+    let mut server = Object::new();
+    server.insert("type", "http");
+    server.insert("url", to.url);
+    server.insert("headers", headers);
+    // The default is too short for a question to the user.
+    server.insert("timeout", limits::CLAUDE_TOOL_TIMEOUT_MS);
+    Addition::key(&[SERVERS_JSON], SERVER, server)
+}
+
+/// The entry for a JSON settings file that starts a helper program.
 pub(super) fn server_entry(exe: &str, typed: bool) -> Addition {
     let mut server = Object::new();
     if typed {
@@ -59,12 +72,27 @@ pub(super) fn hook_entries(exe: &str) -> Vec<Addition> {
 const BLOCK_START: &str = "# Added by Notch. Unlinking in Notch removes these lines again.";
 const BLOCK_END: &str = "# End of what Notch added.";
 
-pub(super) fn server_block(exe: &str, newline: &str) -> String {
+/// The table for Codex: the address when there is one, and otherwise the
+/// helper program.
+pub(super) fn server_block(exe: &str, address: Option<&Address<'_>>, newline: &str) -> String {
+    let (first, second) = match address {
+        Some(to) => {
+            let bearer = toml::quoted(&to.key.bearer());
+            (
+                format!("url = {}", toml::quoted(to.url)),
+                format!("http_headers = {{ \"Authorization\" = {bearer} }}"),
+            )
+        }
+        None => (
+            format!("command = {}", toml::quoted(exe)),
+            "args = [\"--mcp\"]".to_owned(),
+        ),
+    };
     block(
         &[
             format!("[{SERVERS_TOML}.{SERVER}]"),
-            format!("command = {}", toml::quoted(exe)),
-            "args = [\"--mcp\"]".to_owned(),
+            first,
+            second,
             // The default is too short for a question to the user.
             format!("tool_timeout_sec = {}", limits::CODEX_TOOL_TIMEOUT_SECONDS),
         ],

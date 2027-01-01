@@ -6,7 +6,11 @@
 //! that this code did not add stays as it is, what was added is written
 //! down, and unlinking removes exactly that and only where it still
 //! stands as written. A link is only ever made when the user asks for it.
+//!
+//! A tool that can talk to an [`Address`] gets that, with the key to it.
+//! Claude Desktop only starts programs, so it keeps starting one.
 
+mod address;
 mod entries;
 mod file;
 mod json_file;
@@ -14,6 +18,7 @@ mod paths;
 mod record;
 mod toml;
 
+pub use address::{Address, Route, any_address, route, takes_address};
 pub use paths::{Places, Roots, places};
 
 use std::path::Path;
@@ -23,7 +28,7 @@ use crate::json::Value;
 use crate::json::patch::{self, Addition, PatchError};
 use crate::storage::DataDir;
 use crate::strings::Text;
-use entries::{hook_entries, notify_block, server_block, server_entry};
+use entries::{address_entry, hook_entries, notify_block, server_block, server_entry};
 use file::{FileError, Original};
 use record::{Added, FileRecord, RecordError, Records};
 
@@ -141,13 +146,15 @@ pub fn linked(tool: Tool, records: &DataDir) -> Option<Linked> {
     })
 }
 
-/// Links `tool`: adds `exe` as an MCP server to its settings at `places`,
-/// and as hooks where the tool has them. What was added is written down
-/// in `records`.
+/// Links `tool`: adds the MCP server to its settings at `places`, and `exe`
+/// as hooks where the tool has them. The server is `address` for a tool
+/// that takes one, and `exe` otherwise. What was added is written down in
+/// `records`.
 pub fn link(
     tool: Tool,
     places: &Places,
     exe: &Path,
+    address: Option<&Address<'_>>,
     records: &DataDir,
     now_unix: u64,
 ) -> Result<Linked, LinkError> {
@@ -168,23 +175,24 @@ pub fn link(
     };
     match tool {
         Tool::ClaudeCode => {
-            job.add_json(&places.servers, &[server_entry(exe, true)])?;
+            let entry = address.map_or_else(|| server_entry(exe, true), address_entry);
+            job.add_json(&places.servers, &[entry], address.is_some())?;
             // The server is the link. Hooks only add the session states,
             // so a settings file that cannot take them is left alone.
             let hooks = places
                 .hooks
                 .as_deref()
                 .filter(|file| Places::folder_exists(file));
-            match hooks.map(|file| job.add_json(file, &hook_entries(exe))) {
+            match hooks.map(|file| job.add_json(file, &hook_entries(exe), false)) {
                 Some(Ok(())) => Ok(Linked::Full),
                 _ => Ok(Linked::WithoutHooks),
             }
         }
         Tool::ClaudeDesktop => {
-            job.add_json(&places.servers, &[server_entry(exe, false)])?;
+            job.add_json(&places.servers, &[server_entry(exe, false)], false)?;
             Ok(Linked::Full)
         }
-        Tool::Codex => job.add_codex(&places.servers, exe),
+        Tool::Codex => job.add_codex(&places.servers, exe, address),
     }
 }
 
@@ -199,7 +207,13 @@ struct Job<'a> {
 }
 
 impl Job<'_> {
-    fn add_json(&mut self, path: &Path, additions: &[Addition]) -> Result<(), LinkError> {
+    /// `secret` says that there is a key in the additions.
+    fn add_json(
+        &mut self,
+        path: &Path,
+        additions: &[Addition],
+        secret: bool,
+    ) -> Result<(), LinkError> {
         let original = file::read(path)?;
         let (mut settings, shape) = json_file::parse(original.bytes())?;
         let undo = patch::apply(&mut settings, additions).map_err(|error| match error {
@@ -212,10 +226,15 @@ impl Job<'_> {
             return Err(LinkError::Occupied);
         }
         let content = json_file::render(&settings, shape);
-        self.commit(&original, Added::Json(undo), &content)
+        self.commit(&original, Added::Json(undo), secret, &content)
     }
 
-    fn add_codex(&mut self, path: &Path, exe: &str) -> Result<Linked, LinkError> {
+    fn add_codex(
+        &mut self,
+        path: &Path,
+        exe: &str,
+        address: Option<&Address<'_>>,
+    ) -> Result<Linked, LinkError> {
         let original = file::read(path)?;
         let text = std::str::from_utf8(original.bytes().unwrap_or_default())
             .map_err(|_| LinkError::Unreadable)?;
@@ -230,9 +249,10 @@ impl Job<'_> {
         // set is the user's own.
         let hooks = !toml::has_key(text, entries::NOTIFY_TOML);
         let top = hooks.then(|| notify_block(exe, newline));
-        let end = server_block(exe, newline);
+        let end = server_block(exe, address, newline);
         let (content, pieces) = toml::add(text, top.as_deref(), Some(&end));
-        self.commit(&original, Added::Toml(pieces), content.as_bytes())?;
+        let secret = address.is_some();
+        self.commit(&original, Added::Toml(pieces), secret, content.as_bytes())?;
         Ok(if hooks {
             Linked::Full
         } else {
@@ -245,12 +265,14 @@ impl Job<'_> {
         &mut self,
         original: &Original,
         added: Added,
+        secret: bool,
         content: &[u8],
     ) -> Result<(), LinkError> {
         let path = original.path().to_str().ok_or(LinkError::Unreadable)?;
         self.files.push(FileRecord {
             path: path.to_owned(),
             added,
+            secret,
         });
         self.all.set(self.tool, self.files.clone());
         // The record comes first. A record of something that was never

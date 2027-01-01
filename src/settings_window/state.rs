@@ -12,6 +12,8 @@ pub(super) enum Pending {
     RemoveCalendar(u32),
     ClearClipboard,
     ResetHabits,
+    /// A new key for the AI tools.
+    NewKey,
 }
 
 /// No derived `Debug`: the fields hold what the user typed.

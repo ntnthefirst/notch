@@ -1,27 +1,35 @@
 //! Looking up, linking and unlinking, one job at a time on a thread of
-//! its own: the settings of the tools are files, and files can be slow.
+//! its own: the settings of the tools are files, and files can be slow. The
+//! address the tools are linked to lives here too.
 
-use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::Wake;
+use super::endpoint::Endpoint;
+use super::{Setup, Wake};
 use crate::ai::Tool;
-use crate::ai::link::{self, Linked, Places, Roots, Unlinked};
-use crate::pages::ai::{Change, LinkState, ToolLink};
-use crate::storage::DataDir;
+use crate::ai::link::{self, Linked, Places};
+use crate::mcp::http::Key;
+use crate::pages::ai::{Change, Connected, LinkState, ToolLink};
 use crate::strings::Text;
 
 pub(super) enum Job {
     Look,
     Link(Tool),
     Unlink(Tool),
+    /// Out with the old link, in with one to the address in use now.
+    Relink(Tool),
+    /// The user's switch for the address.
+    Connect(bool),
+    NewKey,
 }
 
 /// How the tools stand after a job, and what there is to say about it.
 pub(super) struct Told {
     pub tools: Vec<ToolLink>,
+    pub connection: Connected,
+    pub key: Option<Key>,
     pub said: Option<Text>,
 }
 
@@ -32,6 +40,7 @@ pub(super) fn unknown() -> Vec<ToolLink> {
         .map(|tool| ToolLink {
             tool,
             state: None,
+            route: None,
             busy: false,
             changes: Vec::new(),
         })
@@ -45,17 +54,15 @@ pub(super) struct Links {
 }
 
 impl Links {
-    pub(super) fn new(roots: Roots, records: DataDir, exe: PathBuf, wake: Wake) -> Self {
+    pub(super) fn new(setup: Setup, wake: Wake) -> Self {
         let (jobs, waiting) = mpsc::channel::<Job>();
         let (tell, told) = mpsc::channel();
-        let hand = Hand {
-            roots,
-            records,
-            exe,
-        };
         let worker = std::thread::Builder::new()
             .name("ai-links".to_owned())
             .spawn(move || {
+                // Before anything is asked: linked tools count on it.
+                let endpoint = Endpoint::start(setup.gate.clone(), setup.records.clone());
+                let mut hand = Hand { setup, endpoint };
                 for job in waiting {
                     if tell.send(hand.work(job)).is_err() {
                         break;
@@ -111,38 +118,80 @@ impl Drop for Links {
 
 /// What the thread works with.
 struct Hand {
-    roots: Roots,
-    records: DataDir,
-    exe: PathBuf,
+    setup: Setup,
+    endpoint: Endpoint,
 }
 
 impl Hand {
-    fn work(&self, job: Job) -> Told {
+    fn work(&mut self, job: Job) -> Told {
         let said = match job {
             Job::Look => None,
             Job::Link(tool) => Some(self.link(tool)),
-            Job::Unlink(tool) => Some(unlink(tool, &self.records)),
+            Job::Unlink(tool) => Some(self.unlink(tool)),
+            Job::Relink(tool) => Some(self.relink(tool)),
+            Job::Connect(on) => {
+                let linked = link::any_address(&self.setup.records);
+                self.endpoint.switch(on, linked)
+            }
+            Job::NewKey => Some(self.endpoint.change_key()),
         };
-        let tools = Tool::ALL.into_iter().map(|tool| self.look(tool)).collect();
-        Told { tools, said }
+        let linked = link::any_address(&self.setup.records);
+        self.endpoint.tidy(linked);
+        Told {
+            tools: Tool::ALL.into_iter().map(|tool| self.look(tool)).collect(),
+            connection: self.endpoint.view(),
+            key: self.endpoint.key(),
+            said,
+        }
     }
 
-    fn link(&self, tool: Tool) -> Text {
-        if self.exe.as_os_str().is_empty() {
+    fn link(&mut self, tool: Tool) -> Text {
+        let Setup {
+            roots,
+            records,
+            exe,
+            ..
+        } = &self.setup;
+        if exe.as_os_str().is_empty() {
             return Text::AiLinkNotSaved;
         }
-        let Some(places) = link::places(tool, &self.roots) else {
+        let Some(places) = link::places(tool, roots) else {
             return Text::AiToolMissing;
         };
-        match link::link(tool, &places, &self.exe, &self.records, unix_now()) {
+        // For a tool that is not there nothing has to listen.
+        let address = if link::takes_address(tool) && places.installed() {
+            match self.endpoint.for_link() {
+                Ok(address) => Some(address),
+                Err(problem) => return problem,
+            }
+        } else {
+            None
+        };
+        let linked = link::link(tool, &places, exe, address.as_ref(), records, unix_now());
+        match linked {
             Ok(linked) => linked.text(),
             Err(error) => error.text(),
         }
     }
 
+    fn unlink(&self, tool: Tool) -> Text {
+        match link::unlink(tool, &self.setup.records, unix_now()) {
+            Ok(done) => done.text(),
+            Err(error) => error.text(),
+        }
+    }
+
+    fn relink(&mut self, tool: Tool) -> Text {
+        match link::unlink(tool, &self.setup.records, unix_now()) {
+            Ok(_) => self.link(tool),
+            Err(error) => error.text(),
+        }
+    }
+
     fn look(&self, tool: Tool) -> ToolLink {
-        let places = link::places(tool, &self.roots);
-        let state = match link::linked(tool, &self.records) {
+        let records = &self.setup.records;
+        let places = link::places(tool, &self.setup.roots);
+        let state = match link::linked(tool, records) {
             Some(linked) => LinkState::On {
                 hooks: linked == Linked::Full,
             },
@@ -153,6 +202,7 @@ impl Hand {
         ToolLink {
             tool,
             state: Some(state),
+            route: link::route(tool, records, self.endpoint.address().as_ref()),
             busy: false,
             changes,
         }
@@ -177,14 +227,6 @@ fn changes(tool: Tool, places: &Places) -> Vec<Change> {
         all.push(change(hooks, Text::AiAddsHooks));
     }
     all
-}
-
-fn unlink(tool: Tool, records: &DataDir) -> Text {
-    match link::unlink(tool, records, unix_now()) {
-        Ok(Unlinked::Nothing) => Text::AiNoLink,
-        Ok(done) => done.text(),
-        Err(error) => error.text(),
-    }
 }
 
 /// The time the names of the backup copies are made from.

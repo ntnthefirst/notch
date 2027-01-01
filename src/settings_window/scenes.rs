@@ -3,6 +3,7 @@
 mod stage;
 #[cfg(test)]
 mod tests;
+mod tools;
 
 use windows::core::Result;
 
@@ -43,7 +44,10 @@ pub const SCENES: &[Scene] = scenes![
     "settings-calendar-remove", TALL, Look::of(Section::Calendar).removing();
     "settings-notifications", DEFAULT_SIZE, Look::of(Section::Notifications);
     "settings-focus", TALL, Look::of(Section::Focus);
-    "settings-ai", DEFAULT_SIZE, Look::of(Section::Ai);
+    "settings-ai", TALL, Look::of(Section::Ai);
+    "settings-ai-off", DEFAULT_SIZE, Look::of(Section::Ai).bare();
+    "settings-ai-renew", TALL, Look::of(Section::Ai).renewing();
+    "settings-ai-text225", TALL, Look::of(Section::Ai).text(2.25);
     "settings-privacy", TALL, Look::of(Section::Privacy);
     "settings-privacy-sure", TALL, Look::of(Section::Privacy).clearing();
     "settings-about", DEFAULT_SIZE, Look::of(Section::About);
@@ -66,7 +70,8 @@ pub const SCENES: &[Scene] = scenes![
     "settings-light-pages", TALL, Look::of(Section::Pages).light();
     "settings-light-calendar-edit", TALL, Look::of(Section::Calendar).editing().light();
     "settings-light-calendar-remove", TALL, Look::of(Section::Calendar).removing().light();
-    "settings-light-ai", DEFAULT_SIZE, Look::of(Section::Ai).light();
+    "settings-light-ai", TALL, Look::of(Section::Ai).light();
+    "settings-light-ai-renew", TALL, Look::of(Section::Ai).renewing().light();
     "settings-light-privacy", TALL, Look::of(Section::Privacy).light();
     "settings-light-problem", DEFAULT_SIZE, Look::of(Section::General).troubled().light();
     "settings-light-small-text225", MIN_SIZE, Look::of(Section::Pages).text(2.25).light();

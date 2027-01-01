@@ -27,6 +27,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         Text::PrefsKeptLinks,
         Text::PrefsKeptWidgets,
         Text::PrefsKeptAi,
+        Text::PrefsKeptKey,
     ];
     // One to a line: some of them have a comma of their own.
     let list = kept.map(|text| cx.say(text)).join("\n");

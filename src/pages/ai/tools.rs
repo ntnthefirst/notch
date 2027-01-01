@@ -4,6 +4,7 @@ use super::super::context::Context;
 use super::super::text;
 use super::{AI, AiView, LinkState, ToolLink};
 use crate::ai::Tool;
+use crate::ai::link::Route;
 use crate::geometry::Rect;
 use crate::render::Result;
 use crate::strings::{Lang, Text};
@@ -77,6 +78,7 @@ fn state_word(link: &ToolLink, lang: Lang) -> &'static str {
         None => Text::AiStateBusy,
         Some(LinkState::NotFound) => Text::AiStateNotFound,
         Some(LinkState::Off) => Text::AiStateOff,
+        Some(LinkState::On { .. }) if link.route == Some(Route::OldAddress) => Text::AiStateStale,
         Some(LinkState::On { hooks: true }) => Text::AiStateOn,
         Some(LinkState::On { hooks: false }) => Text::AiStateNoHooks,
     };

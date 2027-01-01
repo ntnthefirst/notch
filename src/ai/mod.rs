@@ -4,8 +4,10 @@
 //! [`hub`] is the state the AI page shows. [`service`] is how a request
 //! from a helper process changes it, and [`hook`] is the helper process
 //! through which a tool reports where a session stands. [`link`] puts
-//! Notch into the settings of a tool and takes it out again.
+//! Notch into the settings of a tool and takes it out again, and
+//! [`connection`] is what is remembered of the address tools can talk to.
 
+pub mod connection;
 pub mod hook;
 pub mod hub;
 pub mod link;

@@ -2,7 +2,6 @@
 
 use windows::core::Result;
 
-use crate::ai::Tool;
 #[cfg(test)]
 use crate::dev::offscreen::Offscreen;
 #[cfg(test)]
@@ -13,9 +12,7 @@ use crate::render::Canvas;
 use crate::settings::notifications::MutedApp;
 #[cfg(test)]
 use crate::settings_window::SettingsEffect;
-use crate::settings_window::{
-    CalendarEntry, LangChoice, Model, Screen, Section, Stance, ToolState,
-};
+use crate::settings_window::{CalendarEntry, LangChoice, Model, Screen, Section, Stance};
 use crate::smart::counters::{AppUsage, Used};
 use crate::strings::Lang;
 use crate::theme::gallery::{DESERT, NIGHT_SKY};
@@ -58,6 +55,7 @@ enum State {
     Editing,
     Removing,
     Clearing,
+    Renewing,
     Fixed,
 }
 
@@ -155,6 +153,11 @@ impl Look {
         self.state(State::Fixed)
     }
 
+    /// Links of before, and a new key about to be made.
+    pub(super) const fn renewing(self) -> Self {
+        self.state(State::Renewing)
+    }
+
     pub(super) const fn clearing(self) -> Self {
         self.state(State::Clearing)
     }
@@ -179,16 +182,8 @@ pub(super) fn model(lang: Lang) -> Model {
             entry(1, "Werk", "calendar.example.com", false),
             entry(2, "Lessen", "rooster.example.org", true),
         ],
-        tools: Tool::ALL
-            .into_iter()
-            .map(|tool| ToolState {
-                tool,
-                installed: tool != Tool::Codex,
-                linked: tool == Tool::ClaudeCode,
-                busy: false,
-                files: sample_files(tool),
-            })
-            .collect(),
+        tools: super::tools::linked(),
+        connection: Some(super::tools::connection()),
         waved_away: false,
         habits: vec![AppUsage {
             app: "Visual Studio Code".to_owned(),
@@ -260,6 +255,7 @@ impl Stage {
             State::Bare => {
                 stage.model.calendars.clear();
                 stage.model.habits.clear();
+                super::tools::switch_off(&mut stage.model);
             }
             State::Long => lengthen(&mut stage.model),
             State::Fixed => {
@@ -278,6 +274,11 @@ impl Stage {
             State::Removing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::RemoveCalendar(1));
+            }
+            State::Renewing => {
+                use crate::settings_window::state::Pending;
+                stage.screen.state.pending = Some(Pending::NewKey);
+                super::tools::grow_old(&mut stage.model);
             }
             State::Clearing => {
                 use crate::settings_window::state::Pending;
@@ -367,14 +368,4 @@ impl Stage {
     pub(super) fn press(&mut self, key: crate::ui::Key) -> Vec<SettingsEffect> {
         self.act(Input::Key(Stroke::new(key)))
     }
-}
-
-/// The files linking each tool changes, written as the app writes them.
-fn sample_files(tool: Tool) -> Vec<String> {
-    let files: &[&str] = match tool {
-        Tool::ClaudeCode => &[r"~\.claude.json", r"~\.claude\settings.json"],
-        Tool::ClaudeDesktop => &[r"~\AppData\Roaming\Claude\claude_desktop_config.json"],
-        Tool::Codex => &[r"~\.codex\config.toml"],
-    };
-    files.iter().map(|&file| file.to_owned()).collect()
 }

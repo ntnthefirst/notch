@@ -4,14 +4,21 @@
 //! record is kept in the data folder for as long as a link stands. A
 //! record that cannot be read is never replaced by an empty one: that
 //! would forget what has to be undone.
+//!
+//! An addition with a key in it is written down sealed, so the key does not
+//! lie here for anyone who copies the file.
 
 use crate::ai::Tool;
+use crate::hex;
 use crate::json::patch::Undo;
 use crate::json::{self, Object, Value};
+use crate::platform::protect;
 use crate::storage::DataDir;
 
 const FILE: &str = "ai-links.json";
 const VERSION: u64 = 1;
+/// The longest sealed addition that is read, in hexadecimal digits.
+const MAX_SEALED_DIGITS: usize = 64 * 1024;
 
 /// What was added to one file.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,6 +33,18 @@ pub(super) enum Added {
 pub(super) struct FileRecord {
     pub(super) path: String,
     pub(super) added: Added,
+    /// There is a key in what was added.
+    pub(super) secret: bool,
+}
+
+impl FileRecord {
+    /// Whether `text` is somewhere in what was added.
+    pub(super) fn says(&self, text: &str) -> bool {
+        match &self.added {
+            Added::Json(undo) => json::to_compact(&undo.to_json()).contains(text),
+            Added::Toml(pieces) => pieces.iter().any(|piece| piece.contains(text)),
+        }
+    }
 }
 
 /// Every link that stands, by tool.
@@ -48,16 +67,17 @@ impl Records {
         }
     }
 
-    fn to_json(&self) -> Value {
+    /// Nothing when Windows cannot seal a key.
+    fn to_json(&self) -> Option<Value> {
         let mut links = Object::new();
         for (tool, files) in &self.0 {
-            let files: Vec<Value> = files.iter().map(file_to_json).collect();
-            links.insert(tool.code(), files);
+            let files: Option<Vec<Value>> = files.iter().map(file_to_json).collect();
+            links.insert(tool.code(), files?);
         }
         let mut record = Object::new();
         record.insert("version", VERSION);
         record.insert("links", links);
-        Value::Object(record)
+        Some(Value::Object(record))
     }
 
     fn from_json(value: &Value) -> Option<Self> {
@@ -73,21 +93,49 @@ impl Records {
     }
 }
 
-fn file_to_json(file: &FileRecord) -> Value {
-    let mut entry = Object::new();
-    entry.insert("path", file.path.as_str());
-    match &file.added {
-        Added::Json(undo) => entry.insert("json", undo.to_json()),
+fn file_to_json(file: &FileRecord) -> Option<Value> {
+    let (name, added) = match &file.added {
+        Added::Json(undo) => ("json", undo.to_json()),
         Added::Toml(pieces) => {
             let pieces: Vec<Value> = pieces.iter().map(|piece| piece.as_str().into()).collect();
-            entry.insert("toml", pieces)
+            ("toml", pieces.into())
         }
     };
-    Value::Object(entry)
+    let mut entry = Object::new();
+    entry.insert("path", file.path.as_str());
+    if file.secret {
+        let mut inner = Object::new();
+        inner.insert(name, added);
+        let plain = json::to_compact(&Value::Object(inner));
+        entry.insert(
+            "sealed",
+            hex::encode(&protect::seal(plain.as_bytes()).ok()?),
+        );
+    } else {
+        entry.insert(name, added);
+    }
+    Some(Value::Object(entry))
 }
 
 fn file_from_json(value: &Value) -> Option<FileRecord> {
-    let added = match (value.get("json"), value.get("toml")) {
+    let path = value.get("path")?.as_str()?.to_owned();
+    let (added, secret) = match value.get("sealed") {
+        None => (added_from_json(value)?, false),
+        Some(sealed) => {
+            let sealed = hex::decode(sealed.as_str()?, MAX_SEALED_DIGITS)?;
+            let plain = protect::open(&sealed).ok()?;
+            (added_from_json(&json::parse_bytes(&plain).ok()?)?, true)
+        }
+    };
+    Some(FileRecord {
+        path,
+        added,
+        secret,
+    })
+}
+
+fn added_from_json(value: &Value) -> Option<Added> {
+    Some(match (value.get("json"), value.get("toml")) {
         (Some(undo), None) => Added::Json(Undo::from_json(undo)?),
         (None, Some(pieces)) => Added::Toml(
             pieces
@@ -97,10 +145,6 @@ fn file_from_json(value: &Value) -> Option<FileRecord> {
                 .collect::<Option<_>>()?,
         ),
         _ => return None,
-    };
-    Some(FileRecord {
-        path: value.get("path")?.as_str()?.to_owned(),
-        added,
     })
 }
 
@@ -121,7 +165,8 @@ pub(super) fn load(dir: &DataDir) -> Result<Records, RecordError> {
 }
 
 pub(super) fn save(dir: &DataDir, records: &Records) -> Result<(), RecordError> {
-    let text = json::to_pretty(&records.to_json()) + "\n";
+    let record = records.to_json().ok_or(RecordError)?;
+    let text = json::to_pretty(&record) + "\n";
     dir.write(FILE, text.as_bytes()).map_err(|_| RecordError)
 }
 
@@ -148,10 +193,12 @@ mod tests {
                 FileRecord {
                     path: r"C:\Users\someone\.claude.json".to_owned(),
                     added: Added::Json(undo()),
+                    secret: true,
                 },
                 FileRecord {
                     path: r"C:\Users\someone\.claude\settings.json".to_owned(),
                     added: Added::Json(Undo::default()),
+                    secret: false,
                 },
             ],
         );
@@ -163,6 +210,7 @@ mod tests {
                     "a = 1\r\n".to_owned(),
                     "\n[t]\n\"q\" = '\u{e9}'\n".to_owned(),
                 ]),
+                secret: false,
             }],
         );
         records
@@ -180,6 +228,23 @@ mod tests {
     }
 
     #[test]
+    fn an_addition_with_a_key_is_written_down_sealed() {
+        let dir = TestDir::new("link-record-sealed");
+        let mut records = records();
+        save(&dir.data_dir(), &records).unwrap();
+        let text = String::from_utf8(dir.data_dir().read(FILE).unwrap().unwrap()).unwrap();
+        // The entry with a key cannot be read, the others can.
+        assert!(!text.contains("mcpServers"));
+        assert!(text.contains("\"sealed\""));
+        assert!(text.contains("a = 1"));
+        records.0[1].1[0].secret = true;
+        save(&dir.data_dir(), &records).unwrap();
+        let text = String::from_utf8(dir.data_dir().read(FILE).unwrap().unwrap()).unwrap();
+        assert!(!text.contains("a = 1"));
+        assert_eq!(load(&dir.data_dir()), Ok(records));
+    }
+
+    #[test]
     fn setting_no_files_takes_the_link_away() {
         let mut records = records();
         records.set(Tool::Codex, Vec::new());
@@ -192,7 +257,7 @@ mod tests {
     #[test]
     fn a_record_that_cannot_be_trusted_is_an_error_and_stays_on_disk() {
         let dir = TestDir::new("link-record-damaged");
-        let good = json::to_compact(&records().to_json());
+        let good = json::to_compact(&records().to_json().unwrap());
         for damaged in [
             String::new(),
             "not json".to_owned(),
@@ -208,6 +273,8 @@ mod tests {
             r#"{"version":1,"links":{"codex":[{"path":"x","toml":[],"json":{"added":[]}}]}}"#
                 .to_owned(),
             r#"{"version":1,"links":{"codex":[{"path":"x","json":{"added":[{}]}}]}}"#.to_owned(),
+            r#"{"version":1,"links":{"codex":[{"path":"x","sealed":"00ff"}]}}"#.to_owned(),
+            r#"{"version":1,"links":{"codex":[{"path":"x","sealed":7}]}}"#.to_owned(),
             good[..good.len() - 1].to_owned(),
         ] {
             dir.data_dir().write(FILE, damaged.as_bytes()).unwrap();

@@ -31,8 +31,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::ipc::{IpcError, Request, Response};
+use crate::ipc::{self, IpcError, Request, Response};
 use crate::phone::http::Status;
+use crate::profile::{Kind, Profile};
 use crate::theme::ai::ASK_POLL_MS;
 use crate::theme::mcp_http as limits;
 use link::Link;
@@ -41,6 +42,30 @@ use sessions::Sessions;
 
 /// The way to the panel.
 pub type Panel = Arc<dyn Fn(&Request) -> Result<Response, IpcError> + Send + Sync>;
+
+/// What the endpoint needs to know of the instance it serves for.
+#[derive(Clone)]
+pub struct Gate {
+    pub panel: Panel,
+    /// The port asked for when none is remembered. Zero takes any.
+    pub first_port: u16,
+}
+
+impl Gate {
+    /// The gate of a profile. Only the user's own instance asks for the
+    /// fixed port, so a test never stands in its way.
+    pub fn of(profile: &Profile) -> Self {
+        let endpoint = ipc::endpoint(profile);
+        Self {
+            panel: Arc::new(move |request: &Request| ipc::client::call(&endpoint, request)),
+            first_port: match profile.kind() {
+                Kind::User => limits::DEFAULT_PORT,
+                #[cfg(feature = "dev")]
+                Kind::Test => 0,
+            },
+        }
+    }
+}
 
 /// The address of the endpoint, as the settings of a tool want it.
 pub fn address(port: u16) -> String {

@@ -6,13 +6,16 @@
 //! answers one: only a press on an answer does.
 
 use super::{Changed, Lend, Lends, Name, Part, Start, With};
+use crate::ai::connection::Share;
 use crate::ai::link::Roots;
-use crate::app::ai::AiPart;
-use crate::pages::Models;
+use crate::app::ai::{AiPart, Setup};
+use crate::mcp::http::Gate;
 use crate::pages::ai::{AiEffect, AiView};
+use crate::pages::{Copied, Models};
 
 pub struct Tools {
     pub roots: Roots,
+    pub gate: Gate,
 }
 
 pub struct Ai {
@@ -28,9 +31,12 @@ impl Ai {
         let exe = std::env::current_exe().unwrap_or_default();
         let app = AiPart::new(
             start.hub.clone(),
-            tools.roots,
-            start.data.clone(),
-            exe,
+            Setup {
+                roots: tools.roots,
+                records: start.data.clone(),
+                exe,
+                gate: tools.gate,
+            },
             start.wake(Name::Ai),
         );
         Self { app, open: false }
@@ -44,6 +50,11 @@ impl Ai {
     /// How things stand, for the window with the settings.
     pub fn view(&self) -> &AiView {
         self.app.view()
+    }
+
+    /// The connection in a form for another tool, while it is there.
+    pub fn share(&self, form: Share) -> Option<Copied> {
+        self.app.share(form)
     }
 
     fn take_in(&mut self, with: &mut With<'_>) {

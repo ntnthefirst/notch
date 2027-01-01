@@ -3,7 +3,8 @@
 //! wait, what linking changes, and what goes wrong.
 
 use super::{Stage, World};
-use crate::ai::link::{Roots, places};
+use crate::ai::Tool;
+use crate::ai::link::{Roots, Route, places};
 use crate::dev::sample::{State, ai};
 use crate::dev::scenes::Variant;
 use crate::geometry::Point;
@@ -37,6 +38,10 @@ impl World {
                 None if state == State::Failing => LinkState::NotFound,
                 None => LinkState::Off,
             }),
+            route: linked.map(|_| match tool {
+                Tool::ClaudeDesktop => Route::Program,
+                _ => Route::Address,
+            }),
             busy: false,
             changes: vec![Change {
                 file: file(*tool).unwrap_or_default(),
@@ -46,6 +51,7 @@ impl World {
         let tools = tools.collect();
         self.ai = Some(AiView {
             linked: false,
+            connection: None,
             at_ms: self.now_ms(),
             sessions: sample.sessions(),
             questions: sample.questions(),

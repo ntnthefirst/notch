@@ -2,6 +2,8 @@
 //! test folder: what is picked on the page, what the hub and the files
 //! hold afterwards, and the frame that shows it.
 
+mod address;
+
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -9,6 +11,7 @@ use super::*;
 use crate::ai::Tool;
 use crate::ai::hub::{Client, NoAnswer, Outcome};
 use crate::dev::offscreen::Offscreen;
+use crate::ipc::IpcError;
 use crate::pages::ai::{LinkState, answer_id, switch_id};
 use crate::pages::scenes::bench::Bench;
 use crate::pages::scenes::world::World;
@@ -21,9 +24,15 @@ const ORIGINAL: &str = "{\n    \"theme\": \"dark\",\n    \"mcpServers\": {}\n}\n
 fn part(dir: &TestDir, hub: &Rc<RefCell<Hub>>) -> AiPart {
     AiPart::new(
         Rc::clone(hub),
-        Roots::below(dir.path()),
-        dir.data_dir(),
-        dir.path().join("notch.exe"),
+        Setup {
+            roots: Roots::below(dir.path()),
+            records: dir.data_dir(),
+            exe: dir.path().join("notch.exe"),
+            gate: Gate {
+                panel: Arc::new(|_| Err(IpcError::NoPanel)),
+                first_port: 0,
+            },
+        },
         Arc::new(|| {}),
     )
 }

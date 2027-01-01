@@ -357,12 +357,15 @@ fn every_port_of_the_user_is_known_here() {
         }
         let real = REAL.iter().any(|real| line.contains(real.name));
         // The clipboard has its own guard, and the folders of the AI
-        // tools are no trait.
-        let other = line.starts_with("clipboard:") || line.starts_with("ai_tools:");
+        // tools are no trait. The gate reaches the panel of its own profile
+        // and nothing else.
+        let other = ["clipboard:", "ai_tools:", "ai_gate:"]
+            .iter()
+            .any(|own| line.starts_with(own));
         assert!(real || other, "nothing guards `{line}`");
         ports += 1;
     }
-    assert_eq!(ports, REAL.len() + 2);
+    assert_eq!(ports, REAL.len() + 3);
 }
 
 #[test]

@@ -173,10 +173,46 @@ macro_rules! prefs {
             PrefsNoApps => "Geen afleidende apps.", "No distracting apps.";
 
             PrefsAiNote =>
-                "Koppelen voegt Notch toe als MCP-server. Er komt eerst een kopie van het bestand en ontkoppelen haalt alleen weg wat Notch toevoegde.",
-                "Linking adds Notch as an MCP server. The file is copied first, and unlinking removes only what Notch added.";
+                "Koppelen voegt Notch toe als MCP-server op deze pc. Er komt eerst een kopie van het bestand en ontkoppelen haalt alleen weg wat Notch toevoegde.",
+                "Linking adds Notch as an MCP server on this PC. The file is copied first, and unlinking removes only what Notch added.";
             PrefsChanges => "Wijzigt", "Changes";
             PrefsNotInstalled => "Niet gevonden op deze pc.", "Not found on this PC.";
+
+            /// A linked tool, while the address it talks to is switched off.
+            PrefsToolCutOff =>
+                "Kan Notch niet bereiken. Zet hieronder de verbinding aan.",
+                "Cannot reach Notch. Turn on the connection below.";
+            /// A linked tool that has an address or a key of before.
+            PrefsToolOldKey =>
+                "Kent nog het vorige adres of de vorige sleutel.",
+                "Still has the previous address or key.";
+            /// A linked tool that starts a program of Notch instead.
+            PrefsToolProgram =>
+                "Werkt nog via een hulpprogramma. Koppel opnieuw om het adres te gebruiken.",
+                "Still works through a helper program. Link again to use the address.";
+            PrefsToolRelink => "Opnieuw koppelen", "Link again";
+            /// The card about the address AI tools talk to.
+            PrefsConnection => "Verbinding", "Connection";
+            PrefsConnect => "AI-tools laten verbinden", "Let AI tools connect";
+            PrefsConnectNote =>
+                "Notch luistert dan op een adres dat alleen deze pc bereikt, en laat alleen tools met de sleutel binnen.",
+                "Notch then listens at an address only this PC can reach, and only lets in tools that have the key.";
+            PrefsAddress => "Adres", "Address";
+            PrefsOtherTools => "Andere tools", "Other tools";
+            PrefsOtherToolsNote =>
+                "De opdracht is voor Claude Code, de JSON voor de meeste andere tools. De sleutel zit erin: deel ze met niemand.",
+                "The command is for Claude Code, the JSON for most other tools. The key is in them: share them with nobody.";
+            PrefsCopyCommand => "Opdracht kopiëren", "Copy command";
+            PrefsCopyJson => "JSON kopiëren", "Copy JSON";
+            PrefsKey => "Sleutel", "Key";
+            PrefsKeyNote =>
+                "Kent iemand anders de sleutel? Maak dan een nieuwe.",
+                "Does someone else know the key? Then make a new one.";
+            PrefsNewKey => "Nieuwe sleutel", "New key";
+            PrefsKeySure =>
+                "Elke gekoppelde tool moet je daarna opnieuw koppelen.",
+                "You have to link every linked tool again after this.";
+            PrefsYesRenew => "Ja, vernieuwen", "Yes, renew";
 
             PrefsKept => "Wat Notch bewaart", "What Notch keeps";
             PrefsDataFolder => "Map", "Folder";
@@ -188,6 +224,7 @@ macro_rules! prefs {
             PrefsKeptLinks => "Agendalinks, versleuteld", "Calendar links, encrypted";
             PrefsKeptWidgets => "Widgets", "Widgets";
             PrefsKeptAi => "Wat bij AI-programma's is toegevoegd", "What was added to AI programs";
+            PrefsKeptKey => "De sleutel voor AI-tools, versleuteld", "The key for AI tools, encrypted";
             PrefsKeptMemory => "Alleen in het geheugen", "In memory only";
             PrefsKeptClipboard => "Klembordgeschiedenis en meldingen", "Clipboard history and notifications";
             PrefsClear => "Wissen", "Clear";

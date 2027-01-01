@@ -35,6 +35,14 @@ macro_rules! ai {
                 "This program's settings just changed. Try again.";
             /// Writing the tool's settings file failed.
             AiLinkNotSaved => "Opslaan lukte niet. Probeer het nog eens.", "Saving failed. Try again.";
+            /// The address tools are linked to cannot be opened.
+            AiNoPort =>
+                "Notch vond geen vrije poort op deze pc. Probeer het nog eens.",
+                "Notch found no free port on this PC. Try again.";
+            /// After the user asked for a new key.
+            AiNewKey =>
+                "Nieuwe sleutel gemaakt. Koppel je tools opnieuw.",
+                "New key made. Link your tools again.";
             /// The thread that links is gone.
             AiLinksGone => "Koppelen lukt nu niet. Start Notch opnieuw.",
                 "Linking does not work right now. Restart Notch.";
@@ -67,6 +75,8 @@ macro_rules! ai {
             AiStateOff => "Niet gekoppeld", "Not linked";
             AiStateOn => "Gekoppeld", "Linked";
             AiStateNoHooks => "Zonder sessiestatus", "No session states";
+            /// Linked, but to an address or with a key that changed since.
+            AiStateStale => "Koppel opnieuw", "Link again";
             AiStateNotFound => "Niet gevonden", "Not found";
             AiStateBusy => "Even geduld", "One moment";
             /// Above the list of what linking changes, followed by the tool.

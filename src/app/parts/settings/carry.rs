@@ -2,11 +2,11 @@
 //! other parts.
 
 use super::Settings;
+use crate::app::parts::ai::Ai;
 use crate::app::parts::calendar::Calendar;
 use crate::app::parts::smart::Smart;
 use crate::app::parts::{Ask, Part, With};
 use crate::calendar::store::StoreError;
-use crate::pages::ai::AiEffect;
 use crate::pages::{ClipEffect, Effect};
 use crate::platform::protect::SecretLink;
 use crate::settings_window::apply::{Book, Handed};
@@ -37,6 +37,7 @@ impl Settings {
     pub(super) fn carry(
         &mut self,
         effect: SettingsEffect,
+        ai: &Ai,
         calendar: &mut Calendar,
         smart: &mut Smart,
         with: &mut With<'_>,
@@ -71,8 +72,13 @@ impl Settings {
                 with.ask(Ask::Do(Effect::Clipboard(ClipEffect::ClearAll)));
             }
             Some(Handed::ResetHabits) => smart.reset(),
-            Some(Handed::Link(tool)) => link(AiEffect::Link(tool), with),
-            Some(Handed::Unlink(tool)) => link(AiEffect::Unlink(tool), with),
+            // The AI part does it: one thread writes the files of the tools.
+            Some(Handed::Ai(effect)) => with.ask(Ask::Do(Effect::Ai(effect))),
+            Some(Handed::Share(form)) => {
+                if let Some(text) = ai.share(form) {
+                    with.ask(Ask::Do(Effect::CopyText(text)));
+                }
+            }
             Some(Handed::ShowPage(page)) => with.ask(Ask::Open(Some(page))),
             Some(Handed::Copy(text)) => with.ask(Ask::Do(Effect::CopyText(text))),
             _ => {}
@@ -84,9 +90,4 @@ impl Settings {
         }
         self.stale = true;
     }
-}
-
-/// The AI part links and unlinks: one thread writes the files of the tools.
-fn link(effect: AiEffect, with: &mut With<'_>) {
-    with.ask(Ask::Do(Effect::Ai(effect)));
 }
