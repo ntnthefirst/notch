@@ -362,6 +362,44 @@ $run = Start-Process target\debug\notch.exe -PassThru `
 - Why by hand: real touchpad and wheel input. The small notch is in `Home
   and the small notch`.
 
+### The bubble flows along the page icons
+
+- Status: unverified
+- Appears: the panel.
+- Steps:
+  1. Open the panel and move the pointer slowly along the page icons, then
+     quickly from one end to the other and back.
+  2. Press on an icon, hold, and let go. Move the pointer out of the row.
+  3. Close the panel. Open it with the pointer already where the last
+     icon comes.
+  4. Turn off "Animation effects" in Windows and do step 1 again.
+- Pass:
+  - Steps 1 and 2: one bubble of glass follows the pointer without a
+    jump, stretches while it goes fast and settles softly. It gets a
+    little smaller while you hold, and goes back to the open page once
+    the pointer has left.
+  - Step 3: the bubble does not fly in from the other side.
+  - Step 4: the bubble is at the icon at once.
+
+### The pin keeps the small notch, and the settings open beside it
+
+- Status: unverified
+- Appears: the panel, the small notch and the settings window.
+- Steps:
+  1. Open the panel and press the pin at the top right. Move the pointer
+     away.
+  2. Play a video full screen, and leave full screen again.
+  3. Open the panel, press the gear, and look at "Always visible" in the
+     settings window. Close that window.
+  4. Open the panel, press the pin again and move the pointer away.
+- Pass:
+  - Step 1: the panel stays open when you press and the pin is filled.
+    Afterwards the small notch stays on screen.
+  - Step 2: the notch is gone during full screen and is back after it.
+  - Step 3: the panel closes, and the settings window comes in front with
+    the keyboard and shows that the notch always stays.
+  - Step 4: the notch goes away as it did before.
+
 ### A finger does what the mouse does
 
 - Status: unverified

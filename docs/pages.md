@@ -242,7 +242,8 @@ picture when a frame no longer draws it; the page never keeps its own copy.
 
 The page has 688 by 152 DIPs, `theme::pages::PAGE_WIDTH` and
 `PAGE_HEIGHT`. The host keeps the margin around it (16) and the band above
-it (36) with the switcher. Always read the size from `place.area()`.
+it (36) with the switcher in its middle and, at its right end, the buttons
+for the settings and the pin. Always read the size from `place.area()`.
 
 - **No title.** The switcher says which page it is. The first line of the
   page is its content.
@@ -399,6 +400,8 @@ It is done in `src/app/stage`; the order of things is in `docs/wiring.md`.
 | Draws on a new canvas | `renew()` first: pictures made for the old one cannot be drawn on it |
 | After every frame and all input | Compare `wants(&cx)` with the last one. `Want::Keyboard` coming on is `take_focus_for_typing`, going off is `give_focus_back`; the others start and stop their source |
 | `Effect::Open` | Open the panel on `current()`. Call `host.open(page)` before the first frame of the panel opening |
+| `Effect::ShowSettings` | Close the panel and show the settings window, as the entry in the tray menu does |
+| `Effect::Pin(on)` | Change `settings.general.mode` the usual way. The host hears of it through `set_pinned`, and never flips the pin by itself |
 | An input method opens | Its window goes beside `caret_rect()` |
 | The panel is gone from the screen | `hide()`: every page, picture and layout is let go of |
 | The settings change | `set_pages`, `set_text_scale` |
