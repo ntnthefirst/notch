@@ -1,6 +1,6 @@
 # Notch
 
-Notch is a free panel for Windows that lives at the top edge of the screen and keeps music, calendar, clipboard, files, notes, calls, notifications, focus and your AI tools within one push of the mouse.
+Notch is a free panel for Windows that lives at the top edge of the screen and keeps music, calendar, mail, clipboard, files, notes, calls, notifications, focus and your AI tools within one push of the mouse.
 
 ![The open panel on the home page: a white bubble behind the home icon in the row of pages, the playing song with its controls, and this week with two appointments.](docs/images/home.png)
 
@@ -51,11 +51,12 @@ On a PC with fewer processors the shares are larger: with 4 of the same speed, m
 ![The AI page with a question from a Claude Code session and three answer buttons of the same size.](docs/images/ai-question.png)
 
 - **Widgets**: small cards made by you or your AI. Weather, countdown, checklist, GitHub stars and system health come with Notch.
+- **Mail**: the newest messages of your inbox, unread first, and the chosen one as plain text. Gmail, iCloud, Fastmail and other mail servers over IMAP. Reading only: Notch sends, moves and deletes nothing, and marks a message as read only when you press the button.
 - **Focus and system**: focus sessions with a progress ring, held notifications and a gentle nudge for distracting apps; a timer, volume, brightness, battery and an app launcher.
 
 **What comes by itself.** The small notch only shows up unasked for a reminder, a question of an AI tool, a finished download, or a nudge during a focus session. It stays for a few seconds, never takes the keyboard and stays away in full screen; during a focus session only the nudge shows. What you wave away three times in a row stays away. Bring the notch up yourself and it offers what fits the app you work in: a small screen for a video, a PDF of the open document, converting the selected files, or the microphone and the mirror for a meeting.
 
-A page only has an icon in the row when it has something to show: no AI page without a linked tool, no tray without files. Home, calendar, notes and focus are always there. One switch in the settings brings all of them back, and there you also choose which pages take part and in which order.
+A page only has an icon in the row when it has something to show: no AI page without a linked tool, no tray without files, no mail without an account. Home, calendar, notes and focus are always there. One switch in the settings brings all of them back, and there you also choose which pages take part and in which order.
 
 The panel opens where you left it, also after a restart. When that page has nothing to show any more, it opens on the first one. If you would rather always start on the same page, switch this off in the settings and pick one.
 
@@ -98,23 +99,25 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - your settings;
 - notes as text files, and deleted notes until you remove them for good;
 - your own events, and calendar links encrypted for your Windows account;
+- mail accounts, with their passwords encrypted for your Windows account. Removing an account removes both;
 - the last copy received of each calendar you added by a link, so it shows while you are offline. This copy is not encrypted;
 - the list of files on the shelf (their places, not copies);
 - widgets, and a record of what was added to other programs;
 - the key with which AI tools reach Notch, encrypted for your Windows account;
 - if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy. The offers you waved away are kept the same way, and cleared with it.
 
-Clipboard history and notifications live in memory only and are gone when Notch closes. What a program marks as not to be recorded stays out of the history.
+Clipboard history, notifications and mail live in memory only and are gone when Notch closes. What a program marks as not to be recorded stays out of the history.
 
 To offer a finished download, Notch hears from Windows which files appear in your Downloads folder. Their names are not kept. Turn the switch off and the folder is not followed.
 
 Nothing about you is sent anywhere. There is no update check. Notch makes these connections:
 
 - **Calendar links** that you added, over HTTPS.
+- **Mail servers** of the accounts you added, over TLS with a certificate that Windows trusts and never without. Only while the mail page is open and a minute after, unless you let Notch look for new mail in the background. Pictures in a message are never fetched, and links open only when you press them.
 - **Widget sources** that you or your AI added, over HTTPS to public addresses, without cookies or credentials. The weather and GitHub widgets ask [Open-Meteo](https://open-meteo.com/) and the GitHub API once you switch them on.
 - **To your phone**, only while its code is on screen: a small server on your own network that asks for a long random secret in the address. **This connection is not encrypted**, so others on the same network can look in.
 
-Links and buttons you click open in your browser. The connection your AI tools use to reach Notch stays on the PC, needs a key, and gives them no access to your clipboard, notes, calendar, notifications, files or keystrokes.
+Links and buttons you click open in your browser. The connection your AI tools use to reach Notch stays on the PC, needs a key, and gives them no access to your clipboard, notes, calendar, mail, notifications, files or keystrokes.
 
 ## Requirements
 
@@ -152,6 +155,7 @@ The second command makes the pictures on this page again. Checks that only mean 
 - Notch cannot switch the sound output; it opens the Windows setting instead.
 - It cannot see whether you muted yourself inside Teams, Zoom or Meet.
 - Calendars added by a link can only be read.
+- Mail of Outlook.com and Microsoft 365 cannot be read yet: Microsoft takes no passwords from mail programs, only a sign-in of its own.
 
 More, with the reasons: [docs/limits.md](docs/limits.md).
 

@@ -284,3 +284,25 @@ something.
 Instead Notch takes the window of that program whose title mentions the
 song, and otherwise the one that was in front last. For a browser that can
 be a window with another tab in front.
+
+## Mail of Outlook.com and Microsoft 365 cannot be read
+
+Since September 2024 Microsoft takes no name and password from a mail
+program, also not a password made for one app. It wants a sign-in on its
+own page, for a program that is registered with Microsoft. Notch is not.
+
+Instead the settings say so when you choose Outlook, and ask for nothing.
+The mail client can already sign in with what such a page gives
+(`XOAUTH2`), so only the sign-in itself is missing.
+
+## A message shows as plain text
+
+A mail can be a web page with its own pictures, colours and code. Showing
+it as one takes a browser inside Notch, and fetching its pictures tells the
+sender that and when you read it.
+
+Instead Notch turns a message into text. Pictures are left out, files are
+named but not fetched, and a link shows which site it leads to and opens
+only when you press it. Of a very long message only the start is fetched,
+and the page says so. The button in the corner opens the mail of Gmail,
+iCloud and Fastmail in the browser for the rest.

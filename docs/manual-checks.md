@@ -3210,3 +3210,57 @@ and a stand-in for Office, on a desktop nobody sees.
   hover, press and keyboard focus. Play/pause and a switch that is on keep
   their ground. With a contrast theme every button keeps its outline.
 - Why by hand: the softness of the change and the system theme.
+## Mail
+
+### An account of your own is read, and nothing is changed by itself
+
+- Status: unverified
+- Needs: a Gmail, iCloud or Fastmail account with a password made for one
+  app, and that mail open on a phone or in the browser.
+- Appears: the settings window, a page of the provider in your browser, and
+  the panel. Notch contacts the mail server.
+- Steps:
+  1. Settings, `Mail`: choose the provider, press `Pagina openen` and make
+     the password there. Fill in the address and the password and press
+     `Verbinden`. Try it with a wrong password first.
+  2. Bring up the panel and open the mail page. Compare the senders, the
+     subjects and the times with the mail on your phone.
+  3. Open an unread message, one from a shop or a newsletter, and one with a
+     file. Look on the phone whether they are still unread.
+  4. Press the button that marks a message as read, and look again.
+  5. Press a link in a message, and the button that opens the browser.
+  6. Keep the page open and send yourself a mail.
+  7. Turn on airplane mode and turn it off after a minute.
+  8. Close the panel, and after two minutes look in Resource Monitor, tab
+     Network, whether `notch.exe` still has a connection to port 993.
+  9. Search the folder `%LOCALAPPDATA%\Notch` for a part of the password and
+     for the subject of a message. Then remove the account.
+- Pass:
+  - Step 1: the page of the provider is the one where such a password is
+    made. The wrong password gives one sentence under the account, and the
+    right one says `Verbonden` within a few seconds.
+  - Step 2: the same messages, unread ones first, with readable letters.
+  - Step 3: text without pictures or pieces of code, and every message is
+    still unread on the phone.
+  - Step 4: only that message is read.
+  - Step 5: each opens in your own browser, at the right place.
+  - Step 6: the message appears by itself within a few seconds.
+  - Step 7: one sentence says there is no connection, the messages stay, and
+    it goes on by itself.
+  - Step 8: there is no connection.
+  - Step 9: neither is found, and after removing, the page is gone from the
+    row.
+- Why by hand: the tests use a server of their own. Only a real one shows
+  how it signs in, and only a real inbox has mail no test thought of.
+
+### New mail in the background costs next to nothing
+
+- Status: unverified
+- Steps:
+  1. Switch on the background in Settings, `Mail`, close everything and
+     leave the PC alone for an hour. Put it to sleep once and wake it.
+  2. Look at the processor time of `notch.exe` in Task Manager before and
+     after. Send yourself a mail and open the page.
+- Pass: less than two seconds of processor time in that hour, and the new
+  message is there as the page opens, also after the sleep.
+- Why by hand: it needs a real server that keeps a connection for an hour.
