@@ -452,3 +452,17 @@ fn holding_cannot_be_switched_while_there_is_nothing_to_hold() {
     assert_eq!(window.click(hold), []);
     assert!(window.shows("De pagina Meldingen staat uit"));
 }
+
+#[test]
+fn privacy_names_everything_that_is_kept() {
+    let window = Window::open(Section::Privacy);
+    for words in [
+        "Agenda-accounts",
+        "niet versleuteld",
+        "nog verstuurd",
+        "pagina Bestanden",
+        "meldingen en mail",
+    ] {
+        assert!(window.shows(words), "{words}");
+    }
+}

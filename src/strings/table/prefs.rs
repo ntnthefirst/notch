@@ -236,13 +236,27 @@ macro_rules! prefs {
             PrefsCopy => "Kopiëren", "Copy";
             PrefsKeptSettings => "Instellingen", "Settings";
             PrefsKeptNotes => "Notities, ook verwijderde", "Notes, deleted ones too";
-            PrefsKeptEvents => "Eigen afspraken", "Your own events";
+            PrefsKeptEvents => "Eigen afspraken en taken", "Your own events and to-dos";
             PrefsKeptLinks => "Agendalinks, versleuteld", "Calendar links, encrypted";
+            PrefsKeptAccounts =>
+                "Agenda-accounts: server, naam en agenda's, het app-wachtwoord versleuteld",
+                "Calendar accounts: server, name and calendars, the app password encrypted";
+            PrefsKeptCopies =>
+                "Een kopie van je agenda's uit links en accounts, niet versleuteld",
+                "A copy of your calendars from links and accounts, not encrypted";
+            PrefsKeptUnsent =>
+                "Agendawijzigingen die nog verstuurd moeten worden, niet versleuteld",
+                "Calendar changes still to be sent, not encrypted";
+            PrefsKeptShelf =>
+                "Welke bestanden op de pagina Bestanden staan: de plek, geen kopie",
+                "Which files are on the Files page: their places, not copies";
             PrefsKeptWidgets => "Widgets", "Widgets";
             PrefsKeptAi => "Wat bij AI-programma's is toegevoegd", "What was added to AI programs";
             PrefsKeptKey => "De sleutel voor AI-tools, versleuteld", "The key for AI tools, encrypted";
             PrefsKeptMemory => "Alleen in het geheugen", "In memory only";
-            PrefsKeptClipboard => "Klembordgeschiedenis en meldingen", "Clipboard history and notifications";
+            PrefsKeptClipboard =>
+                "Klembordgeschiedenis, meldingen en mail",
+                "Clipboard history, notifications and mail";
             PrefsClear => "Wissen", "Clear";
             PrefsClipboardKeep => "Klembord onthouden", "Remember the clipboard";
             PrefsClipboardKeepNote =>
