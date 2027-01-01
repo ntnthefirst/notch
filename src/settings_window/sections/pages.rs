@@ -71,14 +71,15 @@ fn row(cx: &Cx<'_>, pages: &Pages, page: Page, at: usize, count: usize) -> Line 
     let first = pages.opening() == page;
     let waits = waits(page).filter(|_| on && pages.only_useful);
     let mut widgets = Vec::new();
-    if waits.is_some() && starts_itself(page) {
-        let now = Press::new(of(NOW, page), cx.say(Text::PrefsShowNow));
-        widgets.push(Widget::Press(now.emphasis(Emphasis::Quiet)));
-    }
     // The page that opens says so in words; the others offer to be it.
     if on && !first {
         let open_first = Press::new(of(FIRST, page), cx.say(Text::PrefsOpenFirst));
         widgets.push(Widget::Press(open_first.emphasis(Emphasis::Quiet)));
+    }
+    // An icon, so that the row stays one line and the switches in a column.
+    if waits.is_some() && starts_itself(page) {
+        let now = Press::new(of(NOW, page), named(Text::PrefsShowNow));
+        widgets.push(Widget::Press(now.icon(Icon::ExternalLink)));
     }
     widgets.extend([
         Widget::Press(

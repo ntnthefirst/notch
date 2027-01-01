@@ -3008,7 +3008,8 @@ and a stand-in for Office, on a desktop nobody sees.
      Windows empty, bring up the panel. Close it, send yourself a
      notification and bring it up again.
   2. Keep it open, start a song, and stop the player again.
-  3. Settings, Pages: press `Nu openen` under Widgets and under Calls.
+  3. Settings, Pages: press the button with the arrow out of a box (`Nu openen` in its
+     tooltip) in the rows of Widgets and of Gesprekken.
 - Pass:
   - Step 1: the row holds Start, Agenda, Notities and Focus, plus what has
     something on this PC. Meldingen is absent at first and stands in the row
