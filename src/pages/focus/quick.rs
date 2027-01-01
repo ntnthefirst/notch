@@ -102,8 +102,9 @@ fn front_tile(ui: &mut Ui<'_>, mark: Rect, front: &Named, cx: &Context<'_>) -> R
     }
     let square = ui.snap_rect(mark.centered(Size::new(APP_TILE, APP_TILE)));
     let name = badge::label(cx.lang, &front.name);
+    let light = ui.palette().is_light();
     badge::draw(ui, FRONT, square, &name, |painter| {
-        appicons::paint(painter, &front.tile, square.origin, APP_TILE)
+        appicons::paint(painter, &front.tile, square.origin, APP_TILE, light)
     })
 }
 

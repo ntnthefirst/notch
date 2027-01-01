@@ -318,7 +318,7 @@ fn draw_tick(
     let tick = TickBox {
         name: name.get(cx.lang),
         done,
-        colour: calendar::colour(item.entry.colour),
+        colour: calendar::colour_on(ui.palette(), item.entry.colour),
         fixed: item.entry.calendar != CalendarId::Own,
     };
     ui.tick_box(tick_id(index), target, tick)
