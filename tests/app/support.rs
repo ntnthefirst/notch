@@ -227,18 +227,15 @@ impl App {
         Self::build(test, false)
     }
 
-    /// The same on a PC where it has never run: the first run is due.
-    pub fn first_time(test: &str) -> Self {
-        Self::build_with(test, false, Settings::default())
-    }
-
     fn build(test: &str, takes_drops: bool) -> Self {
         let mut settings = Settings::default();
         settings.general.first_run_done = true;
+        // The one look a day keeps a timer, and these tests count those.
+        settings.updates.automatic = false;
         Self::build_with(test, takes_drops, settings)
     }
 
-    fn build_with(test: &str, takes_drops: bool, settings: Settings) -> Self {
+    pub fn build_with(test: &str, takes_drops: bool, settings: Settings) -> Self {
         let profile = profile(test);
         let desk = Rc::new(ScriptedDesk::with(Monitor {
             bounds: FULL_HD,

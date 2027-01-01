@@ -88,6 +88,7 @@ fn no_port_is_forgotten() {
             network: _,
             sharing: _,
             dial: _,
+            program: _,
             fakes,
         } = ports;
         assert!(fakes.is_some());
@@ -251,6 +252,8 @@ fn what_is_private_is_a_fake() {
         // The port the user's own instance asks for stays free.
         assert_eq!(ports.ai_gate.first_port, 0);
         assert!(ports.ai_tools.home.unwrap().starts_with(&data));
+        // An update cannot reach the program that runs the test.
+        assert!(ports.program.unwrap().starts_with(&data));
     });
 }
 

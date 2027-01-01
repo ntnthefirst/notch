@@ -34,6 +34,13 @@ const ENTER: usize = 0x0D;
 const VK_V: usize = 0x56;
 
 impl App {
+    /// The app on a PC where it has never run: the first run is due.
+    fn first_time(test: &str) -> Self {
+        let mut settings = Settings::default();
+        settings.updates.automatic = false;
+        Self::build_with(test, false, settings)
+    }
+
     /// Clears what was learned, in the window with the settings.
     pub fn clear_habits(&self) {
         let window = self.open_settings();
@@ -62,7 +69,7 @@ impl App {
 
     /// The settings window, opened as the tray menu opens it.
     pub(crate) fn open_settings(&self) -> Rc<SettingsWindow> {
-        assert!(self.stage().show_settings());
+        assert!(self.stage().show_settings(None));
         let window = shown().unwrap();
         self.settle();
         window
