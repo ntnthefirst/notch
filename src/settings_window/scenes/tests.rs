@@ -33,6 +33,7 @@ fn looks() -> Vec<(String, Look)> {
     looks.push(("sure".to_owned(), privacy.clearing()));
     let general = Look::of(Section::General);
     looks.push(("troubled".to_owned(), general.troubled()));
+    looks.push(("maximised".to_owned(), general.maximized().inactive()));
     for step in 0..STEPS {
         looks.push((format!("first run {step}"), Look::first_run(step)));
     }

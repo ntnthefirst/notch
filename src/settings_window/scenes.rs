@@ -16,6 +16,9 @@ use crate::theme::settings_window::{DEFAULT_SIZE, MIN_SIZE};
 /// Room to see a long section whole.
 const TALL: Size = Size::new(DEFAULT_SIZE.width, 1160.0);
 
+/// A window that fills a display.
+const WIDE: Size = Size::new(1366.0, 728.0);
+
 fn draw(canvas: &Canvas<'_>, variant: &Variant, look: Look) -> Result<()> {
     Stage::for_look(look, variant.lang)?.draw_on(canvas, variant.scale.factor())
 }
@@ -55,4 +58,31 @@ pub const SCENES: &[Scene] = scenes![
     "first-run-pages", TALL, Look::first_run(2);
     "first-run-pages-text225", MIN_SIZE, Look::first_run(2).text(2.25);
     "first-run-contrast", DEFAULT_SIZE, Look::first_run(1).night();
+    "settings-light-general", TALL, Look::of(Section::General).light();
+    "settings-light-appearance", DEFAULT_SIZE, Look::of(Section::Appearance).light();
+    "settings-light-pages", TALL, Look::of(Section::Pages).light();
+    "settings-light-calendar-edit", TALL, Look::of(Section::Calendar).editing().light();
+    "settings-light-calendar-remove", TALL, Look::of(Section::Calendar).removing().light();
+    "settings-light-ai", DEFAULT_SIZE, Look::of(Section::Ai).light();
+    "settings-light-privacy", TALL, Look::of(Section::Privacy).light();
+    "settings-light-problem", DEFAULT_SIZE, Look::of(Section::General).troubled().light();
+    "settings-light-small-text225", MIN_SIZE, Look::of(Section::Pages).text(2.25).light();
+    "first-run-light-open", DEFAULT_SIZE, Look::first_run(0).light();
+    "first-run-light-start", DEFAULT_SIZE, Look::first_run(1).light();
+    "first-run-light-pages", TALL, Look::first_run(2).light();
+    "title-bar-maximized", WIDE, Look::of(Section::General).maximized();
+    "title-bar-light-maximized", WIDE, Look::of(Section::General).maximized().light();
+    "title-bar-inactive", MIN_SIZE, Look::of(Section::General).inactive();
+    "title-bar-light-inactive", MIN_SIZE, Look::of(Section::General).inactive().light();
+    "title-bar-minimize", MIN_SIZE, Look::of(Section::About).on("bar.minimize");
+    "title-bar-maximize", MIN_SIZE, Look::of(Section::About).on("bar.maximize");
+    "title-bar-close", MIN_SIZE, Look::of(Section::About).on("bar.close");
+    "title-bar-close-held", MIN_SIZE, Look::of(Section::About).holding("bar.close");
+    "title-bar-light-minimize", MIN_SIZE, Look::of(Section::About).on("bar.minimize").light();
+    "title-bar-light-maximize", MIN_SIZE, Look::of(Section::About).on("bar.maximize").light();
+    "title-bar-light-restore", MIN_SIZE, Look::of(Section::About).maximized().on("bar.maximize").light();
+    "title-bar-light-close", MIN_SIZE, Look::of(Section::About).on("bar.close").light();
+    "title-bar-contrast-close", MIN_SIZE, Look::of(Section::About).on("bar.close").night();
+    "title-bar-contrast-light", MIN_SIZE, Look::of(Section::About).on("bar.maximize").desert();
+    "title-bar-first-run-text225", MIN_SIZE, Look::first_run(0).text(2.25).light();
 ];

@@ -8,22 +8,24 @@ use crate::dev::offscreen::Offscreen;
 #[cfg(test)]
 use crate::geometry::Point;
 use crate::motion::Pace;
-#[cfg(test)]
 use crate::pages::Input;
 use crate::render::Canvas;
 use crate::settings::notifications::MutedApp;
 #[cfg(test)]
 use crate::settings_window::SettingsEffect;
-use crate::settings_window::{CalendarEntry, LangChoice, Model, Screen, Section, ToolState};
+use crate::settings_window::{
+    CalendarEntry, LangChoice, Model, Screen, Section, Stance, ToolState,
+};
 use crate::smart::counters::{AppUsage, Used};
 use crate::strings::Lang;
 use crate::theme::gallery::{DESERT, NIGHT_SKY};
-use crate::theme::palette::{DARK, Palette};
+use crate::theme::palette::{DARK, LIGHT, Palette};
 #[cfg(test)]
 use crate::theme::settings_window::{DEFAULT_SIZE, MIN_SIZE};
 use crate::ui::Env;
+use crate::ui::Id;
 #[cfg(test)]
-use crate::ui::{Id, Stroke};
+use crate::ui::Stroke;
 
 /// Which state of the window to show.
 #[derive(Clone, Copy, Debug)]
@@ -31,13 +33,18 @@ pub(super) struct Look {
     section: Section,
     first_run: Option<u8>,
     text: f32,
-    palette: Contrast,
+    palette: Colors,
     state: State,
+    stance: Stance,
+    /// The button of the title bar the pointer is on, and whether it is
+    /// held down.
+    pointed: Option<(&'static str, bool)>,
 }
 
 #[derive(Clone, Copy, Debug)]
-enum Contrast {
-    None,
+enum Colors {
+    Dark,
+    Light,
     Night,
     Desert,
 }
@@ -59,8 +66,13 @@ impl Look {
             section,
             first_run: None,
             text: 1.0,
-            palette: Contrast::None,
+            palette: Colors::Dark,
             state: State::Usual,
+            stance: Stance {
+                active: true,
+                maximized: false,
+            },
+            pointed: None,
         }
     }
 
@@ -75,13 +87,40 @@ impl Look {
         self
     }
 
+    pub(super) const fn light(mut self) -> Self {
+        self.palette = Colors::Light;
+        self
+    }
+
+    pub(super) const fn inactive(mut self) -> Self {
+        self.stance.active = false;
+        self
+    }
+
+    pub(super) const fn maximized(mut self) -> Self {
+        self.stance.maximized = true;
+        self
+    }
+
+    /// With the pointer on a button of the title bar.
+    pub(super) const fn on(mut self, button: &'static str) -> Self {
+        self.pointed = Some((button, false));
+        self
+    }
+
+    /// With a button of the title bar held down.
+    pub(super) const fn holding(mut self, button: &'static str) -> Self {
+        self.pointed = Some((button, true));
+        self
+    }
+
     pub(super) const fn night(mut self) -> Self {
-        self.palette = Contrast::Night;
+        self.palette = Colors::Night;
         self
     }
 
     pub(super) const fn desert(mut self) -> Self {
-        self.palette = Contrast::Desert;
+        self.palette = Colors::Desert;
         self
     }
 
@@ -179,6 +218,7 @@ pub(super) struct Stage {
     pub(super) screen: Screen,
     pub(super) model: Model,
     palette: Palette,
+    pointed: Option<(&'static str, bool)>,
     pub(super) now: f64,
 }
 
@@ -188,6 +228,7 @@ impl Stage {
             screen: Screen::new()?,
             model: model(lang),
             palette: DARK,
+            pointed: None,
             now: 1.0,
         })
     }
@@ -196,10 +237,13 @@ impl Stage {
         let mut stage = Self::new(lang)?;
         stage.screen.set_text_scale(look.text);
         stage.palette = match look.palette {
-            Contrast::None => DARK,
-            Contrast::Night => Palette::high_contrast(&NIGHT_SKY),
-            Contrast::Desert => Palette::high_contrast(&DESERT),
+            Colors::Dark => DARK,
+            Colors::Light => LIGHT,
+            Colors::Night => Palette::high_contrast(&NIGHT_SKY),
+            Colors::Desert => Palette::high_contrast(&DESERT),
         };
+        stage.screen.stand(look.stance);
+        stage.pointed = look.pointed;
         stage.screen.show(look.section);
         if let Some(step) = look.first_run {
             stage.screen.begin_first_run();
@@ -239,6 +283,28 @@ impl Stage {
             palette: &self.palette,
             pace: Pace::Reduced,
             ..Env::dark(scale, self.now)
+        };
+        self.screen.draw(canvas, &env, &self.model)?;
+        let Some((button, held)) = self.pointed.take() else {
+            return Ok(());
+        };
+        // Where the button is, the first frame has told.
+        if let Some(element) = self.screen.kit().frame().get(Id::new(button)) {
+            let at = element.rect.center();
+            let down = Input::Down {
+                at,
+                shift: false,
+                ctrl: false,
+            };
+            for input in std::iter::once(Input::Move(at)).chain(held.then_some(down)) {
+                let model = &self.model;
+                self.screen.input(input, self.now, Pace::Reduced, model);
+            }
+        }
+        self.now += 1.0;
+        let env = Env {
+            now: self.now,
+            ..env
         };
         self.screen.draw(canvas, &env, &self.model).map(drop)
     }
