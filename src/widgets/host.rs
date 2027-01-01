@@ -32,6 +32,8 @@ const MADE: &str = "made";
 pub const ID_MISMATCH: &str = "The id inside the widget is not the id it was given.";
 pub const NOT_A_TOOLS: &str =
     "A widget with that id exists and was not made by a tool. Use another id.";
+pub const USER_REMOVED: &str =
+    "The user removed a widget with that id. Do not bring it back; use another id.";
 const LANG: Lang = Lang::En;
 
 /// The widgets in a data folder, as tools may see and change them.
@@ -120,6 +122,10 @@ impl WidgetHost for ToolWidgets {
         let document = with_id(widget, id)?;
         if WidgetId::parse(id).is_some_and(|id| self.is_taken(&id) && !self.is_a_tools(&id)) {
             return Err(NOT_A_TOOLS.to_owned());
+        }
+        let gone = |id: &WidgetId| !self.is_taken(id) && store::is_discarded(&self.dir, id);
+        if WidgetId::parse(id).is_some_and(|id| gone(&id)) {
+            return Err(USER_REMOVED.to_owned());
         }
         // As a person would write it, when that fits in a widget file.
         let mut text = json::to_pretty(&document);

@@ -8,8 +8,13 @@
 //!
 //! An id is a plain name by construction, so no widget can name a file
 //! outside the folder.
+//!
+//! A widget the user takes away moves to `widgets/trash`, as a deleted
+//! note does, and stays there. While it does, no tool can make a widget of
+//! that id again.
 
 use std::fs;
+use std::iter;
 
 use crate::storage::DataDir;
 use crate::strings::{Lang, Text};
@@ -22,6 +27,10 @@ use super::parse::{Problem, widget_text};
 use super::template::is_plain;
 
 const EXTENSION: &str = ".json";
+/// The folder inside the widgets folder for what was taken away.
+const TRASH: &str = "trash";
+/// How many files of the same name the trash keeps apart.
+const TRASHED_MAX: u32 = 99;
 /// The ending of the files that hold a checklist's ticks.
 const STATE_ENDING: &str = ".state.json";
 /// Longest file name that is repeated in a reason.
@@ -134,6 +143,30 @@ pub fn remove(dir: &DataDir, id: &str) -> Result<(), StoreError> {
     Ok(())
 }
 
+/// Moves a file the user no longer wants as a widget to the trash. It is
+/// named as it is shown: a file that is no widget may have any name. A
+/// file that is gone already is no failure.
+pub fn discard(dir: &DataDir, shown: &str) -> Result<(), StoreError> {
+    let named = |name: &String| name == shown || shown_name(name) == shown;
+    let Some(name) = widget_files(dir).into_iter().find(named) else {
+        return Ok(());
+    };
+    let stem = name.strip_suffix(EXTENSION).unwrap_or(&name);
+    let from = format!("{FOLDER}/{name}");
+    let numbered = (2..=TRASHED_MAX).map(|n| format!("{stem}.{n}{EXTENSION}"));
+    let moved = iter::once(name.clone()).chain(numbered).any(|to| {
+        let to = format!("{FOLDER}/{TRASH}/{to}");
+        dir.move_new(&from, &to).unwrap_or(false)
+    });
+    moved.then_some(()).ok_or(StoreError::NotRemoved)
+}
+
+/// Whether the user took a widget of this id away.
+pub fn is_discarded(dir: &DataDir, id: &WidgetId) -> bool {
+    dir.path(&format!("{FOLDER}/{TRASH}/{}{EXTENSION}", id.as_str()))
+        .is_ok_and(|path| fs::symlink_metadata(path).is_ok())
+}
+
 /// Reads every widget in the folder, in the order of their ids. Files that
 /// are not valid widgets are skipped, with the reason.
 pub fn list(dir: &DataDir, lang: Lang) -> Listing {
@@ -150,15 +183,15 @@ pub fn list(dir: &DataDir, lang: Lang) -> Listing {
     listing
 }
 
-/// The names of the files in the folder that claim to be widgets, sorted.
-/// State files, copies of damaged files and anything else that is not
-/// `<name>.json` are not widgets and are passed over without a word.
 /// Whether the folder holds a file that is meant as a widget. Reads no
 /// file, so it may be asked each time the panel opens.
 pub fn any(dir: &DataDir) -> bool {
     !widget_files(dir).is_empty()
 }
 
+/// The names of the files in the folder that claim to be widgets, sorted.
+/// State files, copies of damaged files and anything else that is not
+/// `<name>.json` are not widgets and are passed over without a word.
 fn widget_files(dir: &DataDir) -> Vec<String> {
     let Ok(entries) = fs::read_dir(dir.root().join(FOLDER)) else {
         return Vec::new();
@@ -203,12 +236,16 @@ fn load(dir: &DataDir, name: &str, lang: Lang) -> Result<Widget, SkipReason> {
 }
 
 fn skipped(name: &str, reason: SkipReason) -> Skipped {
-    let file = name
-        .chars()
+    let file = shown_name(name);
+    Skipped { file, reason }
+}
+
+/// A file name made fit to show.
+fn shown_name(name: &str) -> String {
+    name.chars()
         .take(SHOWN_NAME_CHARS)
         .map(|character| if is_plain(character) { character } else { '?' })
-        .collect();
-    Skipped { file, reason }
+        .collect()
 }
 
 #[cfg(test)]

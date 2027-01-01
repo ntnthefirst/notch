@@ -19,8 +19,10 @@ pub enum WidgetsEffect {
         values: Values,
     },
     /// Take a widget that comes with the app out of the folder. Its file
-    /// is set aside, never deleted.
+    /// goes to the trash, never deleted.
     Remove(&'static str),
+    /// The same for any file in the widgets folder, by the name it shows.
+    Discard(String),
 }
 
 /// The parameters the user filled in.

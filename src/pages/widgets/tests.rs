@@ -260,10 +260,33 @@ fn a_widget_goes_from_the_gallery_to_a_card_with_data_and_away_again() {
     let board = joined.sources.board().unwrap();
     assert_eq!(board.cards.len(), 1);
     assert!(board.problem.is_none());
-    // Set aside, not deleted.
-    let left = dir.data_dir().list("widgets").unwrap();
+    // Moved to the trash, not deleted.
+    let left = dir.data_dir().list("widgets/trash").unwrap();
+    assert_eq!(left, ["github-stars.json"]);
+}
+
+#[test]
+fn a_widget_of_the_users_own_goes_after_a_second_press() {
+    let dir = TestDir::new("widgets-page-own");
+    let offscreen = Offscreen::new().unwrap();
+    let mut joined = Joined::new(&offscreen, &dir);
+    let own = r#"{"version": 1, "id": "mine", "title": "Mine", "size": "small",
+        "elements": [{"type": "text", "text": "Hello"}]}"#;
+    crate::widgets::store::set(&dir.data_dir(), own, crate::strings::Lang::En).unwrap();
+    joined.turn(&[]);
+    joined.sources.reload(0);
+    joined.turn(&[]);
+    joined.click(GALLERY);
+    joined.click(TIDY);
+    let button = WIDGETS.child("remove").child("mine.json");
+    joined.click(button);
+    assert_eq!(joined.sources.board().unwrap().cards.len(), 1);
+    joined.click(button);
+    assert!(joined.sources.board().unwrap().is_empty());
     assert!(
-        left.iter().any(|name| name.ends_with(".removed-1")),
-        "{left:?}"
+        dir.data_dir()
+            .path("widgets/trash/mine.json")
+            .unwrap()
+            .exists()
     );
 }

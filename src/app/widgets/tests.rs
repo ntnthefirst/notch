@@ -210,7 +210,7 @@ fn adding_and_removing_never_loses_a_file() {
     rig.sources.set_wanted(true, START);
     rig.add("checklist");
     let data = rig.dir.data_dir();
-    let kept = std::fs::read(data.path("widgets/checklist.json.removed-1").unwrap());
+    let kept = std::fs::read(data.path("widgets/trash/checklist.json").unwrap());
     assert_eq!(kept.unwrap(), b"mine, and broken");
 
     let remove = WidgetsEffect::Remove("checklist");
@@ -219,7 +219,7 @@ fn adding_and_removing_never_loses_a_file() {
     assert!(board.cards.is_empty() && board.broken.is_empty());
     assert!(board.problem.is_none());
     assert!(
-        data.path("widgets/checklist.json.removed-2")
+        data.path("widgets/trash/checklist.2.json")
             .unwrap()
             .exists()
     );

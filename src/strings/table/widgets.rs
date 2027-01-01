@@ -169,6 +169,10 @@ macro_rules! widgets {
             WidgetsAddThis => "Toevoegen", "Add";
             WidgetsRemoveThis => "Weghalen", "Remove";
             WidgetsCancel => "Annuleren", "Cancel";
+            /// The button to take any widget away, also one of your own.
+            WidgetsRemoveAny => "Widgets weghalen", "Remove widgets";
+            /// The second press that does it.
+            WidgetsRemoveSure => "Zeker?", "Sure?";
             /// After a number: cards that do not fit.
             WidgetsMore => "niet getoond", "not shown";
             /// After how long ago a widget was last up to date: "2 u oud".
