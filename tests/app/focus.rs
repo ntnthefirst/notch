@@ -229,6 +229,7 @@ fn the_launcher_and_the_brightness_reach_windows() {
         });
 
         app.click(row);
+        app.until(|app| !app.fakes().opener.opened().is_empty());
         let opened = app.fakes().opener.opened();
         assert_eq!(opened, [Opened::App("notepad".to_owned())]);
         app.leave();
