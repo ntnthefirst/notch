@@ -19,6 +19,10 @@ macro_rules! pages {
             PageFocus => "Focus", "Focus";
             /// What a screen reader calls the row of page icons.
             PageSwitcher => "Pagina's", "Pages";
+            /// The button beside the page icons that keeps the small notch on
+            /// screen, and its tooltip once it does.
+            NotchPin => "Notch vastzetten", "Keep the notch on screen";
+            NotchUnpin => "Notch losmaken", "Let the notch hide";
 
             /// The days of the week from Monday: as one letter, as the short form
             /// of a calendar, and in full. Words separated by a space.

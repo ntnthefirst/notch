@@ -4,6 +4,7 @@ use super::{Ask, Set, With};
 use crate::pages::drops::Carried;
 use crate::pages::effect::Copied;
 use crate::pages::{Effect, PageId, Want};
+use crate::settings::general::Mode;
 use crate::shelf::carry::DragEnd;
 use crate::shelf::targets::Action;
 
@@ -26,6 +27,17 @@ impl Set {
             Effect::GoTo(page) => with.ask(Ask::Open(Some(page))),
             Effect::Open => with.ask(Ask::Open(None)),
             Effect::Close => with.ask(Ask::Close),
+            Effect::ShowSettings => {
+                with.ask(Ask::Close);
+                with.ask(Ask::ShowSettings);
+            }
+            Effect::Pin(on) => with.ask(Ask::Settings(Box::new(move |settings| {
+                settings.general.mode = if on {
+                    Mode::AlwaysVisible
+                } else {
+                    Mode::AutoHide
+                };
+            }))),
             Effect::Calendar(effect) => self.calendar.carry_out(effect, with),
             Effect::Calls(_) => self.calls.carry_out(&effect, with),
             Effect::Notifications(_) => self.notifications.carry_out(&effect, with),

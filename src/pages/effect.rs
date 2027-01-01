@@ -56,6 +56,10 @@ pub enum Effect {
     Open,
     /// Close the panel.
     Close,
+    /// Close the panel and show the window with the settings.
+    ShowSettings,
+    /// Keep the small notch on screen, or let it hide again.
+    Pin(bool),
     /// What only the media page asks for.
     MediaPage(MediaEffect),
     /// Something in the user's calendars.
