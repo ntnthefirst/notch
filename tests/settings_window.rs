@@ -15,6 +15,7 @@ use notch::platform::app_window;
 use notch::platform::display::{self, Monitor};
 use notch::platform::px::{PxPoint, PxRect};
 use notch::platform::window::{self, Button, Message, PointerEvent};
+use notch::settings::home::{Layout, Widget};
 use notch::settings_window::apply::Outcome;
 use notch::settings_window::{Delegate, Model, Section, SettingsEffect, SettingsWindow};
 use notch::storage::DataDir;
@@ -170,12 +171,38 @@ fn the_window_is_drawn_clicked_and_closed_and_remembers_its_place() {
 }
 
 #[test]
+fn a_widget_chosen_for_a_second_place_changes_places() {
+    on_hidden_desktop(|| {
+        let data = Folder::new("window-home");
+        let app = Rc::new(App::default());
+        let window = create(&app, "notch-settings-home", &data, false);
+        click(&window, Id::new("settings.side").item(2));
+        assert_eq!(window.section(), Some(Section::Home));
+        let choice = |at: u64, widget: Widget| {
+            let n = Widget::ALL.iter().position(|one| *one == widget).unwrap();
+            Id::new("settings.home.place").item(at).item(n as u64)
+        };
+        // The places are only asked for once the user chooses them.
+        assert!(window.centre(choice(0, Widget::Calendar)).is_none());
+        click(&window, Id::new("settings.home.layout").item(1));
+        click(&window, choice(0, Widget::Calendar));
+        let model = app.model.borrow();
+        assert_eq!(model.settings.home.layout, Layout::Fixed);
+        assert_eq!(
+            model.settings.home.places(),
+            [Widget::Calendar, Widget::Music, Widget::Now]
+        );
+    });
+}
+
+#[test]
 fn keys_and_characters_reach_the_window() {
     on_hidden_desktop(|| {
         let data = Folder::new("window-keys");
         let app = Rc::new(App::default());
         let window = create(&app, "notch-settings-keys", &data, false);
-        click(&window, Id::new("settings.side").item(3));
+        click(&window, Id::new("settings.side").item(4));
+        assert_eq!(window.section(), Some(Section::Calendar));
         click(&window, Id::new("settings.field.link"));
         for unit in "https://example.com/a.ics".encode_utf16() {
             app_window::send_key(window.id(), WM_CHAR, usize::from(unit));
