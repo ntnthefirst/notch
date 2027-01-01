@@ -7,6 +7,7 @@ use crate::hotkeys::Action;
 use crate::pages::Copied;
 use crate::platform::protect::SecretLink;
 use crate::settings::Settings;
+use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
 
 /// What the title bar asks of the window besides closing.
@@ -44,6 +45,8 @@ pub enum SettingsEffect {
     Copy(Copied),
     /// Read the clipboard and hand it back as pasted text.
     Paste,
+    /// Open the panel on this page.
+    ShowPage(Page),
     /// Close the window.
     Close,
     Window(WindowAct),
@@ -66,6 +69,7 @@ impl fmt::Debug for SettingsEffect {
             Self::ResetHabits => f.write_str("ResetHabits"),
             Self::Copy(_) => f.write_str("Copy(..)"),
             Self::Paste => f.write_str("Paste"),
+            Self::ShowPage(page) => write!(f, "ShowPage({page:?})"),
             Self::Close => f.write_str("Close"),
             Self::Window(act) => write!(f, "Window({act:?})"),
         }

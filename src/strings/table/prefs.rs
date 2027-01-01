@@ -90,6 +90,23 @@ macro_rules! prefs {
             PrefsOpenFirst => "Als eerste openen", "Open first";
             PrefsOpensFirst => "Opent als eerste", "Opens first";
             PrefsShowPage => "Tonen", "Show";
+            PrefsOnlyUseful => "Alleen tonen wat er is", "Only show what has something in it";
+            PrefsOnlyUsefulNote =>
+                "Een pagina zonder inhoud staat niet in de rij.",
+                "A page with nothing in it is left out of the row.";
+            PrefsWaitsMedia => "Verschijnt als er iets speelt", "Shows while something plays";
+            PrefsWaitsTray =>
+                "Verschijnt als je er bestanden heen sleept",
+                "Shows once you drag files to it";
+            PrefsWaitsClipboard => "Verschijnt zodra je iets kopieert", "Shows once you copy something";
+            PrefsWaitsCalls => "Verschijnt tijdens een gesprek", "Shows during a call";
+            PrefsWaitsNotifications =>
+                "Verschijnt als Notch je meldingen mag lezen",
+                "Shows once Notch may read your notifications";
+            PrefsWaitsAi => "Verschijnt als een AI-tool gekoppeld is", "Shows once an AI tool is linked";
+            PrefsWaitsWidgets => "Verschijnt als je een widget hebt", "Shows once you have a widget";
+            /// Button that opens the panel on a page that is not in the row.
+            PrefsShowNow => "Nu openen", "Open now";
 
             PrefsCalendarAdd => "Agenda toevoegen", "Add a calendar";
             PrefsCalendarAddNote =>

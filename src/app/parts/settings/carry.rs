@@ -73,6 +73,7 @@ impl Settings {
             Some(Handed::ResetHabits) => smart.reset(),
             Some(Handed::Link(tool)) => link(AiEffect::Link(tool), with),
             Some(Handed::Unlink(tool)) => link(AiEffect::Unlink(tool), with),
+            Some(Handed::ShowPage(page)) => with.ask(Ask::Open(Some(page))),
             Some(Handed::Copy(text)) => with.ask(Ask::Do(Effect::CopyText(text))),
             _ => {}
         }

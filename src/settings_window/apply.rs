@@ -19,6 +19,7 @@ use crate::explorer_menu::ExplorerMenu;
 use crate::hotkeys::{Action, Binding, Bindings, State};
 use crate::pages::Copied;
 use crate::pages::ai::{LinkState, ToolLink};
+use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
 use crate::settings::shortcuts::Shortcuts;
 use crate::settings::store;
@@ -64,6 +65,7 @@ pub enum Handed {
     Unlink(Tool),
     Copy(Copied),
     Paste,
+    ShowPage(Page),
     Close,
 }
 
@@ -205,6 +207,7 @@ impl Backend {
             SettingsEffect::ResetHabits => Outcome::handed(Handed::ResetHabits),
             SettingsEffect::Copy(text) => Outcome::handed(Handed::Copy(text)),
             SettingsEffect::Paste => Outcome::handed(Handed::Paste),
+            SettingsEffect::ShowPage(page) => Outcome::handed(Handed::ShowPage(page)),
             SettingsEffect::Close => Outcome::handed(Handed::Close),
             // The window does this by itself and never passes it on.
             SettingsEffect::Window(_) => Outcome::default(),
