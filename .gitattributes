@@ -1,0 +1,3 @@
+# The same bytes on every machine: some of these files end up in the
+# program, and tests read others as they are.
+* text=auto eol=lf
