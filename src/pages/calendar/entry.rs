@@ -103,7 +103,7 @@ impl Typed {
     /// Starts to change an event: the line someone would type to get it.
     pub(super) fn change(&mut self, entry: &Entry<'_>, cx: &Context<'_>, planner: &Planner<'_>) {
         let event = entry.event;
-        let line = words::line_of(cx.lang, event);
+        let line = words::line_of(cx.lang, cx.regional, event);
         self.editor.set_text(&line);
         self.changing = Some(Changing {
             uid: Uid::of(entry),
@@ -244,11 +244,11 @@ impl Typed {
         let is_task = draft.task.is_some();
         // A to-do without a time is for its day: "all day" says nothing.
         let when = match &draft.time {
-            EventTime::AllDay { start, .. } if is_task => words::day(lang, *start, today),
-            time => words::when_typed(lang, time, today),
+            EventTime::AllDay { start, .. } if is_task => words::day(lang, cx.regional, *start, today),
+            time => words::when_typed(lang, cx.regional, time, today),
         };
         let rule = draft.rule.as_ref();
-        let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, rule));
+        let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, cx.regional, rule));
         let more = words::facts(&[&repeats, &draft.location]);
         let task = Text::TaskName.get(lang);
         let when = words::facts(&[if is_task { task } else { "" }, &when]);

@@ -6,6 +6,7 @@
 
 use super::format;
 use super::text;
+use crate::pages::regional::Regional;
 use crate::calendar::agenda::Dots;
 use crate::calendar::date::Date;
 use crate::geometry::{Point, Rect};
@@ -62,8 +63,8 @@ impl<'a> Day<'a> {
     }
 
     /// The day in full, for a screen reader.
-    pub fn name(&self, lang: Lang) -> String {
-        let mut name = format::date_long(lang, self.date);
+    pub fn name(&self, lang: Lang, regional: Regional) -> String {
+        let mut name = format::date_long(lang, regional, self.date);
         if self.is_today {
             name = format!("{name}, {}", Text::TileToday.get(lang).to_lowercase());
         }
@@ -199,7 +200,7 @@ mod tests {
     fn the_name_of_a_day_counts_what_is_on_it() {
         let dots = [marks(&[0], 2, 1)];
         let day = Day::new(Date::MIN, Date::MIN.add_days(1), &dots);
-        assert!(day.name(Lang::Nl).ends_with(", 2 afspraken, 1 taak"));
-        assert!(day.name(Lang::En).ends_with(", 2 events, 1 to-do"));
+        assert!(day.name(Lang::Nl, Regional::USUAL).ends_with(", 2 afspraken, 1 taak"));
+        assert!(day.name(Lang::En, Regional::USUAL).ends_with(", 2 events, 1 to-do"));
     }
 }

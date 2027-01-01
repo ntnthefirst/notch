@@ -174,6 +174,7 @@ impl WidgetSources {
             data: card.data.as_ref(),
             ticks: &card.ticks,
             lang: self.lang,
+            fahrenheit: false,
         };
         let wanted = HitAction::Report(action.to_owned());
         let has = layout(&card.widget, &view)

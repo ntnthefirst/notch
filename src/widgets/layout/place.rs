@@ -229,7 +229,7 @@ fn run(
     room: Room,
     out: &mut Layout,
 ) {
-    let rendered = template.render(view.data, view.lang);
+    let rendered = template.render_in(view.data, view.lang, view.fahrenheit);
     let lines = (rect.height / room.line(role)).floor().max(1.0) as u8;
     out.items.push(Item::Text(TextRun {
         rect,
@@ -255,15 +255,20 @@ fn stat(stat: &Stat, rect: Rect, view: &View<'_>, room: Room, out: &mut Layout) 
         run(label, line, Role::Caption, Align::Start, view, room, out);
         y += caption;
     }
-    let value = stat.value.render(view.data, view.lang);
+    let value = stat.value.render_in(view.data, view.lang, view.fahrenheit);
     let unit = stat
         .unit
         .as_ref()
-        .map(|unit| unit.render(view.data, view.lang));
+        .map(|unit| unit.render_in(view.data, view.lang, view.fahrenheit).text)
+        // A value in degrees is converted, so its sign follows.
+        .map(|unit| match unit.as_str() {
+            "\u{b0}C" if view.fahrenheit && stat.value.in_degrees() => "\u{b0}F".to_owned(),
+            _ => unit,
+        });
     out.items.push(Item::Text(TextRun {
         rect: Rect::new(rect.x, y, rect.width, room.line(Role::Value)),
         text: value.text,
-        unit: unit.map(|unit| unit.text),
+        unit,
         role: Role::Value,
         align: Align::Start,
         lines: 1,

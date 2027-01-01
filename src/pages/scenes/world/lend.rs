@@ -100,6 +100,7 @@ impl World {
                 caret_blink: Some(CARET_BLINK),
             },
             lang: self.lang,
+            regional: Default::default(),
             wall: self.wall(),
             models: Models {
                 media: self.media.as_ref().map(|sample| &sample.media),

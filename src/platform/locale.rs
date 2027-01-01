@@ -1,12 +1,17 @@
 //! The Windows display language and the habits of the user's region.
 
 use windows::Win32::Globalization::{
-    GetLocaleInfoEx, GetUserPreferredUILanguages, LOCALE_IDATE, LOCALE_RETURN_NUMBER,
-    MUI_LANGUAGE_NAME,
+    GetLocaleInfoEx, GetUserPreferredUILanguages, LOCALE_IDATE, LOCALE_IMEASURE,
+    LOCALE_RETURN_NUMBER, LOCALE_SSHORTTIME, MUI_LANGUAGE_NAME,
 };
 use windows::core::{PCWSTR, PWSTR};
 
 use crate::calendar::entry::DateOrder;
+
+/// Longest time pattern Windows gives, with its ending null.
+const PATTERN_UNITS: usize = 80;
+/// What `LOCALE_IMEASURE` answers for the United States' system.
+const IMPERIAL: u16 = 1;
 
 /// The user's display languages as tags such as `nl-BE`, most preferred
 /// first. Empty when Windows will not say; callers then use their default.
@@ -64,6 +69,31 @@ pub fn date_order() -> Option<DateOrder> {
     }
 }
 
+/// The pattern the user's region writes a time with, such as `HH:mm`.
+pub fn short_time_pattern() -> Option<String> {
+    let mut buffer = [0_u16; PATTERN_UNITS];
+    // SAFETY: no locale name means the user's own, and the buffer is valid
+    // for writes of its whole length, which the call is told.
+    let written = unsafe { GetLocaleInfoEx(PCWSTR::null(), LOCALE_SSHORTTIME, Some(&mut buffer)) };
+    let length = usize::try_from(written).ok()?.checked_sub(1)?;
+    Some(String::from_utf16_lossy(buffer.get(..length)?))
+}
+
+/// Whether the user's region measures the way the United States does, which
+/// is where temperatures are in Fahrenheit.
+pub fn imperial() -> bool {
+    let mut number = [0_u16; 2];
+    // SAFETY: as in `date_order`: one 32-bit value into a buffer that long.
+    let written = unsafe {
+        GetLocaleInfoEx(
+            PCWSTR::null(),
+            LOCALE_IMEASURE | LOCALE_RETURN_NUMBER,
+            Some(&mut number),
+        )
+    };
+    written != 0 && number[0] == IMPERIAL
+}
+
 /// Splits a Windows string list: strings separated by a null, ended by an
 /// empty string.
 fn split_string_list(list: &[u16]) -> Vec<String> {
@@ -98,6 +128,12 @@ mod tests {
         let languages = preferred_ui_languages();
         assert!(!languages.is_empty());
         assert!(languages.iter().all(|tag| !tag.is_empty()));
+    }
+
+    #[test]
+    fn the_region_writes_a_time_with_an_hour() {
+        let pattern = short_time_pattern().unwrap_or_default();
+        assert!(pattern.contains(['h', 'H']), "{pattern}");
     }
 
     #[test]

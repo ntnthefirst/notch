@@ -161,6 +161,7 @@ A value can pass through one filter:
 | `fixed`, `fixed:N` | `{{temp \| fixed:1}}` | A number with N decimals (0 to 6, 0 when left out): `12.3` |
 | `compact` | `{{stars \| compact}}` | A short number: `104k`, `1.2M` |
 | `percent`, `percent:N` | `{{share \| percent}}` | A share as a percentage: 0.425 becomes `43%` |
+| `degrees`, `degrees:N` | `{{temp \| degrees:1}}` | Degrees Celsius from the data, shown in Fahrenheit when Windows is set to that. A `unit` of `°C` beside it turns into `°F` |
 
 That is all. There are no expressions, no conditions, no loops and no
 other filters. Numbers are written the way the user's language writes

@@ -27,6 +27,19 @@ Every time reading starts, Notch asks for the reports again. When Windows
 gives them and one has been seen to arrive, they are used and the list is
 only asked for once a minute, to notice when the reports stop.
 
+## Holding and muting notifications count inside Notch only
+
+Windows offers no way for another program to hold back or silence its
+pop-ups. "Hold notifications" and muted apps therefore only change what
+Notch shows.
+
+## The temperature unit follows the measurement system
+
+Windows offers programs no separate setting for temperature. The weather
+widget shows Fahrenheit when the region is set to the US measurement
+system, and Celsius otherwise. A weather widget added before this was so
+stays in Celsius until it is removed and added again.
+
 ## The Explorer entries are under "Show more options"
 
 The first level of the right-click menu of Windows 11 is open only to

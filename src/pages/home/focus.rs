@@ -73,7 +73,7 @@ pub(super) fn draw(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> 
         let seconds = i64::try_from(running.left_ms.div_ceil(SECOND_MS)).unwrap_or(i64::MAX);
         let ends = cx.wall.local.plus(Span::seconds(seconds));
         let until = Text::TimeUntil.get(lang);
-        format!("{until} {}", format::clock(ends.time()))
+        format!("{until} {}", format::clock(cx.regional, ends.time()))
     };
     let tone = if running.paused {
         Tone::Secondary

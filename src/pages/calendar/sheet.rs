@@ -128,7 +128,7 @@ impl Sheet<'_> {
     fn record_day(&self, ui: &mut Ui<'_>, cx: &Context<'_>, date: Date, rect: Rect) {
         let day = Day::new(date, self.today, &self.dots);
         ui.record(day_id(date), Role::Tab, rect)
-            .name(&day.name(cx.lang))
+            .name(&day.name(cx.lang, cx.regional))
             .selected(date == self.field.day);
         let levels = ui.levels(day_id(date), false);
         let plate = ui.snap_rect(self.field.plate(rect).grown(-MARK_INSET));

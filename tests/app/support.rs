@@ -105,6 +105,7 @@ pub fn look() -> Look {
         caret_blink: None,
         zone: "UTC".to_owned(),
         order: DateOrder::DayMonthYear,
+        regional: Default::default(),
     }
 }
 

@@ -228,6 +228,7 @@ impl With<'_> {
                 caret_blink: self.look.caret_blink,
             },
             lang: self.look.lang,
+            regional: self.look.regional,
             wall: self.now.wall,
             models: Models {
                 home: HomeModel::from(self.settings),

@@ -2,6 +2,7 @@
 //! outside them stand. The window keeps none of it, so a switch whose
 //! change failed is drawn back where it was by the next frame.
 
+use crate::pages::regional::Regional;
 use std::fmt;
 
 use crate::ai::Tool;
@@ -59,6 +60,8 @@ pub struct Model {
     pub settings: Settings,
     /// The language Windows is set to.
     pub windows_lang: LangChoice,
+    /// How the user's region writes a time.
+    pub regional: Regional,
     /// What Windows says: whether it starts the app.
     pub starts_with_windows: bool,
     /// What the registry says: whether Explorer shows the entries.

@@ -3,6 +3,7 @@
 //! of it is only looked at, and says nothing about the user.
 
 use crate::calendar::entry::DateOrder;
+use crate::pages::regional::{ClockStyle, Regional};
 use crate::platform::{accessibility, locale, timezone};
 use crate::strings::Lang;
 use crate::theme::palette::SystemColors;
@@ -24,18 +25,28 @@ pub struct Look {
     pub zone: String,
     /// How dates are written there.
     pub order: DateOrder,
+    /// How times, dates and temperatures are shown.
+    pub regional: Regional,
 }
 
 impl Look {
     /// Reads how Windows is set up now.
     pub fn of_windows() -> Self {
+        let order = locale::date_order().unwrap_or(DateOrder::DayMonthYear);
+        let pattern = locale::short_time_pattern();
+        let regional = Regional {
+            clock: pattern.map_or(ClockStyle::DAY, |p| ClockStyle::from_pattern(&p)),
+            month_first: order != DateOrder::DayMonthYear,
+            fahrenheit: locale::imperial(),
+        };
         Self {
             lang: Lang::from_tags(&locale::preferred_ui_languages()),
             contrast: accessibility::contrast_theme(),
             text_scale: accessibility::text_scale(),
             caret_blink: accessibility::caret_blink(),
             zone: timezone::local_zone().unwrap_or_else(|| NO_ZONE.to_owned()),
-            order: locale::date_order().unwrap_or(DateOrder::DayMonthYear),
+            order,
+            regional,
         }
     }
 }

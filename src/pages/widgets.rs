@@ -200,6 +200,7 @@ impl Widgets {
             data: card.data.as_ref(),
             ticks: &card.ticks,
             lang: cx.lang,
+            fahrenheit: cx.regional.fahrenheit,
         };
         let mut hits = layout(&card.widget, &view).hits.into_iter();
         if !hits.any(|hit| hit.action == target.action) {

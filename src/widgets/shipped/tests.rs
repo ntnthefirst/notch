@@ -58,6 +58,7 @@ fn texts(widget: &Widget, data: &Value, lang: Lang) -> Vec<String> {
         data: Some(data),
         ticks: &ticks,
         lang,
+        fahrenheit: false,
     };
     layout(widget, &view)
         .items
@@ -116,6 +117,7 @@ fn every_shipped_widget_fits_its_card() {
                     data,
                     ticks: &ticks,
                     lang,
+                    fahrenheit: false,
                 };
                 let layout = layout(&widget, &view);
                 assert_eq!(layout.hidden, 0, "{} hides something", shipped.id);
@@ -215,6 +217,7 @@ fn the_network_widgets_only_contact_the_services_that_are_named() {
         data: None,
         ticks: &ticks,
         lang: Lang::En,
+        fahrenheit: false,
     };
     let hits = layout(&stars, &view).hits;
     let [hit] = hits.as_slice() else {
@@ -333,4 +336,22 @@ fn enabling_saves_the_widget_like_any_other() {
     let date = enable(&dir, "countdown", &[("date", "soon")], Lang::En).unwrap_err();
     assert!(matches!(date, StoreError::Invalid(problem) if problem.reason == Reason::BadDate));
     assert_eq!(store::list(&dir, Lang::En).widgets.len(), 2);
+}
+
+#[test]
+fn the_weather_is_in_fahrenheit_where_the_region_has_it() {
+    let weather = read("weather", Lang::En);
+    let data = sample(&weather);
+    let view = View {
+        data: Some(&data),
+        ticks: &Ticks::default(),
+        lang: Lang::En,
+        fahrenheit: true,
+    };
+    let items = layout(&weather, &view).items;
+    let stat = items.iter().find_map(|item| match item {
+        Item::Text(run) if run.unit.is_some() => Some((run.text.as_str(), run.unit.as_deref())),
+        _ => None,
+    });
+    assert_eq!(stat, Some(("54.2", Some("\u{b0}F"))));
 }

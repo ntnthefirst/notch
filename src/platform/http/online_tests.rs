@@ -28,6 +28,7 @@ fn the_shipped_sources_answer() {
             data: Some(&data),
             ticks: &ticks,
             lang: Lang::En,
+            fahrenheit: false,
         };
         for item in layout(&widget, &view).items {
             if let Item::Text(run) = item {

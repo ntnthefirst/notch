@@ -333,3 +333,13 @@ fn every_error_has_a_sentence() {
         seen.push(error.text());
     }
 }
+
+#[test]
+fn degrees_follow_the_unit_of_the_region() {
+    let template = Template::parse("{{t | degrees:1}}", &Params::default()).unwrap();
+    assert!(template.in_degrees());
+    let data = crate::json::parse(r#"{"t": 12.5}"#).unwrap();
+    let shown = |fahrenheit| template.render_in(Some(&data), Lang::En, fahrenheit).text;
+    assert_eq!(shown(false), "12.5");
+    assert_eq!(shown(true), "54.5");
+}

@@ -1,15 +1,19 @@
 //! Times and dates as the pages write them, in both languages.
 //!
-//! The clock has 24 hours in both languages and a date reads day, month:
-//! the app follows the display language of Windows and knows nothing of
-//! regional formats.
+//! The words are those of the app's language. Whether the clock has 12 or
+//! 24 hours, and whether the day or the month comes first, is what the
+//! user's region says: a [`Regional`], passed in.
 
+use super::regional::Regional;
 use crate::calendar::date::{Date, DateTime, Time, Weekday};
 use crate::strings::{Lang, Text};
 use crate::theme::clock::{HOUR_MS, MINUTE_MS, SECOND_MS};
 
 const SECONDS_PER_MINUTE: i64 = 60;
 const MINUTES_PER_HOUR: i64 = 60;
+const HALF_DAY_HOURS: u8 = 12;
+/// The same in both languages.
+const HALVES: [&str; 2] = ["AM", "PM"];
 
 /// The word at `index` of a text that lists words: weekdays, months.
 fn word(list: Text, lang: Lang, index: usize) -> &'static str {
@@ -53,37 +57,65 @@ pub fn two_digits(number: u8) -> String {
     format!("{number:02}")
 }
 
-/// A time of day: "09:05".
-pub fn clock(time: Time) -> String {
-    format!("{:02}:{:02}", time.hour(), time.minute())
+/// A time of day: "09:05", or "9:05 AM" where the clock has 12 hours.
+pub fn clock(regional: Regional, time: Time) -> String {
+    let style = regional.clock;
+    let hour = match time.hour() % HALF_DAY_HOURS {
+        _ if !style.twelve => time.hour(),
+        0 => HALF_DAY_HOURS,
+        hour => hour,
+    };
+    let (mark, minute) = (style.separator, time.minute());
+    let figure = if style.padded {
+        format!("{hour:02}{mark}{minute:02}")
+    } else {
+        format!("{hour}{mark}{minute:02}")
+    };
+    let half = HALVES[usize::from(time.hour() >= HALF_DAY_HOURS)];
+    match (style.twelve, style.marker_first) {
+        (false, _) => figure,
+        (true, false) => format!("{figure}\u{a0}{half}"),
+        (true, true) => format!("{half}\u{a0}{figure}"),
+    }
+}
+
+/// A day of a month in the order of the region.
+fn in_order(regional: Regional, day: u8, month: &str) -> String {
+    if regional.month_first {
+        format!("{month} {day}")
+    } else {
+        format!("{day} {month}")
+    }
 }
 
 /// A day with its weekday, short: "wo 24 sep".
-pub fn date_short(lang: Lang, date: Date) -> String {
+pub fn date_short(lang: Lang, regional: Regional, date: Date) -> String {
     let weekday = weekday_short(lang, date.weekday());
-    format!("{weekday} {} {}", date.day(), month_short(lang, date))
+    let day = in_order(regional, date.day(), month_short(lang, date));
+    format!("{weekday} {day}")
 }
 
 /// A day with its weekday, in full: "woensdag 24 september".
-pub fn date_long(lang: Lang, date: Date) -> String {
+pub fn date_long(lang: Lang, regional: Regional, date: Date) -> String {
     let weekday = weekday_long(lang, date.weekday());
-    format!("{weekday} {}", day_month(lang, date))
+    format!("{weekday} {}", day_month(lang, regional, date))
 }
 
 /// A day without its weekday, in full: "24 september".
-pub fn day_month(lang: Lang, date: Date) -> String {
-    format!("{} {}", date.day(), month_long(lang, date))
+pub fn day_month(lang: Lang, regional: Regional, date: Date) -> String {
+    in_order(regional, date.day(), month_long(lang, date))
 }
 
 /// A stretch of time on one day: "10:00 \u{2013} 10:30".
-pub fn time_span(from: Time, to: Time) -> String {
-    format!("{} \u{2013} {}", clock(from), clock(to))
+pub fn time_span(regional: Regional, from: Time, to: Time) -> String {
+    let (from, to) = (clock(regional, from), clock(regional, to));
+    format!("{from} \u{2013} {to}")
 }
 
 /// When something starts, seen from `today`: the time alone on the day
 /// itself, "morgen 10:00" the day after, and "do 10:00" later on.
-pub fn start(lang: Lang, at: DateTime, today: Date) -> String {
-    let time = clock(at.time());
+pub fn start(lang: Lang, regional: Regional, at: DateTime, today: Date) -> String {
+    let time = clock(regional, at.time());
     match at.date().days_since(today) {
         0 => time,
         1 => format!("{} {time}", Text::TimeTomorrow.get(lang)),
@@ -177,6 +209,9 @@ pub fn file_count(lang: Lang, count: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pages::regional::ClockStyle;
+
+    const DAY: Regional = Regional::USUAL;
 
     fn date(year: i32, month: u8, day: u8) -> Date {
         Date::new(year, month, day).unwrap()
@@ -219,30 +254,47 @@ mod tests {
     #[test]
     fn dates_read_day_then_month() {
         let day = date(2025, 9, 4);
-        assert_eq!(date_short(Lang::Nl, day), "do 4 sep");
-        assert_eq!(date_short(Lang::En, day), "Thu 4 Sep");
-        assert_eq!(date_long(Lang::Nl, day), "donderdag 4 september");
-        assert_eq!(date_long(Lang::En, day), "Thursday 4 September");
-        assert_eq!(day_month(Lang::Nl, day), "4 september");
+        assert_eq!(date_short(Lang::Nl, DAY, day), "do 4 sep");
+        assert_eq!(date_short(Lang::En, DAY, day), "Thu 4 Sep");
+        assert_eq!(date_long(Lang::Nl, DAY, day), "donderdag 4 september");
+        assert_eq!(date_long(Lang::En, DAY, day), "Thursday 4 September");
+        assert_eq!(day_month(Lang::Nl, DAY, day), "4 september");
         assert_eq!(two_digits(4), "04");
     }
 
     #[test]
     fn the_clock_has_twenty_four_hours() {
-        assert_eq!(clock(time(9, 5)), "09:05");
-        assert_eq!(clock(time(23, 59)), "23:59");
-        assert_eq!(time_span(time(10, 0), time(10, 30)), "10:00 \u{2013} 10:30");
+        assert_eq!(clock(DAY, time(9, 5)), "09:05");
+        assert_eq!(clock(DAY, time(23, 59)), "23:59");
+        assert_eq!(time_span(DAY, time(10, 0), time(10, 30)), "10:00 \u{2013} 10:30");
+    }
+
+    #[test]
+    fn twelve_hours_carry_their_half_of_the_day() {
+        let american = Regional {
+            clock: ClockStyle::from_pattern("h:mm tt"),
+            month_first: true,
+            ..DAY
+        };
+        let shown = |hour, minute| clock(american, time(hour, minute));
+        assert_eq!(shown(0, 5), "12:05\u{a0}AM");
+        assert_eq!(shown(9, 5), "9:05\u{a0}AM");
+        assert_eq!(shown(12, 0), "12:00\u{a0}PM");
+        assert_eq!(shown(23, 59), "11:59\u{a0}PM");
+        let day = date(2025, 9, 4);
+        assert_eq!(date_short(Lang::En, american, day), "Thu Sep 4");
+        assert_eq!(date_long(Lang::Nl, american, day), "donderdag september 4");
     }
 
     #[test]
     fn a_start_names_its_day_only_when_it_is_not_today() {
         let today = date(2025, 9, 24);
         let at = |day: u8| date(2025, 9, day).at(time(10, 0));
-        assert_eq!(start(Lang::Nl, at(24), today), "10:00");
-        assert_eq!(start(Lang::Nl, at(25), today), "morgen 10:00");
-        assert_eq!(start(Lang::En, at(25), today), "tomorrow 10:00");
-        assert_eq!(start(Lang::Nl, at(27), today), "za 10:00");
-        assert_eq!(start(Lang::En, at(27), today), "Sat 10:00");
+        assert_eq!(start(Lang::Nl, DAY, at(24), today), "10:00");
+        assert_eq!(start(Lang::Nl, DAY, at(25), today), "morgen 10:00");
+        assert_eq!(start(Lang::En, DAY, at(25), today), "tomorrow 10:00");
+        assert_eq!(start(Lang::Nl, DAY, at(27), today), "za 10:00");
+        assert_eq!(start(Lang::En, DAY, at(27), today), "Sat 10:00");
     }
 
     #[test]

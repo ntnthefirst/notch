@@ -3379,3 +3379,20 @@ and a stand-in for Office, on a desktop nobody sees.
     admin rights, and the release page opens in your browser.
 - Why by hand: a real connection that goes away, and the real rights of
   that folder.
+## Settings of Windows that Notch follows
+
+### Time, date and temperature
+
+- Status: unverified
+- Steps:
+  1. With Notch running, open Windows Settings, `Time & language`,
+     `Language & region`, `Regional format`, and choose English (United
+     States).
+  2. Open the notch: look at the clock, the week, the agenda, the mail list
+     and the weather widget (removed and added again).
+  3. Set the format back.
+- Pass: after step 1 the clock has AM or PM, the month stands before the
+  day and the weather is in Fahrenheit, without a restart and with nothing
+  cut off. After step 3 it is as before.
+- Why by hand: it changes a real setting of Windows.
+

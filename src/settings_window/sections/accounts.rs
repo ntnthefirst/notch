@@ -228,7 +228,7 @@ fn standing(cx: &Cx<'_>, state: &AccountState) -> String {
     match state {
         AccountState::Busy => cx.say(Text::AccountSyncing),
         AccountState::Fresh(Some(at)) => {
-            let time = format::clock(at.time());
+            let time = format::clock(cx.model.regional, at.time());
             Text::AccountSynced.get(cx.lang).replace("{time}", &time)
         }
         AccountState::Fresh(None) | AccountState::Failed(_) => cx.say(Text::AccountNotYet),

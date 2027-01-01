@@ -1,6 +1,7 @@
 //! Sentences about events: when one is, how it repeats, and the line
 //! someone would type to get it. Pure.
 
+use crate::pages::regional::Regional;
 use crate::calendar::agenda::{DayPart, Item, Phase};
 use crate::calendar::date::{Date, DateTime, Span, Time, Timestamp};
 use crate::calendar::event::{Event, EventTime, Reminder};
@@ -23,7 +24,7 @@ pub(super) fn facts(facts: &[&str]) -> String {
 
 /// When something is on the day it is shown under: only the part of it
 /// that day has.
-pub(super) fn hours(lang: Lang, item: &Item<'_, '_>) -> String {
+pub(super) fn hours(lang: Lang, regional: Regional, item: &Item<'_, '_>) -> String {
     let (from, to) = (item.entry.local_start, item.entry.local_end);
     if item.fills_day() {
         return Text::TimeAllDay.get(lang).to_owned();
@@ -31,19 +32,19 @@ pub(super) fn hours(lang: Lang, item: &Item<'_, '_>) -> String {
     match item.part {
         DayPart::First => format!(
             "{} \u{2013} {}",
-            format::clock(from.time()),
-            format::date_short(lang, to.date())
+            format::clock(regional, from.time()),
+            format::date_short(lang, regional, to.date())
         ),
-        DayPart::Last => format!("{} {}", Text::TimeUntil.get(lang), format::clock(to.time())),
-        DayPart::Whole | DayPart::Middle => time_or_span(from.time(), to.time()),
+        DayPart::Last => format!("{} {}", Text::TimeUntil.get(lang), format::clock(regional, to.time())),
+        DayPart::Whole | DayPart::Middle => time_or_span(regional, from.time(), to.time()),
     }
 }
 
-fn time_or_span(from: Time, to: Time) -> String {
+fn time_or_span(regional: Regional, from: Time, to: Time) -> String {
     if from == to {
-        format::clock(from)
+        format::clock(regional, from)
     } else {
-        format::time_span(from, to)
+        format::time_span(regional, from, to)
     }
 }
 
@@ -63,43 +64,43 @@ pub(super) fn countdown(lang: Lang, item: &Item<'_, '_>, now: Timestamp) -> Stri
 }
 
 /// The day, told as someone would: today, tomorrow, or its date.
-pub(super) fn day(lang: Lang, day: Date, today: Date) -> String {
+pub(super) fn day(lang: Lang, regional: Regional, day: Date, today: Date) -> String {
     match day.days_since(today) {
         0 => Text::TileToday.get(lang).to_lowercase(),
         1 => Text::TimeTomorrow.get(lang).to_owned(),
-        _ if day.year() == today.year() => format::date_short(lang, day),
-        _ => format!("{} {}", format::date_short(lang, day), day.year()),
+        _ if day.year() == today.year() => format::date_short(lang, regional, day),
+        _ => format!("{} {}", format::date_short(lang, regional, day), day.year()),
     }
 }
 
 /// When something is, from its start to its end, wherever it is shown.
-pub(super) fn when(lang: Lang, all_day: bool, from: DateTime, to: DateTime, today: Date) -> String {
-    let first = day(lang, from.date(), today);
+pub(super) fn when(lang: Lang, regional: Regional, all_day: bool, from: DateTime, to: DateTime, today: Date) -> String {
+    let first = day(lang, regional, from.date(), today);
     if all_day {
         // Whole days end at the start of the day after the last.
         let last = to.date().add_days(-1);
         return if last > from.date() {
-            format!("{first} \u{2013} {}", day(lang, last, today))
+            format!("{first} \u{2013} {}", day(lang, regional, last, today))
         } else {
             facts(&[&first, Text::TimeAllDay.get(lang)])
         };
     }
     if from.date() == to.date() {
-        return facts(&[&first, &time_or_span(from.time(), to.time())]);
+        return facts(&[&first, &time_or_span(regional, from.time(), to.time())]);
     }
-    let start = format::clock(from.time());
-    let end = format::clock(to.time());
-    let last = day(lang, to.date(), today);
+    let start = format::clock(regional, from.time());
+    let end = format::clock(regional, to.time());
+    let last = day(lang, regional, to.date(), today);
     format!("{first} {start} \u{2013} {last} {end}")
 }
 
 /// The same for a time as it is typed, on the clock of its own zone.
-pub(super) fn when_typed(lang: Lang, time: &EventTime, today: Date) -> String {
+pub(super) fn when_typed(lang: Lang, regional: Regional, time: &EventTime, today: Date) -> String {
     match time {
         EventTime::AllDay { start, end } => {
-            when(lang, true, start.midnight(), end.midnight(), today)
+            when(lang, regional, true, start.midnight(), end.midnight(), today)
         }
-        EventTime::Timed { start, end } => when(lang, false, start.local, end.local, today),
+        EventTime::Timed { start, end } => when(lang, regional, false, start.local, end.local, today),
     }
 }
 
@@ -112,7 +113,7 @@ pub(super) fn first_day(time: &EventTime) -> Date {
 }
 
 /// How something repeats: "elke 2 weken · ma, wo".
-pub(super) fn repeats(lang: Lang, rule: &Rule) -> String {
+pub(super) fn repeats(lang: Lang, regional: Regional, rule: &Rule) -> String {
     let (one, many) = match rule.frequency {
         Frequency::Daily => (Text::RepeatDay, Text::RepeatDays),
         Frequency::Weekly => (Text::RepeatWeek, Text::RepeatWeeks),
@@ -140,7 +141,7 @@ pub(super) fn repeats(lang: Lang, rule: &Rule) -> String {
                 Until::Utc(at) => at.utc().date(),
             };
             let until = Text::TimeUntil.get(lang);
-            format!("{until} {}", format::date_short(lang, last))
+            format!("{until} {}", format::date_short(lang, regional, last))
         }
     };
     facts(&[&every, &days.join(", "), &end])
@@ -148,17 +149,17 @@ pub(super) fn repeats(lang: Lang, rule: &Rule) -> String {
 
 /// The line someone would type to get this event, which the reader of
 /// such lines takes back in: its title, its day, its times.
-pub(super) fn line_of(lang: Lang, event: &Event) -> String {
-    let date = |day: Date| format!("{} {}", format::day_month(lang, day), day.year());
+pub(super) fn line_of(lang: Lang, regional: Regional, event: &Event) -> String {
+    let date = |day: Date| format!("{} {}", format::day_month(lang, regional, day), day.year());
     let title = event.summary.trim();
     let time = match &event.time {
         EventTime::AllDay { start, .. } => date(*start),
         EventTime::Timed { start, end } => {
             let (from, to) = (start.local, end.local);
             let times = if from == to || from.date() != to.date() {
-                format::clock(from.time())
+                format::clock(regional, from.time())
             } else {
-                let (from, to) = (format::clock(from.time()), format::clock(to.time()));
+                let (from, to) = (format::clock(regional, from.time()), format::clock(regional, to.time()));
                 format!("{from}-{to}")
             };
             format!("{} {times}", date(from.date()))
@@ -251,7 +252,7 @@ mod tests {
     fn the_line_of_an_event_reads_back_as_that_event() {
         for (lang, line) in LINES {
             let event = event(line);
-            let again = entry::read(&line_of(lang, &event), &context()).draft;
+            let again = entry::read(&line_of(lang, Regional::USUAL, &event), &context()).draft;
             assert_eq!(again.summary, event.summary, "{line}");
             assert_eq!(again.time, event.time, "{line}");
             assert_eq!(again.rule, None, "{line}");
@@ -259,18 +260,34 @@ mod tests {
     }
 
     #[test]
+    fn the_line_reads_back_on_a_clock_of_twelve_hours_too() {
+        let american = Regional {
+            clock: crate::pages::regional::ClockStyle::from_pattern("h:mm tt"),
+            month_first: true,
+            fahrenheit: true,
+        };
+        for (lang, line) in LINES {
+            let event = event(line);
+            let typed = line_of(lang, american, &event);
+            let again = entry::read(&typed, &context()).draft;
+            assert_eq!(again.summary, event.summary, "{typed}");
+            assert_eq!(again.time, event.time, "{typed}");
+        }
+    }
+
+    #[test]
     fn a_day_is_told_as_someone_would() {
         let today = Date::new(2026, 11, 10).unwrap();
-        assert_eq!(day(Lang::Nl, today, today), "vandaag");
-        assert_eq!(day(Lang::En, today.add_days(1), today), "tomorrow");
-        assert_eq!(day(Lang::Nl, today.add_days(3), today), "vr 13 nov");
-        assert_eq!(day(Lang::Nl, today.add_days(60), today), "za 9 jan 2027");
+        assert_eq!(day(Lang::Nl, Regional::USUAL, today, today), "vandaag");
+        assert_eq!(day(Lang::En, Regional::USUAL, today.add_days(1), today), "tomorrow");
+        assert_eq!(day(Lang::Nl, Regional::USUAL, today.add_days(3), today), "vr 13 nov");
+        assert_eq!(day(Lang::Nl, Regional::USUAL, today.add_days(60), today), "za 9 jan 2027");
     }
 
     #[test]
     fn a_time_that_is_typed_is_told_in_full() {
         let today = Date::new(2026, 11, 10).unwrap();
-        let told = |line| when_typed(Lang::Nl, &event(line).time, today);
+        let told = |line| when_typed(Lang::Nl, Regional::USUAL, &event(line).time, today);
         assert_eq!(
             told("morgen 14u30 tandarts"),
             "morgen \u{b7} 14:30 \u{2013} 15:30"
@@ -280,7 +297,7 @@ mod tests {
 
     #[test]
     fn a_rule_is_told_in_a_few_words() {
-        let told = |line: &str, lang| repeats(lang, &event(line).recurrence.rule.unwrap());
+        let told = |line: &str, lang| repeats(lang, Regional::USUAL, &event(line).recurrence.rule.unwrap());
         assert_eq!(
             told("elke maandag 9u stand-up", Lang::Nl),
             "elke week \u{b7} ma"
@@ -289,7 +306,7 @@ mod tests {
         let mut rule = Rule::new(Frequency::Monthly);
         rule.interval = 3;
         rule.end = End::Count(5);
-        assert_eq!(repeats(Lang::En, &rule), "every 3 months \u{b7} 5 times");
+        assert_eq!(repeats(Lang::En, Regional::USUAL, &rule), "every 3 months \u{b7} 5 times");
     }
 
     #[test]

@@ -25,7 +25,7 @@ On a PC with fewer processors the shares are larger: with 4 of the same speed, m
 ## The pages
 
 - **Home**: shows by itself what there is right now, such as what plays, the week with today's agenda, or a running focus session. Or choose three widgets that always stay in their place.
-- **Calendar**: a week strip that unfolds into a month, your own events typed as you would say them ("tomorrow 2:30pm dentist", "elke maandag 9u stand-up"), calendars of an account at iCloud, Fastmail, Nextcloud or another CalDAV server, calendars added by an iCal link, reminders, and a Join button for Teams, Meet and Zoom.
+- **Calendar**: a week strip that unfolds into a month, your own events typed as you would say them ("tomorrow 2:30pm dentist", "elke maandag 9u stand-up"), calendars of an account at iCloud, Fastmail, Nextcloud or another CalDAV server, calendars added by an iCal link, reminders (which you can switch off), and a Join button for Teams, Meet and Zoom.
 
 ![The calendar page as a month, with coloured dots on days with events, the agenda of today and a field to type a new event.](docs/images/calendar.png)
 
@@ -39,18 +39,18 @@ On a PC with fewer processors the shares are larger: with 4 of the same speed, m
 
 ![The tray page: files with thumbnails, two of them selected, with buttons to convert them or send them to a phone.](docs/images/tray.png)
 
-- **Clipboard**: what you copied (text, links, code, colours, pictures, files), searchable, with pinning and pasting as plain text.
+- **Clipboard**: what you copied (text, links, code, colours, pictures, files), searchable, with pinning and pasting as plain text. With its page switched off nothing is recorded.
 
 ![The clipboard page: a search field, three copied items with numbers, and a preview of the first with a button to show it on a map.](docs/images/clipboard.png)
 
 - **Notes**: type at once, saved as you go, with checklists, search and pinning. Dropped text becomes a note.
 - **Calls**: which app is in a call and for how long, a mute button for the microphone, and a camera mirror that only starts when you ask.
-- **Notifications**: what Windows receives, grouped by app, with muting per app and a mode that hides the content.
+- **Notifications**: what Windows receives, grouped by app, with muting per app and a mode that hides the content. Muting and holding count inside Notch only: Windows still shows its own pop-ups.
 - **AI**: the sessions of your AI tools, the ones waiting for you first, and their questions with equally weighted answers.
 
 ![The AI page with a question from a Claude Code session and three answer buttons of the same size.](docs/images/ai-question.png)
 
-- **Widgets**: small cards made by you or your AI. Weather, countdown, checklist, GitHub stars and system health come with Notch.
+- **Widgets**: small cards made by you or your AI. Weather, countdown, checklist, GitHub stars and system health come with Notch. Any widget can be removed; its file moves to `widgets\trash`, and your AI cannot bring it back under the same name while it is there.
 - **Mail**: the newest messages of your inbox, unread first, and the chosen one as plain text. Gmail, iCloud, Fastmail and other mail servers over IMAP. Reading only: Notch sends, moves and deletes nothing, and marks a message as read only when you press the button.
 - **Focus and system**: focus sessions with a progress ring, held notifications and a gentle nudge for distracting apps; a timer, volume, brightness, battery and an app launcher.
 
@@ -68,7 +68,7 @@ The notch, the panel and the settings window are light or dark together. They fo
 
 The panel stays out of sight until you want it. Full-screen programs suppress it. The pin at the top right of the panel keeps the small notch always on screen.
 
-It hangs from the top of your main screen. Animations, contrast themes and text size follow Windows. The panel itself does not grow with the text size: what you read follows it all the way, names and labels stop earlier.
+It hangs from the top of your main screen. Animations, contrast themes, text size, the 12 or 24 hour clock, the order of day and month, and the temperature unit of the weather widget follow Windows. The panel itself does not grow with the text size: what you read follows it all the way, names and labels stop earlier.
 
 **Pointer**
 
@@ -79,7 +79,7 @@ It hangs from the top of your main screen. Animations, contrast themes and text 
 - On the open panel: swipe sideways to change page.
 - The tray icon opens the panel, hides or shows it, opens the settings and quits. When there is a newer version it has an entry for that too.
 
-**Shortcuts**, both of which you can change:
+**Shortcuts**, both of which you can change or switch off:
 
 | Keys | Does |
 | --- | --- |
@@ -108,7 +108,7 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - the key with which AI tools reach Notch, encrypted for your Windows account;
 - if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy. The offers you waved away are kept the same way, and cleared with it.
 
-Clipboard history, notifications and mail live in memory only and are gone when Notch closes. What a program marks as not to be recorded stays out of the history.
+Clipboard history, notifications and mail live in memory only and are gone when Notch closes. Switch off the clipboard page or "remember the clipboard" under Privacy and nothing new is recorded. What a program marks as not to be recorded stays out of the history.
 
 To offer a finished download, Notch hears from Windows which files appear in your Downloads folder. Their names are not kept. Turn the switch off and the folder is not followed.
 

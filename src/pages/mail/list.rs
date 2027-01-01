@@ -57,9 +57,9 @@ pub(super) fn age(at: Timestamp, cx: &Context<'_>) -> String {
         .midnight()
         .since(then.date().midnight());
     match days.as_seconds() / (24 * HOUR) {
-        0 => format::clock(then.time()),
+        0 => format::clock(cx.regional, then.time()),
         1..=WEEK_DAYS => format::weekday_short(cx.lang, then.date().weekday()).to_owned(),
-        _ => format::day_month(cx.lang, then.date()),
+        _ => format::day_month(cx.lang, cx.regional, then.date()),
     }
 }
 

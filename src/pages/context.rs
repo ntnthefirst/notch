@@ -10,6 +10,7 @@ use super::notes::NotesModel;
 use super::notice::{ForApp, Notice};
 use super::notifications::NotificationsState;
 use super::tray::TrayModel;
+use crate::pages::regional::Regional;
 use crate::appicons::Tile;
 use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{DateTime, Timestamp};
@@ -34,6 +35,8 @@ pub struct Context<'a> {
     /// milliseconds were fed the same clock: see [`Context::now_ms`].
     pub env: Env<'a>,
     pub lang: Lang,
+    /// How the user's region writes times, dates and temperatures.
+    pub regional: Regional,
     /// The time on the wall, for clocks, dates and the calendar.
     pub wall: Wall,
     pub models: Models<'a>,
@@ -258,6 +261,7 @@ mod tests {
         Context {
             env: Env::dark(1.0, now),
             lang: Lang::Nl,
+            regional: Default::default(),
             wall: Wall { unix_ms, local },
             models: Models::default(),
         }

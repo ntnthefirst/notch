@@ -65,10 +65,10 @@ fn time_style(ui: &Ui<'_>, size: f32) -> TextStyle {
 /// small print, for a place that has the week as well.
 fn time(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>, brief: bool) -> Result<()> {
     let now = cx.wall.local;
-    let figure = format::clock(now.time());
+    let figure = format::clock(cx.regional, now.time());
     let (strong, small) = (text::name(ui, TITLE), text::name(ui, BODY));
     let weekday = format::weekday_long(cx.lang, now.date().weekday());
-    let mut date = format::day_month(cx.lang, now.date());
+    let mut date = format::day_month(cx.lang, cx.regional, now.date());
     let mut second = Row::new(text::line(ui, strong), CLOCK_GAP, 1);
     let mut third = Row::new(text::line(ui, small), 0.0, 2);
     if brief {

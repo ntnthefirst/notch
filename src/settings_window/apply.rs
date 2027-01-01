@@ -7,6 +7,7 @@
 
 mod book;
 
+use crate::pages::regional::Regional;
 use std::path::Path;
 
 pub use book::Book;
@@ -105,6 +106,7 @@ pub struct Backend {
     ports: Ports,
     document: Document,
     windows_lang: Lang,
+    regional: Regional,
     bindings: Vec<Binding>,
 }
 
@@ -115,8 +117,14 @@ impl Backend {
             ports,
             document,
             windows_lang: windows,
+            regional: Regional::USUAL,
             bindings,
         }
+    }
+
+    /// How Windows now writes times and dates.
+    pub fn follow(&mut self, regional: Regional) {
+        self.regional = regional;
     }
 
     pub fn settings(&self) -> &Settings {
@@ -161,6 +169,7 @@ impl Backend {
         Model {
             settings: self.settings().clone(),
             windows_lang: LangChoice(self.windows_lang),
+            regional: self.regional,
             starts_with_windows: status.is_ok_and(|status| status.is_on()),
             in_explorer_menu: self.ports.menu.is_enabled(lang).unwrap_or(false),
             shortcut_problems: Action::ALL.map(problem),

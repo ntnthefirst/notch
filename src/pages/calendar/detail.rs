@@ -181,13 +181,14 @@ fn draw_words(
     let today = cx.wall.local.date();
     let when = words::when(
         lang,
+        cx.regional,
         entry.all_day,
         entry.local_start,
         entry.local_end,
         today,
     );
     let rule = event.recurrence.rule.as_ref();
-    let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, rule));
+    let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, cx.regional, rule));
     let calendar = calendar_of(entry, planner);
     let when = words::facts(&[&when, &repeats]);
     let place = words::facts(&[&event.location, calendar]);

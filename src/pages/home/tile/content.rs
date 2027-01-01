@@ -57,13 +57,13 @@ fn clock(cx: &Context<'_>) -> Content {
         kind: 0,
         mark: Mark::Icon(Icon::Clock, Style::Outline, Tone::Tertiary),
         label: Text::TileToday.get(cx.lang),
-        figure: format::clock(now.time()),
+        figure: format::clock(cx.regional, now.time()),
         lines: [
             Some((
                 format::weekday_long(cx.lang, now.date().weekday()).to_owned(),
                 false,
             )),
-            Some((format::day_month(cx.lang, now.date()), false)),
+            Some((format::day_month(cx.lang, cx.regional, now.date()), false)),
         ],
         action: None,
         second: None,
@@ -80,9 +80,9 @@ fn meeting(cx: &Context<'_>, meeting: Meeting<'_>) -> Content {
     } else {
         Text::TileMeetingSoon
     };
-    let start = format::clock(entry.local_start.time());
+    let start = format::clock(cx.regional, entry.local_start.time());
     let (kind, figure, mut small) = if started {
-        let until = format::clock(entry.local_end.time());
+        let until = format::clock(cx.regional, entry.local_end.time());
         (5, start, format!("{} {until}", Text::TimeUntil.get(lang)))
     } else {
         let wait = u64::try_from(meeting.starts_in_ms).unwrap_or(0);
@@ -184,7 +184,7 @@ fn countdown(
         format!(
             "{} {}",
             Text::TimeUntil.get(lang),
-            format::clock(ends.time())
+            format::clock(cx.regional, ends.time())
         )
     };
     Content {

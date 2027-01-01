@@ -187,7 +187,7 @@ impl List {
             rect.width() + ROW_PAD,
             rect.height(),
         );
-        let name = words::day(cx.lang, day, cx.wall.local.date());
+        let name = words::day(cx.lang, cx.regional, day, cx.wall.local.date());
         // With a to-do among them every title makes room for its box.
         let has_tasks = items.iter().any(|item| item.entry.event.task.is_some());
         let lead = if has_tasks { TICK } else { BAR };
@@ -243,10 +243,10 @@ fn draw_event(
     let today = cx.wall.local.date();
     let late = event.is_open_task() && item.entry.local_start.date() < today;
     let under = if late {
-        let day = words::day(lang, item.entry.local_start.date(), today);
+        let day = words::day(lang, cx.regional, item.entry.local_start.date(), today);
         words::facts(&[Text::TaskOverdue.get(lang), &day])
     } else {
-        words::facts(&[&words::hours(lang, item), &event.location])
+        words::facts(&[&words::hours(lang, cx.regional, item), &event.location])
     };
     let countdown = words::countdown(lang, item, cx.wall.instant());
     let join = Text::MeetingJoin.get(lang);

@@ -1,6 +1,7 @@
 //! The middle zone of the home page: this week as a strip of days, and
 //! under it what is next in the calendar.
 
+use crate::pages::regional::Regional;
 use super::super::context::{CalendarState, Context};
 use super::super::days::{self, Day};
 use super::super::format;
@@ -157,7 +158,7 @@ fn draw_strip(ui: &mut Ui<'_>, strip: Rect, cx: &Context<'_>, styles: &Styles) -
         let column = ui.snap_rect(Rect::new(left, strip.top(), width, strip.height()));
         left += width;
         let day = Day::new(date, today, &dots);
-        draw_day(ui, column, cx.lang, &day, &styles.day)?;
+        draw_day(ui, column, (cx.lang, cx.regional), &day, &styles.day)?;
     }
     Ok(())
 }
@@ -166,13 +167,13 @@ fn draw_strip(ui: &mut Ui<'_>, strip: Rect, cx: &Context<'_>, styles: &Styles) -
 fn draw_day(
     ui: &mut Ui<'_>,
     column: Rect,
-    lang: Lang,
+    (lang, regional): (Lang, Regional),
     day: &Day<'_>,
     styles: &days::Styles,
 ) -> Result<()> {
     let index = u64::from(day.date.weekday().days_from_monday());
     ui.record(DAY.item(index), Role::Text, column)
-        .name(&day.name(lang))
+        .name(&day.name(lang, regional))
         .selected(day.is_today);
     let (letters, figures) = (text::line(ui, styles.letter), text::line(ui, styles.today));
     let top = Rect::new(column.left(), column.top(), column.width(), letters);

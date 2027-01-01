@@ -291,12 +291,9 @@ fn backend(
     // What this version does not know in the file stays in it.
     let mut document = store::load(&start.data).value;
     document.set(start.settings.clone());
-    Some(Backend::new(
-        ports,
-        document,
-        start.windows_lang,
-        Vec::new(),
-    ))
+    let mut backend = Backend::new(ports, document, start.windows_lang, Vec::new());
+    backend.follow(start.look.regional);
+    Some(backend)
 }
 
 /// Has the AI part look how the tools are linked, as it does when its page
@@ -331,6 +328,7 @@ impl Part for Settings {
             backend.adopt(with.settings, bindings);
         }
         if let (Changed::Windows, Some(backend)) = (what, &mut self.backend) {
+            backend.follow(with.look.regional);
             let refused = backend.speak(with.windows_lang);
             if let (Some(window), Some(_)) = (&self.window, &refused) {
                 window.say(refused);

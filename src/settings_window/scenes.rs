@@ -114,7 +114,6 @@ pub const SCENES: &[Scene] = scenes![
     "first-run-pages", TALL, Look::first_run(2);
     "first-run-pages-text225", MIN_SIZE, Look::first_run(2).text(2.25);
     "first-run-contrast", DEFAULT_SIZE, Look::first_run(1).night();
-    "settings-light-general", TALL, Look::of(Section::General).light();
     "settings-light-appearance", DEFAULT_SIZE, Look::of(Section::Appearance).light();
     "settings-light-pages", TALL, Look::of(Section::Pages).light();
     "settings-light-calendar-edit", TALL, Look::of(Section::Calendar).editing().light();
@@ -123,7 +122,6 @@ pub const SCENES: &[Scene] = scenes![
     "settings-light-accounts-add", TALL, Look::of(Section::Calendar).accounts(Accounts::Joining).light();
     "settings-light-ai", TALL, Look::of(Section::Ai).light();
     "settings-light-ai-renew", TALL, Look::of(Section::Ai).renewing().light();
-    "settings-light-privacy", TALL, Look::of(Section::Privacy).light();
     "settings-light-problem", DEFAULT_SIZE, Look::of(Section::General).troubled().light();
     "settings-light-small-text225", MIN_SIZE, Look::of(Section::Pages).text(2.25).light();
     "first-run-light-open", DEFAULT_SIZE, Look::first_run(0).light();

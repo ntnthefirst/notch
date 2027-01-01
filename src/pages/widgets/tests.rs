@@ -81,6 +81,7 @@ fn every_control_on_a_card_asks_for_what_it_says() {
                 data: card.data.as_ref(),
                 ticks: &card.ticks,
                 lang: Lang::Nl,
+                fahrenheit: false,
             };
             let id = WIDGETS.child("card").child(card.widget.id.as_str());
             let hits = layout(&card.widget, &view).hits;
