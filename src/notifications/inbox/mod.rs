@@ -36,10 +36,7 @@ pub struct Look {
 /// is gone when this returns.
 fn look_at(source: &impl Source, shows: &Shows) -> Look {
     let access = source.access();
-    let any = access == Access::Allowed
-        && source
-            .fetch()
-            .is_ok_and(|list| list.iter().any(|note| shows(note)));
+    let any = access == Access::Allowed && source.fetch().is_ok_and(|list| list.iter().any(shows));
     Look { access, any }
 }
 
