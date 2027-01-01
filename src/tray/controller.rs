@@ -35,6 +35,7 @@ impl TrayIcon {
             on_command: RefCell::new(Box::new(on_command)),
             lang: Cell::new(lang),
             hidden: Cell::new(false),
+            newer: Cell::new(false),
             taskbar: Cell::new(Taskbar::Dark),
             present: Cell::new(false),
             attempts_left: Cell::new(0),
@@ -70,6 +71,12 @@ impl TrayIcon {
         }
     }
 
+    /// Tells the icon whether there is a newer version of Notch, which
+    /// only its menu says.
+    pub fn set_newer(&self, newer: bool) {
+        self.core.newer.set(newer);
+    }
+
     /// Changes the language of the tooltip and the menu.
     pub fn set_language(&self, lang: Lang) {
         if self.core.lang.replace(lang) != lang {
@@ -102,6 +109,7 @@ struct Core {
     on_command: RefCell<Box<dyn FnMut(Command)>>,
     lang: Cell<Lang>,
     hidden: Cell<bool>,
+    newer: Cell<bool>,
     /// The taskbar the icon was last drawn for.
     taskbar: Cell<Taskbar>,
     /// The notification area has the icon, as far as the app knows.
@@ -185,7 +193,11 @@ impl Core {
     }
 
     fn open_menu(&self, at: Anchor) {
-        let menu = Menu::build(self.hidden.get(), self.lang.get());
+        let lang = self.lang.get();
+        let mut menu = Menu::build(self.hidden.get(), lang);
+        if self.newer.get() {
+            menu = menu.with_newer(lang);
+        }
         let picked = match self.port.try_borrow_mut() {
             Ok(mut port) => port.choose(&menu, at),
             Err(_) => return,

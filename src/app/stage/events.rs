@@ -3,6 +3,8 @@
 
 use super::{Late, Stage};
 use crate::app::parts::{Changed, Name};
+use crate::settings_window::Section;
+use crate::updates::relay::After;
 
 impl Stage {
     /// A worker of the part with this number has news.
@@ -64,9 +66,21 @@ impl Stage {
         self.enter(|_, _| ());
     }
 
-    /// Shows the window with the settings. Returns whether there is one.
-    pub fn show_settings(&self) -> bool {
-        self.enter(|set, with| set.settings.show(with))
+    /// Shows the window with the settings, on `section` when one is asked
+    /// for. Returns whether there is one.
+    pub fn show_settings(&self, section: Option<Section>) -> bool {
+        self.enter(|set, with| set.settings.show(section, with))
             .unwrap_or(false)
+    }
+
+    /// This version took over from the one that `after` is about.
+    pub fn arrived(&self, after: After) {
+        self.enter(|set, with| set.updates.arrived(after, with));
+    }
+
+    /// Does what the buttons in the settings do about updates.
+    #[cfg(feature = "dev")]
+    pub fn update(&self, act: crate::app::updates::UpdateAct) {
+        self.enter(|set, with| set.updates.act(act, with));
     }
 }

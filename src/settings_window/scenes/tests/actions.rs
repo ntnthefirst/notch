@@ -19,6 +19,7 @@ use crate::ui::interaction::is_stop;
 use crate::ui::{Id, Key, Role};
 
 mod accounts;
+mod updates;
 
 struct Window {
     offscreen: Offscreen,

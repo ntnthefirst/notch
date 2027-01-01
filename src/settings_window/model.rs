@@ -7,6 +7,7 @@ use std::fmt;
 use crate::ai::Tool;
 use crate::ai::link::Route;
 use crate::app::calendar::{AccountEntry, JoinState};
+use crate::app::updates::UpdateView;
 use crate::look::Obstacle;
 use crate::mail::account::Entry;
 use crate::pages::ai::Connected;
@@ -81,6 +82,8 @@ pub struct Model {
     pub glass: Option<Obstacle>,
     /// The mail accounts, and how each stands.
     pub mail: Vec<Entry>,
+    /// Whether there is a newer version of Notch.
+    pub updates: UpdateView,
 }
 
 /// The language of Windows, Dutch until it is known.

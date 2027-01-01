@@ -42,6 +42,7 @@
 //! | dragging files out of the panel | `shelf::carry::Carry` | `SystemCarry` | `FakeCarry` |
 //! | a connection to a mail server | `mail::port::Dial` | `SystemDial` | `FakeDial` |
 //! | the settings of the AI tools | `ai::link::Roots` | the folders of the user | folders below the test profile |
+//! | the program that an update replaces | a path | `notch.exe` as it runs | a file below the test profile |
 //! | the address for the AI tools | `mcp::http::Gate` | the fixed port, 127.0.0.1 only | any free port, 127.0.0.1 only |
 //!
 //! What is not in the table and why:
@@ -76,6 +77,7 @@ mod guard;
 
 #[cfg(feature = "dev")]
 use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::ai::link::Roots;
@@ -143,6 +145,9 @@ pub struct Ports {
     /// The way from the address for those tools to the panel.
     pub ai_gate: Gate,
     pub dial: Arc<dyn Dial>,
+    /// Where the program stands that an update replaces, and beside which
+    /// it puts its files. `None` when Windows would not say.
+    pub program: Option<PathBuf>,
     /// The other ends of the fakes, when the ports are fakes.
     #[cfg(feature = "dev")]
     pub fakes: Option<Fakes>,
@@ -189,6 +194,7 @@ impl Ports {
             ai_tools: Roots::from_env(),
             ai_gate: Gate::of(profile),
             dial: Arc::new(SystemDial),
+            program: std::env::current_exe().ok(),
             #[cfg(feature = "dev")]
             fakes: None,
         }
@@ -227,10 +233,18 @@ impl Ports {
             ai_tools: Roots::below(data),
             ai_gate: Gate::of(profile),
             dial: Arc::new(fakes.dial.clone()),
+            program: Some(data.join(FAKE_PROGRAM)),
             fakes: Some(fakes),
         }
     }
 }
+
+/// Below a test profile: the program that an update replaces, and the
+/// files that the fake internet answers with when no test wrote a script.
+#[cfg(feature = "dev")]
+pub const FAKE_PROGRAM: &str = r"program\notch.exe";
+#[cfg(feature = "dev")]
+pub const FAKE_SERVER: &str = "server";
 
 /// The fakes behind the ports of a test profile, for the dev tooling and
 /// the tests to set the scene with and to look at afterwards.
@@ -291,7 +305,7 @@ impl Fakes {
             front: Default::default(),
             document: Default::default(),
             downloads: crate::smart::downloads::fake::FakeDownloads::new(data),
-            network: Default::default(),
+            network: crate::net::testing::FakeFetcher::serving(&data.join(FAKE_SERVER)),
             sharing: crate::phone::sharing::fake::FakeSharing::new(data),
             children: Default::default(),
             carry: Default::default(),

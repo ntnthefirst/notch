@@ -12,12 +12,20 @@ pub enum Command {
     Toggle,
     /// Open the settings.
     Settings,
+    /// Open what the settings tell about a newer version.
+    Update,
     /// End the app.
     Quit,
 }
 
 impl Command {
-    pub const ALL: [Self; 4] = [Self::Open, Self::Toggle, Self::Settings, Self::Quit];
+    pub const ALL: [Self; 5] = [
+        Self::Open,
+        Self::Toggle,
+        Self::Settings,
+        Self::Update,
+        Self::Quit,
+    ];
 
     /// The number of this command in a menu. Never 0, which stands for a
     /// menu that was dismissed.
@@ -27,6 +35,7 @@ impl Command {
             Self::Toggle => 2,
             Self::Settings => 3,
             Self::Quit => 4,
+            Self::Update => 5,
         }
     }
 
@@ -80,6 +89,19 @@ impl Menu {
         }
     }
 
+    /// The same menu while there is a newer version of Notch, with an
+    /// entry for that below the settings.
+    pub fn with_newer(mut self, lang: Lang) -> Self {
+        let update = Entry::Item {
+            command: Command::Update,
+            label: Text::UpdateMark.get(lang),
+        };
+        let quit = self.entries.iter().position(|one| *one == Entry::Separator);
+        let at = quit.unwrap_or(self.entries.len());
+        self.entries.insert(at, update);
+        self
+    }
+
     /// The label of a command, if the menu offers it.
     pub fn label(&self, wanted: Command) -> Option<&'static str> {
         self.entries.iter().find_map(|entry| match *entry {
@@ -129,6 +151,23 @@ mod tests {
     }
 
     #[test]
+    fn a_newer_version_has_an_entry_below_the_settings() {
+        let plain = Menu::build(false, Lang::Nl);
+        assert_eq!(plain.label(Command::Update), None);
+        let menu = plain.with_newer(Lang::Nl);
+        assert_eq!(menu.label(Command::Update), Some("Nieuwe versie\u{2026}"));
+        assert_eq!(
+            commands(&menu)[2..],
+            [
+                Some(Command::Settings),
+                Some(Command::Update),
+                None,
+                Some(Command::Quit)
+            ]
+        );
+    }
+
+    #[test]
     fn the_labels_are_dutch_or_english() {
         let dutch = Menu::build(false, Lang::Nl);
         assert_eq!(dutch.label(Command::Open), Some("Openen"));
@@ -172,12 +211,12 @@ mod tests {
             );
         }
         assert_eq!(Command::from_number(0), None);
-        assert_eq!(Command::from_number(5), None);
+        assert_eq!(Command::from_number(6), None);
     }
 
     #[test]
     fn every_command_is_on_the_menu() {
-        let menu = Menu::build(false, Lang::En);
+        let menu = Menu::build(false, Lang::En).with_newer(Lang::En);
         for command in Command::ALL {
             assert!(menu.label(command).is_some(), "{command:?}");
         }

@@ -34,6 +34,7 @@
 //! | [`smart`] | connected |
 //! | [`accessibility`] | connected |
 //! | [`mail`] | connected |
+//! | [`updates`] | connected |
 //! | [`glass`] | connected, and not a [`Part`]: it draws the panel |
 //!
 //! A part that is not connected starts nothing, keeps its ports unused and
@@ -59,6 +60,7 @@ pub mod settings;
 pub mod smart;
 pub mod tools;
 pub mod tray;
+pub mod updates;
 pub mod widgets;
 mod with;
 
@@ -85,10 +87,11 @@ pub enum Name {
     Smart,
     Accessibility,
     Mail,
+    Updates,
 }
 
 impl Name {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Home,
         Self::Media,
         Self::Calendar,
@@ -104,6 +107,7 @@ impl Name {
         Self::Smart,
         Self::Accessibility,
         Self::Mail,
+        Self::Updates,
     ];
 
     pub const fn number(self) -> usize {

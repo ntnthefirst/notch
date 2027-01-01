@@ -20,8 +20,10 @@ use super::ai::Ai;
 use super::calendar::Calendar;
 use super::mail::Mail;
 use super::smart::Smart;
+use super::updates::Updates;
 use super::{Changed, Lend, Lends, Name, Part, Start, With};
 use crate::app::calendar::{AccountEntry, JoinState};
+use crate::app::updates::UpdateView;
 use crate::autostart::{Autostart, RunKey};
 use crate::clipboard::port::Port;
 use crate::explorer_menu::{Classes, ExplorerMenu};
@@ -34,7 +36,7 @@ use crate::platform::app_name;
 use crate::settings::shortcuts::Shortcuts;
 use crate::settings::store;
 use crate::settings_window::apply::{Backend, Book, Keys, Ports};
-use crate::settings_window::{CalendarEntry, SettingsWindow};
+use crate::settings_window::{CalendarEntry, Section, SettingsEffect, SettingsWindow};
 use crate::smart::counters::AppUsage;
 use crate::storage::{DataDir, fingerprint};
 use crate::strings::Text;
@@ -79,6 +81,7 @@ struct Seen {
     joining: JoinState,
     habits: Vec<AppUsage>,
     waved_away: bool,
+    updates: UpdateView,
 }
 
 pub struct Settings {
@@ -127,13 +130,24 @@ impl Settings {
         }
     }
 
-    /// Shows the window. Returns whether there is one; the panel opens
-    /// otherwise.
-    pub fn show(&mut self, with: &mut With<'_>) -> bool {
-        if let Some(window) = self.window.as_ref().filter(|window| window.is_open()) {
-            window.show();
-            return true;
+    /// Shows the window, on `section` when one is asked for. Returns
+    /// whether there is one; the panel opens otherwise.
+    pub fn show(&mut self, section: Option<Section>, with: &mut With<'_>) -> bool {
+        let open = self.window.as_ref().filter(|window| window.is_open());
+        if open.is_none() && !self.create(with) {
+            return false;
         }
+        if let Some(window) = &self.window {
+            if let Some(section) = section {
+                window.go(section);
+            }
+            window.show();
+        }
+        true
+    }
+
+    /// Makes the window, not yet shown.
+    fn create(&mut self, with: &With<'_>) -> bool {
         let Some(backend) = &mut self.backend else {
             return false;
         };
@@ -151,7 +165,6 @@ impl Settings {
         else {
             return false;
         };
-        window.show();
         let window = Rc::new(window);
         #[cfg(feature = "dev")]
         SHOWN.set(Rc::downgrade(&window));
@@ -171,6 +184,7 @@ impl Settings {
         calendar: &mut Calendar,
         smart: &mut Smart,
         mail: &mut Mail,
+        updates: &mut Updates,
         with: &mut With<'_>,
     ) {
         if self.window.is_none() && self.mailbox.is_empty() {
@@ -179,6 +193,10 @@ impl Settings {
         // Also what closing the window asks for: the first run counts as
         // seen.
         for effect in self.mailbox.take() {
+            if let SettingsEffect::Update(act) = effect {
+                updates.act(act, with);
+                continue;
+            }
             self.carry(effect, ai, calendar, smart, mail, with);
         }
         if self.mailbox.closed.get() {
@@ -188,7 +206,7 @@ impl Settings {
         if std::mem::take(&mut self.look_up) {
             look_up(ai, with);
         }
-        self.tell(ai, calendar, smart, mail, with);
+        self.tell(ai, calendar, smart, mail, updates, with);
     }
 
     fn tell(
@@ -197,6 +215,7 @@ impl Settings {
         calendar: &mut Calendar,
         smart: &Smart,
         mail: &Mail,
+        updates: &Updates,
         with: &With<'_>,
     ) {
         let (Some(window), Some(backend)) = (&self.window, &self.backend) else {
@@ -216,6 +235,7 @@ impl Settings {
             mail: mail.entries(),
             habits: smart.summary(with.now.wall.unix_ms),
             waved_away: smart.has_dismissals(),
+            updates: updates.view(with),
         };
         if !self.stale && now == self.seen {
             return;
@@ -228,6 +248,7 @@ impl Settings {
         model.waved_away = now.waved_away;
         model.connection.clone_from(&now.connection);
         model.mail.clone_from(&now.mail);
+        model.updates.clone_from(&now.updates);
         let model_lang = model.lang();
         *self.mailbox.model.borrow_mut() = model;
         if now.said != self.seen.said {
@@ -290,7 +311,7 @@ fn links(ai: &Ai) -> (Vec<ToolLink>, Option<Connected>, Option<Text>) {
 impl Part for Settings {
     fn heard(&mut self, with: &mut With<'_>) {
         if std::mem::take(&mut self.welcome) {
-            self.show(with);
+            self.show(None, with);
         }
     }
 

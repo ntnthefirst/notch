@@ -6,11 +6,13 @@ mod stage;
 #[cfg(test)]
 mod tests;
 mod tools;
+mod updates;
 
 use windows::core::Result;
 
 use self::accounts::Accounts;
 use self::stage::{Look, Stage};
+use self::updates::Updates;
 use super::Section;
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::Size;
@@ -67,6 +69,27 @@ pub const SCENES: &[Scene] = scenes![
     "settings-privacy", TALL, Look::of(Section::Privacy);
     "settings-privacy-sure", TALL, Look::of(Section::Privacy).clearing();
     "settings-about", DEFAULT_SIZE, Look::of(Section::About);
+    "settings-about-looking", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Looking);
+    "settings-about-current", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Current);
+    "settings-about-off", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Off);
+    "settings-about-newer", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Newer);
+    "settings-about-newer-bare", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Bare);
+    "settings-about-by-hand", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::ByHand);
+    "settings-about-fetching", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Fetching);
+    "settings-about-restarting", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Restarting);
+    "settings-about-offline", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Offline);
+    "settings-about-no-release", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Unreadable);
+    "settings-about-no-access", TALL, Look::of(Section::About).updates(Updates::NoAccess);
+    "settings-about-fell-back", TALL, Look::of(Section::About).updates(Updates::FellBack);
+    "settings-about-misplaced", TALL, Look::of(Section::About).updates(Updates::Misplaced);
+    "settings-about-newer-text225", TALL, Look::of(Section::About).updates(Updates::Newer).text(2.25);
+    "settings-about-fell-back-text225", TALL, Look::of(Section::About).updates(Updates::FellBack).text(2.25);
+    "settings-about-fetching-text225", TALL, Look::of(Section::About).updates(Updates::Fetching).text(2.25);
+    "settings-light-about-newer", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Newer).light();
+    "settings-light-about-fetching", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Fetching).light();
+    "settings-light-about-fell-back", TALL, Look::of(Section::About).updates(Updates::FellBack).light();
+    "settings-light-about-current", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Current).light();
+    "settings-contrast-about-fetching", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Fetching).night();
     "settings-empty", DEFAULT_SIZE, Look::of(Section::Calendar).bare();
     "settings-problem", DEFAULT_SIZE, Look::of(Section::General).troubled();
     "settings-long", TALL, Look::of(Section::Calendar).long();

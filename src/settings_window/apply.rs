@@ -14,6 +14,7 @@ pub use book::Book;
 use super::effect::SettingsEffect;
 use super::model::{LangChoice, Model, ToolState};
 use crate::ai::connection::Share;
+use crate::app::updates::UpdateView;
 use crate::autostart::Autostart;
 use crate::explorer_menu::ExplorerMenu;
 use crate::hotkeys::{Action, Binding, Bindings, State};
@@ -176,6 +177,7 @@ impl Backend {
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
             mail: Vec::new(),
+            updates: UpdateView::default(),
         }
     }
 
@@ -232,8 +234,9 @@ impl Backend {
             SettingsEffect::Close => Outcome::handed(Handed::Close),
             SettingsEffect::Mail(wish) => Outcome::handed(Handed::Mail(wish)),
             SettingsEffect::OpenLink(link) => Outcome::handed(Handed::OpenLink(link)),
-            // The window does this by itself and never passes it on.
-            SettingsEffect::Window(_) => Outcome::default(),
+            // The window does the one by itself, and the part that has the
+            // updates the other: neither is passed on to here.
+            SettingsEffect::Window(_) | SettingsEffect::Update(_) => Outcome::default(),
         }
     }
 

@@ -108,6 +108,8 @@ pub(super) enum Below {
         chosen: usize,
         names: Vec<String>,
     },
+    /// How far something is, from 0 to 1.
+    Progress { id: Id, name: String, part: f32 },
     /// A drawing of the home page with what is in its places.
     Zones {
         id: Id,

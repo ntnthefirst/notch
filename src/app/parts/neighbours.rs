@@ -14,6 +14,7 @@ use super::media::Media;
 use super::notifications::Notifications;
 use super::settings::Settings;
 use super::smart::Smart;
+use super::updates::Updates;
 use crate::app::smart::Facts;
 use crate::pages::PageId;
 use crate::panel::View;
@@ -83,15 +84,16 @@ pub fn appearances(
 }
 
 /// The window with the settings shows how the AI tools are linked, which
-/// calendars and mail accounts there are and what was learned, as the parts
-/// that own those know it.
+/// calendars and mail accounts there are, what was learned and whether
+/// there is a newer version, as the parts that own those know it.
 pub fn settings(
     settings: &mut Settings,
     ai: &mut Ai,
     calendar: &mut Calendar,
     smart: &mut Smart,
     mail: &mut Mail,
+    updates: &mut Updates,
     with: &mut With<'_>,
 ) {
-    settings.exchange(ai, calendar, smart, mail, with);
+    settings.exchange(ai, calendar, smart, mail, updates, with);
 }

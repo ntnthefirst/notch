@@ -74,6 +74,16 @@ pub(super) fn on_language(stage: &Rc<Stage>, tray: &Rc<TrayIcon>) {
     }));
 }
 
+/// Has the menu of that icon say that there is a newer version.
+pub(super) fn on_newer(stage: &Rc<Stage>, tray: &Rc<TrayIcon>) {
+    let tray = Rc::downgrade(tray);
+    stage.on_newer(Box::new(move |there_is| {
+        if let Some(tray) = tray.upgrade() {
+            tray.set_newer(there_is);
+        }
+    }));
+}
+
 /// Settings that a part changed and that are not about a page.
 pub(super) fn on_settings(
     stage: &Rc<Stage>,

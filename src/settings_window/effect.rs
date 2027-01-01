@@ -4,6 +4,7 @@ use std::fmt;
 
 use crate::ai::connection::Share;
 use crate::app::calendar::AccountAct;
+use crate::app::updates::UpdateAct;
 use crate::hotkeys::Action;
 use crate::mail::account::Wish;
 use crate::pages::ai::AiEffect;
@@ -64,6 +65,8 @@ pub enum SettingsEffect {
     Mail(Wish),
     /// Open a page of a provider in the browser.
     OpenLink(Link),
+    /// Look for a newer version, or put it in place.
+    Update(UpdateAct),
 }
 
 /// Names what is asked and nothing the user wrote.
@@ -92,6 +95,7 @@ impl fmt::Debug for SettingsEffect {
             // Both leave out what was typed.
             Self::Mail(wish) => write!(f, "Mail({wish:?})"),
             Self::OpenLink(link) => write!(f, "{link:?}"),
+            Self::Update(act) => write!(f, "Update({act:?})"),
         }
     }
 }

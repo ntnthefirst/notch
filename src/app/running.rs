@@ -35,6 +35,7 @@ use crate::profile::Profile;
 use crate::render::Result;
 use crate::settings::Settings;
 use crate::settings::pages::Page;
+use crate::settings_window::Section;
 use crate::storage::DataDir;
 use crate::strings::Lang;
 use crate::tray::{Command, TrayIcon};
@@ -124,6 +125,8 @@ impl Running {
         let surface = watch_surface(&service, &chooser, parts.glass.facts, &panel);
         let watcher = Rc::new(watch(&service, own.screen, &parts.desk, &panel));
         let tray = Rc::new(tray(&service, own.tray, &panel, &stage));
+        // Before the parts are asked for the first time.
+        reports::on_newer(&stage, &tray);
         reports::observe(&panel, &watcher, &tray, &stage);
         reports::on_language(&stage, &tray);
         reports::on_settings(&stage, &panel, &shortcuts, chooser);
@@ -274,14 +277,16 @@ fn tray(
         let Some(stage) = stage.upgrade() else {
             return;
         };
+        let show_settings = |section| {
+            if !stage.show_settings(section) {
+                panel.remote().open();
+            }
+        };
         match command {
             // No page is asked for: the panel picks its own.
             Command::Open => panel.remote().open(),
-            Command::Settings => {
-                if !stage.show_settings() {
-                    panel.remote().open();
-                }
-            }
+            Command::Settings => show_settings(None),
+            Command::Update => show_settings(Some(Section::About)),
             Command::Toggle => panel.toggle(),
             Command::Quit => ask_to_close(panel.id()),
         }

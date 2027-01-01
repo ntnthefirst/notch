@@ -245,8 +245,6 @@ macro_rules! prefs {
 
             PrefsVersion => "Versie", "Version";
             PrefsLicence => "Licentie", "Licence";
-            PrefsUpdates => "Updates", "Updates";
-            PrefsNoUpdates => "Notch zoekt niet zelf naar updates.", "Notch does not check for updates.";
             PrefsThirdParty => "Van anderen", "From others";
             PrefsThirdWeather => "Weergegevens van Open-Meteo.com, CC BY 4.0.", "Weather data by Open-Meteo.com, CC BY 4.0.";
             PrefsThirdIcons =>

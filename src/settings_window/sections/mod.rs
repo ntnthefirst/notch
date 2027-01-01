@@ -154,7 +154,7 @@ pub(super) fn activate(section: Section, id: Id, act: &mut Act<'_>) {
         Section::Focus => focus::activate(id, act),
         Section::Ai => ai::activate(id, act),
         Section::Privacy => privacy::activate(id, act),
-        Section::About => {}
+        Section::About => about::activate(id, act),
     }
 }
 
