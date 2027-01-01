@@ -157,3 +157,28 @@ fn a_reminder_and_a_question_take_turns() {
         assert_eq!(app.state(), State::Small);
     });
 }
+
+#[test]
+fn no_reminder_shows_while_they_or_the_calendar_page_are_off() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_a_reminder("off");
+        app.stage().ask(Ask::Settings(Box::new(|settings| {
+            settings.calendar.reminders = false;
+        })));
+        app.ring();
+        app.pass(SETTLE_MS);
+        assert!(!app.reminds());
+        assert!(!window::is_visible(app.panel_window()));
+        app.stage().ask(Ask::Settings(Box::new(|settings| {
+            settings.calendar.reminders = true;
+            settings.pages.set_enabled(Page::Calendar, false);
+        })));
+        app.pass(SETTLE_MS);
+        assert!(!app.reminds());
+        app.stage().ask(Ask::Settings(Box::new(|settings| {
+            settings.pages.set_enabled(Page::Calendar, true);
+        })));
+        app.pass(SETTLE_MS);
+        assert!(app.reminds());
+    });
+}

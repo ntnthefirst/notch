@@ -8,11 +8,13 @@ use super::super::model::CalendarEntry;
 use super::super::state::Pending;
 use super::{Act, Cx, accounts};
 use crate::platform::protect::SecretLink;
+use crate::settings::pages::Page;
 use crate::strings::Text;
 use crate::theme::calendar::COLOURS;
 use crate::ui::{Emphasis, Id, Tone};
 
 const ADD: Id = Id::new("settings.calendar.add");
+const REMINDERS: Id = Id::new("settings.calendar.reminders");
 const NEW_COLOUR: Id = Id::new("settings.calendar.new-colour");
 const COLOUR: Id = Id::new("settings.calendar.colour");
 const ROW: Id = Id::new("settings.calendar.row");
@@ -23,7 +25,8 @@ const SURE: Id = Id::new("settings.calendar.sure");
 const CANCEL: Id = Id::new("settings.calendar.cancel");
 
 pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
-    let mut blocks = accounts::blocks(cx);
+    let mut blocks = vec![reminders(cx).into()];
+    blocks.extend(accounts::blocks(cx));
     blocks.extend([cx.head(Text::PrefsCalendarAdd), add(cx).into()]);
     blocks.push(cx.head(Text::PrefsYourCalendars));
     if cx.model.calendars.is_empty() {
@@ -37,6 +40,19 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         blocks.push(row(cx, entry).into());
     }
     blocks
+}
+
+fn reminders(cx: &Cx<'_>) -> Line {
+    let settings = &cx.model.settings;
+    let page_on = settings.pages.is_enabled(Page::Calendar);
+    let note = if page_on {
+        Text::PrefsRemindersNote
+    } else {
+        Text::PrefsRemindersPageOff
+    };
+    Line::new(REMINDERS, cx.say(Text::PrefsReminders))
+        .note(cx.say(note))
+        .switch(REMINDERS, page_on && settings.calendar.reminders, !page_on)
 }
 
 fn field(id: Id, name: String, placeholder: String) -> Below {
@@ -177,6 +193,9 @@ fn change(act: &mut Act<'_>, id: u32, name: &str, colour: u8) {
 
 pub(super) fn activate(id: Id, act: &mut Act<'_>) {
     accounts::activate(id, act);
+    if id == REMINDERS {
+        act.change(|s| s.calendar.reminders = !s.calendar.reminders);
+    }
     for n in 0..COLOURS.len() {
         if id == NEW_COLOUR.item(n as u64) {
             act.state.colour = n as u8;

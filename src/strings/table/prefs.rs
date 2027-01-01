@@ -146,6 +146,13 @@ macro_rules! prefs {
             PrefsColour => "Kleur", "Colour";
             PrefsAdd => "Toevoegen", "Add";
             PrefsYourCalendars => "Toegevoegd via een link", "Added by link";
+            PrefsReminders => "Herinneringen", "Reminders";
+            PrefsRemindersNote =>
+                "Vlak voor een afspraak zie je een herinnering op de kleine notch.",
+                "Shortly before an event a reminder shows on the small notch.";
+            PrefsRemindersPageOff =>
+                "De pagina Agenda staat uit: er komen geen herinneringen.",
+                "The Calendar page is off: there are no reminders.";
             PrefsNoCalendars => "Nog geen agenda's toegevoegd.", "No calendars added yet.";
             PrefsEdit => "Wijzigen", "Edit";
             PrefsSave => "Opslaan", "Save";

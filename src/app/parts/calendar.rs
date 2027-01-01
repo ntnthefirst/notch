@@ -14,10 +14,18 @@ use crate::net::Fetcher;
 use crate::pages::calendar::{CalendarEffect, Reminder};
 use crate::pages::{Models, Want};
 use crate::panel::View;
+use crate::settings::Settings;
+use crate::settings::pages::Page;
 use crate::theme::small::REMINDER_MS;
 
 pub struct Tools {
     pub network: Arc<dyn Fetcher + Send + Sync>,
+}
+
+/// Whether the user wants reminders at all: not with the switch off, nor
+/// with the calendar page off.
+fn reminds(settings: &Settings) -> bool {
+    settings.calendar.reminders && settings.pages.is_enabled(Page::Calendar)
 }
 
 /// The reminder that shows.
@@ -56,7 +64,7 @@ impl Calendar {
             app: Calendars::start(parts, start.now.wall).ok(),
             due: None,
             wanted: false,
-            allowed: true,
+            allowed: reminds(start.settings),
             waits: false,
             reminder: None,
         }
@@ -149,7 +157,7 @@ impl Part for Calendar {
 
     fn follow(&mut self, with: &mut With<'_>) {
         let wanted = with.wants.has(Want::Agenda);
-        let allowed = with.situation.refusal().is_none();
+        let allowed = reminds(with.settings) && with.situation.refusal().is_none();
         let comes_or_goes = wanted != self.wanted;
         let turned = allowed != self.allowed;
         self.wanted = wanted;
