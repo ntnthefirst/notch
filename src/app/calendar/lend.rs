@@ -37,14 +37,16 @@ impl Lent<'_> {
 
     /// The same calendars as the home page sees them: this week.
     pub fn state(&self) -> CalendarState<'_> {
+        // Without a calendar there is no agenda to wait for.
+        if self.calendars.is_empty() {
+            return CalendarState::None;
+        }
         let Some(agendas) = &self.agendas else {
             return CalendarState::Loading;
         };
         let listed = &self.calendars.listed;
         let is_loading = |listed: &_| matches!(listed, Standing::Loading);
-        if self.calendars.is_empty() {
-            CalendarState::None
-        } else if agendas.week.entries().is_empty()
+        if agendas.week.entries().is_empty()
             && listed.iter().any(|listed| is_loading(&listed.standing))
         {
             CalendarState::Loading
