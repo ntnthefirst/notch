@@ -40,7 +40,7 @@ pub(super) fn hours(lang: Lang, regional: Regional, item: &Item<'_, '_>) -> Stri
     }
 }
 
-fn time_or_span(regional: Regional, from: Time, to: Time) -> String {
+pub(super) fn time_or_span(regional: Regional, from: Time, to: Time) -> String {
     if from == to {
         format::clock(regional, from)
     } else {

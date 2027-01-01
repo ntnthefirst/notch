@@ -248,7 +248,17 @@ fn draw_event(
     } else {
         words::facts(&[&words::hours(lang, cx.regional, item), &event.location])
     };
-    let countdown = words::countdown(lang, item, cx.wall.instant());
+    let mut countdown = words::countdown(lang, item, cx.wall.instant());
+    // When something is goes before how long until then: at large text
+    // on a clock of 12 hours there may be room for one of the two only.
+    if !late && !is_open && !countdown.is_empty() {
+        let end = text::width(ui, &countdown, CAPTION.tabular())?;
+        let room = rect.width() - 2.0 * ROW_PAD - lead - 2.0 * ROW_GAP - end;
+        let hours = words::hours(lang, cx.regional, item);
+        if cx.regional.clock.twelve && text::width(ui, &hours, CAPTION)? > room {
+            countdown.clear();
+        }
+    }
     let join = Text::MeetingJoin.get(lang);
     let end = if is_open {
         ui.button_width(join)?
