@@ -153,6 +153,12 @@ pub fn list(dir: &DataDir, lang: Lang) -> Listing {
 /// The names of the files in the folder that claim to be widgets, sorted.
 /// State files, copies of damaged files and anything else that is not
 /// `<name>.json` are not widgets and are passed over without a word.
+/// Whether the folder holds a file that is meant as a widget. Reads no
+/// file, so it may be asked each time the panel opens.
+pub fn any(dir: &DataDir) -> bool {
+    !widget_files(dir).is_empty()
+}
+
 fn widget_files(dir: &DataDir) -> Vec<String> {
     let Ok(entries) = fs::read_dir(dir.root().join(FOLDER)) else {
         return Vec::new();

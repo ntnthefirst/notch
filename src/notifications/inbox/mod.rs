@@ -25,6 +25,9 @@ pub trait Inbox {
     /// show a question of its own, so this is only for a click by the
     /// user. Returns at once; `on_answer` hears the answer that stands.
     fn request_access(&self, on_answer: OnAnswer) -> Result<(), ListenError>;
+    /// Finds out whether reading is allowed, without asking the user and
+    /// without reading anything. Returns at once.
+    fn look_up_access(&self, on_answer: OnAnswer) -> Result<(), ListenError>;
     /// Starts reading, on a thread of its own, for as long as the watcher
     /// lives. It never asks the user for anything: what is not allowed is
     /// an [`Update::Access`], and what fails an [`Update::Failed`].

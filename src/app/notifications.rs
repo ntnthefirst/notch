@@ -46,6 +46,8 @@ pub type Wake = Arc<dyn Fn() + Send + Sync>;
 enum News {
     Read(Update),
     Answered(Access),
+    /// What Windows says about access, looked up on the side.
+    Found(Access),
     Opened(Option<OpenError>),
 }
 
@@ -54,6 +56,8 @@ pub struct NotificationsApp {
     center: Center,
     muted: Vec<MutedApp>,
     access: Option<Access>,
+    /// Windows lets the app read, as of the last time it said.
+    allowed: bool,
     /// A list came in since access was given.
     listed: bool,
     unread: Option<ListenError>,
@@ -75,6 +79,7 @@ impl NotificationsApp {
             center: Center::new(),
             muted: Vec::new(),
             access: None,
+            allowed: false,
             listed: false,
             unread: None,
             unopened: None,
@@ -133,6 +138,19 @@ impl NotificationsApp {
         }
     }
 
+    /// Asks Windows whether reading is allowed, to know whether the page
+    /// has a use. Nothing is read and the user is asked nothing.
+    pub fn look_up_access(&self, inbox: &dyn Inbox) {
+        let (news, wake) = (self.news.0.clone(), Arc::clone(&self.wake));
+        let on_answer = move |access| send(&news, &wake, News::Found(access));
+        // A Windows that cannot say counts as a no.
+        let _ = inbox.look_up_access(Box::new(on_answer));
+    }
+
+    pub const fn may_read(&self) -> bool {
+        self.allowed
+    }
+
     /// Takes in what came in. Returns the new notifications.
     pub fn take(&mut self) -> Vec<Arrival> {
         let mut arrivals = Vec::new();
@@ -151,6 +169,7 @@ impl NotificationsApp {
                     self.answered(access);
                     self.refresh();
                 }
+                News::Found(access) => self.allowed = access == Access::Allowed,
                 News::Opened(failure) => self.unopened = failure,
             }
         }
@@ -159,6 +178,7 @@ impl NotificationsApp {
 
     fn answered(&mut self, access: Access) {
         self.access = Some(access);
+        self.allowed = access == Access::Allowed;
         self.unread = None;
         // What may no longer be read is not kept either.
         if access != Access::Allowed {

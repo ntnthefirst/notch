@@ -143,6 +143,11 @@ pub struct Models<'a> {
     pub notice: Option<Notice<'a>>,
     /// What fits the app in front, for the tile of the home page.
     pub offers: Option<ForApp<'a>>,
+    /// The folder of the widgets holds one, whether or not it was read.
+    pub widgets_there: bool,
+    /// Windows lets the app read notifications. Known without following
+    /// them.
+    pub notifications_allowed: bool,
 }
 
 impl Default for Models<'_> {
@@ -171,6 +176,8 @@ impl Default for Models<'_> {
             reminder: None,
             notice: None,
             offers: None,
+            widgets_there: false,
+            notifications_allowed: false,
         }
     }
 }

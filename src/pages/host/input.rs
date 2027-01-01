@@ -63,7 +63,7 @@ impl Host {
     /// not open, as the page it opens on.
     pub fn go_to(&mut self, page: PageId, cx: &Context<'_>) {
         if self.face == Face::Open {
-            self.go(page, By::Pointer, cx);
+            self.summon(page, By::Pointer, cx);
         } else {
             self.open(Some(page));
         }
@@ -323,9 +323,15 @@ impl Host {
             }
         }
         if let Some(page) = destination {
-            self.go(page, By::Pointer, cx);
+            self.summon(page, By::Pointer, cx);
         }
         answered
+    }
+
+    /// Goes to a page that was asked for, which may have no tab yet.
+    pub(super) fn summon(&mut self, page: PageId, by: By, cx: &Context<'_>) {
+        self.rearrange(|book| book.ask(page));
+        self.go(page, by, cx);
     }
 
     pub(super) fn go(&mut self, page: PageId, by: By, cx: &Context<'_>) {

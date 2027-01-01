@@ -45,6 +45,7 @@ impl World {
         });
         let tools = tools.collect();
         self.ai = Some(AiView {
+            linked: false,
             at_ms: self.now_ms(),
             sessions: sample.sessions(),
             questions: sample.questions(),

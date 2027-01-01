@@ -32,9 +32,10 @@ impl Content for Stage {
             }
             if opens {
                 self.opens.set(true);
-                // On the page that was asked for, or the first.
-                let page = with.host.current();
-                with.host.open(page);
+                // Before the first frame: which pages have a use decides
+                // which one shows.
+                set.widgets.look();
+                with.lend(set, |host, cx| host.arrive(cx));
             }
             if closes {
                 set.each(|part| part.closing(with));

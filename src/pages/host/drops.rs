@@ -17,7 +17,7 @@ impl Host {
     /// there is one that takes it.
     pub fn page_for(&self, offer: &Offer) -> Option<PageId> {
         let page = taker(offer);
-        self.book.index_of(page).is_some().then_some(page)
+        self.book.has(page).then_some(page)
     }
 
     /// Something is dragged over the panel. The answer is what the pointer
@@ -33,7 +33,7 @@ impl Host {
         };
         self.hover(open, Hover::Gone, cx);
         if self.face == Face::Open {
-            self.go(better, By::Pointer, cx);
+            self.summon(better, By::Pointer, cx);
         } else {
             self.open(Some(better));
         }

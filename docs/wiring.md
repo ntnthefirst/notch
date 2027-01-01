@@ -40,7 +40,7 @@ it would have been a moment earlier.
 | | |
 |---|---|
 | The panel | asks the presenter for a frame and draws the shell |
-| `Stage::draw` | new canvas: `Host::renew`. The panel starts to open: `Host::open`. It starts to shrink: `Part::closing` |
+| `Stage::draw` | new canvas: `Host::renew`. The panel starts to open: `Host::arrive`. It starts to shrink: `Part::closing` |
 | | every part lends: `Set::lend`, which makes the `Models` |
 | The host | draws the small notch, the open panel, or what is between, and returns its `Needs` |
 | The panel | hands the frame to Windows, and sets its own timer from the `Needs` |
@@ -58,6 +58,20 @@ settings change the look, `Watch` or `reports::on_settings` tells the
 chooser and the panel is drawn again.
 
 A frame that fails is tried again after a while, on a new canvas.
+
+### Which pages stand in the row
+
+`src/pages/relevant.rs` says per page whether it has a use, from the models
+alone. The host decides when the panel opens (`Host::arrive`, before the
+first frame) and again whenever it draws with the strip at rest. So what the
+rule reads has to be lent without the page having been shown: the AI part
+reads whether a tool is linked when it starts, the widgets part looks whether
+the folder holds a file each time the panel opens, and the notifications part
+asks Windows whether it may read, without reading.
+
+The open page stays until the user leaves it. A page that is asked for
+(`Host::open`, `Host::go_to`, `Effect::GoTo`, a drag) is shown whether it has
+a use or not, and stays until the panel closes.
 
 ### An input
 

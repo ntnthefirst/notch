@@ -5,6 +5,7 @@ mod bar;
 mod drops;
 mod keyboard;
 mod probe;
+mod relevant;
 
 use super::*;
 use crate::dev::offscreen::Offscreen;
@@ -15,6 +16,7 @@ use crate::pages::scenes::bench::{Bench, NOTCH, PANEL};
 use crate::pages::small::NOTCH as SMALL_NOTCH;
 use crate::pages::{ARTWORK, Effect, Input, Typing, Wheel};
 use crate::settings::pages::Opens;
+use crate::shelf::payload::Offer;
 use crate::strings::Lang;
 use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Id, Key, Stroke};

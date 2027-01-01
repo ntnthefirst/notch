@@ -99,13 +99,14 @@ fn the_shortcut_for_the_clipboard_opens_the_panel_on_that_page() {
 }
 
 #[test]
-fn a_click_on_the_tray_icon_opens_the_panel_on_its_first_page() {
+fn a_click_on_the_tray_icon_opens_the_panel_and_asks_for_no_page() {
     on_a_hidden_desktop(|| {
         let app = App::start("tray-open");
         assert!(app.fakes().tray.icon().is_some());
         app.tray(NIN_SELECT);
         assert_eq!(app.state(), State::Open);
-        assert_eq!(*app.heard.pages.borrow(), [Page::Home]);
+        // Which page it is, the pages say themselves.
+        assert_eq!(*app.heard.pages.borrow(), []);
     });
 }
 

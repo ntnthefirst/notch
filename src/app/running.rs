@@ -274,10 +274,11 @@ fn tray(
             return;
         };
         match command {
-            Command::Open => panel.open_page(stage.opening_page()),
+            // No page is asked for: the panel picks its own.
+            Command::Open => panel.remote().open(),
             Command::Settings => {
                 if !stage.show_settings() {
-                    panel.open_page(stage.opening_page());
+                    panel.remote().open();
                 }
             }
             Command::Toggle => panel.toggle(),

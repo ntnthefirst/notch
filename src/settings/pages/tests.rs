@@ -207,7 +207,7 @@ fn pages_are_written_as_lists_of_codes() {
         crate::json::to_compact(&Value::Object(raw.clone())),
         concat!(
             r#"{"order":["ai","home","calendar","media","tray","clipboard","notes","calls","#,
-            r#""notifications","widgets","focus"],"disabled":["calls"],"opens":"first"}"#
+            r#""notifications","widgets","focus"],"disabled":["calls"],"opens":"first","only_useful":true}"#
         )
     );
     assert_eq!(Pages::read(&raw), chosen);

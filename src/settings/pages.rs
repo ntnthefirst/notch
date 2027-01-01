@@ -153,6 +153,8 @@ section! {
     Disabled => disabled: PageSet = PageSet::default();
     /// The page the panel opens on.
     Opens => opens: Opens = Opens::default();
+    /// Only the pages that have something to show stand in the panel.
+    OnlyUseful => only_useful: bool = true;
 }
 
 impl Pages {

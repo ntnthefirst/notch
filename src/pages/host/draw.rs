@@ -161,6 +161,12 @@ impl Host {
     /// drawn in `body`.
     fn prepare_pages(&mut self, cx: &Context<'_>, body: Rect) {
         let now = cx.env.now;
+        // Only at rest: a row that changed under a sliding strip would
+        // move the pages it slides between.
+        if self.strip.is_resting(now) {
+            let open = self.current();
+            self.rearrange(|book| book.decide(cx, open));
+        }
         self.strip.resize(body.width(), self.book.order().len());
         let showing = self.strip.showing(now);
         let pages: Vec<_> = showing

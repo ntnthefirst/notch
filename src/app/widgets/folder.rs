@@ -54,6 +54,7 @@ impl WidgetSources {
             }
         }
         cards.sort_by(|one, two| one.widget.id.cmp(&two.widget.id));
+        self.any = !cards.is_empty() || !broken.is_empty();
         self.board.cards = cards;
         self.board.broken = broken;
         self.board.problem = None;

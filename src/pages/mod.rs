@@ -28,6 +28,7 @@ pub mod notes;
 pub mod notice;
 pub mod notifications;
 pub mod page;
+pub mod relevant;
 #[cfg(feature = "dev")]
 pub mod scenes;
 pub mod shared;

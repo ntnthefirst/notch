@@ -34,9 +34,10 @@ use std::sync::Arc;
 
 use links::{Job, Links, Told};
 
+use crate::ai::Tool;
 use crate::ai::hub::Hub;
-use crate::ai::link::Roots;
-use crate::pages::ai::{AiEffect, AiView};
+use crate::ai::link::{self, Roots};
+use crate::pages::ai::{AiEffect, AiView, LinkState};
 use crate::pages::{Models, Want, Wants};
 use crate::storage::DataDir;
 use crate::theme::ai::NOTICE_EXPIRY_MS;
@@ -62,8 +63,14 @@ impl AiPart {
         exe: PathBuf,
         wake: Wake,
     ) -> Self {
+        // One small file, read here so that it is known before the page
+        // was ever shown.
+        let linked = Tool::ALL
+            .into_iter()
+            .any(|tool| link::is_linked(tool, &records));
         let links = Links::new(roots, records, exe, wake);
         let view = AiView {
+            linked,
             tools: links::unknown(),
             ..AiView::default()
         };
@@ -81,6 +88,9 @@ impl AiPart {
         let mut changed = false;
         for Told { tools, said } in self.links.told() {
             changed = true;
+            self.view.linked = tools
+                .iter()
+                .any(|tool| matches!(tool.state, Some(LinkState::On { .. })));
             self.view.tools = tools;
             self.view.said = said.or(self.view.said);
         }

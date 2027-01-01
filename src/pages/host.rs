@@ -62,6 +62,8 @@ pub struct Host {
     pinned: bool,
     /// The page the user chose to have the panel open on.
     opening: PageId,
+    /// A page that was asked for while the panel was not open.
+    asked: Option<PageId>,
     small: Small,
     /// What the small notch shows, kept so it does not flicker.
     ranking: Ranking,
@@ -103,6 +105,7 @@ impl Host {
             bubble: Bubble::default(),
             pinned: false,
             opening: PageId::Home,
+            asked: None,
             small: Small::default(),
             ranking: Ranking::default(),
             face: Face::Hidden,
@@ -145,6 +148,17 @@ impl Host {
     /// does not show.
     fn first(&self) -> usize {
         self.book.index_of(self.opening).unwrap_or(0)
+    }
+
+    /// Changes which pages stand in the row and keeps the strip on the
+    /// page it is on.
+    fn rearrange(&mut self, change: impl FnOnce(&mut Book) -> bool) {
+        let current = self.current();
+        if change(&mut self.book) {
+            self.strip.recount(self.book.order().len());
+            let index = current.and_then(|page| self.book.index_of(page));
+            self.strip.jump(index.unwrap_or_else(|| self.first()));
+        }
     }
 
     /// Follows the text size setting of Windows: 1.0 for 100%.
@@ -200,10 +214,30 @@ impl Host {
         self.book.at(self.strip.current())
     }
 
-    /// Chooses the page the panel opens on now: `page`, or the one from the
-    /// settings. Call it before the first frame of the panel opening.
+    /// Asks for `page`, or for none, before the panel opens. A page asked
+    /// for shows also when it has nothing to show, and stays in the row
+    /// until the panel closes.
     pub fn open(&mut self, page: Option<PageId>) {
+        self.asked = page;
+        if let Some(page) = page {
+            self.rearrange(|book| book.ask(page));
+        }
         let index = page.and_then(|page| self.book.index_of(page));
+        self.settle_on(index);
+    }
+
+    /// The panel starts to open: the pages that have a use stand in the
+    /// row, and it is on the page that was asked for, or the one from the
+    /// settings, or the first. Call it before the first frame.
+    pub fn arrive(&mut self, cx: &Context<'_>) {
+        let asked = self.asked.take();
+        self.book.decide(cx, None);
+        self.strip.recount(self.book.order().len());
+        let index = asked.and_then(|page| self.book.index_of(page));
+        self.settle_on(index);
+    }
+
+    fn settle_on(&mut self, index: Option<usize>) {
         self.strip.jump(index.unwrap_or_else(|| self.first()));
         self.bubble.reset();
         self.focus.clear();
@@ -233,6 +267,8 @@ impl Host {
         self.open_placed.clear();
         self.focus.clear();
         self.swipe = Swipe::default();
+        self.asked = None;
+        self.strip.recount(self.book.order().len());
         self.strip.jump(self.first());
         self.bubble.reset();
     }

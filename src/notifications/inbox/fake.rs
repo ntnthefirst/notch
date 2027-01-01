@@ -147,6 +147,11 @@ impl Inbox for FakeInbox {
         Ok(())
     }
 
+    fn look_up_access(&self, on_answer: OnAnswer) -> Result<(), ListenError> {
+        on_answer(self.open()?.state().access);
+        Ok(())
+    }
+
     fn watch(&self, demand: Demand, on_update: OnUpdate) -> Result<Watcher, ListenError> {
         let inbox = self.clone();
         // The thread and the pace are the ones of the real inbox; only

@@ -19,6 +19,11 @@ use crate::theme::kit::CARET_BLINK;
 use crate::theme::media_page::PLAYER_TILE;
 use crate::theme::pages::APP_MARK;
 use crate::ui::{Env, Picture};
+use crate::widgets::board::Board;
+
+fn has_widgets(board: &Board) -> bool {
+    !board.cards.is_empty() || !board.broken.is_empty()
+}
 
 impl World {
     fn artwork(&self) -> Picture<'_> {
@@ -127,6 +132,8 @@ impl World {
                 reminder: self.reminder.as_ref().map(Remembered::lend),
                 notice: self.smart_notice(),
                 offers: self.offers(),
+                widgets_there: self.widgets.as_ref().is_some_and(has_widgets),
+                notifications_allowed: self.notifications.is_some(),
             },
         };
         draw(&cx)

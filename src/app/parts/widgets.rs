@@ -69,7 +69,8 @@ pub struct Widgets {
 impl Widgets {
     pub fn connect(tools: Tools, start: &mut Start<'_>) -> Self {
         let wake = start.wake(Name::Widgets);
-        let app = WidgetSources::new(start.data.clone(), start.look.lang, tools.network, wake);
+        let mut app = WidgetSources::new(start.data.clone(), start.look.lang, tools.network, wake);
+        app.look();
         Self {
             app,
             meters: tools.meters,
@@ -87,6 +88,11 @@ impl Widgets {
         drop(hub);
         with.redraw_if(changed);
         self.work(with);
+    }
+
+    /// Looks whether there is a widget, for the row of pages.
+    pub fn look(&mut self) {
+        self.app.look();
     }
 
     /// Reads and asks what is due.
@@ -126,9 +132,13 @@ impl Part for Widgets {
     /// A tool may have changed the folder. Out of sight it is read when
     /// the page comes on screen.
     fn changed(&mut self, what: Changed, with: &mut With<'_>) {
-        if what == Changed::Answered && self.wanted {
-            self.app.reload(with.now.ms);
-            self.work(with);
+        if what == Changed::Answered {
+            if self.wanted {
+                self.app.reload(with.now.ms);
+                self.work(with);
+            } else {
+                with.redraw_if(self.app.look());
+            }
         }
         if what == Changed::Windows {
             self.app.set_lang(with.look.lang);
@@ -139,6 +149,7 @@ impl Part for Widgets {
 impl Lend for &WidgetSources {
     fn fill<'a>(&'a self, models: &mut Models<'a>) {
         models.widgets = self.board();
+        models.widgets_there = self.has_any();
     }
 }
 

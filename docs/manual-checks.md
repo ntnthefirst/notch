@@ -2997,3 +2997,22 @@ and a stand-in for Office, on a desktop nobody sees.
      the home page.
 - Pass: the media page opens with the live picture of the video.
 - Why by hand: the tests use a stand-in for the live picture and the player.
+
+## Only the pages with something to show
+
+### The row follows what there is
+
+- Status: unverified
+- Steps:
+  1. With nothing playing, copied or linked, bring up the panel.
+  2. Keep it open, start a song, and stop the player again.
+  3. Settings, Pages: press `Nu openen` under Widgets and under Calls.
+- Pass:
+  - Step 1: the row holds Start, Agenda, Notities and Focus, plus what has
+    something on this PC (Windows usually allows reading notifications, so
+    that page is likely there).
+  - Step 2: the media tab appears and goes without the open page moving. While
+    the media page is open it stays until you turn to another page.
+  - Step 3: the panel opens on that page.
+- Why by hand: real media, real notification access and how the row looks
+  while it changes.

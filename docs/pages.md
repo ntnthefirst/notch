@@ -25,7 +25,8 @@ list they belong to, so pages that are built side by side merge easily:
 | File | Line |
 |---|---|
 | `src/pages/mod.rs` | `pub mod notes;` |
-| `src/pages/host/book.rs` | `(PageId::Notes, make::<Notes>)` in `SHELF`; from then on the switcher has it |
+| `src/pages/host/book.rs` | `(PageId::Notes, make::<Notes>)` in `SHELF`; from then on the switcher can have it |
+| `src/pages/relevant.rs` | When it has a use. A page that is not always there also gets a note in `src/settings_window/sections/pages.rs` |
 | `src/pages/context.rs` | A field in `Models` and in its `Default`, for each model it reads |
 | `src/pages/scenes/world.rs` | The same field in `World`, `new` and `lend` |
 | `src/pages/effect.rs` | `Notes(NotesEffect)` in `Effect`, when it has wishes of its own |
@@ -399,7 +400,7 @@ It is done in `src/app/stage`; the order of things is in `docs/wiring.md`.
 | Has to know whose a press is | `is_held()`: a control, a pull or a swipe has it. Any other press may put the panel away, or open it |
 | Draws on a new canvas | `renew()` first: pictures made for the old one cannot be drawn on it |
 | After every frame and all input | Compare `wants(&cx)` with the last one. `Want::Keyboard` coming on is `take_focus_for_typing`, going off is `give_focus_back`; the others start and stop their source |
-| `Effect::Open` | Open the panel on `current()`. Call `host.open(page)` before the first frame of the panel opening |
+| `Effect::Open` | Open the panel. For a page that is asked for, `host.open(page)` first; call `host.arrive(&cx)` before the first frame of the panel opening |
 | `Effect::ShowSettings` | Close the panel and show the settings window, as the entry in the tray menu does |
 | `Effect::Pin(on)` | Change `settings.general.mode` the usual way. The host hears of it through `set_pinned`, and never flips the pin by itself |
 | An input method opens | Its window goes beside `caret_rect()` |

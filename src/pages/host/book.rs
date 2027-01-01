@@ -12,6 +12,7 @@ use super::super::media::MediaPage;
 use super::super::notes::Notes;
 use super::super::notifications::Notifications;
 use super::super::page::{Page, PageId, Wants};
+use super::super::relevant::has_use;
 use super::super::tray::Tray;
 use super::super::widgets::Widgets;
 use crate::settings::pages::Pages as PageSettings;
@@ -42,8 +43,15 @@ pub const SHELF: &[(PageId, Factory)] = &[
 
 pub(super) struct Book {
     shelf: Vec<(PageId, Factory)>,
-    /// The pages of the switcher, in the order of the settings.
+    /// The pages that are switched on, in the order of the settings.
+    all: Vec<PageId>,
+    /// The pages of the switcher: those of `all` that stand in the row
+    /// now. All of them while the panel is not open.
     order: Vec<PageId>,
+    /// Only the pages with a use stand in the row.
+    only_useful: bool,
+    /// The pages that were asked for since the panel closed.
+    asked: Vec<PageId>,
     /// The pages that were made since the panel opened. They keep what
     /// the user left in them until it closes.
     open: Vec<Box<dyn Page>>,
@@ -55,7 +63,10 @@ impl Book {
     pub(super) fn new(shelf: &[(PageId, Factory)]) -> Self {
         let mut book = Self {
             shelf: shelf.to_vec(),
+            all: Vec::new(),
             order: Vec::new(),
+            only_useful: false,
+            asked: Vec::new(),
             open: Vec::new(),
             on_screen: Vec::new(),
         };
@@ -64,17 +75,65 @@ impl Book {
     }
 
     /// Takes over which pages show and in what order. Returns whether
-    /// that changed anything.
+    /// that changed anything, and then the row holds all of them until it
+    /// is decided again.
     pub(super) fn arrange(&mut self, settings: &PageSettings) -> bool {
         let has = |page: &PageId| self.shelf.iter().any(|(made, _)| made == page);
-        let mut order: Vec<PageId> = settings.visible().into_iter().filter(has).collect();
-        if order.is_empty() {
+        let mut all: Vec<PageId> = settings.visible().into_iter().filter(has).collect();
+        if all.is_empty() {
             // The settings show only pages that do not exist yet.
-            order.extend(self.shelf.first().map(|(page, _)| *page));
+            all.extend(self.shelf.first().map(|(page, _)| *page));
+        }
+        let changed = all != self.all || settings.only_useful != self.only_useful;
+        self.only_useful = settings.only_useful;
+        if changed {
+            self.order.clone_from(&all);
+            self.all = all;
+        }
+        changed
+    }
+
+    /// Puts the pages in the row that have a use now, that were asked
+    /// for, or that are `open`: the page under the user never goes. The
+    /// row is never empty. Returns whether it changed.
+    pub(super) fn decide(&mut self, cx: &Context<'_>, open: Option<PageId>) -> bool {
+        let stays = |page: &PageId| {
+            !self.only_useful
+                || Some(*page) == open
+                || self.asked.contains(page)
+                || has_use(*page, cx)
+        };
+        let mut order: Vec<PageId> = self.all.iter().copied().filter(stays).collect();
+        if order.is_empty() {
+            order.extend(self.all.first().copied());
         }
         let changed = order != self.order;
         self.order = order;
         changed
+    }
+
+    /// Puts a page that is switched on in the row, where it belongs, and
+    /// keeps it there until the panel closes. Returns whether the row
+    /// changed.
+    pub(super) fn ask(&mut self, page: PageId) -> bool {
+        if !self.has(page) {
+            return false;
+        }
+        if !self.asked.contains(&page) {
+            self.asked.push(page);
+        }
+        if self.order.contains(&page) {
+            return false;
+        }
+        let row = std::mem::take(&mut self.order);
+        let stays = |other: &PageId| *other == page || row.contains(other);
+        self.order = self.all.iter().copied().filter(stays).collect();
+        true
+    }
+
+    /// Whether `page` can be shown at all.
+    pub(super) fn has(&self, page: PageId) -> bool {
+        self.all.contains(&page)
     }
 
     pub(super) fn order(&self) -> &[PageId] {
@@ -143,6 +202,8 @@ impl Book {
         }
         self.on_screen.clear();
         self.open.clear();
+        self.asked.clear();
+        self.order.clone_from(&self.all);
     }
 
     pub(super) fn is_open(&self) -> bool {

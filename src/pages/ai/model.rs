@@ -19,6 +19,8 @@ pub struct AiView {
     pub tools: Vec<ToolLink>,
     /// How the last change of a link went.
     pub said: Option<Text>,
+    /// A tool is linked, which is known before the tools are looked up.
+    pub linked: bool,
 }
 
 impl AiView {

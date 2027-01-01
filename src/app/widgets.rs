@@ -66,6 +66,8 @@ pub struct WidgetSources {
     board: Board,
     loaded: bool,
     wanted: bool,
+    /// The folder holds a widget, as of the last look.
+    any: bool,
     /// When each source on a server may be asked again. Kept when a
     /// widget goes, so replacing a file is no way around the interval.
     schedules: BTreeMap<WidgetId, (Source, Schedule)>,
@@ -92,6 +94,7 @@ impl WidgetSources {
             board: Board::default(),
             loaded: false,
             wanted: false,
+            any: false,
             schedules: BTreeMap::new(),
             due: BTreeMap::new(),
             stale: BTreeSet::new(),
@@ -107,6 +110,17 @@ impl WidgetSources {
     /// Nothing until the folder has been read.
     pub fn board(&self) -> Option<&Board> {
         self.loaded.then_some(&self.board)
+    }
+
+    /// Looks whether there is a widget at all, without reading any.
+    /// Returns whether the answer changed.
+    pub fn look(&mut self) -> bool {
+        let any = store::any(&self.dir);
+        std::mem::replace(&mut self.any, any) != any
+    }
+
+    pub const fn has_any(&self) -> bool {
+        self.any
     }
 
     /// Starts or stops the sources. The folder is read again each time the
