@@ -2490,6 +2490,34 @@ the scenes `small-notch`, `home-*` and `panel-*` show the pictures.
 - Why by hand: judging the first look, feeling a swipe and opening a real
   meeting are for a person.
 
+### Home chooses its widgets
+
+- Status: unverified
+- Appears: the panel, until you close it.
+- Steps:
+  1. Settings, `Start`, `Automatisch`. Open the panel with nothing playing
+     and then start music from another device or with the media keys while
+     the panel is open. Stop it again by closing the player.
+  2. Start a focus session from the page with nothing going on, go back to
+     Home, and stop the session there.
+  3. Hold the mouse button down on the week while the music starts.
+  4. On a laptop: pull out the charger and plug it in again with the panel
+     open.
+  5. Settings, `Start`, `Vast`: put three other widgets in the places, one
+     of them one that stands elsewhere already.
+  6. Put the kept files in a place and drag one from there to Explorer.
+- Pass:
+  - Steps 1 and 2: the old widgets fade, the lines between them slide, the
+    new ones come up. Nothing jumps and nothing flickers. The artwork still
+    grows out of the small notch when the panel opens, also where it is
+    large.
+  - Step 3: nothing moves until you let go.
+  - Step 4: the battery shows while it charges and goes a moment later.
+  - Step 5: the two change places, and the panel follows at once.
+  - Step 6: Explorer copies the file, and it stays on the tray.
+- Why by hand: whether a change is calm only shows on a display, and real
+  players, chargers and drags are not there in the background.
+
 ### The week moves on at midnight
 
 - Status: unverified
@@ -2498,7 +2526,7 @@ the scenes `small-notch`, `home-*` and `panel-*` show the pictures.
 - Steps: open the panel at 23:58 with nothing playing, keep the pointer on
   it and wait until 00:01.
 - Pass: at midnight the blue day moves to the next one, the time and the
-  date on the right change with it, and the events are those of the new
+  date change with it where they show, and the events are those of the new
   day. On Sunday the strip changes to the new week and Monday is blue.
   Nothing else moves.
 - Why by hand: the test does this with a clock of its own, not with that of

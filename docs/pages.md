@@ -321,7 +321,14 @@ own sentence, and keeps showing what there was. Loading is a spinner with
 a word, or a quiet surface where a picture comes; never a page that jumps
 when the content is there. Use `ui.status` for a whole zone. A zone that
 is empty now and then keeps the places of what comes there instead, as the
-music on Home does: a quiet surface for the picture, the words beside it.
+music on a fixed Home does: a quiet surface for the picture, the words
+beside it.
+
+Home shows only what there is, unless the user fixed its places. Which
+widgets those are is decided in `home/choose.rs`, without a model or a
+clock; `home/arrange.rs` finds the room, and `home/board.rs` takes the page
+from the one arrangement to the next. A new widget is a value of
+`settings::home::Widget`, a width, a rank and a file with one `draw`.
 
 Draw with `ui.palette()` roles alone and both contrast themes work. There
 every surface has the colour of the shell: one you draw yourself needs a
