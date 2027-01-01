@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use crate::calendar::agenda::{CalendarId, Entry};
 use crate::calendar::date::Date;
 use crate::calendar::event::{Reminder, When};
 use crate::calendar::reminders::ReminderId;
@@ -11,11 +12,11 @@ use crate::calendar::store::Draft;
 pub enum CalendarEffect {
     /// The user looks at this day: have the days around it ready.
     Look(Date),
-    /// Put this in the user's own calendar.
+    /// Put this in the calendar that new events go to.
     Add(Box<Draft>),
-    /// Make this of one of the user's own events.
+    /// Make this of an event the user may change.
     Change(Uid, Box<Draft>),
-    /// Take one of the user's own events out, with every time it
+    /// Take an event the user may change out, with every time it
     /// repeats. It can be put back for a moment.
     Delete(Uid),
     /// Take out only the time that starts then. The same way back.
@@ -24,7 +25,7 @@ pub enum CalendarEffect {
     Tick(Uid),
     /// Put back what was just taken out.
     Undo,
-    /// Warn this long before the user's own event, or not at all.
+    /// Warn this long before the event, or not at all.
     Remind(Uid, Option<Reminder>),
     /// This reminder has been seen. It does not come back.
     Seen(ReminderId),
@@ -36,19 +37,37 @@ pub enum CalendarEffect {
     Settings,
 }
 
-/// Which of the user's own events.
+/// Which event of which calendar.
 #[derive(Clone, PartialEq, Eq)]
-pub struct Uid(String);
+pub struct Uid {
+    uid: String,
+    calendar: CalendarId,
+}
 
 impl Uid {
+    pub fn of(entry: &Entry<'_>) -> Self {
+        Self {
+            uid: entry.event.uid.clone(),
+            calendar: entry.calendar,
+        }
+    }
+
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.uid
+    }
+
+    pub const fn calendar(&self) -> CalendarId {
+        self.calendar
     }
 }
 
+/// One of the user's own.
 impl From<&str> for Uid {
     fn from(uid: &str) -> Self {
-        Self(uid.to_owned())
+        Self {
+            uid: uid.to_owned(),
+            calendar: CalendarId::Own,
+        }
     }
 }
 

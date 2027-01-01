@@ -110,11 +110,11 @@ impl Calendar {
             let Some(entry) = detail.which.find(planner.agenda) else {
                 return;
             };
-            match detail.act(id, entry, reply) {
+            match detail.act(id, &planner, entry, reply) {
                 After::Nothing => {}
                 After::Close => self.show(None, cx),
                 After::Edit => {
-                    self.typed.change(entry.event, cx, &planner);
+                    self.typed.change(entry, cx, &planner);
                     reply
                         .kit
                         .interaction_mut()

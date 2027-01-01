@@ -10,7 +10,7 @@ use super::words;
 use crate::calendar::agenda::{CalendarId, Entry};
 use crate::calendar::event::{When, ZoneRef, ZonedTime};
 use crate::calendar::join::{self, JoinLink};
-use crate::geometry::Rect;
+use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
 use crate::pages::layout::Row;
 use crate::pages::{Context, Effect, Link, Reply, text};
@@ -86,14 +86,20 @@ impl Detail {
                 return draw_question(ui, foot, cx);
             }
             let link = join::find(event);
-            draw_actions(ui, foot, cx, entry, link.as_ref())
+            draw_actions(ui, foot, cx, planner, entry, link.as_ref())
         })
     }
 
     /// Answers a click on the element `id` of the event `entry`.
-    pub(super) fn act(&mut self, id: Id, entry: &Entry<'_>, reply: &mut Reply<'_>) -> After {
+    pub(super) fn act(
+        &mut self,
+        id: Id,
+        planner: &Planner<'_>,
+        entry: &Entry<'_>,
+        reply: &mut Reply<'_>,
+    ) -> After {
         let event = entry.event;
-        let uid = Uid::from(event.uid.as_str());
+        let uid = Uid::of(entry);
         let ask = |reply: &mut Reply<'_>, effect| reply.ask(Effect::Calendar(effect));
         match id {
             CLOSE if self.is_asking => self.is_asking = false,
@@ -103,7 +109,7 @@ impl Detail {
                     reply.ask(Effect::OpenLink(Link::to_meeting(&link)));
                 }
             }
-            _ if entry.calendar != CalendarId::Own => {}
+            _ if !planner.may_change(entry) => {}
             EDIT => return After::Edit,
             DELETE if !event.recurrence.is_empty() => {
                 self.is_asking = true;
@@ -219,11 +225,13 @@ fn draw_words(
 }
 
 /// The way into the meeting, when to be warned, and at the end changing
-/// and deleting. What belongs to another calendar can only be joined.
+/// and deleting. What belongs to a calendar that is only read can only be
+/// joined.
 fn draw_actions(
     ui: &mut Ui<'_>,
     foot: Rect,
     cx: &Context<'_>,
+    planner: &Planner<'_>,
     entry: &Entry<'_>,
     link: Option<&JoinLink>,
 ) -> Result<()> {
@@ -242,8 +250,8 @@ fn draw_actions(
         ui.button(JOIN, place, button)?;
         rest = after;
     }
-    if entry.calendar != CalendarId::Own {
-        return Ok(());
+    if !planner.may_change(entry) {
+        return draw_reason(ui, rest, lang, planner, entry);
     }
     let (rest, delete) = rest.split_right(ICON_BUTTON, BUTTON_GAP);
     let (rest, edit) = rest.split_right(ICON_BUTTON, DETAIL_GAP);
@@ -258,6 +266,27 @@ fn draw_actions(
     ui.icon_button(EDIT, edit, change, Icon::Edit)?;
     let remove = Button::new(Text::EventDelete.get(lang)).danger();
     ui.icon_button(DELETE, delete, remove, Icon::Delete)
+}
+
+/// Why an event of the user's online calendar cannot be changed here.
+fn draw_reason(
+    ui: &mut Ui<'_>,
+    rest: Rect,
+    lang: Lang,
+    planner: &Planner<'_>,
+    entry: &Entry<'_>,
+) -> Result<()> {
+    if !planner.writes(entry.calendar) {
+        return Ok(());
+    }
+    let words = Text::AccountReadOnly.get(lang);
+    let small = text::line(ui, CAPTION);
+    let fits = (rest.height() / small).floor().max(1.0) as u32;
+    let lines = text::lines(ui, words, CAPTION, rest.width(), fits)?;
+    let place = rest.centered(Size::new(rest.width(), lines as f32 * small));
+    let label = Label::new(words).style(CAPTION).tone(Tone::Tertiary);
+    ui.label(place, label.lines(lines).id(DETAIL.child("reason")))?;
+    Ok(())
 }
 
 /// What of a repeating event to delete.

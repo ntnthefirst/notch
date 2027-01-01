@@ -28,6 +28,7 @@
 mod changes;
 mod desk;
 mod lend;
+mod online;
 mod settings;
 
 #[cfg(test)]
@@ -35,6 +36,7 @@ mod tests;
 
 pub use changes::Asked;
 pub use lend::{DueReminder, Lent};
+pub use online::{AccountAct, AccountEntry, AccountState, JoinState, LinkedEntry};
 
 use std::collections::BTreeMap;
 use std::io;
@@ -56,6 +58,7 @@ use crate::storage::DataDir;
 use crate::strings::Lang;
 use changes::Undo;
 use desk::{Answer, Desk, Job, Plans, Request};
+use online::Online;
 
 /// Where the calendars live and what they reach the world through.
 pub struct Parts {
@@ -97,6 +100,8 @@ pub struct Calendars {
     desk: Desk,
     /// `None` when Windows would not give the thread that fetches.
     feeds: Option<Feeds>,
+    /// The accounts and their calendars.
+    online: Online,
     /// Why each calendar could not be refreshed the last time.
     failures: BTreeMap<u32, Failure>,
     listed: Vec<Listed>,
@@ -110,6 +115,8 @@ pub struct Calendars {
     undo: Option<Undo>,
     trouble: Option<(&'static str, Timestamp)>,
     reminders: Shown,
+    /// The clock at the last tick.
+    wall: Wall,
 }
 
 impl Calendars {
@@ -125,6 +132,7 @@ impl Calendars {
             notify,
         } = parts;
         let desk = Desk::start(dir.clone(), Arc::clone(&zones), Arc::clone(&notify))?;
+        let online = Online::new(Arc::clone(&network), Arc::clone(&notify));
         let keep = move |calendar: u32, body: &[u8]| {
             // Without a copy the calendar is only fetched again next time.
             let _ = saved::save_feed(&dir, calendar, body);
@@ -144,6 +152,7 @@ impl Calendars {
             lang,
             desk,
             feeds: worker.ok().map(Feeds::new),
+            online,
             failures: BTreeMap::new(),
             listed: Vec::new(),
             plans: None,
@@ -153,6 +162,7 @@ impl Calendars {
             undo: None,
             trouble: None,
             reminders: Shown::new(),
+            wall,
         })
     }
 
@@ -160,17 +170,23 @@ impl Calendars {
     /// back. `wanted` is whether a page on screen wants the agenda, and
     /// `saving` whether Windows saves the battery.
     pub fn tick(&mut self, wall: Wall, wanted: bool, saving: bool) -> Ticked {
+        self.wall = wall;
         let now = wall.instant();
         let mut changed = false;
         for answer in self.desk.take() {
             changed |= self.answered(answer, now);
         }
         changed |= self.fetched(now);
+        changed |= self.arrived(now);
         changed |= self.forget_notices(now);
         let today = wall.local.date();
         let mut wake = Vec::new();
         if let Some(feeds) = &mut self.feeds {
             wake.extend(feeds.run(now, saving));
+        }
+        self.hold();
+        if self.is_loaded && !self.is_locked {
+            wake.extend(self.online.run(now, today, saving));
         }
         self.list();
         if !wanted {
@@ -218,7 +234,7 @@ impl Calendars {
     /// Takes in what the thread behind the desk did.
     fn answered(&mut self, answer: Answer, now: Timestamp) -> bool {
         match answer {
-            Answer::Loaded(saved) => {
+            Answer::Loaded(saved, online) => {
                 self.is_loaded = true;
                 self.is_locked = saved.problems.contains(&Problem::Unreadable);
                 if let Some(problem) = saved.problems.first() {
@@ -226,6 +242,7 @@ impl Calendars {
                 }
                 self.store = Arc::new(saved.store);
                 self.links = saved.links;
+                self.online.fill(online);
                 self.revision += 1;
                 if let Some(feeds) = &mut self.feeds {
                     for (calendar, link) in self.links.iter() {
@@ -298,7 +315,8 @@ impl Calendars {
             if let Some(failure) = self.failures.get(&id) {
                 return Standing::Failed(*failure);
             }
-            let state = self.feeds.as_ref().and_then(|feeds| feeds.state(id));
+            let feed = self.feeds.as_ref().and_then(|feeds| feeds.state(id));
+            let state = feed.or_else(|| self.online.feed_of(id));
             let never = state.is_some_and(|state| state.busy && state.fetched.is_none());
             let store = self.store.subscriptions().iter();
             let empty = store
@@ -315,6 +333,7 @@ impl Calendars {
             name: calendar.name.clone(),
             colour: calendar.colour,
             standing: standing(calendar.id),
+            writes: self.online.writes(calendar.id),
         });
         self.listed = listed.collect();
     }

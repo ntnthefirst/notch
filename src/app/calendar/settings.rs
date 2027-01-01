@@ -60,6 +60,7 @@ impl Calendars {
         let store = Arc::make_mut(&mut self.store);
         store.rename(id, name)?;
         store.recolour(id, colour)?;
+        self.online.restyle(id, name, colour);
         self.save_list();
         Ok(())
     }
@@ -67,8 +68,9 @@ impl Calendars {
     /// The calendars added by their link, for the settings window. Of a
     /// link only the server is given out: the rest of it is a secret.
     pub fn listed(&self) -> Vec<Listed> {
-        let subscriptions = self.store.subscriptions();
-        let listed = subscriptions.iter().map(|one| Listed {
+        let subscriptions = self.store.subscriptions().iter();
+        let by_link = subscriptions.filter(|one| !self.online.has(one.id));
+        let listed = by_link.map(|one| Listed {
             id: one.id,
             name: one.name.clone(),
             colour: one.colour,
@@ -78,7 +80,7 @@ impl Calendars {
         listed.collect()
     }
 
-    fn save_list(&mut self) {
+    pub(super) fn save_list(&mut self) {
         self.revision += 1;
         if !self.is_locked {
             let job = Job::SaveList(Arc::clone(&self.store), self.links.clone());

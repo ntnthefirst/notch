@@ -462,6 +462,7 @@ fn listed(sample: &calendar::Sample) -> Vec<Listed> {
         name: calendar.name.clone(),
         colour: calendar.colour,
         standing: standing(calendar.id),
+        writes: false,
     });
     listed.collect()
 }

@@ -9,9 +9,10 @@ use super::effect::{CalendarEffect, Uid};
 use super::model::Planner;
 use super::unfold::between;
 use super::words;
+use crate::calendar::agenda::{CalendarId, Entry};
 use crate::calendar::date::Date;
 use crate::calendar::entry::{self, Context as Reader};
-use crate::calendar::event::{Event, EventTime};
+use crate::calendar::event::EventTime;
 use crate::calendar::store::{Draft, OWN_COLOUR};
 use crate::edit::{Editor, Mode};
 use crate::geometry::Rect;
@@ -99,12 +100,13 @@ impl Typed {
         *self = Self::default();
     }
 
-    /// Starts to change `event`: the line someone would type to get it.
-    pub(super) fn change(&mut self, event: &Event, cx: &Context<'_>, planner: &Planner<'_>) {
+    /// Starts to change an event: the line someone would type to get it.
+    pub(super) fn change(&mut self, entry: &Entry<'_>, cx: &Context<'_>, planner: &Planner<'_>) {
+        let event = entry.event;
         let line = words::line_of(cx.lang, event);
         self.editor.set_text(&line);
         self.changing = Some(Changing {
-            uid: event.uid.as_str().into(),
+            uid: Uid::of(entry),
             before: Draft::of(event),
             line: entry::read(&line, &reader(cx, planner)).draft,
         });
@@ -134,8 +136,18 @@ impl Typed {
             rule: typed.rule.or(before.rule),
             reminders: before.reminders,
             // A to-do that was ticked stays ticked.
-            task: typed.task.map(|task| before.task.unwrap_or(task)),
+            task: typed
+                .task
+                .filter(|_| self.can_be_todo())
+                .map(|task| before.task.unwrap_or(task)),
         }
+    }
+
+    /// Whether it can be a to-do: an event in a calendar of an account
+    /// stays one, because there is no place for to-dos there.
+    fn can_be_todo(&self) -> bool {
+        let uid = self.changing.as_ref().map(|changing| &changing.uid);
+        uid.is_none_or(|uid| uid.calendar() == CalendarId::Own)
     }
 
     /// The switch: a to-do becomes an event, and the other way round.
@@ -242,7 +254,11 @@ impl Typed {
         let when = words::facts(&[if is_task { task } else { "" }, &when]);
 
         let (about, button) = rect.split_right(ICON_BUTTON, ENTRY_GAP);
-        let (about, switch) = about.split_right(ui.chip_width(task)?, ENTRY_GAP);
+        let (about, switch) = if self.can_be_todo() {
+            about.split_right(ui.chip_width(task)?, ENTRY_GAP)
+        } else {
+            (about, Rect::ZERO)
+        };
         let small = text::line(ui, CAPTION);
         let third = if more.is_empty() {
             Row::NONE
@@ -275,13 +291,11 @@ impl Typed {
         ui.group(PREVIEW, Role::Group, about, name, |ui| {
             bar::draw(ui, about, PREVIEW, colour, rows, labels)
         })?;
-        let switch = Rect::new(
-            switch.left(),
-            switch.top() + (ICON_BUTTON - CHIP) / 2.0,
-            switch.width(),
-            CHIP,
-        );
-        ui.chip(TASK, switch, task, is_task, false)?;
+        if self.can_be_todo() {
+            let top = switch.top() + (ICON_BUTTON - CHIP) / 2.0;
+            let switch = Rect::new(switch.left(), top, switch.width(), CHIP);
+            ui.chip(TASK, switch, task, is_task, false)?;
+        }
         self.draw_save(ui, button, lang, is_named)
     }
 

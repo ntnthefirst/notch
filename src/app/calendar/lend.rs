@@ -86,10 +86,10 @@ impl Calendars {
     /// Whether something is being fetched, and when something last was,
     /// on the user's clock.
     fn syncing(&self) -> Syncing {
-        let Some(feeds) = &self.feeds else {
-            return Syncing::default();
-        };
-        let states = self.listed.iter().filter_map(|it| feeds.state(it.id));
+        let states = self.listed.iter().filter_map(|it| {
+            let feed = || self.feeds.as_ref()?.state(it.id);
+            self.online.feed_of(it.id).or_else(feed)
+        });
         let busy = states.clone().any(|state| state.busy || state.asked);
         let clock = Clock::new(&*self.zones, &self.zone_name);
         let updated = states.filter_map(|state| state.fetched).max();

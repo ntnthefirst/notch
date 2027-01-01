@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use super::desk::Job;
 use super::{Calendars, Timestamp};
+use crate::accounts::shelf::Item;
 use crate::calendar::date::Span;
 use crate::calendar::event::Event;
 use crate::calendar::limits::REMINDER_SNOOZE_MINUTES;
@@ -14,7 +15,7 @@ use crate::pages::calendar::{CalendarEffect, Notice};
 use crate::strings::Text;
 
 /// How long something that was deleted can be put back with one click.
-const UNDO: Span = Span::seconds(10);
+pub(super) const UNDO: Span = Span::seconds(10);
 /// How long a sentence about what went wrong stays.
 const TROUBLE: Span = Span::seconds(12);
 
@@ -29,14 +30,26 @@ pub enum Asked {
 /// The event as it was before it was deleted, or before one of its times
 /// was.
 pub(super) struct Undo {
-    event: Event,
-    until: Timestamp,
+    pub(super) event: Event,
+    pub(super) until: Timestamp,
+    /// Where it was, when it was in a calendar of an account.
+    pub(super) online: Option<Place>,
+}
+
+/// An event in a calendar of an account, as it was.
+pub(super) struct Place {
+    pub(super) calendar: u32,
+    pub(super) href: String,
+    pub(super) before: Item,
 }
 
 impl Calendars {
     /// Carries out what the calendar page asked for.
     pub fn take(&mut self, effect: CalendarEffect, wall: Wall) -> Asked {
         let now = wall.instant();
+        let Some(effect) = self.take_online(effect, now) else {
+            return Asked::Nothing;
+        };
         match effect {
             CalendarEffect::Look(day) => self.look = day,
             CalendarEffect::Settings => return Asked::Settings,
@@ -79,8 +92,9 @@ impl Calendars {
         Asked::Nothing
     }
 
-    /// Fetches everything that comes from somewhere else, now. Whatever
-    /// asks for that comes through here.
+    /// Fetches everything that comes from somewhere else at the next tick,
+    /// and sends what the user changed in the calendars of their accounts.
+    /// Whatever asks for that comes through here.
     pub fn sync_now(&mut self) {
         if self.is_locked {
             // The file may have been let go of since.
@@ -89,6 +103,7 @@ impl Calendars {
         if let Some(feeds) = &mut self.feeds {
             feeds.ask_all();
         }
+        self.online.ask_all();
     }
 
     /// Takes something out, and keeps the event as it was for a moment.
@@ -103,6 +118,7 @@ impl Calendars {
             self.undo = before.map(|event| Undo {
                 event,
                 until: now.plus(UNDO),
+                online: None,
             });
         }
     }
@@ -113,10 +129,7 @@ impl Calendars {
         now: Timestamp,
         change: impl FnOnce(&mut Store) -> Result<(), StoreError>,
     ) -> bool {
-        if !self.is_loaded || self.is_locked {
-            // What is on disk is not known: saving now would write over
-            // events nobody has seen.
-            self.tell(Text::CalendarFileUnreadable.get(self.lang), now);
+        if !self.is_ready(now) {
             return false;
         }
         if let Err(error) = change(Arc::make_mut(&mut self.store)) {
@@ -126,11 +139,26 @@ impl Calendars {
         self.undo = None;
         self.trouble = None;
         self.revision += 1;
+        self.save(now);
+        true
+    }
+
+    /// Whether the store can be changed. Until it is known what is on disk,
+    /// saving would write over events nobody has seen.
+    pub(super) fn is_ready(&mut self, now: Timestamp) -> bool {
+        let is_ready = self.is_loaded && !self.is_locked;
+        if !is_ready {
+            self.tell(Text::CalendarFileUnreadable.get(self.lang), now);
+        }
+        is_ready
+    }
+
+    /// Has the user's own events written, and the list of calendars.
+    pub(super) fn save(&mut self, now: Timestamp) {
         let job = Job::Save(Arc::clone(&self.store), self.links.clone(), now);
         if !self.desk.send(job) {
             self.tell(Text::CalendarSaveFailed.get(self.lang), now);
         }
-        true
     }
 
     /// Shows a sentence about what went wrong for a moment.

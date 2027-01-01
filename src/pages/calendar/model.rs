@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use crate::calendar::agenda::Agenda;
+use crate::calendar::agenda::{Agenda, CalendarId, Entry};
 use crate::calendar::date::{Time, Timestamp};
 use crate::calendar::entry::DateOrder;
 use crate::calendar::event::ZoneRef;
@@ -54,6 +54,21 @@ impl fmt::Debug for Reminder<'_> {
     }
 }
 
+impl Planner<'_> {
+    /// Whether the user can change this event here: one of their own, or
+    /// one that happens once in a calendar they may write in.
+    pub fn may_change(&self, entry: &Entry<'_>) -> bool {
+        let happens_once = entry.event.recurrence.is_empty() && entry.event.recurrence_id.is_none();
+        entry.calendar == CalendarId::Own || self.writes(entry.calendar) && happens_once
+    }
+
+    /// Whether it is a calendar of an account that the user may write in.
+    pub fn writes(&self, calendar: CalendarId) -> bool {
+        let mut calendars = self.calendars.iter();
+        calendars.any(|listed| CalendarId::Subscribed(listed.id) == calendar && listed.writes)
+    }
+}
+
 /// Counts, and never what is in the calendar.
 impl fmt::Debug for Planner<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -73,6 +88,8 @@ pub struct Listed {
     pub name: String,
     pub colour: u8,
     pub standing: Standing,
+    /// It is a calendar of an account, and events in it can be changed.
+    pub writes: bool,
 }
 
 impl fmt::Debug for Listed {

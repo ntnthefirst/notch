@@ -1,17 +1,21 @@
 //! The thread behind the calendars: it reads and writes the files, and
 //! works out the agendas. The window never waits for it.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::{self, JoinHandle};
 
+use crate::accounts::saved::{self as files, Accounts};
+use crate::accounts::shelf::{Item, Shelf};
 use crate::calendar::agenda::Plan;
 use crate::calendar::date::{Date, Timestamp};
-use crate::calendar::saved::{self, Links, SaveError, Saved};
+use crate::calendar::ical;
+use crate::calendar::saved::{self, Links, Problem, SaveError, Saved};
 use crate::calendar::store::Store;
-use crate::calendar::zone::Zones;
-use crate::storage::DataDir;
+use crate::calendar::zone::{NamedZones, Zones};
+use crate::storage::{DataDir, Note};
 
 /// The week the home page shows.
 const WEEK: u32 = 7;
@@ -71,10 +75,14 @@ pub(super) enum Job {
     SaveList(Arc<Store>, Links),
     /// Remove what was kept of a calendar.
     Forget(u32),
+    SaveAccounts(Accounts),
+    /// Write a calendar of an account, with the changes that wait.
+    SaveShelf(u32, Arc<Shelf>),
+    ForgetShelf(u32),
 }
 
 pub(super) enum Answer {
-    Loaded(Box<Saved>),
+    Loaded(Box<Saved>, Online),
     Planned(Request, Box<Plans>),
     NotSaved(SaveError),
 }
@@ -139,7 +147,10 @@ impl Desk {
 
 fn carry_out(job: Job, dir: &DataDir, zones: &dyn Zones) -> Option<Answer> {
     match job {
-        Job::Load => Some(Answer::Loaded(Box::new(load(dir)))),
+        Job::Load => {
+            let (saved, online) = load(dir);
+            Some(Answer::Loaded(Box::new(saved), online))
+        }
         Job::Plan(store, request) => {
             let plans = Plans::build(&store, zones, &request);
             Some(Answer::Planned(request, Box::new(plans)))
@@ -158,11 +169,25 @@ fn carry_out(job: Job, dir: &DataDir, zones: &dyn Zones) -> Option<Answer> {
             let _ = saved::forget_feed(dir, calendar);
             None
         }
+        Job::SaveAccounts(accounts) => files::save(dir, &accounts).err().map(Answer::NotSaved),
+        Job::SaveShelf(calendar, shelf) => files::save_shelf(dir, calendar, &shelf)
+            .err()
+            .map(|error| Answer::NotSaved(SaveError::Storage(error))),
+        Job::ForgetShelf(calendar) => {
+            let _ = files::forget_shelf(dir, calendar);
+            None
+        }
     }
 }
 
+/// The accounts as they are on disk, and their calendars that are on.
+pub(super) struct Online {
+    pub(super) accounts: Accounts,
+    pub(super) shelves: BTreeMap<u32, Shelf>,
+}
+
 /// What is on disk, with what each calendar held the last time.
-fn load(dir: &DataDir) -> Saved {
+fn load(dir: &DataDir) -> (Saved, Online) {
     let mut saved = saved::load(dir);
     let calendars = saved.store.subscriptions().iter();
     let calendars: Vec<u32> = calendars.map(|calendar| calendar.id).collect();
@@ -172,5 +197,42 @@ fn load(dir: &DataDir) -> Saved {
             let _ = saved.store.refresh(calendar, feed);
         }
     }
-    saved
+    let online = load_online(dir, &mut saved);
+    (saved, online)
+}
+
+fn load_online(dir: &DataDir, saved: &mut Saved) -> Online {
+    let (mut accounts, note) = files::load(dir);
+    let mut notes = Vec::from_iter(note);
+    let mut shelves = BTreeMap::new();
+    for linked in accounts.all.iter_mut().flat_map(|all| &mut all.calendars) {
+        let Some(id) = linked.calendar else {
+            continue;
+        };
+        let (shelf, note) = files::load_shelf(dir, id);
+        notes.extend(note);
+        let shown = shelf.items.values().filter_map(Item::shown);
+        let mut events = Vec::new();
+        let mut zones = NamedZones::new();
+        for feed in shown.filter_map(|data| ical::parse(data.as_bytes()).ok()) {
+            events.extend(feed.events);
+            zones.extend(feed.zones);
+        }
+        let known = saved.store.amend(id, &BTreeSet::new(), events, zones);
+        if known.is_ok() {
+            shelves.insert(id, shelf);
+            continue;
+        }
+        // The list of calendars was lost: this one is off now, and what it
+        // still had to send stays with the user.
+        linked.calendar = None;
+        for event in shelf.unsent() {
+            let _ = saved.store.adopt(event);
+        }
+    }
+    saved.problems.extend(notes.iter().map(|note| match note {
+        Note::Damaged { .. } => Problem::Damaged,
+        Note::Unreadable(_) => Problem::Unreadable,
+    }));
+    Online { accounts, shelves }
 }

@@ -1,6 +1,7 @@
 //! The calendars with everything around them made up: a folder of their
 //! own, a network that is a script, and a clock that stands still.
 
+mod accounts;
 #[cfg(feature = "dev")]
 mod page;
 mod subscribed;
