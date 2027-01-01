@@ -116,6 +116,15 @@ impl Desk {
         Uid::of(entries.find(|entry| entry.event.summary == title).unwrap())
     }
 
+    /// Whether the page offers to change an event.
+    fn can_change(&self, title: &str) -> bool {
+        let lent = self.calendars.lend();
+        let planner = lent.planner().unwrap();
+        let mut entries = planner.agenda.entries().iter();
+        let entry = entries.find(|entry| entry.event.summary == title);
+        planner.may_change(entry.unwrap())
+    }
+
     fn draft(title: &str) -> Box<Draft> {
         let time = ics("x", title);
         let event = crate::accounts::shelf::events(&time).remove(0);
@@ -206,6 +215,7 @@ fn a_change_made_offline_is_sent_after_a_restart() {
 #[test]
 fn a_deletion_waits_until_it_cannot_be_undone() {
     let mut desk = Desk::joined("account-delete", &["a"]);
+    assert!(desk.can_change("Overleg"));
     let uid = desk.uid("Overleg");
     desk.take(CalendarEffect::Delete(uid.clone()));
     desk.calendars.sync_now();
@@ -244,7 +254,7 @@ fn an_event_that_repeats_is_left_alone() {
     desk.server.set("a", &data);
     let mut desk = desk.again();
     let uid = desk.uid("Wekelijks");
-    desk.server.asked();
+    assert!(!desk.can_change("Wekelijks"));
     desk.take(CalendarEffect::Delete(uid));
     assert!(desk.notice().is_some());
     desk.pass();

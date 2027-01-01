@@ -7,6 +7,8 @@ use crate::calendar::limits::{MAX_REMINDERS, MAX_RULE_LIST, MAX_TITLE_CHARS};
 use crate::calendar::rrule::Frequency;
 use crate::calendar::testing::{BRUSSELS, at, date, utc, zones};
 
+mod linked;
+
 fn in_brussels(day: u8, hour: u8, minute: u8) -> ZonedTime {
     ZonedTime {
         local: at(2024, 3, day, hour, minute),
