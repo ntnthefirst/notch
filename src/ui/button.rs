@@ -42,6 +42,7 @@ pub struct Button<'t> {
     /// click does: whether it shows the second one. It is no toggle, so
     /// its surface stays as it is.
     pub second_form: Option<bool>,
+    turning: bool,
     /// Shown as its tooltip. A button with an icon shows its label there
     /// when this is empty.
     pub detail: &'t str,
@@ -55,6 +56,7 @@ impl<'t> Button<'t> {
             disabled: false,
             toggled: None,
             second_form: None,
+            turning: false,
             detail: "",
         }
     }
@@ -77,6 +79,11 @@ impl<'t> Button<'t> {
 
     pub const fn danger(self) -> Self {
         self.emphasis(Emphasis::Danger)
+    }
+
+    /// While `turning`, the icon goes round: something is going on.
+    pub const fn turning(self, turning: bool) -> Self {
+        Self { turning, ..self }
     }
 
     pub const fn disabled(self, disabled: bool) -> Self {
@@ -230,11 +237,14 @@ impl Ui<'_> {
             button.detail
         };
         let (rect, coat, levels) = self.pressed_surface(id, rect, button.detail(detail));
+        let turns = button.turning.then(|| self.turns()).flatten();
         let painter = self.painter;
         painter.scaled(rect.center(), press_scale(&levels), || {
             self.surface(rect, rect.height() / 2.0, coat.fill, coat.rim);
             let square = rect.centered(Size::new(ICON, ICON));
-            icon::paint(painter.canvas(), symbol.into(), square, coat.ink, levels.on)
+            painter.turned(square.center(), turns.unwrap_or(0.0), || {
+                icon::paint(painter.canvas(), symbol.into(), square, coat.ink, levels.on)
+            })
         })
     }
 

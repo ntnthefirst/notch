@@ -7,7 +7,7 @@ use super::CALENDAR;
 use super::words;
 use crate::calendar::agenda::{Agenda, CalendarId, Entry, Item, Phase};
 use crate::calendar::date::{Date, Timestamp};
-use crate::calendar::event::Status as EventStatus;
+use crate::calendar::event::{Status as EventStatus, Task};
 use crate::calendar::join;
 use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
@@ -15,12 +15,13 @@ use crate::motion::Pace;
 use crate::pages::{Context, text};
 use crate::render::Result;
 use crate::strings::Text;
+use crate::theme::accessibility::TARGET_MIN;
 use crate::theme::calendar;
-use crate::theme::calendar_page::{BAR, BAR_REST, EVENT_FADE, EVENT_PAD};
+use crate::theme::calendar_page::{BAR, BAR_REST, EVENT_FADE, EVENT_PAD, STRIKE, TICK};
 use crate::theme::days::DOT_PAST;
-use crate::theme::kit::{CONTROL, ROW_PAD};
+use crate::theme::kit::{CONTROL, ROW_GAP, ROW_PAD};
 use crate::theme::typography::{BODY, CAPTION};
-use crate::ui::{Button, Id, Label, Row, Scroll, Status, Tone, Ui};
+use crate::ui::{Button, Id, Label, Row, RowSlots, Scroll, Status, TickBox, Tone, Ui};
 
 const LIST: Id = CALENDAR.child("agenda");
 const EVENT: Id = LIST.child("event");
@@ -29,6 +30,7 @@ const STATE: Id = LIST.child("state");
 const STATE_LINES: f32 = 2.0;
 /// Opens the meeting that is about to start or going on.
 pub(super) const JOIN: Id = LIST.child("join");
+const TICKS: Id = LIST.child("tick");
 
 /// Which occurrence: its calendar, its event, and when it starts.
 #[derive(Clone, PartialEq, Eq)]
@@ -68,13 +70,23 @@ pub fn event_id(index: usize) -> Id {
     EVENT.item(index as u64)
 }
 
-/// What is on `day`, without what was called off.
+/// The tick box of the row at `index`.
+pub fn tick_id(index: usize) -> Id {
+    TICKS.item(index as u64)
+}
+
+/// What is on `day`, without what was called off. Today also shows what
+/// was to be done before it and still is, at the end.
 pub(super) fn items<'s, 'a>(
     agenda: &'s Agenda<'a>,
     day: Date,
+    today: Date,
     now: Timestamp,
 ) -> Vec<Item<'s, 'a>> {
     let mut items = agenda.day(day, now);
+    if day == today {
+        items.extend(agenda.overdue(today));
+    }
     items.retain(|item| item.entry.event.status != EventStatus::Cancelled);
     items
 }
@@ -91,6 +103,7 @@ pub(super) fn joinable(items: &[Item<'_, '_>], now: Timestamp) -> Option<usize> 
     items.iter().position(|item| {
         let entry = item.entry;
         !entry.all_day
+            && entry.event.task.is_none()
             && join::can_join(now, entry.start, entry.end)
             && join::find(entry.event).is_some()
     })
@@ -144,7 +157,11 @@ impl List {
             };
             // What is over and what lasts all day stand above the edge:
             // the list starts at what is going on or comes next.
-            let is_ahead = |item: &Item<'_, '_>| item.phase != Phase::Past && !item.fills_day();
+            let is_ahead = |item: &Item<'_, '_>| {
+                let event = item.entry.event;
+                let is_coming = item.phase != Phase::Past && !item.fills_day();
+                is_coming || (event.is_open_task() && item.phase != Phase::Past)
+            };
             if let Some(first) = items.iter().position(is_ahead) {
                 let view = rect.height();
                 self.scroll.set_extent(length, view, now, Pace::Reduced);
@@ -163,6 +180,9 @@ impl List {
             rect.height(),
         );
         let name = words::day(cx.lang, day, cx.wall.local.date());
+        // With a to-do among them every title makes room for its box.
+        let has_tasks = items.iter().any(|item| item.entry.event.task.is_some());
+        let lead = if has_tasks { TICK } else { BAR };
         ui.scroll_area(
             LIST,
             rect,
@@ -173,7 +193,7 @@ impl List {
                 for (index, item) in items.iter().enumerate() {
                     let top = content.top() + index as f32 * height;
                     let row = Rect::new(content.left(), top, content.width(), height);
-                    draw_event(ui, row, cx, index, item, join == Some(index))?;
+                    draw_event(ui, row, cx, index, item, (join == Some(index), lead))?;
                 }
                 Ok(())
             },
@@ -204,7 +224,7 @@ fn draw_event(
     cx: &Context<'_>,
     index: usize,
     item: &Item<'_, '_>,
-    is_open: bool,
+    (is_open, lead): (bool, f32),
 ) -> Result<()> {
     let lang = cx.lang;
     let event = item.entry.event;
@@ -212,7 +232,14 @@ fn draw_event(
         "" => Text::EventUntitled.get(lang),
         title => title,
     };
-    let under = words::facts(&[&words::hours(lang, item), &event.location]);
+    let today = cx.wall.local.date();
+    let late = event.is_open_task() && item.entry.local_start.date() < today;
+    let under = if late {
+        let day = words::day(lang, item.entry.local_start.date(), today);
+        words::facts(&[Text::TaskOverdue.get(lang), &day])
+    } else {
+        words::facts(&[&words::hours(lang, item), &event.location])
+    };
     let countdown = words::countdown(lang, item, cx.wall.instant());
     let join = Text::MeetingJoin.get(lang);
     let end = if is_open {
@@ -222,15 +249,26 @@ fn draw_event(
     } else {
         text::width(ui, &countdown, CAPTION.tabular())?
     };
-    let past = item.phase == Phase::Past;
+    // A to-do is quiet once it is done, not once its time has gone by.
+    let past = match event.task {
+        Some(task) => task == Task::Done,
+        None => item.phase == Phase::Past,
+    };
     let left = if past { DOT_PAST } else { 1.0 };
     let painter = ui.painter();
     let slots = painter.translucent(rect, left, || {
-        let row = Row::new(title).subtitle(&under).leading(BAR).trailing(end);
+        let row = Row::new(title).subtitle(&under).leading(lead).trailing(end);
         let slots = ui.row(event_id(index), rect, row)?;
-        draw_bar(ui, slots.leading, item);
+        match event.task {
+            None => draw_bar(ui, slots.leading, item),
+            Some(Task::Done) => strike(ui, rect, slots, title)?,
+            Some(Task::Open) => {}
+        }
         Ok(slots)
     })?;
+    if let Some(task) = event.task {
+        draw_tick(ui, slots.leading, cx, index, item, task == Task::Done)?;
+    }
     if is_open {
         let service = join::find(event).map_or("", |link| link.service().label(lang));
         let place = slots.trailing;
@@ -253,11 +291,48 @@ fn draw_event(
     Ok(())
 }
 
+/// The round box of a to-do. Only the user's own can be ticked.
+fn draw_tick(
+    ui: &mut Ui<'_>,
+    place: Rect,
+    cx: &Context<'_>,
+    index: usize,
+    item: &Item<'_, '_>,
+    done: bool,
+) -> Result<()> {
+    let name = if done {
+        Text::TaskUntick
+    } else {
+        Text::TaskTick
+    };
+    // Easier to hit than it looks.
+    let target = place.centered(Size::new(TARGET_MIN, TARGET_MIN));
+    let tick = TickBox {
+        name: name.get(cx.lang),
+        done,
+        colour: calendar::colour(item.entry.colour),
+        fixed: item.entry.calendar != CalendarId::Own,
+    };
+    ui.tick_box(tick_id(index), target, tick)
+}
+
+/// A line through the title of what is done.
+fn strike(ui: &mut Ui<'_>, row: Rect, slots: RowSlots, title: &str) -> Result<()> {
+    let left = slots.leading.right() + ROW_GAP;
+    let room = (slots.trailing.left() - left).max(0.0);
+    let width = text::width(ui, title, BODY)?.min(room);
+    let middle = row.top() + EVENT_PAD + text::line(ui, BODY) / 2.0;
+    let line = Rect::new(left, middle, width, STRIKE);
+    let color = ui.palette().text_secondary;
+    ui.painter().fill_rect(ui.snap_rect(line), color);
+    Ok(())
+}
+
 /// The bar of an event. While the event goes on it fills from the top.
 fn draw_bar(ui: &Ui<'_>, place: Rect, item: &Item<'_, '_>) {
     let color = calendar::colour(item.entry.colour);
     let bar = Rect::new(
-        place.left(),
+        place.left() + (place.width() - BAR) / 2.0,
         place.top() + EVENT_PAD,
         BAR,
         place.height() - 2.0 * EVENT_PAD,

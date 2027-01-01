@@ -167,6 +167,13 @@ pub(super) fn calendar(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, &world, 1.0)
 }
 
+/// The strip of days with the rings of open to-dos.
+pub(super) fn todos(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let mut world = World::new(variant.lang).with_todos();
+    world.media = None;
+    show(canvas, variant, &world, 1.0)
+}
+
 /// Files and a note, but nothing that plays and no calendar.
 pub(super) fn in_use(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     let mut world = filled(variant.lang);

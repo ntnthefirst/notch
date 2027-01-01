@@ -3090,3 +3090,22 @@ and a stand-in for Office, on a desktop nobody sees.
   step 1) and the panel closes. All of it also works with Tab and Enter, and
   a screen reader reads `Naar` with the name of the app.
 - Why by hand: real windows of other programs.
+### To-dos and the button that fetches
+
+- Status: unverified
+- Steps:
+  1. Calendar page: type `todo kaas kopen vrijdag` and press Enter. Type
+     `taak bellen vandaag`, press the `Taak` switch in the preview twice.
+  2. Tick the box of a to-do, and press it again.
+  3. With a calendar added by its link, press the round arrow and rest the
+     pointer on it.
+  4. Restart Notch.
+- Pass:
+  - Step 1: the preview says `Taak`; the day gets a small hollow ring after
+    its dots, also on the strip of Start.
+  - Step 2: the title is struck through and the ring goes once all of that
+    day are ticked; the second press brings both back.
+  - Step 3: the arrow turns only while fetching, and the tooltip says
+    `Bijgewerkt om` with the time, or what went wrong.
+  - Step 4: the to-dos and their ticks are still there.
+- Why by hand: real files in the data folder and a real feed on the network.

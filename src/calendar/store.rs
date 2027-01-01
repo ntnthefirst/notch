@@ -9,7 +9,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use super::agenda::{CalendarId, Source};
-use super::event::{Event, EventTime, Reminder, When};
+use super::event::{Event, EventTime, Reminder, Task, When};
 use super::ical::Feed;
 use super::limits::{
     MAX_CALENDARS, MAX_DESCRIPTION_CHARS, MAX_EVENTS, MAX_RECURRENCE_DATES, MAX_REMINDERS,
@@ -60,6 +60,8 @@ pub struct Draft {
     pub time: EventTime,
     pub rule: Option<Rule>,
     pub reminders: Vec<Reminder>,
+    /// Set on a to-do, which does not repeat and has one moment.
+    pub task: Option<Task>,
 }
 
 /// Without what the user wrote, which is not for logs.
@@ -83,6 +85,7 @@ impl Draft {
             time,
             rule: None,
             reminders: Vec::new(),
+            task: None,
         }
     }
 
@@ -96,6 +99,7 @@ impl Draft {
             time: event.time.clone(),
             rule: event.recurrence.rule.clone(),
             reminders: event.reminders.clone(),
+            task: event.task,
         }
     }
 }
@@ -197,6 +201,18 @@ impl Store {
         }
         event.sequence = event.sequence.saturating_add(1);
         Ok(event)
+    }
+
+    /// Ticks off one of the user's own to-dos, or opens it again.
+    pub fn tick(&mut self, uid: &str) -> Result<(), StoreError> {
+        let event = self.own_mut(uid)?;
+        event.task = match event.task {
+            Some(Task::Open) => Some(Task::Done),
+            Some(Task::Done) => Some(Task::Open),
+            None => return Err(StoreError::UnknownEvent),
+        };
+        event.sequence = event.sequence.saturating_add(1);
+        Ok(())
     }
 
     /// Removes one of the user's own events and hands it back.
@@ -343,7 +359,15 @@ fn fill(event: &mut Event, draft: Draft) -> Result<(), StoreError> {
         .take(MAX_DESCRIPTION_CHARS)
         .collect();
     event.time = draft.time;
-    event.recurrence.rule = draft.rule.map(|mut rule| {
+    event.task = draft.task;
+    // A to-do is due at one moment, and is ticked off once.
+    if event.task.is_some()
+        && let EventTime::Timed { start, end } = &mut event.time
+    {
+        *end = start.clone();
+    }
+    let rule = draft.rule.filter(|_| draft.task.is_none());
+    event.recurrence.rule = rule.map(|mut rule| {
         rule.interval = rule.interval.max(1);
         rule.by_month.truncate(MAX_RULE_LIST);
         rule.by_month_day.truncate(MAX_RULE_LIST);

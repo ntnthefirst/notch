@@ -99,7 +99,7 @@ enum Open {
     Alarm(AlarmBuilder),
     Zone(ZoneBuilder),
     Observance(ObservanceBuilder),
-    /// Something the engine has no use for, such as a to-do.
+    /// Something the engine has no use for, such as a journal.
     Other,
 }
 
@@ -136,6 +136,7 @@ impl Parser {
                 Open::Calendar
             }
             ("VEVENT", None | Some(Open::Calendar)) => Open::Event(Box::default()),
+            ("VTODO", None | Some(Open::Calendar)) => Open::Event(Box::new(EventBuilder::to_do())),
             ("VALARM", Some(Open::Event(_))) => Open::Alarm(AlarmBuilder::default()),
             ("VTIMEZONE", None | Some(Open::Calendar)) => Open::Zone(ZoneBuilder::default()),
             ("STANDARD" | "DAYLIGHT", Some(Open::Zone(_))) => {

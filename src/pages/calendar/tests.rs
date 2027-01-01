@@ -2,6 +2,7 @@
 //! the days move, and what it asks the app for.
 
 mod events;
+mod todos;
 
 use super::*;
 use crate::calendar::agenda::{CalendarId, Item, Phase};
@@ -21,6 +22,7 @@ use crate::ui::{Key, Role};
 
 const STATES: &[review::State] = &[
     ("usual", World::new),
+    ("to-dos", |lang| World::new(lang).with_todos()),
     ("nothing at all", World::quiet),
     ("before a meeting", World::before_meeting),
     ("long", World::long),
@@ -93,7 +95,7 @@ fn bring_into_view(bench: &mut Bench<'_>, row: Id) {
 fn own_event(bench: &Bench<'_>) -> Id {
     let now = bench.world.wall().instant();
     let agenda = bench.world.calendar.agenda();
-    let items = agenda::items(&agenda, chosen(bench), now);
+    let items = agenda::items(&agenda, chosen(bench), bench.world.wall().local.date(), now);
     let is_own = |item: &Item<'_, '_>| item.entry.calendar == CalendarId::Own;
     agenda::event_id(items.iter().position(is_own).unwrap())
 }

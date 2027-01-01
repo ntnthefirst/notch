@@ -142,7 +142,7 @@ fn draw_strip(ui: &mut Ui<'_>, strip: Rect, cx: &Context<'_>, styles: &Styles) -
     let used = columns.today + (window.days - 1) as f32 * columns.other;
     let spare = ((strip.right() - left - used) / window.days as f32).max(0.0);
     let dots = match cx.models.calendar {
-        CalendarState::Ready { agenda, .. } => days::dots_of(agenda),
+        CalendarState::Ready { agenda, .. } => agenda.dots(),
         CalendarState::None | CalendarState::Loading => Vec::new(),
     };
     for index in 0..window.days {
@@ -180,7 +180,7 @@ fn draw_day(
     days::draw_weekday(ui, top, lang, day, styles)?;
     days::draw_date(ui, middle, day, styles)?;
     let center = Point::new(column.center().x, middle.bottom() + DOTS_ABOVE + DOT / 2.0);
-    days::draw_dots(ui, center, day.colours, day.dot_share());
+    days::draw_dots(ui, center, day.marks, day.dot_share());
     Ok(())
 }
 

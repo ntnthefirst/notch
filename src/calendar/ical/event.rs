@@ -4,7 +4,9 @@
 use super::line::ContentLine;
 use super::{recur, value};
 use crate::calendar::date::{Date, Span};
-use crate::calendar::event::{Event, EventTime, Recurrence, Reminder, Status, When, ZonedTime};
+use crate::calendar::event::{
+    Event, EventTime, Recurrence, Reminder, Status, Task, When, ZonedTime,
+};
 use crate::calendar::limits::{
     MAX_DESCRIPTION_CHARS, MAX_ID_CHARS, MAX_RECURRENCE_DATES, MAX_REMINDERS, MAX_TITLE_CHARS,
 };
@@ -40,6 +42,9 @@ pub(super) struct EventBuilder {
     transparent: bool,
     sequence: u32,
     reminders: Vec<Reminder>,
+    /// Set for a `VTODO`, which counts only when it says when it is due.
+    task: Option<Task>,
+    due: Option<When>,
 }
 
 /// An event as built, and whether its repeat rule had to be left out.
@@ -49,6 +54,13 @@ pub(super) struct Built {
 }
 
 impl EventBuilder {
+    pub(super) fn to_do() -> Self {
+        Self {
+            task: Some(Task::Open),
+            ..Self::default()
+        }
+    }
+
     /// Takes in one property line. Lines it has no use for are ignored.
     pub(super) fn property(&mut self, line: &ContentLine) {
         let zone = line.parameter("TZID");
@@ -59,6 +71,8 @@ impl EventBuilder {
             "DESCRIPTION" => self.description = value::text(line.value, MAX_DESCRIPTION_CHARS),
             "URL" => self.url = value::text(line.value, MAX_ID_CHARS),
             "DTSTART" => self.start = value::when(line.value, zone),
+            "DUE" => self.due = value::when(line.value, zone),
+            "COMPLETED" if self.task.is_some() => self.task = Some(Task::Done),
             "DTEND" => self.end = value::when(line.value, zone),
             "DURATION" => self.duration = value::duration(line.value),
             "RECURRENCE-ID" => self.recurrence_id = value::when(line.value, zone),
@@ -67,7 +81,12 @@ impl EventBuilder {
             }
             "RDATE" => add_dates(&mut self.extra, line.value, zone),
             "EXDATE" => add_dates(&mut self.excluded, line.value, zone),
-            "STATUS" => self.status = status(line.value),
+            "STATUS" => {
+                self.status = status(line.value);
+                if self.task.is_some() && line.value.trim().eq_ignore_ascii_case("COMPLETED") {
+                    self.task = Some(Task::Done);
+                }
+            }
             "TRANSP" => self.transparent = line.value.trim().eq_ignore_ascii_case("TRANSPARENT"),
             "SEQUENCE" => self.sequence = line.value.trim().parse().unwrap_or(0),
             _ => {}
@@ -81,7 +100,13 @@ impl EventBuilder {
     }
 
     /// The finished event, or `None` when it has no usable start.
-    pub(super) fn finish(self) -> Option<Built> {
+    pub(super) fn finish(mut self) -> Option<Built> {
+        if self.task.is_some() {
+            // Its one moment is when it is due. It does not repeat: one
+            // tick could not say which time was done.
+            (self.start, self.end, self.duration) = (self.due.take(), None, None);
+            (self.repeat, self.extra) = (Repeat::No, Vec::new());
+        }
         let time = match self.start? {
             When::Day(start) => all_day(start, self.end, self.duration),
             When::Time(start) => timed(start, self.end, self.duration),
@@ -108,6 +133,7 @@ impl EventBuilder {
             transparent: self.transparent,
             sequence: self.sequence,
             reminders: self.reminders,
+            task: self.task,
         };
         Some(Built {
             event,

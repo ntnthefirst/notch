@@ -52,7 +52,7 @@ use self::found::Candidate;
 use self::tokens::Line;
 use super::clock::Clock;
 use super::date::{DateTime, Timestamp};
-use super::event::{EventTime, ZoneRef};
+use super::event::{EventTime, Task, ZoneRef};
 use super::limits::MAX_ENTRY_BYTES;
 use super::store::Draft;
 use super::zone::Zones;
@@ -121,19 +121,57 @@ pub struct Reading {
 /// Reads a line. There is always a reading: a line in which nothing is
 /// understood is a whole day today with the line as its title.
 pub fn read(text: &str, context: &Context) -> Reading {
+    read_as(text, context, None)
+}
+
+/// [`read`] for a line of which the user has said what it is: `Some(true)`
+/// a to-do, `Some(false)` an event, whatever its first word says.
+pub fn read_as(text: &str, context: &Context, task: Option<bool>) -> Reading {
+    let skipped = task_words(text);
+    let as_task = task.unwrap_or(skipped > 0);
+    let rest = text.get(skipped..).unwrap_or_default();
+    let mut reading = read_rest(rest, context, as_task);
+    for part in &mut reading.parts {
+        part.range = part.range.start + skipped..part.range.end + skipped;
+    }
+    reading
+}
+
+/// How many bytes of the line say it is a to-do: a first word `todo`,
+/// `to-do`, `to do` or `taak`.
+fn task_words(text: &str) -> usize {
+    let start = text.len() - text.trim_start().len();
+    let line = text.get(start..).unwrap_or_default();
+    ["to do", "to-do", "todo", "taak"]
+        .into_iter()
+        .find_map(|word| {
+            let head = line.get(..word.len())?;
+            let rest = line
+                .get(word.len()..)?
+                .strip_prefix(':')
+                .or(line.get(word.len()..))?;
+            let ends = rest.chars().next().is_none_or(char::is_whitespace);
+            (head.eq_ignore_ascii_case(word) && ends).then_some(text.len() - rest.len())
+        })
+        .unwrap_or(0)
+}
+
+fn read_rest(text: &str, context: &Context, as_task: bool) -> Reading {
     if text.len() > MAX_ENTRY_BYTES {
         let today = context.now.date();
         let whole_day = EventTime::AllDay {
             start: today,
             end: today.add_days(1),
         };
+        let mut draft = Draft::new(text.trim(), whole_day);
+        draft.task = as_task.then_some(Task::Open);
         return Reading {
-            draft: Draft::new(text.trim(), whole_day),
+            draft,
             parts: Vec::new(),
         };
     }
     let line = Line::scan(text);
-    build::reading(text, &line, &scan(&line, context), context)
+    build::reading(text, &line, &scan(&line, context), context, as_task)
 }
 
 /// Everything on the line that could be a day, a time, a length or a

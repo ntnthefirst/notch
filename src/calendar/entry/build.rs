@@ -10,7 +10,7 @@ use super::length::within_bounds;
 use super::tokens::Line;
 use super::{Context, Part, PartKind, Reading, place};
 use crate::calendar::date::{Date, DateTime, Span, Time};
-use crate::calendar::event::{EventTime, ZonedTime};
+use crate::calendar::event::{EventTime, Task, ZonedTime};
 use crate::calendar::limits::ENTRY_DEFAULT_MINUTES;
 use crate::calendar::rrule::{Frequency, Rule};
 use crate::calendar::store::Draft;
@@ -30,11 +30,27 @@ struct Chosen<'a> {
     repeat: Option<&'a Candidate>,
 }
 
-pub(super) fn reading(text: &str, line: &Line, found: &[Candidate], context: &Context) -> Reading {
+pub(super) fn reading(
+    text: &str,
+    line: &Line,
+    found: &[Candidate],
+    context: &Context,
+    as_task: bool,
+) -> Reading {
     let mut chosen = Chosen::pick(found);
+    if as_task {
+        // A to-do does not repeat or last: what says so stays in the title.
+        (chosen.repeat, chosen.length) = (None, None);
+    }
     let time = chosen.timing(context);
     let mut draft = Draft::new("", time);
     draft.rule = chosen.rule().cloned();
+    if as_task {
+        draft.task = Some(Task::Open);
+        if let EventTime::Timed { start, end } = &mut draft.time {
+            *end = start.clone();
+        }
+    }
 
     let mut taken = vec![false; line.len()];
     let mut parts = Vec::new();

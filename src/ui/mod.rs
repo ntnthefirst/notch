@@ -32,6 +32,7 @@ mod slider;
 mod status;
 mod store;
 mod switch;
+mod tick;
 mod tooltip;
 mod visuals;
 
@@ -51,4 +52,5 @@ pub use scroll::Scroll;
 pub use slider::Slider;
 pub use status::{Mark, Status};
 pub use switch::SWITCH;
+pub use tick::TickBox;
 pub use visuals::Levels;

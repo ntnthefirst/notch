@@ -6,13 +6,13 @@
 
 use super::format;
 use super::text;
-use crate::calendar::agenda::Agenda;
+use crate::calendar::agenda::Dots;
 use crate::calendar::date::Date;
 use crate::geometry::{Point, Rect};
 use crate::render::Result;
 use crate::render::text::Fit;
 use crate::strings::{Lang, Text};
-use crate::theme::days::{DOT, DOT_GAP, DOT_PAST, DOTS_ABOVE, DOTS_MAX};
+use crate::theme::days::{DOT, DOT_GAP, DOT_PAST, DOTS_ABOVE, DOTS_MAX, RING, RING_LINE};
 use crate::theme::typography::{BODY, CAPTION, HEADLINE};
 use crate::theme::{Color, Palette, TextStyle, calendar};
 use crate::ui::Ui;
@@ -47,29 +47,38 @@ pub struct Day<'a> {
     pub date: Date,
     pub is_today: bool,
     pub is_past: bool,
-    /// The colours of the calendars that have something on it.
-    pub colours: &'a [u8],
+    /// What is marked under it, if anything.
+    pub marks: Option<&'a Dots>,
 }
 
 impl<'a> Day<'a> {
-    pub fn new(date: Date, today: Date, dots: &'a [(Date, Vec<u8>)]) -> Self {
-        let colours = dots.iter().find(|(day, _)| *day == date);
+    pub fn new(date: Date, today: Date, dots: &'a [Dots]) -> Self {
         Self {
             date,
             is_today: date == today,
             is_past: date < today,
-            colours: colours.map_or(&[][..], |(_, colours)| colours.as_slice()),
+            marks: dots.iter().find(|dots| dots.day == date),
         }
     }
 
     /// The day in full, for a screen reader.
     pub fn name(&self, lang: Lang) -> String {
-        let name = format::date_long(lang, self.date);
+        let mut name = format::date_long(lang, self.date);
         if self.is_today {
-            format!("{name}, {}", Text::TileToday.get(lang).to_lowercase())
-        } else {
-            name
+            name = format!("{name}, {}", Text::TileToday.get(lang).to_lowercase());
         }
+        let (events, tasks) = self.marks.map_or((0, 0), |it| (it.events, it.tasks));
+        let counts = [
+            (events, Text::CountEventOne, Text::CountEventMany),
+            (tasks, Text::CountTaskOne, Text::CountTaskMany),
+        ];
+        for (count, one, many) in counts {
+            if count > 0 {
+                let word = if count == 1 { one } else { many };
+                name = format!("{name}, {count} {}", word.get(lang));
+            }
+        }
+        name
     }
 
     /// The colour of the date.
@@ -89,12 +98,6 @@ impl<'a> Day<'a> {
     pub const fn dot_share(&self) -> f32 {
         if self.is_past { DOT_PAST } else { 1.0 }
     }
-}
-
-/// The calendars that have something on each day, as colours.
-pub fn dots_of(agenda: &Agenda<'_>) -> Vec<(Date, Vec<u8>)> {
-    let dots = agenda.dots().into_iter();
-    dots.map(|dots| (dots.day, dots.colours)).collect()
 }
 
 /// Writes `words` in the middle of `rect`.
@@ -139,16 +142,64 @@ pub fn draw_date(ui: &Ui<'_>, rect: Rect, day: &Day<'_>, styles: &Styles) -> Res
     centred(ui, rect, &figure, style, day.ink(ui.palette()))
 }
 
-/// The dots of a day around `center`: one for each of its calendars, each
-/// with this `share` of its colour.
-pub fn draw_dots(ui: &Ui<'_>, center: Point, colours: &[u8], share: f32) {
-    let shown = colours.len().min(DOTS_MAX);
-    let width = shown as f32 * (DOT + DOT_GAP) - DOT_GAP;
+/// The marks of a day around `center`: a dot for each of its calendars and,
+/// while it has open to-dos, a ring after them. Each with this `share` of
+/// its colour.
+pub fn draw_dots(ui: &Ui<'_>, center: Point, marks: Option<&Dots>, share: f32) {
+    let Some(marks) = marks else {
+        return;
+    };
+    let (shown, ring) = shown(marks);
+    let dots = shown.len() as f32 * (DOT + DOT_GAP);
+    let width = if ring { dots + RING } else { dots - DOT_GAP };
     let mut left = center.x - width / 2.0;
-    for colour in &colours[..shown] {
+    for colour in shown {
         let dot = Point::new(ui.snap(left) + DOT / 2.0, ui.snap(center.y));
         let color = calendar::colour(*colour).faded(share);
         ui.painter().fill_circle(dot, DOT / 2.0, color);
         left += DOT + DOT_GAP;
+    }
+    if ring {
+        let middle = Point::new(ui.snap(left) + RING / 2.0, ui.snap(center.y));
+        let color = ui.palette().text_secondary.faded(share);
+        let radius = (RING - RING_LINE) / 2.0;
+        ui.painter().stroke_circle(middle, radius, RING_LINE, color);
+    }
+}
+
+/// The colours that get a dot, and whether the ring comes after them: at
+/// most [`DOTS_MAX`] marks in all.
+fn shown(marks: &Dots) -> (&[u8], bool) {
+    let ring = marks.tasks > 0;
+    let room = DOTS_MAX - usize::from(ring);
+    (&marks.colours[..marks.colours.len().min(room)], ring)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn marks(colours: &[u8], events: usize, tasks: usize) -> Dots {
+        Dots {
+            day: Date::MIN,
+            colours: colours.to_vec(),
+            events,
+            tasks,
+        }
+    }
+
+    #[test]
+    fn a_day_has_at_most_three_marks_and_the_ring_is_one() {
+        assert_eq!(shown(&marks(&[0, 1, 2, 3], 4, 0)), (&[0, 1, 2][..], false));
+        assert_eq!(shown(&marks(&[0, 1, 2, 3], 4, 2)), (&[0, 1][..], true));
+        assert_eq!(shown(&marks(&[], 0, 1)), (&[][..], true));
+    }
+
+    #[test]
+    fn the_name_of_a_day_counts_what_is_on_it() {
+        let dots = [marks(&[0], 2, 1)];
+        let day = Day::new(Date::MIN, Date::MIN.add_days(1), &dots);
+        assert!(day.name(Lang::Nl).ends_with(", 2 afspraken, 1 taak"));
+        assert!(day.name(Lang::En).ends_with(", 2 events, 1 to-do"));
     }
 }

@@ -22,13 +22,15 @@ use crate::render::Result;
 use crate::strings::{Lang, Text};
 use crate::theme::calendar;
 use crate::theme::calendar_page::{ENTRY_GAP, FIELD as FIELD_HEIGHT};
-use crate::theme::kit::ICON_BUTTON;
+use crate::theme::kit::{CHIP, ICON_BUTTON};
 use crate::theme::typography::{BODY, CAPTION};
 use crate::ui::{Button, Field, Id, Label, Role, Tone, Ui};
 
 pub const FIELD: Id = CALENDAR.child("entry");
 pub(super) const ADD: Id = CALENDAR.child("add");
 pub(super) const PREVIEW: Id = CALENDAR.child("preview");
+/// Says whether what is typed is a to-do or an event.
+pub const TASK: Id = CALENDAR.child("todo");
 
 /// Where the line and what it is read as stand under the agenda.
 #[derive(Clone, Copy, Debug)]
@@ -50,6 +52,8 @@ struct Changing {
 pub(super) struct Typed {
     pub(super) editor: Editor,
     changing: Option<Changing>,
+    /// What the user said it is with the switch, over what the line says.
+    task: Option<bool>,
 }
 
 impl Default for Typed {
@@ -57,6 +61,7 @@ impl Default for Typed {
         Self {
             editor: Editor::new(Mode::SingleLine),
             changing: None,
+            task: None,
         }
     }
 }
@@ -108,7 +113,8 @@ impl Typed {
     /// What the line says, with what it leaves out of an event that is
     /// being changed.
     pub(super) fn draft(&self, cx: &Context<'_>, planner: &Planner<'_>) -> Draft {
-        let typed = entry::read(self.editor.text(), &reader(cx, planner)).draft;
+        let line = self.editor.text();
+        let typed = entry::read_as(line, &reader(cx, planner), self.task).draft;
         let Some(changing) = &self.changing else {
             return typed;
         };
@@ -127,7 +133,14 @@ impl Typed {
             },
             rule: typed.rule.or(before.rule),
             reminders: before.reminders,
+            // A to-do that was ticked stays ticked.
+            task: typed.task.map(|task| before.task.unwrap_or(task)),
         }
+    }
+
+    /// The switch: a to-do becomes an event, and the other way round.
+    pub(super) fn switch(&mut self, cx: &Context<'_>, planner: &Planner<'_>) {
+        self.task = Some(self.draft(cx, planner).task.is_none());
     }
 
     /// What to save, and the day it is on. `None` while the line does not
@@ -219,8 +232,12 @@ impl Typed {
         let rule = draft.rule.as_ref();
         let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, rule));
         let more = words::facts(&[&repeats, &draft.location]);
+        let is_task = draft.task.is_some();
+        let task = Text::TaskName.get(lang);
+        let when = words::facts(&[if is_task { task } else { "" }, &when]);
 
         let (about, button) = rect.split_right(ICON_BUTTON, ENTRY_GAP);
+        let (about, switch) = about.split_right(ui.chip_width(task)?, ENTRY_GAP);
         let small = text::line(ui, CAPTION);
         let third = if more.is_empty() {
             Row::NONE
@@ -253,6 +270,13 @@ impl Typed {
         ui.group(PREVIEW, Role::Group, about, name, |ui| {
             bar::draw(ui, about, PREVIEW, colour, rows, labels)
         })?;
+        let switch = Rect::new(
+            switch.left(),
+            switch.top() + (ICON_BUTTON - CHIP) / 2.0,
+            switch.width(),
+            CHIP,
+        );
+        ui.chip(TASK, switch, task, is_task, false)?;
         self.draw_save(ui, button, lang, is_named)
     }
 

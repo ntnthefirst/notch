@@ -21,7 +21,7 @@ mod tests_lines;
 
 use self::value::{duration, escaped, instant, link, rule, when};
 use super::date::Timestamp;
-use super::event::{Event, EventTime, Reminder, Status, When};
+use super::event::{Event, EventTime, Reminder, Status, Task, When};
 
 /// Who made the file, as the format asks.
 const PRODUCT: &str = "-//Notch//Calendar//EN";
@@ -77,17 +77,23 @@ impl Writer {
     }
 
     fn event(&mut self, event: &Event, stamp: &str) {
-        self.line("BEGIN:VEVENT");
+        let (component, end) = match event.task {
+            Some(_) => ("VTODO", "DUE"),
+            None => ("VEVENT", "DTEND"),
+        };
+        self.line(&format!("BEGIN:{component}"));
         self.line(&format!("UID:{}", escaped(&event.uid)));
         self.line(&format!("DTSTAMP:{stamp}"));
         match &event.time {
-            EventTime::AllDay { start, end } => {
+            EventTime::AllDay { start, end: last } => {
+                // A to-do is due on its day, an event ends after its last.
+                let last = if event.task.is_some() { start } else { last };
                 self.line(&when("DTSTART", &When::Day(*start)));
-                self.line(&when("DTEND", &When::Day(*end)));
+                self.line(&when(end, &When::Day(*last)));
             }
-            EventTime::Timed { start, end } => {
+            EventTime::Timed { start, end: last } => {
                 self.line(&when("DTSTART", &When::Time(start.clone())));
-                self.line(&when("DTEND", &When::Time(end.clone())));
+                self.line(&when(end, &When::Time(last.clone())));
             }
         }
         if let Some(replaced) = &event.recurrence_id {
@@ -104,6 +110,7 @@ impl Writer {
             self.line(&when("EXDATE", excluded));
         }
         match event.status {
+            Status::Confirmed if event.task == Some(Task::Done) => self.line("STATUS:COMPLETED"),
             Status::Confirmed => {}
             Status::Tentative => self.line("STATUS:TENTATIVE"),
             Status::Cancelled => self.line("STATUS:CANCELLED"),
@@ -117,7 +124,7 @@ impl Writer {
         for reminder in &event.reminders {
             self.reminder(reminder, &event.summary);
         }
-        self.line("END:VEVENT");
+        self.line(&format!("END:{component}"));
     }
 
     /// What somebody wrote in the event. Empty ones are left out.

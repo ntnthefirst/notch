@@ -164,7 +164,12 @@ pub(super) fn line_of(lang: Lang, event: &Event) -> String {
             format!("{} {times}", date(from.date()))
         }
     };
-    format!("{title} {time}").trim().to_owned()
+    let line = format!("{title} {time}");
+    let line = line.trim();
+    match event.task {
+        Some(_) => format!("{} {line}", Text::TaskWord.get(lang)),
+        None => line.to_owned(),
+    }
 }
 
 /// The reminders the page offers. For something with a time they count

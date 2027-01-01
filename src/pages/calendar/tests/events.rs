@@ -89,7 +89,7 @@ fn what_is_over_is_dimmed_and_what_goes_on_keeps_its_place_on_top() {
     bench.settle();
     let now = bench.world.wall().instant();
     let agenda = bench.world.calendar.agenda();
-    let items = agenda::items(&agenda, today(), now);
+    let items = agenda::items(&agenda, today(), today(), now);
     let first = items
         .iter()
         .position(|item| item.phase != Phase::Past && !item.fills_day());

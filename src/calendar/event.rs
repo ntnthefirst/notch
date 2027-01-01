@@ -49,6 +49,13 @@ pub enum Status {
     Cancelled,
 }
 
+/// That something is to be done, not attended, and whether it has been.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Task {
+    Open,
+    Done,
+}
+
 /// How an event repeats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Recurrence {
@@ -105,6 +112,8 @@ pub struct Event {
     /// Counts the revisions of the event.
     pub sequence: u32,
     pub reminders: Vec<Reminder>,
+    /// Set on a to-do.
+    pub task: Option<Task>,
 }
 
 /// Leaves out everything somebody wrote: the title, the place, the
@@ -137,7 +146,12 @@ impl Event {
             transparent: false,
             sequence: 0,
             reminders: Vec::new(),
+            task: None,
         }
+    }
+
+    pub fn is_open_task(&self) -> bool {
+        self.task == Some(Task::Open)
     }
 
     pub fn is_all_day(&self) -> bool {

@@ -5,6 +5,7 @@ use super::CALENDAR;
 use super::grid::{self, Field, Spot};
 use super::turn::{Shown, Turn};
 use super::unfold::between;
+use crate::calendar::agenda::Dots;
 use crate::calendar::date::Date;
 use crate::geometry::{Point, Rect, Size};
 use crate::motion::{Animated, Pace};
@@ -36,7 +37,7 @@ pub(super) struct Sheet<'s> {
     pub(super) field: Field,
     pub(super) styles: Styles,
     pub(super) today: Date,
-    pub(super) dots: Vec<(Date, Vec<u8>)>,
+    pub(super) dots: Vec<Dots>,
     pub(super) turn: &'s Turn,
 }
 
@@ -215,7 +216,7 @@ impl Sheet<'_> {
         };
         let ink = day.ink(ui.palette()).faded(left);
         days::centred(ui, around(spot.x, spot.date), &figure, style, ink)?;
-        days::draw_dots(ui, Field::dots(spot), day.colours, day.dot_share() * left);
+        days::draw_dots(ui, Field::dots(spot), day.marks, day.dot_share() * left);
         Ok(())
     }
 

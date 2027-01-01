@@ -40,7 +40,7 @@ impl Calendars {
         match effect {
             CalendarEffect::Look(day) => self.look = day,
             CalendarEffect::Settings => return Asked::Settings,
-            CalendarEffect::Refresh => self.refresh(),
+            CalendarEffect::Refresh => self.sync_now(),
             CalendarEffect::Add(draft) => {
                 self.change(now, |store| store.create(*draft).map(|_| ()));
             }
@@ -59,6 +59,9 @@ impl Calendars {
             CalendarEffect::Snooze(id) => {
                 self.snooze(id, now.plus(Span::minutes(REMINDER_SNOOZE_MINUTES)));
             }
+            CalendarEffect::Tick(uid) => {
+                self.change(now, |store| store.tick(uid.as_str()));
+            }
             CalendarEffect::Delete(uid) => {
                 self.remove(uid.as_str(), now, |store| {
                     store.delete(uid.as_str()).map(|_| ())
@@ -76,7 +79,9 @@ impl Calendars {
         Asked::Nothing
     }
 
-    fn refresh(&mut self) {
+    /// Fetches everything that comes from somewhere else, now. Whatever
+    /// asks for that comes through here.
+    pub fn sync_now(&mut self) {
         if self.is_locked {
             // The file may have been let go of since.
             self.is_loaded = !self.desk.send(Job::Load);

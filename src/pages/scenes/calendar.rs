@@ -177,6 +177,26 @@ pub(super) fn deleted(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, &world, 1.0)
 }
 
+/// A day with to-dos among its events, one from last week still open.
+pub(super) fn todos(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::new(variant.lang).with_todos(), 1.0)
+}
+
+/// The same under the month, with its rings.
+pub(super) fn todos_in_month(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    unfolded(canvas, variant, World::new(variant.lang).with_todos(), REST)
+}
+
+/// A to-do being typed, with the switch in its preview.
+pub(super) fn typing_todo(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let mut play = Play::new(canvas, variant, World::new(variant.lang))?;
+    play.enter(match variant.lang {
+        Lang::Nl => "todo kaas kopen vrijdag",
+        Lang::En => "to do buy cheese friday",
+    });
+    play.after(0.0)
+}
+
 /// No calendar added and nothing typed yet.
 pub(super) fn nothing(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, &World::quiet(variant.lang), 1.0)

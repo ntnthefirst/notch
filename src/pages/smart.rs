@@ -77,6 +77,7 @@ fn nearest_meeting<'a>(cx: &Context<'a>) -> Option<Meeting<'a>> {
         .entries()
         .iter()
         .filter(|entry| !entry.all_day && entry.event.status != EventStatus::Cancelled)
+        .filter(|entry| entry.event.task.is_none())
         .filter(|entry| entry.end > now || entry.start >= now)
         .map(|entry| Meeting {
             entry,

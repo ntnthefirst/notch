@@ -3,6 +3,8 @@
 //!
 //! - `calendar/own.ics` holds the user's own events, as a calendar file
 //!   that any calendar program opens: the backup is the export.
+//! - `calendar/todos.ics` holds the user's to-dos. They have a file of
+//!   their own so that a version from before them leaves them alone.
 //! - `calendar/calendars.json` lists the calendars subscribed to: number,
 //!   name, colour and link. The link is in there sealed for the signed-in
 //!   user and in no other form (see [`protect`](crate::platform::protect)),
@@ -33,6 +35,7 @@ use crate::storage::{DataDir, Note, StorageError};
 use crate::strings::{Lang, Text};
 
 const OWN_FILE: &str = "calendar/own.ics";
+const TODOS_FILE: &str = "calendar/todos.ics";
 const LIST_FILE: &str = "calendar/calendars.json";
 
 /// The links of the calendars subscribed to, by the number of the
@@ -126,6 +129,10 @@ pub fn load(dir: &DataDir) -> Saved {
         ical::parse(bytes).ok().map(|feed| feed.events)
     });
     note(own.note);
+    let todos = dir.load(TODOS_FILE, |bytes| {
+        ical::parse(bytes).ok().map(|feed| feed.events)
+    });
+    note(todos.note);
     let list = dir.load(LIST_FILE, list::read);
     note(list.note);
 
@@ -152,15 +159,26 @@ pub fn load(dir: &DataDir) -> Saved {
         });
     }
     Saved {
-        store: Store::from_parts(own.value, list.value.serial, subscriptions),
+        store: Store::from_parts(
+            [own.value, todos.value].concat(),
+            list.value.serial,
+            subscriptions,
+        ),
         links,
         problems,
     }
 }
 
-/// Writes the user's own events. `stamp` is the moment of writing.
+/// Writes the user's own events and to-dos. `stamp` is the moment of
+/// writing.
 pub fn save_own(dir: &DataDir, store: &Store, stamp: Timestamp) -> Result<(), StorageError> {
-    let file = write::write(store.own_events(), None, stamp);
+    let events = store.own_events().iter().cloned();
+    let (todos, events): (Vec<_>, Vec<_>) = events.partition(|event| event.task.is_some());
+    // The to-dos first: one that was just made out of an event is in
+    // both files for a moment rather than in none.
+    let file = write::write(&todos, None, stamp);
+    dir.write(TODOS_FILE, file.as_bytes())?;
+    let file = write::write(&events, None, stamp);
     dir.write(OWN_FILE, file.as_bytes())
 }
 

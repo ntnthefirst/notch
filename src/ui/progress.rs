@@ -107,7 +107,7 @@ impl Ui<'_> {
     /// How many turns a busy ring has made at this moment, with a request
     /// for the next frame. `None` when animations are off: it stands
     /// still then, and nothing has to be drawn again.
-    fn turns(&mut self) -> Option<f32> {
+    pub(super) fn turns(&mut self) -> Option<f32> {
         if self.env.pace == Pace::Reduced {
             return None;
         }

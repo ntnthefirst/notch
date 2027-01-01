@@ -89,6 +89,14 @@ pub const BAR_GAP: f32 = SPACE;
 /// How much of the colour of a bar is left where the event has not come
 /// yet, and in all of it once the event is over.
 pub const BAR_REST: f32 = 0.35;
+/// The round tick box of a to-do, its line, and the mark in a ticked one.
+pub const TICK: f32 = 16.0;
+pub const TICK_LINE: f32 = 1.5;
+pub const TICK_MARK: f32 = 12.0;
+/// How much of its colour fills a ticked box.
+pub const TICK_FILL: f32 = 0.35;
+/// The line through the title of a to-do that is done.
+pub const STRIKE: f32 = 1.0;
 /// Free space above and below the words of an event in its row.
 pub const EVENT_PAD: f32 = SPACE_TIGHT;
 /// Two events fit under the strip: their words begin and end beyond the

@@ -4,11 +4,12 @@ use std::fmt;
 
 use super::Calendars;
 use crate::calendar::agenda::{Agenda, Plan};
+use crate::calendar::clock::Clock;
 use crate::calendar::date::Timestamp;
 use crate::calendar::join::{self, JoinLink};
 use crate::calendar::reminders::{self, ReminderId};
 use crate::pages::CalendarState;
-use crate::pages::calendar::{Planner, Standing};
+use crate::pages::calendar::{Planner, Standing, Syncing};
 
 /// The agendas of one frame, for the models to borrow from.
 pub struct Lent<'a> {
@@ -32,6 +33,7 @@ impl Lent<'_> {
             order: self.calendars.order,
             calendars: &self.calendars.listed,
             notice: self.calendars.notice(),
+            sync: self.calendars.syncing(),
         })
     }
 
@@ -81,6 +83,22 @@ impl fmt::Debug for DueReminder {
 }
 
 impl Calendars {
+    /// Whether something is being fetched, and when something last was,
+    /// on the user's clock.
+    fn syncing(&self) -> Syncing {
+        let Some(feeds) = &self.feeds else {
+            return Syncing::default();
+        };
+        let states = self.listed.iter().filter_map(|it| feeds.state(it.id));
+        let busy = states.clone().any(|state| state.busy || state.asked);
+        let clock = Clock::new(&*self.zones, &self.zone_name);
+        let updated = states.filter_map(|state| state.fetched).max();
+        Syncing {
+            busy,
+            updated: updated.map(|at| clock.local(at).time()),
+        }
+    }
+
     /// The agendas for this frame.
     pub fn lend(&self) -> Lent<'_> {
         let agendas = self.plans.as_ref().map(|plans| Agendas {

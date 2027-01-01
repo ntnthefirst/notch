@@ -60,6 +60,7 @@ impl World {
             order: Moment::entry_context().order,
             calendars: &self.listed,
             notice: self.notice,
+            sync: self.sync,
         })
     }
 

@@ -20,6 +20,8 @@ pub enum CalendarEffect {
     Delete(Uid),
     /// Take out only the time that starts then. The same way back.
     Skip(Uid, When),
+    /// Tick off one of the user's own to-dos, or open it again.
+    Tick(Uid),
     /// Put back what was just taken out.
     Undo,
     /// Warn this long before the user's own event, or not at all.

@@ -26,8 +26,9 @@ mod tests;
 /// The elements a scene or a test of the app clicks on.
 #[cfg(feature = "dev")]
 pub mod handles {
-    pub use super::agenda::event_id;
+    pub use super::agenda::{event_id, tick_id};
     pub use super::entry::FIELD;
+    pub use super::entry::TASK as TASK_SWITCH;
     pub use super::rail::TOGGLE as UNFOLD;
     pub use super::sheet::DAYS;
     #[cfg(test)]
@@ -35,10 +36,10 @@ pub mod handles {
 }
 
 pub use effect::{CalendarEffect, Uid};
-pub use model::{Listed, Notice, Planner, Reminder, Standing};
+pub use model::{Listed, Notice, Planner, Reminder, Standing, Syncing};
 
 use super::context::Context;
-use super::days::{self, Styles};
+use super::days::Styles;
 use super::effect::Reply;
 use super::input::Loose;
 use super::layout::hairline_between;
@@ -240,10 +241,7 @@ impl Calendar {
         field: Field,
         styles: Styles,
     ) -> Result<()> {
-        let dots = cx
-            .models
-            .planner
-            .map(|planner| days::dots_of(planner.agenda));
+        let dots = cx.models.planner.map(|planner| planner.agenda.dots());
         let sheet = Sheet {
             field,
             styles,
@@ -346,7 +344,8 @@ impl Calendar {
             {
                 return detail.draw(ui, rect, cx, planner, entry);
             }
-            let items = agenda::items(planner.agenda, day, cx.wall.instant());
+            let today = cx.wall.local.date();
+            let items = agenda::items(planner.agenda, day, today, cx.wall.instant());
             let is_loading = |listed: &Listed| listed.standing == Standing::Loading;
             if items.is_empty() && planner.calendars.iter().any(is_loading) {
                 return agenda::loading(ui, rect, cx);

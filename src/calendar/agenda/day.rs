@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use super::{Agenda, Entry};
 use crate::calendar::date::{Date, Span, Timestamp};
-use crate::calendar::event::{Event, Reminder};
+use crate::calendar::event::{Event, Reminder, Status, Task};
 
 /// Which part of an entry a day has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,12 +52,15 @@ impl Item<'_, '_> {
     }
 }
 
-/// The calendars that have something on one day, for the dots under it.
+/// What is on one day, for the marks under it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dots {
     pub day: Date,
-    /// The colours of those calendars, each once.
+    /// The colours of the calendars that have an event on it, each once.
     pub colours: Vec<u8>,
+    /// How many events it has, and how many to-dos that are still open.
+    pub events: usize,
+    pub tasks: usize,
 }
 
 /// A reminder that is due.
@@ -98,13 +101,25 @@ impl<'a> Agenda<'a> {
             .map(|day| Dots {
                 day: self.first.add_days(day),
                 colours: Vec::new(),
+                events: 0,
+                tasks: 0,
             })
             .collect();
-        for entry in &self.entries {
+        let shown = self.entries.iter().filter(|entry| {
+            let event = entry.event;
+            event.status != Status::Cancelled && event.task != Some(Task::Done)
+        });
+        for entry in shown {
             for day in self.days_of(entry) {
-                if let Some(dots) = dots.get_mut(day)
-                    && !dots.colours.contains(&entry.colour)
-                {
+                let Some(dots) = dots.get_mut(day) else {
+                    continue;
+                };
+                if entry.event.task.is_some() {
+                    dots.tasks += 1;
+                    continue;
+                }
+                dots.events += 1;
+                if !dots.colours.contains(&entry.colour) {
                     dots.colours.push(entry.colour);
                 }
             }
@@ -112,13 +127,29 @@ impl<'a> Agenda<'a> {
         dots
     }
 
-    /// The first entry with a time that starts after `now`.
+    /// The to-dos of days before `today` that are still open, as that day
+    /// shows them after its own.
+    pub fn overdue(&self, today: Date) -> Vec<Item<'_, 'a>> {
+        let late = self
+            .entries
+            .iter()
+            .filter(|entry| entry.event.is_open_task() && entry.local_start.date() < today);
+        late.map(|entry| Item {
+            entry,
+            part: DayPart::Whole,
+            phase: Phase::Past,
+        })
+        .collect()
+    }
+
+    /// The first event with a time that starts after `now`. A to-do is
+    /// nothing to be on time for.
     pub fn next(&self, now: Timestamp) -> Option<&Entry<'a>> {
         let started = self.entries.partition_point(|entry| entry.start <= now);
         self.entries
             .get(started..)?
             .iter()
-            .find(|entry| !entry.all_day)
+            .find(|entry| !entry.all_day && entry.event.task.is_none())
     }
 
     /// The reminders of the entries that are due from `from` up to but not
@@ -130,7 +161,8 @@ impl<'a> Agenda<'a> {
     pub fn reminders(&self, from: Timestamp, until: Timestamp) -> Vec<Due<'_, 'a>> {
         let mut due = Vec::new();
         let mut fixed: HashSet<(*const Event, Timestamp)> = HashSet::new();
-        for entry in &self.entries {
+        let wanted = |entry: &&Entry<'a>| entry.event.task != Some(Task::Done);
+        for entry in self.entries.iter().filter(wanted) {
             for reminder in &entry.event.reminders {
                 let at = match *reminder {
                     Reminder::Relative { offset, from_end } => {

@@ -4,7 +4,7 @@
 use std::fmt;
 
 use crate::calendar::agenda::Agenda;
-use crate::calendar::date::Timestamp;
+use crate::calendar::date::{Time, Timestamp};
 use crate::calendar::entry::DateOrder;
 use crate::calendar::event::ZoneRef;
 use crate::calendar::reminders::ReminderId;
@@ -24,6 +24,15 @@ pub struct Planner<'a> {
     /// The calendars that were added by their link.
     pub calendars: &'a [Listed],
     pub notice: Option<Notice<'a>>,
+    pub sync: Syncing,
+}
+
+/// How fetching the calendars stands, for the button that does it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Syncing {
+    pub busy: bool,
+    /// When something was last fetched, on the user's clock.
+    pub updated: Option<Time>,
 }
 
 /// An event that wanted to be told about, and is.

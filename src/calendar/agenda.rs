@@ -157,8 +157,17 @@ impl<'a> Agenda<'a> {
 }
 
 fn add<'a>(entries: &mut Vec<Entry<'a>>, source: &Source<'a>, clock: &Clock, days: Range<Date>) {
+    let mut found = occurrences(source.events, clock, days.clone());
+    // What is still to be done stays, however long ago it was due.
+    let earlier = Date::MIN..days.start;
+    for task in source.events.iter().filter(|event| event.is_open_task()) {
+        let old = occurrences(std::slice::from_ref(task), clock, earlier.clone());
+        found.extend(old.into_iter().filter(|old| match &old.time {
+            OccurrenceTime::AllDay { end, .. } => *end <= days.start,
+            OccurrenceTime::Timed { end, .. } => *end < clock.day_start(days.start),
+        }));
+    }
     let room = MAX_CALENDAR_OCCURRENCES.saturating_sub(entries.len());
-    let found = occurrences(source.events, clock, days);
     entries.extend(found.into_iter().take(room).map(|found| {
         let (all_day, start, end, local_start, local_end) = match found.time {
             OccurrenceTime::AllDay { start, end } => (

@@ -124,6 +124,22 @@ macro_rules! calendar {
             RepeatYears => "jaar", "years";
             /// After how many times it takes place in all.
             RepeatTimes => "keer", "times";
+            /// What a to-do is called, beside its day and on the switch.
+            TaskName => "Taak", "To-do";
+            /// The first word of the line that makes a to-do.
+            TaskWord => "taak", "todo";
+            /// Beside a to-do of an earlier day that is still open.
+            TaskOverdue => "Te laat", "Overdue";
+            TaskTick => "Afvinken", "Mark as done";
+            TaskUntick => "Weer openzetten", "Mark as not done";
+            /// What is on a day, after a number: for a screen reader.
+            CountEventOne => "afspraak", "event";
+            CountEventMany => "afspraken", "events";
+            CountTaskOne => "taak", "to-do";
+            CountTaskMany => "taken", "to-dos";
+            /// When something was last fetched, in the place of {}.
+            SyncedAt => "Bijgewerkt om {}", "Updated at {}";
+            SyncBusy => "Bezig met bijwerken", "Updating";
             /// When to warn before an event. The first is for not at all.
             ReminderName => "Herinnering", "Reminder";
             ReminderNone => "Uit", "Off";

@@ -32,7 +32,9 @@ pub(super) fn upcoming<'a>(
     now: Timestamp,
     told: Option<&Entry<'_>>,
 ) -> Vec<&'a Entry<'a>> {
-    let live = |entry: &&Entry<'_>| entry.event.status != EventStatus::Cancelled;
+    let live = |entry: &&Entry<'_>| {
+        entry.event.status != EventStatus::Cancelled && entry.event.task.is_none()
+    };
     let timed = agenda
         .entries()
         .iter()

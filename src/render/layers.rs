@@ -108,12 +108,47 @@ impl Painter<'_> {
             ..IDENTITY
         };
         // SAFETY: a painter only exists during a frame; `before` is valid
-        // for the write and `scaled` outlives the call. Nothing else in
-        // the app sets a transform, so the two never have to be combined.
+        // for the write and `scaled` outlives the call. A turn inside
+        // it combines itself with this one.
         unsafe {
             self.target().GetTransform(&mut before);
             self.target().SetTransform(&scaled);
         }
+        let painted = paint();
+        // SAFETY: puts back the transform read above.
+        unsafe { self.target().SetTransform(&before) };
+        painted
+    }
+
+    /// Draws what `paint` draws, turned `turns` times round clockwise
+    /// around `center`, on top of whatever scale there is.
+    pub fn turned<T>(
+        &self,
+        center: Point,
+        turns: f32,
+        paint: impl FnOnce() -> Result<T>,
+    ) -> Result<T> {
+        if turns == 0.0 {
+            return paint();
+        }
+        let mut before = IDENTITY;
+        // SAFETY: a painter only exists during a frame, and `before` is
+        // valid for the write.
+        unsafe { self.target().GetTransform(&mut before) };
+        let (sin, cos) = (turns * std::f32::consts::TAU).sin_cos();
+        let (x, y) = (center.x, center.y);
+        let (dx, dy) = (x - x * cos + y * sin, y - x * sin - y * cos);
+        // First the turn, then what was there.
+        let both = Matrix3x2 {
+            M11: cos * before.M11 + sin * before.M21,
+            M12: cos * before.M12 + sin * before.M22,
+            M21: cos * before.M21 - sin * before.M11,
+            M22: cos * before.M22 - sin * before.M12,
+            M31: dx * before.M11 + dy * before.M21 + before.M31,
+            M32: dx * before.M12 + dy * before.M22 + before.M32,
+        };
+        // SAFETY: `both` outlives the call.
+        unsafe { self.target().SetTransform(&both) };
         let painted = paint();
         // SAFETY: puts back the transform read above.
         unsafe { self.target().SetTransform(&before) };

@@ -4,6 +4,7 @@ use super::agenda;
 use super::detail::{After, Detail};
 use super::effect::CalendarEffect;
 use super::{Calendar, entry, notice, rail, sheet, sources};
+use crate::calendar::agenda::CalendarId;
 use crate::calendar::date::Date;
 use crate::calendar::join;
 use crate::pages::input::Wheel;
@@ -83,10 +84,16 @@ impl Calendar {
     }
 
     fn act_on_entry(&mut self, id: Id, cx: &Context<'_>, reply: &mut Reply<'_>) -> bool {
-        if id == entry::ADD {
-            self.save(cx, reply);
+        match id {
+            entry::ADD => self.save(cx, reply),
+            entry::TASK => {
+                if let Some(planner) = cx.models.planner {
+                    self.typed.switch(cx, &planner);
+                }
+            }
+            _ => return false,
         }
-        id == entry::ADD
+        true
     }
 
     /// The rows of the agenda, and the event that is open.
@@ -112,8 +119,16 @@ impl Calendar {
             }
             return;
         }
-        let now = cx.wall.instant();
-        let items = agenda::items(planner.agenda, self.reel.day(cx.env.now), now);
+        let (now, today) = (cx.wall.instant(), cx.wall.local.date());
+        let items = agenda::items(planner.agenda, self.reel.day(cx.env.now), today, now);
+        let ticked = items.iter().enumerate().find(|(index, item)| {
+            agenda::tick_id(*index) == id && item.entry.calendar == CalendarId::Own
+        });
+        if let Some((_, item)) = ticked {
+            let uid = item.entry.event.uid.as_str().into();
+            reply.ask(Effect::Calendar(CalendarEffect::Tick(uid)));
+            return;
+        }
         if id == agenda::JOIN {
             let open = agenda::joinable(&items, now).and_then(|index| items.get(index));
             if let Some(link) = open.and_then(|item| join::find(item.entry.event)) {

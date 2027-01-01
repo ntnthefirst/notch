@@ -11,5 +11,9 @@ pub const DOT: f32 = 4.0;
 pub const DOT_GAP: f32 = 2.0;
 pub const DOTS_ABOVE: f32 = SPACE_TIGHT;
 pub const DOTS_MAX: usize = 3;
+/// The hollow ring after them for open to-dos: its outside, and its line.
+/// A shape of its own, so it does not lean on colour to be told apart.
+pub const RING: f32 = 6.0;
+pub const RING_LINE: f32 = 1.25;
 /// How much is left of the colour of a dot under a day that is over.
 pub const DOT_PAST: f32 = 0.45;

@@ -14,8 +14,9 @@ use super::clip_world::ClipWorld;
 use super::notes_world::NotesWorld;
 use super::tray_world::TrayWorld;
 use crate::calendar::agenda::Plan;
-use crate::calendar::date::Span;
-use crate::calendar::event::ZoneRef;
+use crate::calendar::date::{Span, Time};
+use crate::calendar::entry;
+use crate::calendar::event::{EventTime, ZoneRef};
 use crate::calendar::sync::Failure;
 use crate::calls::mirror::CameraError;
 use crate::calls::{Call, OpenWindow, WindowId};
@@ -25,7 +26,7 @@ use crate::live_view::View;
 use crate::media::{Controls, Playback, SessionId, Status, Update};
 use crate::motion::Pace;
 use crate::pages::ai::AiView;
-use crate::pages::calendar::{Listed, Notice, Standing};
+use crate::pages::calendar::{Listed, Notice, Standing, Syncing};
 use crate::pages::focus::{FocusBoard, SystemBoard};
 use crate::pages::media::Live;
 use crate::pages::{HomeModel, Sound, Wall};
@@ -112,6 +113,7 @@ pub struct World {
     pub notice: Option<Notice<'static>>,
     /// The months around the moment, for the calendar page.
     plan: Plan,
+    sync: Syncing,
     listed: Vec<Listed>,
     zone: ZoneRef,
     pub tray: Option<TrayWorld>,
@@ -171,6 +173,7 @@ impl World {
             }),
             plan: months(&calendar),
             listed: Vec::new(),
+            sync: Syncing::default(),
             zone: ZoneRef::Named(Moment::ZONE.to_owned()),
             notice: None,
             calendar,
@@ -254,11 +257,47 @@ impl World {
         self.calendar = known(calendar::sample(state, self.lang));
         self.plan = months(&self.calendar);
         self.listed = listed(&self.calendar);
+        self.sync = Syncing {
+            busy: state == State::Waiting,
+            updated: (state != State::Waiting)
+                .then(|| Time::new(10, 40, 0))
+                .flatten(),
+        };
         let failure = self.calendar.feeds.iter().find_map(|feed| feed.failure);
         self.calendars = match state {
             State::Empty => Calendars::None,
             _ => Calendars::Ready(failure),
         };
+        self
+    }
+
+    /// To-dos on top of the calendar: one still open from last week, one
+    /// for today and one that is done, and some on the days to come.
+    #[must_use]
+    pub fn with_todos(mut self) -> Self {
+        let context = Moment::entry_context();
+        let mut store = self.calendar.store.clone();
+        let lines = match self.lang {
+            Lang::Nl => TODOS_NL,
+            Lang::En => TODOS_EN,
+        };
+        for (line, day) in lines.into_iter().zip(TODO_DAYS) {
+            let mut draft = entry::read(line, &context).draft;
+            let date = Moment::DATE.add_days(day);
+            draft.time = EventTime::AllDay {
+                start: date,
+                end: date.add_days(1),
+            };
+            if let Ok(event) = store.create(draft) {
+                let uid = event.uid.clone();
+                if day == 0 && line.contains(TODO_DONE) {
+                    // The list has room for it: the sample cannot fail.
+                    let _ = store.tick(&uid);
+                }
+            }
+        }
+        self.calendar.store = store;
+        self.plan = months(&self.calendar);
         self
     }
 
@@ -352,6 +391,24 @@ impl World {
         self.since_ms += (seconds * SECOND_MS as f64).round() as i64;
     }
 }
+
+const TODOS_NL: [&str; 5] = [
+    "taak band plakken",
+    "taak kaas kopen",
+    "taak planten water geven",
+    "taak belasting doen",
+    "taak cadeau voor Mila",
+];
+const TODOS_EN: [&str; 5] = [
+    "todo fix the tyre",
+    "todo buy cheese",
+    "todo water the plants",
+    "todo file taxes",
+    "todo present for Mila",
+];
+/// The days of those, counted from the moment, and which of today's is done.
+const TODO_DAYS: [i64; 5] = [-4, 0, 0, 2, 3];
+const TODO_DONE: &str = "plant";
 
 /// The first day the calendar page is lent, and how many: the months
 /// around the moment.
