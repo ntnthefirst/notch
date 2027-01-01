@@ -38,7 +38,7 @@ use crate::support::App;
 const PATIENCE: Duration = Duration::from_secs(120);
 
 const SIDE: Id = Id::new("settings.side");
-const CALENDAR: u64 = 3;
+const CALENDAR: u64 = 4;
 const NOTES_SEARCH: Id = Id::new("notes").child("search");
 const CLIP_SEARCH: Id = Id::new("clipboard").child("search");
 const SECRET: &str = "https://example.com/private-key.ics";

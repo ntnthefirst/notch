@@ -49,6 +49,13 @@ pub const SWATCH: f32 = 28.0;
 pub const SWATCH_DOT: f32 = 16.0;
 pub const SWATCH_RING: f32 = 2.0;
 
+/// The drawing of the home page: its largest width, its height, its
+/// corners, and how far the lines in it stay from its edge.
+pub const ZONES_WIDTH: f32 = 400.0;
+pub const ZONES_HEIGHT: f32 = 72.0;
+pub const ZONES_RADIUS: f32 = 10.0;
+pub const ZONES_PAD: f32 = 12.0;
+
 /// The first run: its column, and the room of its mark and buttons.
 pub const FIRST_COLUMN: f32 = 520.0;
 /// The drawing of how the notch opens: its largest size, the least it is

@@ -34,6 +34,9 @@ macro_rules! scenes {
 pub const SCENES: &[Scene] = scenes![
     "settings-general", TALL, Look::of(Section::General);
     "settings-appearance", DEFAULT_SIZE, Look::of(Section::Appearance);
+    "settings-home", DEFAULT_SIZE, Look::of(Section::Home);
+    "settings-home-fixed", DEFAULT_SIZE, Look::of(Section::Home).fixed();
+    "settings-home-text225", MIN_SIZE, Look::of(Section::Home).fixed().text(2.25);
     "settings-pages", TALL, Look::of(Section::Pages);
     "settings-calendar", TALL, Look::of(Section::Calendar);
     "settings-calendar-edit", TALL, Look::of(Section::Calendar).editing();

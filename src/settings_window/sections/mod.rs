@@ -7,6 +7,7 @@ mod appearance;
 mod calendar;
 mod focus;
 mod general;
+mod home;
 mod notifications;
 mod pages;
 mod privacy;
@@ -28,6 +29,7 @@ pub enum Section {
     #[default]
     General,
     Appearance,
+    Home,
     Pages,
     Calendar,
     Notifications,
@@ -38,9 +40,10 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::General,
         Self::Appearance,
+        Self::Home,
         Self::Pages,
         Self::Calendar,
         Self::Notifications,
@@ -54,6 +57,7 @@ impl Section {
         match self {
             Self::General => Text::PrefsGeneral,
             Self::Appearance => Text::PrefsAppearance,
+            Self::Home => Text::PrefsHome,
             Self::Pages => Text::PrefsPages,
             Self::Calendar => Text::PrefsCalendar,
             Self::Notifications => Text::PrefsNotifications,
@@ -68,6 +72,7 @@ impl Section {
         match self {
             Self::General => Icon::Settings,
             Self::Appearance => Icon::Color,
+            Self::Home => Icon::Home,
             Self::Pages => Icon::Widgets,
             Self::Calendar => Icon::Calendar,
             Self::Notifications => Icon::Bell,
@@ -118,6 +123,7 @@ pub(super) fn blocks(section: Section, cx: &Cx<'_>) -> Vec<Block> {
     match section {
         Section::General => general::blocks(cx),
         Section::Appearance => appearance::blocks(cx),
+        Section::Home => home::blocks(cx),
         Section::Pages => pages::blocks(cx),
         Section::Calendar => calendar::blocks(cx),
         Section::Notifications => notifications::blocks(cx),
@@ -133,6 +139,7 @@ pub(super) fn activate(section: Section, id: Id, act: &mut Act<'_>) {
     match section {
         Section::General => general::activate(id, act),
         Section::Appearance => appearance::activate(id, act),
+        Section::Home => home::activate(id, act),
         Section::Pages => pages::activate(id, act),
         Section::Calendar => calendar::activate(id, act),
         Section::Notifications => notifications::activate(id, act),

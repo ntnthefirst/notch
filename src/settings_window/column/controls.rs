@@ -2,6 +2,7 @@
 
 use super::super::block::{Below, Control, Press, Widget};
 use super::super::fields::{Fields, LINK};
+use super::zones;
 use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
 use crate::pages::text;
@@ -133,6 +134,7 @@ pub(super) fn below(ui: &mut Ui<'_>, below: &Below, rect: Rect, fields: &Fields)
             None => Ok(()),
         },
         Below::Swatches { id, chosen, name } => swatches(ui, *id, rect, *chosen, name),
+        Below::Zones { id, places, names } => zones::draw(ui, *id, rect, places, names),
     }
 }
 

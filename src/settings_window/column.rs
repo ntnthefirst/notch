@@ -3,6 +3,7 @@
 //! moves a control below its words when the two no longer fit side by side.
 
 mod controls;
+mod zones;
 
 use super::block::{Below, Block, Lead, Line};
 use super::fields::Fields;
@@ -88,6 +89,7 @@ fn high_of(ui: &Ui<'_>, below: &Below) -> f32 {
     match below {
         Below::Field { .. } => FIELD_HEIGHT.max(text::line(ui, BODY) + SPACE),
         Below::Swatches { .. } => SWATCH,
+        Below::Zones { .. } => zones::height(ui),
     }
 }
 

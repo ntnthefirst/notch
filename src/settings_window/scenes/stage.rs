@@ -58,6 +58,7 @@ enum State {
     Editing,
     Removing,
     Clearing,
+    Fixed,
 }
 
 impl Look {
@@ -147,6 +148,11 @@ impl Look {
 
     pub(super) const fn removing(self) -> Self {
         self.state(State::Removing)
+    }
+
+    /// The home page has fixed widgets.
+    pub(super) const fn fixed(self) -> Self {
+        self.state(State::Fixed)
     }
 
     pub(super) const fn clearing(self) -> Self {
@@ -256,6 +262,9 @@ impl Stage {
                 stage.model.habits.clear();
             }
             State::Long => lengthen(&mut stage.model),
+            State::Fixed => {
+                stage.model.settings.home.layout = crate::settings::home::Layout::Fixed;
+            }
             State::Troubled => {
                 let taken = crate::strings::Text::ShortcutTaken.get(lang);
                 stage.model.shortcut_problems[0] = Some(taken.to_owned());

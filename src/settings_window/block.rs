@@ -3,6 +3,7 @@
 //! the room for it and draws it.
 
 use crate::icons::Icon;
+use crate::settings::home::{self, PLACES};
 use crate::ui::{Emphasis, Id, Tone};
 
 /// A button of a row.
@@ -100,6 +101,12 @@ pub(super) enum Below {
     },
     /// The colours of the calendars; colour `n` is `id.item(n)`.
     Swatches { id: Id, chosen: u8, name: String },
+    /// A drawing of the home page with what is in its places.
+    Zones {
+        id: Id,
+        places: [home::Widget; PLACES],
+        names: [String; PLACES],
+    },
 }
 
 #[derive(Clone, Debug)]

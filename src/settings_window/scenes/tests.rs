@@ -29,6 +29,8 @@ fn looks() -> Vec<(String, Look)> {
     looks.push(("editing".to_owned(), calendar.editing()));
     looks.push(("removing".to_owned(), calendar.removing()));
     looks.push(("no calendars".to_owned(), calendar.bare()));
+    let home = Look::of(Section::Home);
+    looks.push(("fixed home".to_owned(), home.fixed()));
     let privacy = Look::of(Section::Privacy);
     looks.push(("sure".to_owned(), privacy.clearing()));
     let general = Look::of(Section::General);
