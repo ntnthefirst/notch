@@ -13,6 +13,7 @@ mod appearing;
 mod asks;
 mod calls;
 mod clipboard;
+mod corner;
 mod drops;
 mod files;
 mod focus;
