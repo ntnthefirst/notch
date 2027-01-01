@@ -4,6 +4,7 @@
 use notch::app::parts::Ask;
 use notch::look::{Facts, Look};
 use notch::platform::service_window::message;
+use notch::platform::{app_window, window};
 use notch::reveal::State;
 use notch::settings::appearance::{Colours, Surface};
 use notch::settings::pages::Page;
@@ -81,7 +82,9 @@ fn light_and_dark_change_under_an_open_panel_in_one_frame() {
 
         let painted = painted_after(&app, || {
             app.desk.light_apps.set(true);
-            app.deliver(message::SETTING_CHANGE, 0, 0);
+            // Windows sends this one and does not let it be queued.
+            let service = window::find(&app.service_class()).unwrap();
+            app_window::send_key(service, message::SETTING_CHANGE, 0);
         });
         assert_eq!(painted, [Look::Solid]);
         assert_eq!(colours(&app), Look::Solid.palette(true));

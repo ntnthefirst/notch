@@ -6,19 +6,15 @@ use super::{
     OPEN, ai, bar, calendar, calls, clipboard, focus, home, media, notes, notifications, small,
     tray, widgets,
 };
-use crate::dev::scenes::{Axes, Scale, Scene};
+use crate::dev::scenes::{Axes, Scene};
 use crate::theme::palette::LIGHT;
-
-/// The usual scale, and the one on which every pixel shows.
-const SCALES: &[Scale] = &[Scale::Percent100, Scale::Percent200];
 
 macro_rules! light {
     ($($name:literal, $size:expr, $draw:path;)*) => {
         &[$(
             Scene::new($name, $size, Axes::NONE, |canvas, variant| {
                 wearing(LIGHT, || $draw(canvas, variant))
-            })
-            .at_scales(SCALES),
+            }),
         )*]
     };
 }
