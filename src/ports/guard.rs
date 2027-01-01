@@ -26,7 +26,7 @@ struct Real {
     calls: &'static [&'static str],
 }
 
-const REAL: [Real; 24] = [
+const REAL: [Real; 25] = [
     Real {
         name: concat!("Shell", "Tray"),
         file: "tray/system.rs",
@@ -195,6 +195,13 @@ const REAL: [Real; 24] = [
         passed_on_by: "shelf/carry/mod.rs",
         platform: "platform/dragdrop",
         calls: &[concat!("FileDrag::", "run")],
+    },
+    Real {
+        name: concat!("System", "Dial"),
+        file: "mail/port/system.rs",
+        passed_on_by: "mail/port.rs",
+        platform: "platform/tls_stream",
+        calls: &[],
     },
 ];
 

@@ -82,7 +82,8 @@ macro_rules! mail {
             PrefsMailOtherSteps =>
                 "Je provider heeft een pagina met de naam van de IMAP-server. De verbinding is altijd versleuteld, over poort 993.",
                 "Your provider has a page with the name of its IMAP server. The connection is always encrypted, over port 993.";
-            PrefsMailSteps => "Eerst een wachtwoord voor deze app", "First, a password for this app";
+            PrefsMailSteps => "App-wachtwoord", "App password";
+            PrefsMailNotYet => "Nog niet mogelijk", "Not possible yet";
             PrefsMailDetails => "Jouw gegevens", "Your details";
             PrefsMailOpenPage => "Pagina openen", "Open page";
             PrefsMailAddress => "Mailadres", "Email address";
@@ -103,8 +104,8 @@ macro_rules! mail {
                 "Notch forgets this account and its password. Your mail itself stays.";
             PrefsMailBackground => "Ook op de achtergrond kijken", "Also check in the background";
             PrefsMailBackgroundNote =>
-                "Houdt de verbinding open, zodat het aantal ongelezen berichten klopt als je Notch opent. Je krijgt geen meldingen. Staat stil bij energiebesparing.",
-                "Keeps the connection open, so the number of unread messages is right when you open Notch. You get no notifications. Pauses while battery saver is on.";
+                "Houdt de verbinding open, zodat nieuwe mail er al is als je Notch opent. Je krijgt geen meldingen. Staat stil bij energiebesparing.",
+                "Keeps the connection open, so new mail is there when you open Notch. You get no notifications. Pauses while battery saver is on.";
             PrefsMailPrivate =>
                 "AI-programma's kunnen je mail niet zien. Berichten staan alleen in het geheugen en worden niet op je pc bewaard. Je wachtwoord is versleuteld.",
                 "AI programs cannot see your mail. Messages are in memory only and are not kept on your PC. Your password is encrypted.";

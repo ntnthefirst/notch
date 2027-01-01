@@ -1,5 +1,6 @@
 //! Every section and every screen of the first run, drawn off screen.
 
+mod made_up;
 mod stage;
 #[cfg(test)]
 mod tests;
@@ -11,6 +12,7 @@ use self::stage::{Look, Stage};
 use super::Section;
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::Size;
+use crate::mail::account::Provider;
 use crate::render::Canvas;
 use crate::theme::settings_window::{DEFAULT_SIZE, MIN_SIZE};
 
@@ -42,6 +44,13 @@ pub const SCENES: &[Scene] = scenes![
     "settings-calendar", TALL, Look::of(Section::Calendar);
     "settings-calendar-edit", TALL, Look::of(Section::Calendar).editing();
     "settings-calendar-remove", TALL, Look::of(Section::Calendar).removing();
+    "settings-mail", TALL, Look::of(Section::Mail);
+    "settings-mail-empty", TALL, Look::of(Section::Mail).bare();
+    "settings-mail-other", TALL, Look::of(Section::Mail).at(Provider::Other);
+    "settings-mail-outlook", TALL, Look::of(Section::Mail).at(Provider::Microsoft);
+    "settings-mail-remove", TALL, Look::of(Section::Mail).removing();
+    "settings-mail-text225", TALL, Look::of(Section::Mail).text(2.25);
+    "settings-light-mail", TALL, Look::of(Section::Mail).light();
     "settings-notifications", DEFAULT_SIZE, Look::of(Section::Notifications);
     "settings-focus", TALL, Look::of(Section::Focus);
     "settings-ai", TALL, Look::of(Section::Ai);

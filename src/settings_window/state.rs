@@ -4,6 +4,7 @@
 use super::fields::Fields;
 use super::sections::Section;
 use crate::hotkeys::Action;
+use crate::mail::account::{NotAdded, Provider};
 use crate::ui::Scroll;
 
 /// Something that is done only after a second click.
@@ -14,6 +15,15 @@ pub(super) enum Pending {
     ResetHabits,
     /// A new key for the AI tools.
     NewKey,
+    RemoveMail(u32),
+}
+
+/// The mail account that is about to be added.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct MailForm {
+    pub(super) provider: Provider,
+    /// Why what was typed cannot be used.
+    pub(super) problem: Option<NotAdded>,
 }
 
 /// No derived `Debug`: the fields hold what the user typed.
@@ -33,6 +43,7 @@ pub(super) struct State {
     /// The colour for a calendar that is about to be added.
     pub(super) colour: u8,
     pub(super) bad_link: bool,
+    pub(super) mail: MailForm,
     /// Why the last thing asked for did not happen.
     pub(super) notice: Option<String>,
     /// The screen of the first run that shows, when it shows.
@@ -58,5 +69,8 @@ impl State {
         self.editing = None;
         self.notice = None;
         self.bad_link = false;
+        self.mail.problem = None;
+        // No password waits in a section that is out of sight.
+        self.fields.mail_password = Fields::default().mail_password;
     }
 }

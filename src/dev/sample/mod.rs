@@ -24,6 +24,7 @@ pub mod calls;
 pub mod clipboard;
 pub mod convert;
 pub mod focus;
+pub mod mail;
 pub mod media;
 pub mod notes;
 pub mod notifications;
@@ -187,6 +188,7 @@ features! {
     System => system,
     Smart => smart,
     Settings => settings,
+    Mail => mail,
 }
 
 impl Content for Sample {

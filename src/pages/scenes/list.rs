@@ -1,8 +1,8 @@
 //! Every scene of the pages, in the order the renderer makes them.
 
 use super::{
-    OPEN, ai, calendar, calls, clipboard, focus, home, media, notes, notifications, panel, small,
-    tray, widgets,
+    OPEN, ai, calendar, calls, clipboard, focus, home, mail, media, notes, notifications, panel,
+    small, tray, widgets,
 };
 use crate::dev::scenes::{Axes, DrawFn, Scene};
 
@@ -397,5 +397,23 @@ pub const SCENES: &[Scene] = &[
         OPEN,
         Axes::LANG,
         notes::contrast_light,
+    ),
+    Scene::new("mail", OPEN, Axes::LANG, mail::usual),
+    Scene::new("mail-closed", OPEN, Axes::LANG, mail::closed),
+    Scene::new("mail-accounts", OPEN, Axes::LANG, mail::accounts),
+    Scene::new("mail-busy", OPEN, Axes::LANG, mail::busy),
+    Scene::new("mail-empty", OPEN, Axes::LANG, mail::empty),
+    Scene::new("mail-loading", OPEN, Axes::LANG, mail::loading),
+    Scene::new("mail-refused", OPEN, Axes::LANG, mail::refused),
+    Scene::new("mail-offline", OPEN, Axes::LANG, mail::offline),
+    Scene::new("mail-text-150", OPEN, Axes::LANG, mail::text_150),
+    Scene::new("mail-text-225", OPEN, Axes::LANG, mail::text_225),
+    Scene::new("mail-light", OPEN, Axes::LANG, mail::light),
+    Scene::new("mail-contrast", OPEN, Axes::LANG, mail::contrast),
+    Scene::new(
+        "mail-contrast-light",
+        OPEN,
+        Axes::LANG,
+        mail::contrast_light,
     ),
 ];

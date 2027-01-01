@@ -4,6 +4,7 @@
 use super::Settings;
 use crate::app::parts::ai::Ai;
 use crate::app::parts::calendar::Calendar;
+use crate::app::parts::mail::Mail;
 use crate::app::parts::smart::Smart;
 use crate::app::parts::{Ask, Part, With};
 use crate::calendar::store::StoreError;
@@ -40,6 +41,7 @@ impl Settings {
         ai: &Ai,
         calendar: &mut Calendar,
         smart: &mut Smart,
+        mail: &mut Mail,
         with: &mut With<'_>,
     ) {
         let Some(backend) = &mut self.backend else {
@@ -79,6 +81,13 @@ impl Settings {
                     with.ask(Ask::Do(Effect::CopyText(text)));
                 }
             }
+            Some(Handed::Mail(wish)) => {
+                let refused = mail.wish(&wish, with).err();
+                if let (Some(window), Some(why)) = (&self.window, refused) {
+                    window.say(Some(why.sentence(backend.lang()).to_owned()));
+                }
+            }
+            Some(Handed::OpenLink(link)) => with.ask(Ask::Do(Effect::OpenLink(link))),
             Some(Handed::ShowPage(page)) => with.ask(Ask::Open(Some(page))),
             Some(Handed::Copy(text)) => with.ask(Ask::Do(Effect::CopyText(text))),
             _ => {}

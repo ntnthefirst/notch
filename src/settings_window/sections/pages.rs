@@ -29,6 +29,7 @@ const fn waits(page: Page) -> Option<Text> {
         Page::Notifications => Some(Text::PrefsWaitsNotifications),
         Page::Ai => Some(Text::PrefsWaitsAi),
         Page::Widgets => Some(Text::PrefsWaitsWidgets),
+        Page::Mail => Some(Text::PrefsWaitsMail),
         Page::Home | Page::Calendar | Page::Notes | Page::Focus => None,
     }
 }

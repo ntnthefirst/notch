@@ -18,12 +18,14 @@ use mailbox::Mailbox;
 
 use super::ai::Ai;
 use super::calendar::Calendar;
+use super::mail::Mail;
 use super::smart::Smart;
 use super::{Changed, Lend, Lends, Name, Part, Start, With};
 use crate::autostart::{Autostart, RunKey};
 use crate::clipboard::port::Port;
 use crate::explorer_menu::{Classes, ExplorerMenu};
 use crate::hotkeys::{Binding, GlobalShortcuts};
+use crate::mail::account::Entry;
 use crate::pages::ai::{Connected, ToolLink};
 use crate::pages::{Models, Want};
 use crate::panel::desk::Desk;
@@ -71,6 +73,7 @@ struct Seen {
     connection: Option<Connected>,
     said: Option<Text>,
     calendars: Vec<CalendarEntry>,
+    mail: Vec<Entry>,
     habits: Vec<AppUsage>,
     waved_away: bool,
 }
@@ -164,6 +167,7 @@ impl Settings {
         ai: &mut Ai,
         calendar: &mut Calendar,
         smart: &mut Smart,
+        mail: &mut Mail,
         with: &mut With<'_>,
     ) {
         if self.window.is_none() && self.mailbox.is_empty() {
@@ -172,7 +176,7 @@ impl Settings {
         // Also what closing the window asks for: the first run counts as
         // seen.
         for effect in self.mailbox.take() {
-            self.carry(effect, ai, calendar, smart, with);
+            self.carry(effect, ai, calendar, smart, mail, with);
         }
         if self.mailbox.closed.get() {
             self.window = None;
@@ -181,10 +185,17 @@ impl Settings {
         if std::mem::take(&mut self.look_up) {
             look_up(ai, with);
         }
-        self.tell(ai, calendar, smart, with);
+        self.tell(ai, calendar, smart, mail, with);
     }
 
-    fn tell(&mut self, ai: &Ai, calendar: &mut Calendar, smart: &Smart, with: &With<'_>) {
+    fn tell(
+        &mut self,
+        ai: &Ai,
+        calendar: &mut Calendar,
+        smart: &Smart,
+        mail: &Mail,
+        with: &With<'_>,
+    ) {
         let (Some(window), Some(backend)) = (&self.window, &self.backend) else {
             return;
         };
@@ -195,6 +206,7 @@ impl Settings {
             connection,
             said,
             calendars: entries.unwrap_or_default(),
+            mail: mail.entries(),
             habits: smart.summary(with.now.wall.unix_ms),
             waved_away: smart.has_dismissals(),
         };
@@ -208,6 +220,7 @@ impl Settings {
         let mut model = backend.model(book, now.habits.clone(), &now.tools);
         model.waved_away = now.waved_away;
         model.connection.clone_from(&now.connection);
+        model.mail.clone_from(&now.mail);
         let model_lang = model.lang();
         *self.mailbox.model.borrow_mut() = model;
         if now.said != self.seen.said {

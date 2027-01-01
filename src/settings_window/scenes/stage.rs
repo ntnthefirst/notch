@@ -2,18 +2,18 @@
 
 use windows::core::Result;
 
+use super::made_up::{lengthen, model};
 #[cfg(test)]
 use crate::dev::offscreen::Offscreen;
 #[cfg(test)]
 use crate::geometry::Point;
+use crate::mail::account::Provider;
 use crate::motion::Pace;
 use crate::pages::Input;
 use crate::render::Canvas;
-use crate::settings::notifications::MutedApp;
 #[cfg(test)]
 use crate::settings_window::SettingsEffect;
-use crate::settings_window::{CalendarEntry, LangChoice, Model, Screen, Section, Stance};
-use crate::smart::counters::{AppUsage, Used};
+use crate::settings_window::{Model, Screen, Section, Stance};
 use crate::strings::Lang;
 use crate::theme::gallery::{DESERT, NIGHT_SKY};
 use crate::theme::palette::{DARK, LIGHT, Palette};
@@ -57,6 +57,8 @@ enum State {
     Clearing,
     Renewing,
     Fixed,
+    /// The account is at another provider than the usual one.
+    At(Provider),
 }
 
 impl Look {
@@ -158,60 +160,13 @@ impl Look {
         self.state(State::Renewing)
     }
 
+    pub(super) const fn at(self, provider: Provider) -> Self {
+        self.state(State::At(provider))
+    }
+
     pub(super) const fn clearing(self) -> Self {
         self.state(State::Clearing)
     }
-}
-
-fn entry(id: u32, name: &str, host: &str, stale: bool) -> CalendarEntry {
-    CalendarEntry {
-        id,
-        name: name.to_owned(),
-        host: host.to_owned(),
-        colour: (id * 2 % 8) as u8,
-        stale,
-    }
-}
-
-/// A made-up world.
-pub(super) fn model(lang: Lang) -> Model {
-    let mut model = Model {
-        windows_lang: LangChoice(lang),
-        data_folder: r"C:\Users\Sam\AppData\Local\Notch".to_owned(),
-        calendars: vec![
-            entry(1, "Werk", "calendar.example.com", false),
-            entry(2, "Lessen", "rooster.example.org", true),
-        ],
-        tools: super::tools::linked(),
-        connection: Some(super::tools::connection()),
-        waved_away: false,
-        habits: vec![AppUsage {
-            app: "Visual Studio Code".to_owned(),
-            pages: vec![Used {
-                name: "clipboard".to_owned(),
-                uses: 12,
-            }],
-            formats: Vec::new(),
-        }],
-        ..Model::default()
-    };
-    model.settings.notifications.muted.0 = vec![MutedApp {
-        key: "mail".to_owned(),
-        name: "Mail".to_owned(),
-    }];
-    model
-}
-
-fn lengthen(model: &mut Model) {
-    let long = "Lesrooster van de opleiding toegepaste informatica, tweede jaar, groep B";
-    model.calendars = vec![entry(
-        1,
-        long,
-        "a-very-long-host-name.calendars.departments.example-university.org",
-        true,
-    )];
-    model.data_folder =
-        r"C:\Users\Anne-Sophie van den Broeck\AppData\Local\Notch\profiles\second".to_owned();
 }
 
 /// The window, what it is lent and the time it is at.
@@ -254,6 +209,7 @@ impl Stage {
             State::Usual => {}
             State::Bare => {
                 stage.model.calendars.clear();
+                stage.model.mail.clear();
                 stage.model.habits.clear();
                 super::tools::switch_off(&mut stage.model);
             }
@@ -273,13 +229,21 @@ impl Stage {
             }
             State::Removing => {
                 use crate::settings_window::state::Pending;
-                stage.screen.state.pending = Some(Pending::RemoveCalendar(1));
+                let mail = look.section == Section::Mail;
+                let calendar = Pending::RemoveCalendar(1);
+                let asked = if mail {
+                    Pending::RemoveMail(1)
+                } else {
+                    calendar
+                };
+                stage.screen.state.pending = Some(asked);
             }
             State::Renewing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::NewKey);
                 super::tools::grow_old(&mut stage.model);
             }
+            State::At(provider) => stage.screen.state.mail.provider = provider,
             State::Clearing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::ResetHabits);

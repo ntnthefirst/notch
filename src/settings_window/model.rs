@@ -8,6 +8,7 @@ use crate::ai::Tool;
 use crate::ai::link::Route;
 use crate::look::Obstacle;
 use crate::pages::ai::Connected;
+use crate::mail::account::Entry;
 use crate::settings::Settings;
 use crate::smart::counters::AppUsage;
 use crate::strings::Lang;
@@ -74,6 +75,8 @@ pub struct Model {
     pub data_folder: String,
     /// Why this PC shows no glass, when it does not.
     pub glass: Option<Obstacle>,
+    /// The mail accounts, and how each stands.
+    pub mail: Vec<Entry>,
 }
 
 /// The language of Windows, Dutch until it is known.

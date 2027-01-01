@@ -7,6 +7,7 @@ use super::calls::Calls;
 use super::clipboard::Clipboard;
 use super::focus::Focus;
 use super::home::Home;
+use super::mail::Mail;
 use super::media::Media;
 use super::notes::Notes;
 use super::notifications::Notifications;
@@ -36,6 +37,7 @@ pub struct Set {
     pub settings: Settings,
     pub smart: Smart,
     pub accessibility: Accessibility,
+    pub mail: Mail,
 }
 
 impl Set {
@@ -57,6 +59,7 @@ impl Set {
             settings: Settings::connect(tools.settings, start),
             smart,
             accessibility: Accessibility::connect(start),
+            mail: Mail::connect(tools.mail, start),
         }
     }
 
@@ -76,6 +79,7 @@ impl Set {
             Name::Settings => &mut self.settings,
             Name::Smart => &mut self.smart,
             Name::Accessibility => &mut self.accessibility,
+            Name::Mail => &mut self.mail,
         }
     }
 
@@ -143,6 +147,7 @@ impl Set {
             &mut self.ai,
             &mut self.calendar,
             &mut self.smart,
+            &mut self.mail,
             with,
         );
     }
@@ -179,6 +184,7 @@ impl Set {
             widgets: self.widgets.lend(),
             smart: self.smart.lend(),
             windows: self.home.windows(),
+            mail: self.mail.lend(),
         }
     }
 }
@@ -197,6 +203,7 @@ pub struct Lent<'a> {
     widgets: <Widgets as Lends>::Lent<'a>,
     smart: <Smart as Lends>::Lent<'a>,
     windows: &'a [OpenWindow],
+    mail: <Mail as Lends>::Lent<'a>,
 }
 
 impl Lent<'_> {
@@ -214,6 +221,7 @@ impl Lent<'_> {
         self.widgets.fill(&mut models);
         self.smart.fill(&mut models);
         models.windows = self.windows;
+        self.mail.fill(&mut models);
         models
     }
 }

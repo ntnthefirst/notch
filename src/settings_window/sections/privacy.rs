@@ -25,6 +25,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         Text::PrefsKeptNotes,
         Text::PrefsKeptEvents,
         Text::PrefsKeptLinks,
+        Text::PrefsKeptMail,
         Text::PrefsKeptWidgets,
         Text::PrefsKeptAi,
         Text::PrefsKeptKey,

@@ -10,6 +10,7 @@ use crate::pages::calendar::Planner;
 use crate::pages::calls::CallsState;
 use crate::pages::media::{Around, Player};
 use crate::pages::scenes::clip_world::ClipWorld;
+use crate::pages::scenes::mail_world::MailWorld;
 use crate::pages::scenes::notes_world::NotesWorld;
 use crate::pages::scenes::player;
 use crate::pages::scenes::tray_world::TrayWorld;
@@ -141,6 +142,7 @@ impl World {
                     .as_ref()
                     .is_some_and(|listed| listed.center.count() > 0),
                 home: self.home,
+                mail: self.mail.as_ref().map(MailWorld::lend),
             },
         };
         draw(&cx)

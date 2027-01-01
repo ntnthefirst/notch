@@ -21,6 +21,7 @@ choices! {
     Ai => "ai";
     Widgets => "widgets";
     Focus => "focus";
+    Mail => "mail";
 }
 
 /// The pages named in a list from the settings file. Entries that name no

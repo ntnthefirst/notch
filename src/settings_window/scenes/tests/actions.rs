@@ -5,6 +5,7 @@ use crate::ai::connection::Share;
 use crate::ai::link::Route;
 use crate::dev::offscreen::Offscreen;
 use crate::hotkeys::Action;
+use crate::mail::account::Wish;
 use crate::motion::Pace;
 use crate::pages::ai::{AiEffect, Connected};
 use crate::pages::{Input, Typing};
@@ -367,4 +368,63 @@ fn a_link_of_before_can_be_made_anew() {
     window.draw();
     let again = Id::new("settings.ai.relink").child("claude-desktop");
     assert!(window.stage.screen.kit().frame().get(again).is_none());
+}
+
+#[test]
+fn a_mail_password_goes_out_once_and_is_kept_nowhere() {
+    let mut window = Window::open(Section::Mail);
+    window.typed(Id::new("settings.field.mail-address"), "robin@gmail.com");
+    let password = Id::new("settings.field.mail-password");
+    window.typed(password, " abcd efgh ");
+    let out = window.click(Id::new("settings.mail.connect"));
+    let [SettingsEffect::Mail(Wish::Add(entered))] = &out[..] else {
+        panic!("{out:?}");
+    };
+    assert_eq!(&entered.password[..], b"abcd efgh");
+    assert!(!format!("{out:?}").contains("abcd") && !format!("{out:?}").contains("robin"));
+    window.draw();
+    assert!(window.stage.screen.state.fields.mail_password.is_empty());
+    assert!(!window.shows("robin@gmail.com"));
+}
+
+#[test]
+fn a_mail_password_does_not_wait_in_another_section() {
+    let mut window = Window::open(Section::Mail);
+    window.typed(Id::new("settings.field.mail-password"), "abcd");
+    window.stage.screen.state.go(Section::About);
+    assert!(window.stage.screen.state.fields.mail_password.is_empty());
+}
+
+#[test]
+fn an_address_that_cannot_be_is_refused_in_one_sentence() {
+    let mut window = Window::open(Section::Mail);
+    window.typed(Id::new("settings.field.mail-address"), "robin");
+    window.typed(Id::new("settings.field.mail-password"), "abcd");
+    assert_eq!(window.key(Key::Enter), []);
+    assert!(window.shows("hele mailadres"));
+}
+
+#[test]
+fn outlook_says_what_cannot_be_and_asks_for_no_password() {
+    let mut window = Window::open(Section::Mail);
+    let choice = Id::new("settings.mail.provider");
+    window.click(choice.item(3));
+    window.draw();
+    assert!(window.shows("via Microsoft"));
+    assert!(
+        window
+            .stage
+            .centre(Id::new("settings.field.mail-password"))
+            .is_none()
+    );
+}
+
+#[test]
+fn the_page_of_a_provider_opens_and_an_account_goes_after_a_second_click() {
+    let mut window = Window::open(Section::Mail);
+    let out = window.click(Id::new("settings.mail.page"));
+    assert!(matches!(out[..], [SettingsEffect::OpenLink(_)]));
+    assert_eq!(window.click(Id::new("settings.mail.remove").item(1)), []);
+    let out = window.click(Id::new("settings.mail.sure").item(1));
+    assert_eq!(out, [SettingsEffect::Mail(Wish::Remove(1))]);
 }

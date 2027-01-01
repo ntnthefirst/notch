@@ -15,6 +15,8 @@ mod focus;
 mod home;
 pub mod light;
 mod list;
+mod mail;
+pub mod mail_world;
 pub mod media;
 mod notes;
 pub mod notes_world;
@@ -35,6 +37,7 @@ pub use clip_world::ClipWorld;
 #[cfg(test)]
 pub(super) use home::{THIRDS, filled};
 pub use list::SCENES;
+pub use mail_world::MailWorld;
 pub use notes_world::NotesWorld;
 pub use stage::{OPEN, Stage};
 pub use stand_in::shelf;

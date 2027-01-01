@@ -8,6 +8,7 @@ mod calendar;
 mod focus;
 mod general;
 mod home;
+mod mail;
 mod notifications;
 mod pages;
 mod privacy;
@@ -32,6 +33,7 @@ pub enum Section {
     Home,
     Pages,
     Calendar,
+    Mail,
     Notifications,
     Focus,
     Ai,
@@ -40,12 +42,13 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::General,
         Self::Appearance,
         Self::Home,
         Self::Pages,
         Self::Calendar,
+        Self::Mail,
         Self::Notifications,
         Self::Focus,
         Self::Ai,
@@ -60,6 +63,7 @@ impl Section {
             Self::Home => Text::PrefsHome,
             Self::Pages => Text::PrefsPages,
             Self::Calendar => Text::PrefsCalendar,
+            Self::Mail => Text::PageMail,
             Self::Notifications => Text::PrefsNotifications,
             Self::Focus => Text::PrefsFocus,
             Self::Ai => Text::PrefsAi,
@@ -75,6 +79,7 @@ impl Section {
             Self::Home => Icon::Home,
             Self::Pages => Icon::Widgets,
             Self::Calendar => Icon::Calendar,
+            Self::Mail => Icon::Mail,
             Self::Notifications => Icon::Bell,
             Self::Focus => Icon::Focus,
             Self::Ai => Icon::Ai,
@@ -126,6 +131,7 @@ pub(super) fn blocks(section: Section, cx: &Cx<'_>) -> Vec<Block> {
         Section::Home => home::blocks(cx),
         Section::Pages => pages::blocks(cx),
         Section::Calendar => calendar::blocks(cx),
+        Section::Mail => mail::blocks(cx),
         Section::Notifications => notifications::blocks(cx),
         Section::Focus => focus::blocks(cx),
         Section::Ai => ai::blocks(cx),
@@ -142,6 +148,7 @@ pub(super) fn activate(section: Section, id: Id, act: &mut Act<'_>) {
         Section::Home => home::activate(id, act),
         Section::Pages => pages::activate(id, act),
         Section::Calendar => calendar::activate(id, act),
+        Section::Mail => mail::activate(id, act),
         Section::Notifications => notifications::activate(id, act),
         Section::Focus => focus::activate(id, act),
         Section::Ai => ai::activate(id, act),
@@ -154,6 +161,7 @@ pub(super) fn activate(section: Section, id: Id, act: &mut Act<'_>) {
 pub(super) fn entered(section: Section, field: Id, act: &mut Act<'_>) {
     match section {
         Section::Calendar => calendar::entered(field, act),
+        Section::Mail => mail::entered(field, act),
         Section::Focus => focus::entered(field, act),
         _ => {}
     }

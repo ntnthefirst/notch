@@ -66,6 +66,7 @@ impl Set {
             Effect::Notes(effect) => self.notes.carry_out(effect, with),
             Effect::Focus(_) => self.focus.carry_out(&effect, with),
             Effect::Ai(effect) => self.ai.carry_out(effect, with),
+            Effect::Mail(effect) => self.mail.carry_out(effect, with),
             Effect::Smart(effect) => {
                 self.smart.carry_out(effect, self.calls.is_muted(), with);
             }

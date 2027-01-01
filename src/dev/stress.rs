@@ -44,7 +44,7 @@ use crate::smart::front::{FrontWindow, WindowId};
 use crate::theme::reveal::{CLOSE_MS, HIDE_MS, REST_MS};
 
 /// The pages whose parts are connected: see `src/app/parts`.
-const PAGES: [Page; 11] = [
+const PAGES: [Page; 12] = [
     Page::Home,
     Page::Calendar,
     Page::Media,
@@ -56,6 +56,7 @@ const PAGES: [Page; 11] = [
     Page::Ai,
     Page::Widgets,
     Page::Focus,
+    Page::Mail,
 ];
 /// How often the panel opens and closes between two readings.
 const CYCLES: u32 = 100;

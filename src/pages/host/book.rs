@@ -8,6 +8,7 @@ use super::super::clipboard::Clipboard;
 use super::super::context::Context;
 use super::super::focus::Focus;
 use super::super::home::Home;
+use super::super::mail::Mail;
 use super::super::media::MediaPage;
 use super::super::notes::Notes;
 use super::super::notifications::Notifications;
@@ -39,6 +40,7 @@ pub const SHELF: &[(PageId, Factory)] = &[
     (PageId::Ai, make::<AiPage>),
     (PageId::Widgets, make::<Widgets>),
     (PageId::Focus, make::<Focus>),
+    (PageId::Mail, make::<Mail>),
 ];
 
 pub(super) struct Book {

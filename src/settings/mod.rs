@@ -22,6 +22,7 @@ mod document;
 pub mod focus;
 pub mod general;
 pub mod home;
+pub mod mail;
 mod migrate;
 pub mod notifications;
 pub mod pages;
@@ -88,6 +89,7 @@ sections! {
     home: Home,
     notifications: Notifications,
     focus: Focus,
+    mail: Mail,
 }
 
 #[cfg(test)]

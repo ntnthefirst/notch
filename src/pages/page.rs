@@ -31,6 +31,7 @@ pub const fn title(page: PageId) -> Text {
         PageId::Ai => Text::PageAi,
         PageId::Widgets => Text::PageWidgets,
         PageId::Focus => Text::PageFocus,
+        PageId::Mail => Text::PageMail,
     }
 }
 
@@ -49,6 +50,7 @@ pub const fn icon(page: PageId) -> Icon {
         PageId::Ai => Icon::Ai,
         PageId::Widgets => Icon::Widgets,
         PageId::Focus => Icon::Focus,
+        PageId::Mail => Icon::Mail,
     }
 }
 
@@ -100,6 +102,8 @@ pub enum Want {
     /// The pictures of kept files on another page than the tray: making
     /// them, without the tray being on screen.
     Keepsakes,
+    /// The mail page is on screen: its accounts are connected.
+    Mail,
 }
 
 impl Want {

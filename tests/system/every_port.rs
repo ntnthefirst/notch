@@ -87,6 +87,7 @@ fn no_port_is_forgotten() {
             // The network.
             network: _,
             sharing: _,
+            dial: _,
             fakes,
         } = ports;
         assert!(fakes.is_some());
@@ -281,5 +282,15 @@ fn the_network_is_a_fake() {
         let server = ports.sharing.start(config, Vec::new(), on_event).unwrap();
         assert!(server.address().ip().is_loopback());
         assert_eq!(fakes.sharing.started().len(), 1);
+    });
+}
+
+#[test]
+fn the_mail_server_is_a_fake() {
+    on_hidden_desktop(|| {
+        let (ports, fakes) = ports("mail");
+        let wire = ports.dial.dial("imap.example.com", Box::new(|_| {}));
+        assert!(wire.is_ok());
+        assert_eq!(fakes.dial.dialled(), ["imap.example.com"]);
     });
 }

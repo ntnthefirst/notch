@@ -14,6 +14,7 @@ use super::calls::CallsEffect;
 use super::clipboard::ClipEffect;
 use super::drops::Carried;
 use super::focus::FocusEffect;
+use super::mail::MailEffect;
 use super::media::MediaEffect;
 use super::notes::NotesEffect;
 use super::notice::SmartEffect;
@@ -95,6 +96,8 @@ pub enum Effect {
     Ai(AiEffect),
     /// The answer to what the smart layer shows or offers.
     Smart(SmartEffect),
+    /// Something only the mail page asks for.
+    Mail(MailEffect),
 }
 
 /// How the user got at an element: with how many presses of the button or

@@ -1,7 +1,7 @@
 //! The controls of a row, and what stands under its words.
 
 use super::super::block::{Below, Control, Press, Widget};
-use super::super::fields::{Fields, LINK};
+use super::super::fields::{Fields, is_secret};
 use super::zones;
 use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
@@ -132,8 +132,11 @@ pub(super) fn below(ui: &mut Ui<'_>, below: &Below, rect: Rect, fields: &Fields)
         } => match fields.get(*id) {
             Some(editor) => {
                 let field = Field::new(name, editor).placeholder(placeholder);
-                // A link to a calendar is a key to what is in it.
-                let field = if *id == LINK { field.secret() } else { field };
+                let field = if is_secret(*id) {
+                    field.secret()
+                } else {
+                    field
+                };
                 ui.text_field(*id, rect, &field)
             }
             None => Ok(()),

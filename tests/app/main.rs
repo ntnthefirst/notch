@@ -21,6 +21,7 @@ mod glass;
 mod home;
 mod language;
 mod leaving;
+mod mail;
 mod notes;
 mod notifications;
 mod offers;

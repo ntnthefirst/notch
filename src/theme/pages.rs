@@ -60,7 +60,7 @@ pub const CORNER_INSET: f32 = MARGIN - (TAB - ICON) / 2.0;
 pub const CORNER_LIGHT: f32 = 0.75;
 
 /// The most tabs the switcher is laid out for without getting narrower:
-/// every page there is, and one to spare.
+/// every page there is.
 pub const TABS_MAX: usize = 12;
 
 /// A press has to travel this far sideways before it turns into a swipe

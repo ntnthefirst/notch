@@ -7,13 +7,25 @@ pub(super) const LINK: Id = Id::new("settings.field.link");
 pub(super) const NAME: Id = Id::new("settings.field.name");
 pub(super) const RENAME: Id = Id::new("settings.field.rename");
 pub(super) const APP: Id = Id::new("settings.field.app");
+pub(super) const MAIL_ADDRESS: Id = Id::new("settings.field.mail-address");
+pub(super) const MAIL_SERVER: Id = Id::new("settings.field.mail-server");
+pub(super) const MAIL_PASSWORD: Id = Id::new("settings.field.mail-password");
 
-/// No derived `Debug`: the link field holds a secret.
+/// Whether what is typed in a field is a secret: it shows as dots and
+/// cannot be copied. A link to a calendar is a key to what is in it.
+pub(super) fn is_secret(field: Id) -> bool {
+    [LINK, MAIL_PASSWORD].contains(&field)
+}
+
+/// No derived `Debug`: some fields hold a secret.
 pub(super) struct Fields {
     pub(super) link: Editor,
     pub(super) name: Editor,
     pub(super) rename: Editor,
     pub(super) app: Editor,
+    pub(super) mail_address: Editor,
+    pub(super) mail_server: Editor,
+    pub(super) mail_password: Editor,
 }
 
 impl Default for Fields {
@@ -24,6 +36,9 @@ impl Default for Fields {
             name: line(),
             rename: line(),
             app: line(),
+            mail_address: line(),
+            mail_server: line(),
+            mail_password: line(),
         }
     }
 }
@@ -35,6 +50,9 @@ impl Fields {
             NAME => Some(&self.name),
             RENAME => Some(&self.rename),
             APP => Some(&self.app),
+            MAIL_ADDRESS => Some(&self.mail_address),
+            MAIL_SERVER => Some(&self.mail_server),
+            MAIL_PASSWORD => Some(&self.mail_password),
             _ => None,
         }
     }
@@ -45,6 +63,9 @@ impl Fields {
             NAME => Some(&mut self.name),
             RENAME => Some(&mut self.rename),
             APP => Some(&mut self.app),
+            MAIL_ADDRESS => Some(&mut self.mail_address),
+            MAIL_SERVER => Some(&mut self.mail_server),
+            MAIL_PASSWORD => Some(&mut self.mail_password),
             _ => None,
         }
     }

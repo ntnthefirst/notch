@@ -12,6 +12,7 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use super::clip_world::ClipWorld;
+use super::mail_world::MailWorld;
 use super::notes_world::NotesWorld;
 use super::tray_world::TrayWorld;
 use crate::calendar::agenda::Plan;
@@ -135,6 +136,8 @@ pub struct World {
     pub clipboard: Option<ClipWorld>,
     /// The notes, once they have been read.
     pub notes: Option<NotesWorld>,
+    /// The mail, with an account.
+    pub mail: Option<MailWorld>,
     pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
     /// The open windows: the player's, so its icons lead to it.
@@ -203,6 +206,7 @@ impl World {
             tray: None,
             clipboard: None,
             notes: None,
+            mail: None,
             notifications: None,
             microphone: Some(false),
             windows: vec![OpenWindow {
@@ -313,6 +317,12 @@ impl World {
         }
         self.calendar.store = store;
         self.plan = months(&self.calendar);
+        self
+    }
+
+    #[must_use]
+    pub fn with_mail(mut self, state: State) -> Self {
+        self.mail = MailWorld::new(self.lang, state);
         self
     }
 

@@ -24,6 +24,7 @@ pub fn has_use(page: PageId, cx: &Context<'_>) -> bool {
         PageId::Notifications => models.has_notifications,
         PageId::Ai => models.ai.is_some_and(is_in_use),
         PageId::Widgets => models.widgets_there,
+        PageId::Mail => models.mail.is_some(),
     }
 }
 
@@ -89,6 +90,8 @@ mod tests {
             (PageId::Calls, quiet().with_mirror()),
             (PageId::Ai, quiet().with_ai(State::Full)),
             (PageId::Widgets, quiet().with_widgets(State::Full)),
+            // An account is enough: an empty inbox says so itself.
+            (PageId::Mail, quiet().with_mail(State::Empty)),
             (
                 PageId::Notifications,
                 quiet().with_notifications(State::Full),

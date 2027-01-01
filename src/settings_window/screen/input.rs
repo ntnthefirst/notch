@@ -307,16 +307,16 @@ impl Screen {
         };
         if let Some(editor) = self.state.fields.get_mut(id)
             && typing.enter(editor)
-            && id == LINK
         {
-            self.state.bad_link = false;
+            self.state.bad_link &= id != LINK;
+            self.state.mail.problem = None;
         }
     }
 }
 
-/// A calendar link is a secret: it goes into the field and not out of it.
+/// A secret goes into its field and not out of it.
 fn copy(field: Id, text: Option<String>, out: &mut Vec<SettingsEffect>) {
-    if field == LINK {
+    if fields::is_secret(field) {
         return;
     }
     if let Some(text) = text {

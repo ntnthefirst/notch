@@ -279,3 +279,14 @@ fn events_are_read_twenty_at_a_time_unless_told_otherwise() {
     assert!(call("read_events", r#"{"max":51}"#).is_err());
     assert!(call("read_events", r#"{"max":0}"#).is_err());
 }
+
+#[test]
+fn no_tool_knows_of_mail() {
+    let all = json::to_compact(&list()).to_lowercase();
+    for word in ["mail", "inbox", "message", "sender"] {
+        assert!(!all.contains(word), "a tool speaks of {word}");
+    }
+    for name in ["read_mail", "mail", "list_messages", "send_mail"] {
+        assert!(call(name, "{}").is_err());
+    }
+}

@@ -68,7 +68,7 @@ fn a_new_settings_file_spells_out_every_setting() {
         saved(&fresh, "pages"),
         concat!(
             r#"{"order":["home","calendar","media","tray","clipboard","notes","calls","#,
-            r#""notifications","ai","widgets","focus"],"disabled":[],"opens":"first","only_useful":true,"remember":true,"last":"first"}"#
+            r#""notifications","ai","widgets","focus","mail"],"disabled":[],"opens":"first","only_useful":true,"remember":true,"last":"first"}"#
         )
     );
     assert_eq!(

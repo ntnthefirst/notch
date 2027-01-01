@@ -11,7 +11,7 @@ fn codes(pages: &[Page]) -> Vec<&'static str> {
     pages.iter().map(|page| page.code()).collect()
 }
 
-const USUAL: [&str; 11] = [
+const USUAL: [&str; 12] = [
     "home",
     "calendar",
     "media",
@@ -23,6 +23,7 @@ const USUAL: [&str; 11] = [
     "ai",
     "widgets",
     "focus",
+    "mail",
 ];
 
 #[test]
@@ -46,7 +47,7 @@ fn every_page_reads_back_from_its_own_code() {
 #[test]
 fn a_stored_order_is_used_as_it_is() {
     let stored = pages(
-        r#"{"order": ["focus", "widgets", "ai", "notifications", "calls", "notes",
+        r#"{"order": ["mail", "focus", "widgets", "ai", "notifications", "calls", "notes",
                       "clipboard", "tray", "media", "calendar", "home"]}"#,
     );
     let mut reversed = USUAL;
@@ -71,7 +72,8 @@ fn pages_missing_from_a_stored_order_follow_in_their_usual_order() {
             "notifications",
             "ai",
             "widgets",
-            "focus"
+            "focus",
+            "mail"
         ]
     );
 }
@@ -122,7 +124,8 @@ fn switched_off_pages_are_read_and_kept_in_the_usual_order() {
             "clipboard",
             "notes",
             "notifications",
-            "widgets"
+            "widgets",
+            "mail"
         ]
     );
 }
@@ -207,7 +210,7 @@ fn pages_are_written_as_lists_of_codes() {
         crate::json::to_compact(&Value::Object(raw.clone())),
         concat!(
             r#"{"order":["ai","home","calendar","media","tray","clipboard","notes","calls","#,
-            r#""notifications","widgets","focus"],"disabled":["calls"],"opens":"first","only_useful":true,"remember":true,"last":"first"}"#
+            r#""notifications","widgets","focus","mail"],"disabled":["calls"],"opens":"first","only_useful":true,"remember":true,"last":"first"}"#
         )
     );
     assert_eq!(Pages::read(&raw), chosen);

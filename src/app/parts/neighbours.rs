@@ -9,6 +9,7 @@ use super::ai::Ai;
 use super::calendar::Calendar;
 use super::calls::Calls;
 use super::focus::Focus;
+use super::mail::Mail;
 use super::media::Media;
 use super::notifications::Notifications;
 use super::settings::Settings;
@@ -82,14 +83,15 @@ pub fn appearances(
 }
 
 /// The window with the settings shows how the AI tools are linked, which
-/// calendars there are and what was learned, as the parts that own those
-/// know it.
+/// calendars and mail accounts there are and what was learned, as the parts
+/// that own those know it.
 pub fn settings(
     settings: &mut Settings,
     ai: &mut Ai,
     calendar: &mut Calendar,
     smart: &mut Smart,
+    mail: &mut Mail,
     with: &mut With<'_>,
 ) {
-    settings.exchange(ai, calendar, smart, with);
+    settings.exchange(ai, calendar, smart, mail, with);
 }

@@ -5,6 +5,7 @@ use super::calendar::{Planner, Reminder};
 use super::calls::CallsState;
 use super::clipboard::ClipModel;
 use super::home::HomeModel;
+use super::mail::MailModel;
 use super::notes::NotesModel;
 use super::notice::{ForApp, Notice};
 use super::notifications::NotificationsState;
@@ -154,6 +155,8 @@ pub struct Models<'a> {
     pub has_notifications: bool,
     /// What the user chose for the home page.
     pub home: HomeModel,
+    /// The mail. `None` without an account.
+    pub mail: Option<MailModel<'a>>,
 }
 
 impl Default for Models<'_> {
@@ -186,6 +189,7 @@ impl Default for Models<'_> {
             widgets_there: false,
             has_notifications: false,
             home: HomeModel::default(),
+            mail: None,
         }
     }
 }

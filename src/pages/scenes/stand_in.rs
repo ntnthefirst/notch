@@ -41,6 +41,7 @@ const STAND_INS: [(PageId, Factory); PageId::ALL.len()] = [
     stand_in::<8>(),
     stand_in::<9>(),
     stand_in::<10>(),
+    stand_in::<11>(),
 ];
 
 /// A shelf with every page, real where there is one.

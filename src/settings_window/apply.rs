@@ -17,8 +17,9 @@ use crate::ai::connection::Share;
 use crate::autostart::Autostart;
 use crate::explorer_menu::ExplorerMenu;
 use crate::hotkeys::{Action, Binding, Bindings, State};
-use crate::pages::Copied;
+use crate::mail::account::Wish;
 use crate::pages::ai::{AiEffect, LinkState, ToolLink};
+use crate::pages::{Copied, Link};
 use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
 use crate::settings::shortcuts::Shortcuts;
@@ -68,6 +69,9 @@ pub enum Handed {
     Paste,
     ShowPage(Page),
     Close,
+    /// Adds or removes a mail account.
+    Mail(Wish),
+    OpenLink(Link),
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -137,7 +141,8 @@ impl Backend {
         done.err().map(|error| error.sentence(lang))
     }
 
-    fn lang(&self) -> Lang {
+    /// The language of every sentence for the window.
+    pub fn lang(&self) -> Lang {
         self.settings().general.language.resolve(self.windows_lang)
     }
 
@@ -167,6 +172,7 @@ impl Backend {
             waved_away: false,
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
+            mail: Vec::new(),
         }
     }
 
@@ -212,6 +218,8 @@ impl Backend {
             SettingsEffect::Paste => Outcome::handed(Handed::Paste),
             SettingsEffect::ShowPage(page) => Outcome::handed(Handed::ShowPage(page)),
             SettingsEffect::Close => Outcome::handed(Handed::Close),
+            SettingsEffect::Mail(wish) => Outcome::handed(Handed::Mail(wish)),
+            SettingsEffect::OpenLink(link) => Outcome::handed(Handed::OpenLink(link)),
             // The window does this by itself and never passes it on.
             SettingsEffect::Window(_) => Outcome::default(),
         }

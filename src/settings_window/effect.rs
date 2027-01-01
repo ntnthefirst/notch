@@ -4,8 +4,9 @@ use std::fmt;
 
 use crate::ai::connection::Share;
 use crate::hotkeys::Action;
-use crate::pages::Copied;
+use crate::mail::account::Wish;
 use crate::pages::ai::AiEffect;
+use crate::pages::{Copied, Link};
 use crate::platform::protect::SecretLink;
 use crate::settings::Settings;
 use crate::settings::pages::Page;
@@ -53,6 +54,10 @@ pub enum SettingsEffect {
     /// Close the window.
     Close,
     Window(WindowAct),
+    /// Add or remove a mail account.
+    Mail(Wish),
+    /// Open a page of a provider in the browser.
+    OpenLink(Link),
 }
 
 /// Names what is asked and nothing the user wrote.
@@ -75,6 +80,9 @@ impl fmt::Debug for SettingsEffect {
             Self::ShowPage(page) => write!(f, "ShowPage({page:?})"),
             Self::Close => f.write_str("Close"),
             Self::Window(act) => write!(f, "Window({act:?})"),
+            // Both leave out what was typed.
+            Self::Mail(wish) => write!(f, "Mail({wish:?})"),
+            Self::OpenLink(link) => write!(f, "{link:?}"),
         }
     }
 }
