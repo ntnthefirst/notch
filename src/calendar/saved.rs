@@ -176,8 +176,11 @@ pub fn save_own(dir: &DataDir, store: &Store, stamp: Timestamp) -> Result<(), St
     let (todos, events): (Vec<_>, Vec<_>) = events.partition(|event| event.task.is_some());
     // The to-dos first: one that was just made out of an event is in
     // both files for a moment rather than in none.
-    let file = write::write(&todos, None, stamp);
-    dir.write(TODOS_FILE, file.as_bytes())?;
+    // Without to-dos there is no file to start, only one to empty.
+    if !todos.is_empty() || dir.path(TODOS_FILE)?.exists() {
+        let file = write::write(&todos, None, stamp);
+        dir.write(TODOS_FILE, file.as_bytes())?;
+    }
     let file = write::write(&events, None, stamp);
     dir.write(OWN_FILE, file.as_bytes())
 }

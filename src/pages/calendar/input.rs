@@ -89,6 +89,11 @@ impl Calendar {
             entry::TASK => {
                 if let Some(planner) = cx.models.planner {
                     self.typed.switch(cx, &planner);
+                    // Enter goes on saving.
+                    reply
+                        .kit
+                        .interaction_mut()
+                        .set_focus(Some(entry::FIELD), false);
                 }
             }
             _ => return false,

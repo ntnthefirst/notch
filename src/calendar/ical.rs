@@ -171,7 +171,7 @@ impl Parser {
     fn close(&mut self, open: Open) {
         let parent = self.open.last_mut().map(|(_, parent)| parent);
         match (open, parent) {
-            (Open::Event(event), _) => self.add_event(*event),
+            (Open::Event(event), _) if !event.is_dateless_task() => self.add_event(*event),
             (Open::Alarm(alarm), Some(Open::Event(event))) => {
                 if let Some(reminder) = alarm.finish() {
                     event.reminder(reminder);

@@ -93,6 +93,11 @@ impl EventBuilder {
         }
     }
 
+    /// A to-do without a day to be done by: nothing for a calendar.
+    pub(super) fn is_dateless_task(&self) -> bool {
+        self.task.is_some() && self.due.is_none()
+    }
+
     pub(super) fn reminder(&mut self, reminder: Reminder) {
         if self.reminders.len() < MAX_REMINDERS {
             self.reminders.push(reminder);

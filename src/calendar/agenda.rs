@@ -20,7 +20,7 @@ use std::ops::Range;
 
 use super::clock::Clock;
 use super::date::{Date, DateTime, Timestamp};
-use super::event::Event;
+use super::event::{Event, EventTime};
 use super::limits::{MAX_AGENDA_DAYS, MAX_CALENDAR_OCCURRENCES};
 use super::rrule::{OccurrenceTime, occurrences};
 use super::zone::{FixedZones, Layered, NamedZones, Zones};
@@ -159,9 +159,18 @@ impl<'a> Agenda<'a> {
 fn add<'a>(entries: &mut Vec<Entry<'a>>, source: &Source<'a>, clock: &Clock, days: Range<Date>) {
     let mut found = occurrences(source.events, clock, days.clone());
     // What is still to be done stays, however long ago it was due.
-    let earlier = Date::MIN..days.start;
     for task in source.events.iter().filter(|event| event.is_open_task()) {
-        let old = occurrences(std::slice::from_ref(task), clock, earlier.clone());
+        let due = match &task.time {
+            EventTime::AllDay { start, .. } => *start,
+            EventTime::Timed { start, .. } => start.local.date(),
+        };
+        if due > days.start {
+            continue;
+        }
+        // Around its own day: on the viewer's clock it may be the one
+        // before or after.
+        let around = due.add_days(-1)..due.add_days(2);
+        let old = occurrences(std::slice::from_ref(task), clock, around);
         found.extend(old.into_iter().filter(|old| match &old.time {
             OccurrenceTime::AllDay { end, .. } => *end <= days.start,
             OccurrenceTime::Timed { end, .. } => *end < clock.day_start(days.start),
