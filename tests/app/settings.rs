@@ -6,6 +6,7 @@ use std::rc::Rc;
 use notch::app::parts::settings::shown;
 use notch::clipboard::port::fake::{Clip, Event};
 use notch::dev::usage::Usage;
+use notch::pages::mail::State;
 use notch::platform::app_window;
 use notch::platform::message::{Button, Message, PointerEvent};
 use notch::platform::px::PxPoint;
@@ -25,7 +26,8 @@ const SIDE: Id = Id::new("settings.side");
 const GENERAL: u64 = 0;
 const APPEARANCE: u64 = 1;
 const CALENDAR: u64 = 4;
-const PRIVACY: u64 = 8;
+const MAIL: u64 = 5;
+const PRIVACY: u64 = 9;
 const WM_KEYDOWN: u32 = 0x0100;
 const WM_CHAR: u32 = 0x0102;
 const ENTER: usize = 0x0D;
@@ -208,6 +210,33 @@ fn what_was_learned_is_cleared_and_a_link_can_be_pasted() {
             window.centre(edit).is_some()
         });
         assert!(added);
+    });
+}
+
+#[test]
+fn a_mail_account_is_added_tried_and_removed() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("settings-mail");
+        let window = app.open_settings();
+        app.click_in(&window, SIDE.item(MAIL));
+        app.click_in(&window, Id::new("settings.field.mail-address"));
+        type_text(&app, window.id(), "robin@gmail.com");
+        app.click_in(&window, Id::new("settings.field.mail-password"));
+        type_text(&app, window.id(), "geheim");
+        app_window::send_key(window.id(), WM_KEYDOWN, ENTER);
+        // Whether the password is right shows here, without the page.
+        app.until(|app| app.look(|_, cx| cx.models.mail.is_some()));
+        app.until(|app| app.look(|_, cx| cx.models.mail.unwrap().state == State::Ready));
+        assert_eq!(app.fakes().dial.dialled(), ["imap.gmail.com"]);
+        let file = app.profile.data_dir().join("mail/accounts.json");
+        assert!(!std::fs::read_to_string(&file).unwrap().contains("geheim"));
+
+        app.settle();
+        app.click_in(&window, Id::new("settings.mail.remove").item(1));
+        app.click_in(&window, Id::new("settings.mail.sure").item(1));
+        app.until(|app| app.look(|_, cx| cx.models.mail.is_none()));
+        assert!(!std::fs::read_to_string(&file).unwrap().contains("robin"));
+        app.until(|app| app.fakes().dial.open() == 0);
     });
 }
 
