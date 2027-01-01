@@ -1,6 +1,7 @@
 //! The file that lists the calendars subscribed to.
 
 use crate::calendar::limits::{MAX_CALENDARS, MAX_TITLE_CHARS};
+use crate::hex;
 use crate::json::{self, Object, Value};
 
 /// The layout of the file. A file with a higher number comes from a newer
@@ -33,7 +34,7 @@ pub(super) fn write(serial: u64, calendars: &[Listed]) -> String {
         entry.insert("name", calendar.name.as_str());
         entry.insert("colour", u32::from(calendar.colour));
         if let Some(sealed) = &calendar.sealed {
-            entry.insert("link", hex(sealed));
+            entry.insert("link", hex::encode(sealed));
         }
         Value::from(entry)
     });
@@ -79,9 +80,11 @@ fn listed(entry: &Value) -> Option<Listed> {
     let colour = entry.get("colour").and_then(Value::as_u64);
     // A link that is there but unreadable stays there as one that will
     // not open, so the user hears that it is lost.
-    let sealed = entry
-        .get("link")
-        .map(|link| link.as_str().and_then(unhex).unwrap_or_default());
+    let sealed = entry.get("link").map(|link| {
+        link.as_str()
+            .and_then(|digits| hex::decode(digits, MAX_SEALED_DIGITS))
+            .unwrap_or_default()
+    });
     Some(Listed {
         id: (id > 0).then_some(id)?,
         name: name
@@ -97,37 +100,9 @@ fn listed(entry: &Value) -> Option<Listed> {
     })
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn unhex(digits: &str) -> Option<Vec<u8>> {
-    // Checked here, because the parser of numbers would take a sign too.
-    let all_digits = digits.bytes().all(|byte| byte.is_ascii_hexdigit());
-    if digits.len() > MAX_SEALED_DIGITS || digits.len() % 2 != 0 || !all_digits {
-        return None;
-    }
-    (0..digits.len())
-        .step_by(2)
-        .map(|at| u8::from_str_radix(&digits[at..at + 2], 16).ok())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn bytes_come_back_from_their_digits() {
-        let bytes: Vec<u8> = (0..=255).collect();
-        assert_eq!(unhex(&hex(&bytes)), Some(bytes));
-        assert_eq!(hex(&[0, 15, 16, 255]), "000f10ff");
-        assert_eq!(unhex(""), Some(Vec::new()));
-        for bad in ["0", "0g", "+1", "\u{e9}", "0x10"] {
-            assert_eq!(unhex(bad), None, "{bad}");
-        }
-        assert_eq!(unhex(&"00".repeat(MAX_SEALED_DIGITS)), None);
-    }
 
     #[test]
     fn entries_that_make_no_sense_are_left_out() {

@@ -40,18 +40,23 @@ impl Token {
         &self.text
     }
 
-    /// Whether a text someone sent is this token. Takes the same time for
-    /// every wrong guess, so the time says nothing about how close it was.
+    /// Whether a text someone sent is this token.
     pub fn matches(&self, candidate: &str) -> bool {
-        let ours = self.text.as_bytes();
-        let theirs = candidate.as_bytes();
-        // The length of a token is no secret; only its content is.
-        let mut difference = u8::from(ours.len() != theirs.len());
-        for (index, byte) in ours.iter().enumerate() {
-            difference |= byte ^ theirs.get(index).copied().unwrap_or(0);
-        }
-        black_box(difference) == 0
+        same_secret(&self.text, candidate)
     }
+}
+
+/// Whether a text someone sent is the secret. Takes the same time for every
+/// wrong guess, so the time says nothing about how close it was.
+pub fn same_secret(secret: &str, candidate: &str) -> bool {
+    let ours = secret.as_bytes();
+    let theirs = candidate.as_bytes();
+    // The length is no secret; only the content is.
+    let mut difference = u8::from(ours.len() != theirs.len());
+    for (index, byte) in ours.iter().enumerate() {
+        difference |= byte ^ theirs.get(index).copied().unwrap_or(0);
+    }
+    black_box(difference) == 0
 }
 
 impl fmt::Debug for Token {

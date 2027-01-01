@@ -8,7 +8,10 @@ use super::percent;
 pub enum Status {
     Ok,
     Created,
+    Accepted,
     BadRequest,
+    Unauthorized,
+    Forbidden,
     NotFound,
     MethodNotAllowed,
     LengthRequired,
@@ -28,7 +31,10 @@ impl Status {
         match self {
             Self::Ok => 200,
             Self::Created => 201,
+            Self::Accepted => 202,
             Self::BadRequest => 400,
+            Self::Unauthorized => 401,
+            Self::Forbidden => 403,
             Self::NotFound => 404,
             Self::MethodNotAllowed => 405,
             Self::LengthRequired => 411,
@@ -48,7 +54,10 @@ impl Status {
         match self {
             Self::Ok => "OK",
             Self::Created => "Created",
+            Self::Accepted => "Accepted",
             Self::BadRequest => "Bad Request",
+            Self::Unauthorized => "Unauthorized",
+            Self::Forbidden => "Forbidden",
             Self::NotFound => "Not Found",
             Self::MethodNotAllowed => "Method Not Allowed",
             Self::LengthRequired => "Length Required",

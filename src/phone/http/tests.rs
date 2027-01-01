@@ -156,10 +156,16 @@ fn other_ways_to_send_a_body_are_refused() {
 }
 
 #[test]
-fn only_get_and_post_are_served() {
-    for method in [
-        "HEAD", "PUT", "DELETE", "OPTIONS", "PATCH", "TRACE", "CONNECT",
-    ] {
+fn only_get_post_and_delete_are_read() {
+    let delete = request("DELETE /mcp HTTP/1.1", &[]);
+    let Ok(Parsed::Complete { head, .. }) = parse(&delete) else {
+        panic!("a delete is a request like any other");
+    };
+    assert_eq!(head.method, Method::Delete);
+    let with_body = request("DELETE /mcp HTTP/1.1", &["Content-Length: 3"]);
+    assert_eq!(refusal(&with_body), Status::BadRequest);
+
+    for method in ["HEAD", "PUT", "OPTIONS", "PATCH", "TRACE", "CONNECT"] {
         let text = request(&format!("{method} / HTTP/1.1"), &[]);
         assert_eq!(refusal(&text), Status::MethodNotAllowed, "{method}");
     }

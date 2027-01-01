@@ -9,9 +9,7 @@ const HEAD_END: &[u8] = b"\r\n\r\n";
 /// always fit in 64 bits.
 const MAX_LENGTH_DIGITS: usize = 19;
 /// Methods that exist but have no use here.
-const OTHER_METHODS: [&str; 7] = [
-    "HEAD", "PUT", "DELETE", "OPTIONS", "PATCH", "TRACE", "CONNECT",
-];
+const OTHER_METHODS: [&str; 6] = ["HEAD", "PUT", "OPTIONS", "PATCH", "TRACE", "CONNECT"];
 
 /// Hard limits on what a client may send.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +35,7 @@ impl Default for Limits {
 pub enum Method {
     Get,
     Post,
+    Delete,
 }
 
 /// A request head that passed every check.
@@ -150,6 +149,7 @@ fn parse_request_line(line: &str) -> Result<(Method, &str), Status> {
     let method = match method {
         "GET" => Method::Get,
         "POST" => Method::Post,
+        "DELETE" => Method::Delete,
         other if OTHER_METHODS.contains(&other) => return Err(Status::MethodNotAllowed),
         _ => return Err(Status::BadRequest),
     };
@@ -228,7 +228,7 @@ fn body_length(
         length = Some(parsed);
     }
     match (method, length) {
-        (Method::Get, Some(1..)) => Err(Status::BadRequest),
+        (Method::Get | Method::Delete, Some(1..)) => Err(Status::BadRequest),
         (Method::Post, None) => Err(Status::LengthRequired),
         (Method::Post, Some(bytes)) if bytes > limits.max_body_bytes => {
             Err(Status::PayloadTooLarge)

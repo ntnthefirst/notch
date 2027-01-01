@@ -24,6 +24,7 @@ pub mod fullscreen;
 pub mod geometry;
 pub mod goto;
 pub mod handover;
+pub mod hex;
 pub mod hotkeys;
 pub mod icons;
 pub mod ipc;
