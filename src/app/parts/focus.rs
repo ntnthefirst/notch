@@ -18,6 +18,7 @@ use crate::focus::{HeldNotification, Nudge, NudgeRules, Phase};
 use crate::media::SessionId;
 use crate::opener::Opener;
 use crate::pages::{Effect, Models, Want};
+use crate::panel::View;
 use crate::platform::power;
 use crate::platform::service_window::{ServiceWindow, Subscription, message};
 use crate::settings::focus::{Focus as Chosen, Length};
@@ -249,8 +250,13 @@ impl Part for Focus {
             self.app.sound_changed(&mut *self.sound);
         }
         let found = self.app.receive();
-        // Out of sight none of these notices changes what is drawn.
-        with.redraw_if(found || (self.showing && news != 0));
+        // Out of sight none of these notices changes what is drawn, but for
+        // the battery, which the home page shows as well.
+        let is_open = with
+            .scene
+            .is_some_and(|scene| matches!(scene.view, View::Open(_)));
+        let seen = self.showing || (is_open && news & POWER != 0);
+        with.redraw_if(found || (seen && news != 0));
     }
 
     fn follow(&mut self, with: &mut With<'_>) {

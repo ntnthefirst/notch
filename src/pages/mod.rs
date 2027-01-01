@@ -43,6 +43,7 @@ pub use clipboard::{ClipEffect, ClipModel};
 pub use context::{AppMark, CalendarState, Context, Models, Sound, Wall};
 pub use drops::{Carried, Hover};
 pub use effect::{Copied, Effect, How, Link, Reply};
+pub use home::HomeModel;
 pub use host::{Between, Host};
 pub use input::{Input, Loose, Wheel};
 pub use notes::{NotesEffect, NotesModel};

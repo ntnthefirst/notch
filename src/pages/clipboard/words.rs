@@ -38,7 +38,7 @@ pub(super) fn start_of(text: &str, most: usize) -> String {
 }
 
 /// What stands for an item in its row.
-pub(super) fn title(item: &Item, lang: Lang, most: usize) -> String {
+pub(in crate::pages) fn title(item: &Item, lang: Lang, most: usize) -> String {
     match item.content() {
         Content::Image(image) => {
             let word = Text::ClipPicture.get(lang);

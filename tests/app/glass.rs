@@ -9,7 +9,7 @@ use notch::settings::appearance::Surface;
 use notch::settings::pages::Page;
 use notch::theme::Palette;
 
-use crate::support::{App, on_a_hidden_desktop};
+use crate::support::{App, SETTLE_MS, on_a_hidden_desktop};
 
 fn colours(app: &App) -> Palette {
     app.look(|_, cx| *cx.env.palette)
@@ -34,6 +34,9 @@ fn the_page_takes_the_colours_of_the_panel_it_stands_on() {
     on_a_hidden_desktop(|| {
         let app = App::with_pages("glass");
         app.open(Page::Home);
+        // The calendars come from a thread of their own, with a frame.
+        app.until(|app| app.look(|_, cx| cx.models.planner.is_some()));
+        app.pass(SETTLE_MS);
         assert_eq!(colours(&app), Look::Solid.palette());
 
         let painted = painted_after(&app, || learn(&app, Facts::IDEAL));

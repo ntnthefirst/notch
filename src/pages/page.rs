@@ -97,6 +97,9 @@ pub enum Want {
     AiTools,
     /// Volume, screens, battery, apps and the window in front.
     System,
+    /// The pictures of kept files on another page than the tray: making
+    /// them, without the tray being on screen.
+    Keepsakes,
 }
 
 impl Want {

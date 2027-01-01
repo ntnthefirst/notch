@@ -142,12 +142,23 @@ fn is_container(role: Role) -> bool {
 
 /// Whether the later of the two may lie on the earlier: a control on the
 /// row it belongs to, the tile of an app on the picture it plays, the ring
-/// and the button of a status.
+/// and the button of a status, the figure inside its own ring.
 fn may_share(under: &Element, over: &Element) -> bool {
     is_container(under.role)
         || is_container(over.role)
         || (under.role == Role::Image && over.role == Role::Image)
         || (matches!(under.role, Role::ListItem | Role::Status) && holds(&under.rect, &over.rect))
+        || is_figure_in_ring(under, over)
+}
+
+/// Whether `over` is words in the middle of the round `under`. A bar is not
+/// round: words on that are on top of it.
+fn is_figure_in_ring(under: &Element, over: &Element) -> bool {
+    let round = (under.rect.width() - under.rect.height()).abs() <= SLACK;
+    under.role == Role::Progress
+        && over.role == Role::Text
+        && round
+        && holds(&under.rect, &over.rect)
 }
 
 /// Whether `inner` lies inside `outer`, but for the snapping to pixels.
@@ -207,6 +218,16 @@ mod tests {
         assert_eq!(of(&[(Role::Button, tiny, "a")]).len(), 1);
         let covered = [(Role::Text, LEFT, "a"), (Role::Text, over, "b")];
         assert_eq!(of(&covered).len(), 1);
+    }
+
+    #[test]
+    fn a_figure_may_stand_in_its_ring_and_not_on_a_bar() {
+        let ring = Rect::new(0.0, 0.0, 90.0, 90.0);
+        let figure = Rect::new(20.0, 10.0, 50.0, 16.0);
+        let in_a_ring = [(Role::Progress, ring, "a"), (Role::Text, figure, "b")];
+        assert!(of(&in_a_ring).is_empty());
+        let on_a_bar = [(Role::Progress, LEFT, "a"), (Role::Text, figure, "b")];
+        assert_eq!(of(&on_a_bar).len(), 1);
     }
 
     #[test]

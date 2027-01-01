@@ -28,9 +28,10 @@ use crate::pages::ai::AiView;
 use crate::pages::calendar::{Listed, Notice, Standing};
 use crate::pages::focus::{FocusBoard, SystemBoard};
 use crate::pages::media::Live;
-use crate::pages::{Sound, Wall};
+use crate::pages::{HomeModel, Sound, Wall};
 use crate::platform::bitmap::Pixels;
 use crate::platform::px::PxSize;
+use crate::settings::home::{PLACES, Widget};
 use crate::strings::Lang;
 use crate::theme::Palette;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
@@ -85,6 +86,8 @@ impl LiveSample {
 
 pub struct World {
     pub lang: Lang,
+    /// What the home page is lent from the settings.
+    pub home: HomeModel,
     pub palette: Palette,
     pub pace: Pace,
     /// Where the clocks stand, in milliseconds after the moment of the
@@ -154,6 +157,7 @@ impl World {
         let calendar = known(calendar::sample(State::Empty, lang));
         Self {
             lang,
+            home: HomeModel::default(),
             palette: DARK,
             pace: Pace::Full,
             since_ms: BEFORE_THE_MEETING,
@@ -199,6 +203,13 @@ impl World {
     /// Four minutes before a meeting that can be joined.
     pub fn before_meeting(lang: Lang) -> Self {
         Self::new(lang).at(0)
+    }
+
+    /// Has the home page show these widgets, always in their place.
+    #[must_use]
+    pub fn with_fixed(mut self, widgets: [Widget; PLACES]) -> Self {
+        self.home.fixed = Some(widgets);
+        self
     }
 
     /// Puts the clocks this many milliseconds after the moment.

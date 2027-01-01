@@ -15,7 +15,10 @@ mod timer;
 #[cfg(feature = "dev")]
 mod tests;
 
+pub(super) use levels::{battery_icon, battery_tone};
 pub use model::{AppId, Apps, FocusBoard, FocusEffect, Named, SystemBoard, Typed};
+pub(super) use parts::{duration, wake_next_second};
+pub(super) use session::chosen_ms;
 
 use super::context::Context;
 use super::effect::Reply;

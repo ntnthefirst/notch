@@ -90,13 +90,24 @@ impl Columns {
     }
 }
 
+/// How high the strip is under the current text size.
+pub(super) fn strip_height(ui: &Ui<'_>) -> f32 {
+    days::Styles::new(ui).height(ui)
+}
+
+/// Draws the strip alone, for a place beside or under the time.
+pub(super) fn strip(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>) -> Result<()> {
+    let styles = Styles::new(ui);
+    draw_strip(ui, rect, cx, &styles)
+}
+
 /// Draws the zone. What it says about the thing `beside` it, on the tile,
 /// it says without repeating that.
 pub(super) fn draw(
     ui: &mut Ui<'_>,
     zone: Rect,
     cx: &Context<'_>,
-    beside: &Showing<'_>,
+    beside: Option<&Showing<'_>>,
 ) -> Result<()> {
     let styles = Styles::new(ui);
     let height = styles.day.height(ui).min(zone.height());

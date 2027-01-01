@@ -34,8 +34,11 @@ use crate::theme::kit::{CONTROL, ICON_BUTTON, SCROLL_FADE};
 use crate::theme::pages::ZONE_GAP;
 use crate::ui::{Action, Button, Field, Id, Scroll, Status, Symbol, Tone, Ui};
 pub use list::row_id;
+pub(super) use list::{Lead, draw_lead, lead_of};
 pub use model::Pictures;
 pub use model::{ClipEffect, ClipModel};
+pub(super) use offer::wish;
+pub(super) use words::title;
 
 const CLIPBOARD: Id = Id::new("clipboard");
 pub const SEARCH: Id = CLIPBOARD.child("search");

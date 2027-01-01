@@ -135,6 +135,12 @@ fn timer<'a>(cx: &Context<'a>) -> Option<&'a Countdown> {
         .filter(|timer| timer.phase(now) != Phase::Done)
 }
 
+/// The focus session that is going on, or else the timer.
+pub fn counting<'a>(cx: &Context<'a>) -> Option<Showing<'a>> {
+    let session = focus(cx).map(Showing::Focus);
+    session.or_else(|| timer(cx).map(Showing::Timer))
+}
+
 fn job<'a>(cx: &Context<'a>) -> Option<Finished<'a>> {
     cx.models.tray?.finished
 }
@@ -151,7 +157,7 @@ pub fn signals(cx: &Context<'_>) -> Signals {
         meeting_in_ms: nearest_meeting(cx).map(|meeting| meeting.starts_in_ms),
         call_active: cx.models.call.is_some(),
         finished_job_age_ms: job(cx).map(|job| cx.now_ms().saturating_sub(job.at_ms)),
-        focus_running: focus(cx).is_some() || timer(cx).is_some(),
+        focus_running: counting(cx).is_some(),
         music: music(cx).map(|(_, state)| state),
     }
 }
@@ -161,9 +167,7 @@ fn behind<'a>(topic: Topic, cx: &Context<'a>) -> Option<Showing<'a>> {
     match topic {
         Topic::Meeting => nearest_meeting(cx).map(Showing::Meeting),
         Topic::Call => cx.models.call.map(Showing::Call),
-        Topic::Focus => focus(cx)
-            .map(Showing::Focus)
-            .or_else(|| timer(cx).map(Showing::Timer)),
+        Topic::Focus => counting(cx),
         Topic::Music => music(cx).map(|(session, _)| Showing::Music(session)),
         Topic::Clock => Some(Showing::Clock),
         Topic::Question => question(cx).map(Showing::Question),

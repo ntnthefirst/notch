@@ -4,6 +4,7 @@
 use super::calendar::{Planner, Reminder};
 use super::calls::CallsState;
 use super::clipboard::ClipModel;
+use super::home::HomeModel;
 use super::notes::NotesModel;
 use super::notice::{ForApp, Notice};
 use super::notifications::NotificationsState;
@@ -148,6 +149,8 @@ pub struct Models<'a> {
     /// There is a notification the notch would show. Known without
     /// following them.
     pub has_notifications: bool,
+    /// What the user chose for the home page.
+    pub home: HomeModel,
 }
 
 impl Default for Models<'_> {
@@ -178,6 +181,7 @@ impl Default for Models<'_> {
             offers: None,
             widgets_there: false,
             has_notifications: false,
+            home: HomeModel::default(),
         }
     }
 }

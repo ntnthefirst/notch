@@ -137,6 +137,7 @@ impl World {
                     .notifications
                     .as_ref()
                     .is_some_and(|listed| listed.center.count() > 0),
+                home: self.home,
             },
         };
         draw(&cx)

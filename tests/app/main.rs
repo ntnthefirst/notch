@@ -18,6 +18,7 @@ mod drops;
 mod files;
 mod focus;
 mod glass;
+mod home;
 mod language;
 mod leaving;
 mod notes;

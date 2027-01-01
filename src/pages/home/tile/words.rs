@@ -3,18 +3,18 @@
 
 use super::super::super::layout::{Row, stack};
 use super::super::super::text;
-use super::{Content, FIGURE, Mark, TILE};
+use super::super::card;
+use super::content::Content;
+use super::{FIGURE, TILE};
 use crate::geometry::{Rect, Size};
 use crate::render::Result;
 use crate::render::text::TextAlign;
+use crate::settings::home::Widget;
 use crate::theme::TextStyle;
-use crate::theme::home::{TILE_FIGURE_GAP, TILE_ICON_GAP, TILE_LABEL_GAP, TILE_LINES, TILE_MARK};
-use crate::theme::kit::{CONTROL, SPACE};
+use crate::theme::home::{CONTROLS, TILE_BUTTON_GAP, TILE_FIGURE_GAP, TILE_LABEL_GAP, TILE_LINES};
+use crate::theme::kit::CONTROL;
 use crate::theme::typography::{BODY, CAPTION, DISPLAY, HEADLINE, TITLE};
-use crate::ui::{Id, Label, Rolling, Tone, Ui};
-
-const LABEL: Id = TILE.child("label");
-const RING: Id = TILE.child("ring");
+use crate::ui::{Label, Rolling, Tone, Ui};
 
 /// The place of the button along the bottom of `zone`, as wide as its
 /// label asks and with `beside` left after it, and what is left above.
@@ -24,7 +24,8 @@ pub(super) fn button_place(
     label: &str,
     beside: f32,
 ) -> Result<(Rect, Rect)> {
-    let (top, row) = zone.split_bottom(CONTROL, SPACE);
+    let (top, row) = zone.split_bottom(CONTROLS, TILE_BUTTON_GAP);
+    let row = ui.snap_rect(row.centered(Size::new(row.width(), CONTROL)));
     let width = ui.button_width(label)?.min(zone.width() - beside);
     Ok((top, Rect::new(row.left(), row.top(), width, row.height())))
 }
@@ -56,15 +57,11 @@ pub(super) fn draw_words(
             lines[index] = Row::new(height, gap, rank);
         }
     }
-    let label = Row::new(
-        text::line(ui, text::frame(ui, CAPTION)).max(TILE_MARK),
-        0.0,
-        3,
-    );
+    let label = Row::new(card::label_height(ui), 0.0, 3);
     let figure_row = Row::new(figure_line, TILE_LABEL_GAP, 0);
     let [label, number, first, second] = stack(area, [label, figure_row, lines[0], lines[1]]);
     if let Some(rect) = label {
-        draw_label(ui, rect, content)?;
+        card::label(ui, Widget::Now, rect, content.mark, content.label)?;
     }
     if let Some(rect) = number {
         ui.number(FIGURE, rect, figure, style, Tone::Primary, TextAlign::Start)?;
@@ -92,20 +89,4 @@ fn line_look(ui: &Ui<'_>, is_name: bool) -> (TextStyle, Tone) {
     } else {
         (text::name(ui, CAPTION), Tone::Secondary)
     }
-}
-
-/// The line that says what the tile is about: a small mark and a word.
-fn draw_label(ui: &mut Ui<'_>, rect: Rect, content: &Content) -> Result<()> {
-    let (mark, words) = rect.split_left(TILE_MARK, TILE_ICON_GAP);
-    let square = mark.centered(Size::new(TILE_MARK, TILE_MARK));
-    match content.mark {
-        Mark::Icon(icon, style, tone) => ui.icon(square, icon, style, tone)?,
-        Mark::Ring(done) => ui.progress_ring(RING, square, content.label, Some(done))?,
-    }
-    let label = Label::new(content.label)
-        .style(text::frame(ui, CAPTION))
-        .tone(Tone::Secondary)
-        .id(LABEL);
-    ui.label(words, label)?;
-    Ok(())
 }

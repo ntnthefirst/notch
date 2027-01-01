@@ -1,16 +1,19 @@
 //! The home page in every state: what plays or nothing, a week with or
-//! without events, each kind of tile, words that are too long, large
-//! text, and the two contrast themes.
+//! without events, each kind of tile, every widget in a fixed place with
+//! something in it and without, words that are too long, large text, and
+//! the two contrast themes.
 
 use super::stage::{body_of, ground};
 use super::world::minutes;
-use super::{Calendars, Stage, World};
+use super::{Calendars, ClipWorld, Stage, TrayWorld, World};
 use crate::calendar::sync::Failure;
 use crate::dev::sample::State;
 use crate::dev::scenes::Variant;
 use crate::media::{Control, Controls, Status};
+use crate::pages::tray::model::View;
 use crate::pages::{Host, PageId};
 use crate::render::{Canvas, Result};
+use crate::settings::home::Widget;
 use crate::shell::ShellGeometry;
 use crate::smart::context::Offer;
 use crate::theme::Palette;
@@ -95,6 +98,17 @@ pub(super) fn quiet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, &World::quiet(variant.lang), 1.0)
 }
 
+pub(super) fn quiet_225(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    show(canvas, variant, &World::quiet(variant.lang), 2.25)
+}
+
+/// Lists and a ring in a dark contrast theme.
+pub(super) fn lists_contrast(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let mut world = filled(variant.lang);
+    world.palette = Palette::high_contrast(&NIGHT_SKY);
+    fixed(canvas, variant, 2, world, 1.0)
+}
+
 /// A calendar without anything in it this week, a paused timer, and a
 /// player that only plays and pauses.
 pub(super) fn nothing_planned(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
@@ -137,4 +151,66 @@ pub(super) fn contrast(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 /// A light contrast theme.
 pub(super) fn contrast_light(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     in_contrast(canvas, variant, Palette::high_contrast(&DESERT))
+}
+
+/// Music, a calendar, a focus session, kept files and a note: more than
+/// there is room for.
+pub(super) fn full(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let world = filled(variant.lang).with_focus(State::Full);
+    show(canvas, variant, &world, 1.0)
+}
+
+/// Only a calendar: the time stands beside it.
+pub(super) fn calendar(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let mut world = World::new(variant.lang);
+    world.media = None;
+    show(canvas, variant, &world, 1.0)
+}
+
+/// Files and a note, but nothing that plays and no calendar.
+pub(super) fn in_use(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    let mut world = filled(variant.lang);
+    world.media = None;
+    world.calendars = Calendars::None;
+    show(canvas, variant, &world, 1.0)
+}
+
+/// What every widget has something to show from.
+pub(in crate::pages) fn filled(lang: crate::strings::Lang) -> World {
+    World::new(lang)
+        .with_notes(State::Full)
+        .with_clipboard(ClipWorld::new(lang, State::Full))
+        .with_tray(TrayWorld::new(lang, View::Shelf, State::Full))
+        .with_system(State::Full)
+}
+
+/// Every widget, three by three.
+pub(in crate::pages) const THIRDS: [[Widget; 3]; 3] = [
+    [Widget::Music, Widget::Calendar, Widget::Now],
+    [Widget::Clock, Widget::Focus, Widget::Notes],
+    [Widget::Clipboard, Widget::Tray, Widget::Battery],
+];
+
+fn fixed(canvas: &Canvas<'_>, variant: &Variant, at: usize, world: World, text: f32) -> Result<()> {
+    show(canvas, variant, &world.with_fixed(THIRDS[at]), text)
+}
+
+macro_rules! thirds {
+    ($($(#[$about:meta])* $name:ident: $at:literal, $world:expr, $text:literal;)*) => {
+        $($(#[$about])*
+        pub(super) fn $name(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+            fixed(canvas, variant, $at, $world(variant.lang), $text)
+        })*
+    };
+}
+
+thirds! {
+    fixed_clock: 1, |lang| filled(lang).with_focus(State::Full), 1.0;
+    fixed_lists: 2, filled, 1.0;
+    /// The same places with nothing behind them.
+    fixed_bare_music: 0, World::quiet, 1.0;
+    fixed_bare_clock: 1, World::quiet, 1.0;
+    fixed_bare_lists: 2, World::quiet, 1.0;
+    fixed_clock_225: 1, |lang| filled(lang).with_focus(State::Full), 2.25;
+    fixed_lists_225: 2, filled, 2.25;
 }

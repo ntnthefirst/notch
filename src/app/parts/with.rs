@@ -18,7 +18,7 @@ use crate::hotkeys::GlobalShortcuts;
 use crate::look::Chooser;
 use crate::motion::Pace;
 use crate::pages::effect::Copied;
-use crate::pages::{Carried, Context, Effect, Host, Typing, Wall, Wants};
+use crate::pages::{Carried, Context, Effect, HomeModel, Host, Models, Typing, Wall, Wants};
 use crate::panel::clock::Clock;
 use crate::panel::desk::Desk;
 use crate::panel::{Scene, View};
@@ -224,7 +224,10 @@ impl With<'_> {
             },
             lang: self.look.lang,
             wall: self.now.wall,
-            models: lent.models(),
+            models: Models {
+                home: HomeModel::from(self.settings),
+                ..lent.models()
+            },
         };
         visit(self.host, &cx)
     }

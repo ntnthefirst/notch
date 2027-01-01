@@ -187,15 +187,14 @@ impl TrayApp {
     pub fn set_wants(&mut self, wants: Wants, now: Moment) {
         let before = std::mem::replace(&mut self.wants, wants);
         let turned = |want| (wants.has(want), before.has(want));
-        match turned(Want::Thumbnails) {
-            (true, false) => {
-                if self.converting.is_old(now) && self.view == View::Convert {
-                    self.view = View::Shelf;
-                }
-                self.refresh();
-            }
-            (false, true) => self.album.clear(),
-            _ => {}
+        let comes = |want| turned(want) == (true, false);
+        if comes(Want::Thumbnails) && self.converting.is_old(now) && self.view == View::Convert {
+            self.view = View::Shelf;
+        }
+        if comes(Want::Thumbnails) || comes(Want::Keepsakes) {
+            self.refresh();
+        } else if shows_pictures(before) && !shows_pictures(wants) {
+            self.album.clear();
         }
         match turned(Want::Sharing) {
             (true, false) => self.phone.start(&self.post),
@@ -371,6 +370,11 @@ impl TrayApp {
         }
         true
     }
+}
+
+/// Whether a page on screen shows pictures of files.
+const fn shows_pictures(wants: Wants) -> bool {
+    wants.has(Want::Thumbnails) || wants.has(Want::Keepsakes)
 }
 
 /// Drags files out of the panel, with the middle of their picture under

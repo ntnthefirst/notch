@@ -1,6 +1,8 @@
 //! The home page as a whole, off screen: what each of its states shows,
 //! and what its controls ask for.
 
+mod widgets;
+
 use super::media::{NEXT, PLAY, PREVIOUS};
 use super::next::EVENT;
 use super::tile::{ACTION, FIGURE, SECOND, TILE};
@@ -13,7 +15,7 @@ use crate::media::{Command, Control, Status};
 use crate::pages::scenes::bench::Bench;
 use crate::pages::scenes::review::{self, review};
 use crate::pages::scenes::world::minutes;
-use crate::pages::scenes::{Calendars, World};
+use crate::pages::scenes::{Calendars, THIRDS, World, filled};
 use crate::pages::shared::ARTWORK;
 use crate::pages::{Effect, SmartEffect};
 use crate::smart::context::Offer;
@@ -58,6 +60,33 @@ const STATES: &[review::State] = &[
         world.calendars = Calendars::Ready(Some(Failure::Offline));
         world
     }),
+    ("more than fits", |lang| {
+        filled(lang).with_focus(State::Full)
+    }),
+    ("files and a note", |lang| {
+        let mut world = filled(lang);
+        (world.media, world.calendars) = (None, Calendars::None);
+        world
+    }),
+    ("only a calendar", |lang| {
+        let mut world = World::new(lang);
+        world.media = None;
+        world
+    }),
+    ("fixed, music", |lang| filled(lang).with_fixed(THIRDS[0])),
+    ("fixed, clock", |lang| {
+        filled(lang).with_focus(State::Full).with_fixed(THIRDS[1])
+    }),
+    ("fixed, lists", |lang| filled(lang).with_fixed(THIRDS[2])),
+    ("fixed, no music", |lang| {
+        World::quiet(lang).with_fixed(THIRDS[0])
+    }),
+    ("fixed, no focus", |lang| {
+        World::quiet(lang).with_fixed(THIRDS[1])
+    }),
+    ("fixed, no lists", |lang| {
+        World::quiet(lang).with_fixed(THIRDS[2])
+    }),
 ];
 
 const MEETING_APP: &[Offer] = &[Offer::MuteMicrophone, Offer::Mirror];
@@ -84,8 +113,8 @@ fn a_page_at_rest_does_not_ask_for_frames() {
         bench.world.wait(0.9);
         let needs = bench.draw();
         assert!(!needs.animating, "{name}");
-        // The clock and the countdowns still turn.
-        assert!(needs.wake_at.is_some(), "{name}");
+        // The clock and the countdowns still turn. Lists have neither.
+        assert_eq!(needs.wake_at.is_some(), !name.ends_with("lists"), "{name}");
     }
 }
 
@@ -164,7 +193,10 @@ fn the_meeting_on_the_tile_is_not_told_twice() {
 #[test]
 fn the_tile_says_what_it_is_about() {
     let offscreen = Offscreen::new().unwrap();
-    let label = |world: World| open(&offscreen, world).name(TILE).to_owned();
+    let label = |world: World| {
+        let world = world.with_fixed(THIRDS[0]);
+        open(&offscreen, world).name(TILE).to_owned()
+    };
     assert_eq!(label(World::new(Lang::Nl)), "Vandaag");
     assert_eq!(label(World::new(Lang::En)), "Today");
     let focus = World::new(Lang::Nl).with_focus(State::Full);
@@ -233,7 +265,9 @@ fn the_tile_offers_what_fits_the_app_in_front() {
     assert_eq!(bench.click(ACTION), asks(Offer::MuteMicrophone));
     assert_eq!(bench.click(SECOND), asks(Offer::Mirror));
     // What is going on goes first.
-    let world = World::quiet(Lang::Nl).with_focus(State::Full);
+    let world = World::quiet(Lang::Nl)
+        .with_fixed(THIRDS[0])
+        .with_focus(State::Full);
     let busy = open(&offscreen, world.in_front("Zoom", MEETING_APP, 0));
     assert_eq!(busy.name(TILE), "Focus");
     assert!(!busy.has(SECOND));

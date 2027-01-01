@@ -14,7 +14,7 @@ use crate::theme::typography::CAPTION;
 use crate::ui::{Button, Id, Label, Tone, Ui};
 
 /// A length of time to the minute: "45 min", "2 u", "1 u 30 min".
-pub(super) fn duration(lang: Lang, ms: u64) -> String {
+pub(in crate::pages) fn duration(lang: Lang, ms: u64) -> String {
     let minutes = ms / MINUTE_MS;
     let (hours, rest) = (minutes / 60, minutes % 60);
     let minute = Text::UnitMinutes.get(lang);
@@ -27,7 +27,7 @@ pub(super) fn duration(lang: Lang, ms: u64) -> String {
 }
 
 /// Asks for a frame when a figure that counts down to the second turns.
-pub(super) fn wake_next_second(ui: &mut Ui<'_>, cx: &Context<'_>, left_ms: u64) {
+pub(in crate::pages) fn wake_next_second(ui: &mut Ui<'_>, cx: &Context<'_>, left_ms: u64) {
     if left_ms > 0 {
         let into = (left_ms - 1) % SECOND_MS + 1;
         ui.wake_at(cx.env.now + into as f64 / SECOND_MS as f64);

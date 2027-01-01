@@ -135,7 +135,6 @@ pub fn stacked_height<const N: usize>(placed: &[Option<Rect>; N]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::home::{MEDIA_WIDTH, TILE_WIDTH, WEEK_WIDTH};
     use crate::theme::pages::{PAGE_HEIGHT, PAGE_WIDTH};
     use crate::theme::shell::{OPEN_HEIGHT, OPEN_WIDTH};
 
@@ -159,10 +158,11 @@ mod tests {
 
     #[test]
     fn three_zones_leave_room_for_a_hairline_between_each_two() {
-        let [left, middle, right] = three_zones(page_area(BODY), MEDIA_WIDTH, TILE_WIDTH);
-        assert_eq!(left.width(), MEDIA_WIDTH);
-        assert_eq!(middle.width(), WEEK_WIDTH);
-        assert_eq!(right.width(), TILE_WIDTH);
+        let (first, last) = (216.0, 160.0);
+        let [left, middle, right] = three_zones(page_area(BODY), first, last);
+        assert_eq!(left.width(), first);
+        assert_eq!(middle.width(), PAGE_WIDTH - first - last - 4.0 * ZONE_GAP);
+        assert_eq!(right.width(), last);
         assert_eq!(middle.left() - left.right(), 2.0 * ZONE_GAP);
         assert_eq!(right.left() - middle.right(), 2.0 * ZONE_GAP);
         assert_eq!(right.right(), page_area(BODY).right());

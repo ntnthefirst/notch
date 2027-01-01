@@ -31,6 +31,8 @@ mod widgets;
 pub mod world;
 
 pub use clip_world::ClipWorld;
+#[cfg(test)]
+pub(super) use home::{THIRDS, filled};
 pub use list::SCENES;
 pub use notes_world::NotesWorld;
 pub use stage::{OPEN, Stage};

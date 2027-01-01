@@ -55,6 +55,8 @@ mod convert;
 #[macro_use]
 mod focus;
 #[macro_use]
+mod home;
+#[macro_use]
 mod media;
 #[macro_use]
 mod notes;
@@ -93,6 +95,7 @@ gather! {
         widgets
         system
         pages
+        home
         media
         calls
         reader

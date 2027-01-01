@@ -1,5 +1,5 @@
-//! The left zone of the home page: what plays, with the picture of it,
-//! the app it plays in, and the buttons the app allows.
+//! What plays, on the home page, with the picture of it, the app it plays
+//! in, and the buttons the app allows.
 
 use super::super::context::{AppMark, Context};
 use super::super::effect::{Effect, Reply};
@@ -13,8 +13,9 @@ use crate::media::{Command, Media, Session, Status as Playing};
 use crate::render::Result;
 use crate::strings::Text;
 use crate::theme::home::{
-    ARTWORK, ARTWORK_COMPACT, ARTWORK_GAP, ARTWORK_RADIUS, COMPACT_TEXT_FROM, GLOW_RADIUS,
-    HINT_GAP, HINT_LINES, PLAY as PLAY_SIDE, SKIP, TITLE_LINES, TRANSPORT_GAP, TRANSPORT_SPACE,
+    ARTWORK, ARTWORK_COMPACT, ARTWORK_GAP, ARTWORK_LARGE, ARTWORK_RADIUS, COMPACT_TEXT_FROM,
+    CONTROLS_GAP, GLOW_RADIUS, GLOW_RADIUS_LARGE, HINT_GAP, HINT_LINES, PLAY as PLAY_SIDE, SKIP,
+    TITLE_LINES, TRANSPORT_SPACE, WORDS_LEAST,
 };
 use crate::theme::typography::{BODY, CAPTION, TITLE};
 use crate::ui::{Button, Id, Image, Label, Picture, Symbol, Tone, Ui};
@@ -35,13 +36,54 @@ pub(super) fn playing<'a>(cx: &Context<'a>) -> Option<&'a Session> {
     (session.playback().status != Playing::Closed).then_some(session)
 }
 
+/// Where the parts stand in a zone.
+struct Places {
+    art: Rect,
+    words: Rect,
+    buttons: Rect,
+    glow: f32,
+}
+
+impl Places {
+    /// The artwork with the words beside it and the buttons under both; in
+    /// a wide zone as large as the zone is high, with both beside it.
+    fn new(ui: &Ui<'_>, zone: Rect) -> Self {
+        // Large text needs the room more than the picture does.
+        let compact = ui.typesetter().text_scale() >= COMPACT_TEXT_FROM;
+        if !compact && zone.width() >= ARTWORK_LARGE + ARTWORK_GAP + WORDS_LEAST {
+            let (art, rest) = zone.split_left(ARTWORK_LARGE, ARTWORK_GAP);
+            let (words, buttons) = rest.split_bottom(PLAY_SIDE, CONTROLS_GAP);
+            return Self {
+                art: Rect::new(
+                    art.left(),
+                    art.top(),
+                    ARTWORK_LARGE,
+                    ARTWORK_LARGE.min(art.height()),
+                ),
+                words,
+                buttons,
+                glow: GLOW_RADIUS_LARGE,
+            };
+        }
+        let (top, buttons) = zone.split_bottom(PLAY_SIDE, CONTROLS_GAP);
+        let side = if compact { ARTWORK_COMPACT } else { ARTWORK };
+        let (art, words) = top.split_left(side, ARTWORK_GAP);
+        Self {
+            art: Rect::new(art.left(), art.top(), side, side.min(top.height())),
+            words,
+            buttons,
+            glow: GLOW_RADIUS,
+        }
+    }
+}
+
 pub(super) fn draw(ui: &mut Ui<'_>, place: &mut Place<'_>, cx: &Context<'_>) -> Result<()> {
-    let (top, buttons) = place.area().split_bottom(PLAY_SIDE, TRANSPORT_GAP);
-    // Large text needs the room more than the picture does.
-    let compact = ui.typesetter().text_scale() >= COMPACT_TEXT_FROM;
-    let side = if compact { ARTWORK_COMPACT } else { ARTWORK };
-    let (art, words) = top.split_left(side, ARTWORK_GAP);
-    let art = Rect::new(art.left(), art.top(), side, side.min(top.height()));
+    let Places {
+        art,
+        words,
+        buttons,
+        glow: reach,
+    } = Places::new(ui, place.area());
     let Some(session) = playing(cx) else {
         return nothing(ui, art, words, cx);
     };
@@ -56,7 +98,7 @@ pub(super) fn draw(ui: &mut Ui<'_>, place: &mut Place<'_>, cx: &Context<'_>) -> 
     let shines = session.is_playing() && !place.is_travelling();
     let lit = ui.levels(GLOW, shines).on;
     if let Picture::Ready(pixels) = cx.models.artwork {
-        glow::draw(ui, place.body(), art, pixels, GLOW_RADIUS, lit)?;
+        glow::draw(ui, place.body(), art, pixels, reach, lit)?;
     }
     let image = Image::new(title, cx.models.artwork)
         .radius(ARTWORK_RADIUS)

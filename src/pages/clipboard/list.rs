@@ -5,7 +5,7 @@ use super::model::ClipModel;
 use super::words;
 use super::{CLIPBOARD, LIST, VIEW};
 use crate::clipboard::classify::colour;
-use crate::clipboard::item::{Content, Item, ItemId, Kind};
+use crate::clipboard::item::{Content, Image as CopiedImage, Item, ItemId, Kind};
 use crate::clipboard::search::Results;
 use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
@@ -102,39 +102,67 @@ fn draw_row(
     }
     // What has a picture of its own is drawn in the free place; the icon
     // of anything else the row draws itself, in the ink of its state.
-    let shade = shade_of(item);
-    let image = match item.content() {
-        Content::Image(image) => Some(image),
-        _ => None,
-    };
-    if image.is_none() && shade.is_none() {
-        row = row.icon(icon_of(item.kind()));
+    let lead = lead_of(item);
+    if let Lead::Icon(icon) = lead {
+        row = row.icon(icon);
     }
     let id = row_id(item.id());
     let slot = ui.row(id, placed.rect, row)?.leading;
-    let place = slot.centered(Size::new(THUMB_WIDTH, THUMB_HEIGHT));
-    if let Some(image) = image {
-        let longest = (THUMB_EDGE * cx.env.scale).ceil() as u32;
-        let found = clip.pictures.find(image, longest);
-        let picture = match &found {
-            Found::Ready(pixels) => Picture::Ready(pixels),
-            Found::Waiting => Picture::Loading,
-            Found::Failed => Picture::Missing,
-        };
-        let name = Text::ClipPicture.get(cx.lang);
-        let image = Image::new(name, picture)
-            .radius(THUMB_RADIUS)
-            .fallback(Icon::Image);
-        ui.image(id.child("lead"), place, image)?;
+    draw_lead(ui, id.child("lead"), slot, lead, clip, cx)
+}
+
+/// What stands before the words of an item.
+#[derive(Clone, Copy)]
+pub(in crate::pages) enum Lead<'a> {
+    Icon(Icon),
+    /// The colour a copied colour code stands for.
+    Shade(Color),
+    Picture(&'a CopiedImage),
+}
+
+pub(in crate::pages) fn lead_of(item: &Item) -> Lead<'_> {
+    match (item.content(), shade_of(item)) {
+        (Content::Image(image), _) => Lead::Picture(image),
+        (_, Some(shade)) => Lead::Shade(shade),
+        _ => Lead::Icon(icon_of(item.kind())),
     }
-    if let Some(shade) = shade {
-        let mark = slot.centered(Size::new(ICON, ICON));
-        let line = ui.hairline();
-        let painter = ui.painter();
-        painter.fill_rounded(mark.grown(line), THUMB_RADIUS, ui.palette().rim);
-        painter.fill_rounded(mark, THUMB_RADIUS, shade);
+}
+
+/// Draws a lead that is not an icon in the middle of `slot`.
+pub(in crate::pages) fn draw_lead(
+    ui: &mut Ui<'_>,
+    id: Id,
+    slot: Rect,
+    lead: Lead<'_>,
+    clip: &ClipModel<'_>,
+    cx: &Context<'_>,
+) -> Result<()> {
+    match lead {
+        Lead::Icon(_) => Ok(()),
+        Lead::Picture(image) => {
+            let place = slot.centered(Size::new(THUMB_WIDTH, THUMB_HEIGHT));
+            let longest = (THUMB_EDGE * cx.env.scale).ceil() as u32;
+            let found = clip.pictures.find(image, longest);
+            let picture = match &found {
+                Found::Ready(pixels) => Picture::Ready(pixels),
+                Found::Waiting => Picture::Loading,
+                Found::Failed => Picture::Missing,
+            };
+            let name = Text::ClipPicture.get(cx.lang);
+            let image = Image::new(name, picture)
+                .radius(THUMB_RADIUS)
+                .fallback(Icon::Image);
+            ui.image(id, place, image)
+        }
+        Lead::Shade(shade) => {
+            let mark = slot.centered(Size::new(ICON, ICON));
+            let line = ui.hairline();
+            let painter = ui.painter();
+            painter.fill_rounded(mark.grown(line), THUMB_RADIUS, ui.palette().rim);
+            painter.fill_rounded(mark, THUMB_RADIUS, shade);
+            Ok(())
+        }
     }
-    Ok(())
 }
 
 /// The colour a copied colour code stands for.

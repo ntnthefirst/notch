@@ -93,7 +93,7 @@ pub(super) fn draw(
     ui: &mut Ui<'_>,
     rest: Rect,
     cx: &Context<'_>,
-    beside: &Showing<'_>,
+    beside: Option<&Showing<'_>>,
 ) -> Result<()> {
     let lang = cx.lang;
     match cx.models.calendar {
@@ -116,7 +116,7 @@ pub(super) fn draw(
         CalendarState::Ready { agenda, failure } => {
             let sentence = failure.map(|failure| failure.sentence(lang));
             let told = match beside {
-                Showing::Meeting(meeting) => Some(meeting.entry),
+                Some(Showing::Meeting(meeting)) => Some(meeting.entry),
                 _ => None,
             };
             let events = upcoming(agenda, cx.wall.instant(), told);

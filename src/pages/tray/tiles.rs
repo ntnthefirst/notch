@@ -37,15 +37,15 @@ pub(super) const fn icon_of(kind: Kind) -> Icon {
 
 /// One file as its tile shows it.
 #[derive(Clone, Copy)]
-pub(super) struct File<'a> {
-    pub(super) id: Id,
-    pub(super) path: &'a Path,
-    pub(super) name: &'a str,
-    pub(super) kind: Kind,
+pub(in crate::pages) struct File<'a> {
+    pub(in crate::pages) id: Id,
+    pub(in crate::pages) path: &'a Path,
+    pub(in crate::pages) name: &'a str,
+    pub(in crate::pages) kind: Kind,
     /// Small print under the name, where there is room: its size.
-    pub(super) detail: &'a str,
-    pub(super) selected: bool,
-    pub(super) missing: bool,
+    pub(in crate::pages) detail: &'a str,
+    pub(in crate::pages) selected: bool,
+    pub(in crate::pages) missing: bool,
 }
 
 /// How the tiles stand in their zone. Files that fit in one row get the
@@ -121,7 +121,7 @@ fn name_style(ui: &Ui<'_>) -> TextStyle {
 }
 
 /// The picture of the file at `path`, or what stands in for it.
-pub(super) fn picture_of(
+pub(in crate::pages) fn picture_of(
     ui: &mut Ui<'_>,
     id: Id,
     place: Rect,

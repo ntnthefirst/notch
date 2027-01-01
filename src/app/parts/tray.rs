@@ -36,7 +36,7 @@ pub struct Tray {
     /// The page is one the user wants, so files have somewhere to go.
     on: bool,
     /// What the app was told last about the pictures and the phone.
-    wanted: (bool, bool),
+    wanted: (bool, bool, bool),
 }
 
 const fn moment(with: &With<'_>) -> Moment {
@@ -69,7 +69,7 @@ impl Tray {
         Self {
             app: Some(TrayApp::start(parts, start.wake(Name::Tray))),
             on: shows_page(start.settings),
-            wanted: (false, false),
+            wanted: (false, false, false),
         }
     }
 
@@ -116,7 +116,11 @@ impl Part for Tray {
 
     fn follow(&mut self, with: &mut With<'_>) {
         let (wants, now): (Wants, _) = (with.wants, moment(with));
-        let wanted = (wants.has(Want::Thumbnails), wants.has(Want::Sharing));
+        let wanted = (
+            wants.has(Want::Thumbnails),
+            wants.has(Want::Keepsakes),
+            wants.has(Want::Sharing),
+        );
         if let Some(app) = &mut self.app {
             app.set_wants(wants, now);
         }

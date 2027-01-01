@@ -20,7 +20,7 @@ use notch::ui::Id;
 
 use crate::support::{App, SETTLE_MS, on_a_hidden_desktop};
 
-const TILE: Id = Id::new("home").child("tile");
+const TILE: Id = Id::new("home").child("now");
 const ACTION: Id = TILE.child("action");
 const SECOND: Id = TILE.child("second");
 const CONVERT: Id = Id::new("small-notch")
@@ -99,7 +99,10 @@ fn an_offer_on_the_notch_makes_room_again_and_is_not_repeated() {
         app.leave();
         // It still stands on the home page.
         app.open(Page::Home);
-        app.until(|app| app.shows(ACTION));
+        app.until(|app| !app.offers().is_empty());
+        // The other widgets make room for it first.
+        app.pass(SETTLE_MS);
+        assert!(app.shows(ACTION));
         assert_eq!(app.offers(), [Offer::Convert]);
         app.leave();
         app.assert_asleep();

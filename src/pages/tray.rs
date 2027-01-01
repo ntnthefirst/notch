@@ -38,6 +38,7 @@ pub use files::PREVIEW;
 use files::{Files, Next};
 use model::{Pictures, View};
 pub use model::{TrayEffect, TrayModel};
+pub(super) use tiles::{File, picture_of};
 
 /// The elements that the tests of the app use.
 #[cfg(test)]
@@ -184,7 +185,7 @@ fn carried(set: DragSet, tray: &TrayModel<'_>, scale: f32) -> Carried {
 }
 
 /// `carried` with the picture of its first file, when there is one.
-fn with_picture(mut carried: Carried, pictures: &dyn Pictures, scale: f32) -> Carried {
+pub(super) fn with_picture(mut carried: Carried, pictures: &dyn Pictures, scale: f32) -> Carried {
     let found = carried
         .files
         .first()

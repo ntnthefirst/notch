@@ -119,6 +119,12 @@ impl<'a> Ui<'a> {
         self.env.palette
     }
 
+    /// Whether the pointer holds something down. A page keeps everything in
+    /// its place until it is let go.
+    pub fn is_holding(&self) -> bool {
+        self.input.pressed().is_some()
+    }
+
     /// How pointer and keyboard stand to the element `id`.
     pub fn pointing(&self, id: Id) -> Pointing {
         self.input.pointing(id)

@@ -73,6 +73,6 @@ pub(super) fn adds(offer: &Offer) -> bool {
 }
 
 /// The page's own wish, as an effect.
-pub(super) const fn wish(effect: ClipEffect) -> Effect {
+pub(in crate::pages) const fn wish(effect: ClipEffect) -> Effect {
     Effect::Clipboard(effect)
 }

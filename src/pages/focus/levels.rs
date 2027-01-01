@@ -154,21 +154,7 @@ fn battery_line(
     board: Option<&SystemBoard>,
 ) -> Result<()> {
     let (mark, words) = rect.split_left(MARK, MARK_GAP);
-    let icon = if battery.is_charging() {
-        Icon::BatteryCharging
-    } else {
-        match battery.percent {
-            0..=10 => Icon::BatteryEmpty,
-            11..=35 => Icon::BatteryLow,
-            36..=75 => Icon::BatteryMedium,
-            _ => Icon::BatteryFull,
-        }
-    };
-    let tone = match battery.alert() {
-        Alert::None => Tone::Secondary,
-        Alert::Low => Tone::Warning,
-        Alert::Critical => Tone::Negative,
-    };
+    let (icon, tone) = (battery_icon(battery), battery_tone(battery));
     ui.icon(
         mark.centered(Size::new(MARK, MARK)),
         icon,
@@ -195,6 +181,28 @@ fn battery_line(
     let label = Label::new(&line).style(style).tone(tone).id(BATTERY);
     ui.label(words, label)?;
     Ok(())
+}
+
+/// The battery drawn as full as it is.
+pub(in crate::pages) fn battery_icon(battery: &Battery) -> Icon {
+    if battery.is_charging() {
+        return Icon::BatteryCharging;
+    }
+    match battery.percent {
+        0..=10 => Icon::BatteryEmpty,
+        11..=35 => Icon::BatteryLow,
+        36..=75 => Icon::BatteryMedium,
+        _ => Icon::BatteryFull,
+    }
+}
+
+/// How loud the level of the battery is.
+pub(in crate::pages) fn battery_tone(battery: &Battery) -> Tone {
+    match battery.alert() {
+        Alert::None => Tone::Secondary,
+        Alert::Low => Tone::Warning,
+        Alert::Critical => Tone::Negative,
+    }
 }
 
 fn join(parts: &[Option<&str>]) -> String {

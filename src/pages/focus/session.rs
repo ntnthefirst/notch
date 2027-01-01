@@ -58,7 +58,8 @@ fn state<'a>(cx: &Context<'a>) -> State<'a> {
     }
 }
 
-fn chosen_ms(length: usize) -> u64 {
+/// How long the session of this choice is.
+pub(in crate::pages) fn chosen_ms(length: usize) -> u64 {
     let minutes = SESSION_CHOICES_MIN.get(length).copied();
     minutes.unwrap_or(SESSION_CHOICES_MIN[0]) * MINUTE_MS
 }
