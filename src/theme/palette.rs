@@ -220,7 +220,8 @@ impl Palette {
             on_fill: system.button_text,
             ink_active: Some(system.highlight_text),
             piece: system.highlight,
-            piece_rim: system.highlight,
+            // The piece shows by its own colour.
+            piece_rim: system.highlight.alpha(0.0),
             track: system.button_face,
             track_line: system.gray_text,
             knob: system.button_text,
