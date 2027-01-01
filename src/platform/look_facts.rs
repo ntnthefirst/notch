@@ -1,10 +1,12 @@
-//! Reads from Windows what decides between glass and the solid look.
+//! Reads from Windows what decides between glass and the solid look, and
+//! between light and dark.
 
 use windows::UI::ViewManagement::UISettings;
 use windows::Wdk::System::SystemServices::RtlGetVersion;
 use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
 
 use super::com;
+use super::registry::Key;
 use super::{accessibility, power, session};
 use crate::look::Facts;
 use crate::system::battery::Power;
@@ -27,6 +29,13 @@ pub fn read() -> Facts {
 fn transparency() -> Option<bool> {
     com::stay_loaded().ok()?;
     UISettings::new().ok()?.AdvancedEffectsEnabled().ok()
+}
+
+/// Whether apps are to look light: the choice Windows keeps under Colours.
+/// Without an answer they are dark, as the panel is.
+pub fn light_apps() -> bool {
+    let themes = Key::open_user(r"Software\Microsoft\Windows\CurrentVersion\Themes");
+    themes.is_ok_and(|key| key.dword("Personalize", "AppsUseLightTheme") == Some(1))
 }
 
 /// The build of Windows, as it is and not as an older one for the sake of

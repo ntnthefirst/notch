@@ -107,6 +107,10 @@ impl Wandering {
 }
 
 impl Desk for Wandering {
+    fn light_apps(&self) -> bool {
+        self.real.light_apps()
+    }
+
     fn monitor(&self) -> Option<Monitor> {
         self.real.monitor()
     }

@@ -6,7 +6,7 @@ use crate::platform::display::{self, Monitor};
 use crate::platform::keys::{self, Held};
 use crate::platform::px::PxPoint;
 use crate::platform::window::WindowId;
-use crate::platform::{focus, window_facts};
+use crate::platform::{focus, look_facts, window_facts};
 
 /// The desktop as the panel sees it.
 pub trait Desk {
@@ -21,6 +21,8 @@ pub trait Desk {
     fn held(&self) -> Held;
     /// Whether the user lets Windows animate.
     fn animations(&self) -> bool;
+    /// Whether the user has apps look light.
+    fn light_apps(&self) -> bool;
     /// The window that has the keyboard.
     fn foreground(&self) -> Option<WindowId>;
     /// Gives the keyboard to `window`. Returns whether Windows allowed it.
@@ -52,6 +54,10 @@ impl Desk for SystemDesk {
         display::animations_enabled()
     }
 
+    fn light_apps(&self) -> bool {
+        look_facts::light_apps()
+    }
+
     fn foreground(&self) -> Option<WindowId> {
         window_facts::foreground().map(|front| WindowId::from_raw(front.id))
     }
@@ -71,6 +77,7 @@ pub struct ScriptedDesk {
     pub primary_down: std::cell::Cell<bool>,
     pub held: std::cell::Cell<Held>,
     pub animations: std::cell::Cell<bool>,
+    pub light_apps: std::cell::Cell<bool>,
     pub foreground: std::cell::Cell<Option<WindowId>>,
     /// Whether asking for the keyboard works, as it does right after input.
     pub keyboard_allowed: std::cell::Cell<bool>,
@@ -88,6 +95,7 @@ impl ScriptedDesk {
             primary_down: Cell::new(false),
             held: Cell::new(Held::default()),
             animations: Cell::new(true),
+            light_apps: Cell::new(false),
             foreground: Cell::new(None),
             keyboard_allowed: Cell::new(true),
         }
@@ -114,6 +122,10 @@ impl Desk for ScriptedDesk {
 
     fn animations(&self) -> bool {
         self.animations.get()
+    }
+
+    fn light_apps(&self) -> bool {
+        self.light_apps.get()
     }
 
     fn foreground(&self) -> Option<WindowId> {
