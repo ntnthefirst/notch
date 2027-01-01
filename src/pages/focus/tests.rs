@@ -343,7 +343,7 @@ fn the_tile_of_the_app_in_front_goes_to_it() {
         class: String::new(),
     });
     let mut bench = system(&offscreen, world);
-    let mark = super::quick::front_id();
+    let mark = super::quick::FRONT;
     assert_eq!(bench.name(mark), format!("Naar {}", front.name));
     assert!(matches!(bench.click(mark).as_slice(), [Effect::GoToApp(_)]));
 }

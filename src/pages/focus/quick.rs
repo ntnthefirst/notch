@@ -88,12 +88,7 @@ pub(super) fn draw(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> 
     Ok(())
 }
 
-const FRONT: Id = QUICK.child("front");
-
-#[cfg(test)]
-pub(super) const fn front_id() -> Id {
-    FRONT
-}
+pub(super) const FRONT: Id = QUICK.child("front");
 
 /// The tile of the app in front, which leads back to it.
 fn front_tile(ui: &mut Ui<'_>, mark: Rect, front: &Named, cx: &Context<'_>) -> Result<()> {
