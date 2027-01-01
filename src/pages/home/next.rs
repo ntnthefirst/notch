@@ -2,7 +2,6 @@
 //! the two events nearest to now, or the one sentence that says why
 //! there are none.
 
-use crate::pages::regional::Regional;
 use super::super::context::{CalendarState, Context};
 use super::super::format;
 use super::super::layout::{Row, stack};
@@ -14,6 +13,7 @@ use crate::calendar::date::{Date, Timestamp};
 use crate::calendar::event::Status as EventStatus;
 use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
+use crate::pages::regional::Regional;
 use crate::render::Result;
 use crate::strings::{Lang, Text};
 use crate::theme::calendar;
@@ -165,7 +165,7 @@ fn ready(
     let [first, second, note] = stack(rest, [Row::new(event, 0.0, 0), second, note]);
     for (index, rect) in [first, second].into_iter().enumerate() {
         if let (Some(rect), Some(entry)) = (rect, events.get(index)) {
-            let line = when(cx.lang,cx.regional, entry, now, today, index == 0);
+            let line = when(cx.lang, cx.regional, entry, now, today, index == 0);
             draw_event(ui, rect, index, entry, &line)?;
         }
     }

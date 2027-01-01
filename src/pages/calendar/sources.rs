@@ -2,11 +2,11 @@
 //! to type in. The links themselves are secrets and stay with the app:
 //! here is only the way to the settings, where they are added.
 
-use crate::pages::regional::Regional;
 use super::CALENDAR;
 use super::model::{Listed, Planner, Standing, Syncing};
 use crate::geometry::{Point, Rect, Size};
 use crate::icons::{Icon, Style};
+use crate::pages::regional::Regional;
 use crate::pages::{Context, format, text};
 use crate::render::Result;
 use crate::strings::{Lang, Text};
@@ -176,7 +176,7 @@ mod tests {
             busy: false,
             updated: Time::new(14, 2, 0),
         };
-        let told = |sync, standing| tooltip(Lang::Nl,Regional::USUAL, sync, standing);
+        let told = |sync, standing| tooltip(Lang::Nl, Regional::USUAL, sync, standing);
         assert_eq!(told(done, Standing::Fresh), "Bijgewerkt om 14:02");
         let busy = Syncing { busy: true, ..done };
         assert_eq!(told(busy, Standing::Fresh), "Bezig met bijwerken");

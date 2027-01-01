@@ -1,7 +1,6 @@
 //! The middle zone of the home page: this week as a strip of days, and
 //! under it what is next in the calendar.
 
-use crate::pages::regional::Regional;
 use super::super::context::{CalendarState, Context};
 use super::super::days::{self, Day};
 use super::super::format;
@@ -10,6 +9,7 @@ use super::super::text;
 use super::{HOME, next};
 use crate::calendar::date::Date;
 use crate::geometry::{Point, Rect};
+use crate::pages::regional::Regional;
 use crate::render::Result;
 use crate::strings::Lang;
 use crate::theme::TextStyle;

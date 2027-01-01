@@ -137,7 +137,13 @@ impl Template {
     /// Whether it shows a number of degrees, in the unit of the region.
     pub fn in_degrees(&self) -> bool {
         let degrees = |part: &Part| {
-            matches!(part, Part::Value { filter: Filter::Degrees(_), .. })
+            matches!(
+                part,
+                Part::Value {
+                    filter: Filter::Degrees(_),
+                    ..
+                }
+            )
         };
         self.parts.iter().any(degrees)
     }

@@ -257,8 +257,10 @@ fn everything_is_given_back_on_release_and_on_drop() {
 fn an_action_without_a_shortcut_claims_nothing_and_gives_the_old_one_back() {
     let (table, mut bindings) = bindings();
     bindings.apply(&Shortcuts::default());
-    let mut without = Shortcuts::default();
-    without.clipboard = None;
+    let mut without = Shortcuts {
+        clipboard: None,
+        ..Shortcuts::default()
+    };
     let report = bindings.apply(&without);
     assert_eq!(report.len(), 1);
     assert_eq!(table.registered(), [(Action::Toggle, Shortcut::TOGGLE)]);

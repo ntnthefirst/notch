@@ -266,7 +266,10 @@ mod tests {
     fn the_clock_has_twenty_four_hours() {
         assert_eq!(clock(DAY, time(9, 5)), "09:05");
         assert_eq!(clock(DAY, time(23, 59)), "23:59");
-        assert_eq!(time_span(DAY, time(10, 0), time(10, 30)), "10:00 \u{2013} 10:30");
+        assert_eq!(
+            time_span(DAY, time(10, 0), time(10, 30)),
+            "10:00 \u{2013} 10:30"
+        );
     }
 
     #[test]

@@ -39,7 +39,10 @@ impl ClockStyle {
             return Self::DAY;
         };
         let letters = &bare[hour..];
-        let hours = letters.chars().take_while(|c| matches!(c, 'h' | 'H')).count();
+        let hours = letters
+            .chars()
+            .take_while(|c| matches!(c, 'h' | 'H'))
+            .count();
         let separator = letters[hours..]
             .chars()
             .find(|character| !character.is_whitespace())

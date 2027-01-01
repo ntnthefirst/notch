@@ -1,12 +1,12 @@
 //! Sentences about events: when one is, how it repeats, and the line
 //! someone would type to get it. Pure.
 
-use crate::pages::regional::Regional;
 use crate::calendar::agenda::{DayPart, Item, Phase};
 use crate::calendar::date::{Date, DateTime, Span, Time, Timestamp};
 use crate::calendar::event::{Event, EventTime, Reminder};
 use crate::calendar::rrule::{End, Frequency, Rule, Until};
 use crate::pages::format;
+use crate::pages::regional::Regional;
 use crate::strings::{Lang, Text};
 
 /// Between two facts on one line.
@@ -35,7 +35,11 @@ pub(super) fn hours(lang: Lang, regional: Regional, item: &Item<'_, '_>) -> Stri
             format::clock(regional, from.time()),
             format::date_short(lang, regional, to.date())
         ),
-        DayPart::Last => format!("{} {}", Text::TimeUntil.get(lang), format::clock(regional, to.time())),
+        DayPart::Last => format!(
+            "{} {}",
+            Text::TimeUntil.get(lang),
+            format::clock(regional, to.time())
+        ),
         DayPart::Whole | DayPart::Middle => time_or_span(regional, from.time(), to.time()),
     }
 }
@@ -74,7 +78,14 @@ pub(super) fn day(lang: Lang, regional: Regional, day: Date, today: Date) -> Str
 }
 
 /// When something is, from its start to its end, wherever it is shown.
-pub(super) fn when(lang: Lang, regional: Regional, all_day: bool, from: DateTime, to: DateTime, today: Date) -> String {
+pub(super) fn when(
+    lang: Lang,
+    regional: Regional,
+    all_day: bool,
+    from: DateTime,
+    to: DateTime,
+    today: Date,
+) -> String {
     let first = day(lang, regional, from.date(), today);
     if all_day {
         // Whole days end at the start of the day after the last.
@@ -97,10 +108,17 @@ pub(super) fn when(lang: Lang, regional: Regional, all_day: bool, from: DateTime
 /// The same for a time as it is typed, on the clock of its own zone.
 pub(super) fn when_typed(lang: Lang, regional: Regional, time: &EventTime, today: Date) -> String {
     match time {
-        EventTime::AllDay { start, end } => {
-            when(lang, regional, true, start.midnight(), end.midnight(), today)
+        EventTime::AllDay { start, end } => when(
+            lang,
+            regional,
+            true,
+            start.midnight(),
+            end.midnight(),
+            today,
+        ),
+        EventTime::Timed { start, end } => {
+            when(lang, regional, false, start.local, end.local, today)
         }
-        EventTime::Timed { start, end } => when(lang, regional, false, start.local, end.local, today),
     }
 }
 
@@ -159,7 +177,10 @@ pub(super) fn line_of(lang: Lang, regional: Regional, event: &Event) -> String {
             let times = if from == to || from.date() != to.date() {
                 format::clock(regional, from.time())
             } else {
-                let (from, to) = (format::clock(regional, from.time()), format::clock(regional, to.time()));
+                let (from, to) = (
+                    format::clock(regional, from.time()),
+                    format::clock(regional, to.time()),
+                );
                 format!("{from}-{to}")
             };
             format!("{} {times}", date(from.date()))
@@ -279,9 +300,18 @@ mod tests {
     fn a_day_is_told_as_someone_would() {
         let today = Date::new(2026, 11, 10).unwrap();
         assert_eq!(day(Lang::Nl, Regional::USUAL, today, today), "vandaag");
-        assert_eq!(day(Lang::En, Regional::USUAL, today.add_days(1), today), "tomorrow");
-        assert_eq!(day(Lang::Nl, Regional::USUAL, today.add_days(3), today), "vr 13 nov");
-        assert_eq!(day(Lang::Nl, Regional::USUAL, today.add_days(60), today), "za 9 jan 2027");
+        assert_eq!(
+            day(Lang::En, Regional::USUAL, today.add_days(1), today),
+            "tomorrow"
+        );
+        assert_eq!(
+            day(Lang::Nl, Regional::USUAL, today.add_days(3), today),
+            "vr 13 nov"
+        );
+        assert_eq!(
+            day(Lang::Nl, Regional::USUAL, today.add_days(60), today),
+            "za 9 jan 2027"
+        );
     }
 
     #[test]
@@ -297,7 +327,9 @@ mod tests {
 
     #[test]
     fn a_rule_is_told_in_a_few_words() {
-        let told = |line: &str, lang| repeats(lang, Regional::USUAL, &event(line).recurrence.rule.unwrap());
+        let told = |line: &str, lang| {
+            repeats(lang, Regional::USUAL, &event(line).recurrence.rule.unwrap())
+        };
         assert_eq!(
             told("elke maandag 9u stand-up", Lang::Nl),
             "elke week \u{b7} ma"
@@ -306,7 +338,10 @@ mod tests {
         let mut rule = Rule::new(Frequency::Monthly);
         rule.interval = 3;
         rule.end = End::Count(5);
-        assert_eq!(repeats(Lang::En, Regional::USUAL, &rule), "every 3 months \u{b7} 5 times");
+        assert_eq!(
+            repeats(Lang::En, Regional::USUAL, &rule),
+            "every 3 months \u{b7} 5 times"
+        );
     }
 
     #[test]

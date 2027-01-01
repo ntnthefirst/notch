@@ -23,7 +23,7 @@ use crate::render::Result;
 use crate::strings::{Lang, Text};
 use crate::theme::calendar;
 use crate::theme::calendar_page::{ENTRY_GAP, FIELD as FIELD_HEIGHT};
-use crate::theme::kit::{ROW_GAP, CHIP, ICON_BUTTON};
+use crate::theme::kit::{CHIP, ICON_BUTTON, ROW_GAP};
 use crate::theme::typography::{BODY, CAPTION};
 use crate::ui::{Button, Field, Id, Label, Role, Tone, Ui};
 
@@ -244,11 +244,15 @@ impl Typed {
         let is_task = draft.task.is_some();
         // A to-do without a time is for its day: "all day" says nothing.
         let when = match &draft.time {
-            EventTime::AllDay { start, .. } if is_task => words::day(lang, cx.regional, *start, today),
+            EventTime::AllDay { start, .. } if is_task => {
+                words::day(lang, cx.regional, *start, today)
+            }
             time => words::when_typed(lang, cx.regional, time, today),
         };
         let rule = draft.rule.as_ref();
-        let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, cx.regional, rule));
+        let repeats = rule.map_or(String::new(), |rule| {
+            words::repeats(lang, cx.regional, rule)
+        });
         let mut more = words::facts(&[&repeats, &draft.location]);
         let task = Text::TaskName.get(lang);
         let mut when = words::facts(&[if is_task { task } else { "" }, &when]);
