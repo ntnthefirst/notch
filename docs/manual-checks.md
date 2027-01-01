@@ -3169,6 +3169,24 @@ and a stand-in for Office, on a desktop nobody sees.
 - Why by hand: real media, real notification access and how the row looks
   while it changes.
 
+### The panel opens where you left it
+
+- Status: unverified
+- Steps:
+  1. Open the calendar page, let the panel close and open it again.
+  2. Quit Notch from its tray icon, start it and open the panel.
+  3. Play a song, open the media page and close the panel. Quit the
+     player, wait a moment and open the panel again.
+  4. Settings, Pages: turn `Verdergaan waar je was` off, choose Start, open
+     the calendar page, close the panel and open it.
+- Pass:
+  - Steps 1 and 2: the panel opens on the calendar.
+  - Step 3: it opens on the first icon of the row, because the media page
+    has nothing to show any more.
+  - Step 4: it opens on Start.
+- Why by hand: the tests do this with stand-ins; a real restart and the
+  first picture after it only show on the real screen.
+
 ## From an icon to its app
 
 ### An icon brings the app forward
