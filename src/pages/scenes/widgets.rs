@@ -117,7 +117,7 @@ pub(super) fn removing_large(canvas: &Canvas<'_>, variant: &Variant) -> Result<(
 
 fn removal(canvas: &Canvas<'_>, variant: &Variant, text: f32) -> Result<()> {
     let world = world(variant, State::Full);
-    let sure = PAGE.child("remove").child("system-health.json");
+    let sure = PAGE.child("remove").child("weather.json");
     let gallery = [PAGE.child("gallery"), PAGE.child("tidy"), sure];
     after(canvas, variant, &world, text, &gallery)
 }

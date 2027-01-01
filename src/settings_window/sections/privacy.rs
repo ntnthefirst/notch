@@ -21,31 +21,50 @@ const SURE: Id = Id::new("settings.privacy.sure");
 const CANCEL: Id = Id::new("settings.privacy.cancel");
 
 pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
+    // In three, so each stays readable at the largest text.
     let kept = [
-        Text::PrefsKeptSettings,
-        Text::PrefsKeptNotes,
-        Text::PrefsKeptEvents,
-        Text::PrefsKeptLinks,
-        Text::PrefsKeptAccounts,
-        Text::PrefsKeptCopies,
-        Text::PrefsKeptUnsent,
-        Text::PrefsKeptMail,
-        Text::PrefsKeptShelf,
-        Text::PrefsKeptWidgets,
-        Text::PrefsKeptAi,
-        Text::PrefsKeptKey,
+        (
+            KEPT,
+            Text::PrefsKeptHere,
+            &[
+                Text::PrefsKeptSettings,
+                Text::PrefsKeptNotes,
+                Text::PrefsKeptWidgets,
+                Text::PrefsKeptShelf,
+                Text::PrefsKeptAi,
+                Text::PrefsKeptKey,
+            ][..],
+        ),
+        (
+            KEPT.child("calendar"),
+            Text::PageCalendar,
+            &[
+                Text::PrefsKeptEvents,
+                Text::PrefsKeptLinks,
+                Text::PrefsKeptCopies,
+                Text::PrefsKeptUnsent,
+            ][..],
+        ),
+        (
+            KEPT.child("accounts"),
+            Text::AccountsTitle,
+            &[Text::PrefsKeptAccounts, Text::PrefsKeptMail][..],
+        ),
     ];
-    // One to a line: some of them have a comma of their own.
-    let list = kept.map(|text| cx.say(text)).join("\n");
     let mut blocks = vec![
         cx.head(Text::PrefsKept),
         Line::new(FOLDER, cx.say(Text::PrefsDataFolder))
             .note(cx.model.data_folder.clone())
             .buttons(vec![Press::new(COPY, cx.say(Text::PrefsCopy))])
             .into(),
-        Line::new(KEPT, cx.say(Text::PrefsKeptHere))
-            .note(list)
-            .into(),
+    ];
+    for (id, title, items) in kept {
+        // One to a line: some of them have a comma of their own.
+        let list: Vec<String> = items.iter().map(|text| cx.say(*text)).collect();
+        let line = Line::new(id, cx.say(title)).note(list.join("\n"));
+        blocks.push(line.into());
+    }
+    blocks.extend([
         Line::new(KEPT.child("memory"), cx.say(Text::PrefsKeptMemory))
             .note(cx.say(Text::PrefsKeptClipboard))
             .into(),
@@ -69,7 +88,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             cx.model.habits.is_empty() && !cx.model.waved_away,
         )
         .into(),
-    ];
+    ]);
     if cx.model.habits.is_empty() {
         blocks.push(Block::Text {
             key: APP.child("none"),

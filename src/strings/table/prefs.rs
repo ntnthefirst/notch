@@ -255,8 +255,8 @@ macro_rules! prefs {
                 "Agendawijzigingen die nog verstuurd moeten worden, niet versleuteld",
                 "Calendar changes still to be sent, not encrypted";
             PrefsKeptShelf =>
-                "Welke bestanden op de pagina Bestanden staan: de plek, geen kopie",
-                "Which files are on the Files page: their places, not copies";
+                "De lijst van de pagina Bestanden, geen kopie\u{eb}n",
+                "The list on the Files page, not copies";
             PrefsKeptWidgets => "Widgets", "Widgets";
             PrefsKeptAi => "Wat bij AI-programma's is toegevoegd", "What was added to AI programs";
             PrefsKeptKey => "De sleutel voor AI-tools, versleuteld", "The key for AI tools, encrypted";

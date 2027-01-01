@@ -460,7 +460,7 @@ fn privacy_names_everything_that_is_kept() {
         "Agenda-accounts",
         "niet versleuteld",
         "nog verstuurd",
-        "pagina Bestanden",
+        "de pagina Bestanden",
         "meldingen en mail",
     ] {
         assert!(window.shows(words), "{words}");
