@@ -47,6 +47,8 @@ mod app;
 #[macro_use]
 mod calendar;
 #[macro_use]
+mod calendar_accounts;
+#[macro_use]
 mod calls;
 #[macro_use]
 mod clipboard;
@@ -89,6 +91,7 @@ gather! {
         clipboard
         phone
         calendar
+        calendar_accounts
         notifications
         notes
         ai

@@ -3,7 +3,7 @@ use crate::calendar::agenda::Agenda;
 use crate::calendar::date::{Span, Timestamp};
 use crate::calendar::event::{ZoneRef, ZonedTime};
 use crate::calendar::ical;
-use crate::calendar::limits::MAX_TITLE_CHARS;
+use crate::calendar::limits::{MAX_REMINDERS, MAX_RULE_LIST, MAX_TITLE_CHARS};
 use crate::calendar::rrule::Frequency;
 use crate::calendar::testing::{BRUSSELS, at, date, utc, zones};
 

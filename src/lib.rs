@@ -4,6 +4,7 @@
 //! in [`platform`], so it can be tested without a window.
 
 pub mod accessibility;
+pub mod accounts;
 pub mod ai;
 pub mod app;
 pub mod appicons;

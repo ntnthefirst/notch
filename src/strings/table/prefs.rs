@@ -129,7 +129,7 @@ macro_rules! prefs {
             /// Button that opens the panel on a page that is not in the row.
             PrefsShowNow => "Nu openen", "Open now";
 
-            PrefsCalendarAdd => "Agenda toevoegen", "Add a calendar";
+            PrefsCalendarAdd => "Agenda via een link", "Calendar by link";
             PrefsCalendarAddNote =>
                 "Plak de iCal-link van je agenda. Alleen https. De link wordt versleuteld bewaard en niet meer getoond.",
                 "Paste the iCal link of your calendar. https only. The link is kept encrypted and never shown again.";
@@ -138,7 +138,7 @@ macro_rules! prefs {
             PrefsNameHint => "Leeg: de naam uit de agenda", "Empty: the name in the calendar";
             PrefsColour => "Kleur", "Colour";
             PrefsAdd => "Toevoegen", "Add";
-            PrefsYourCalendars => "Jouw agenda's", "Your calendars";
+            PrefsYourCalendars => "Agenda's via een link", "Calendars by link";
             PrefsNoCalendars => "Nog geen agenda's toegevoegd.", "No calendars added yet.";
             PrefsEdit => "Wijzigen", "Edit";
             PrefsSave => "Opslaan", "Save";

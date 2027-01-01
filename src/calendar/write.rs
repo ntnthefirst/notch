@@ -49,31 +49,35 @@ pub fn write(events: &[Event], name: Option<&str>, stamp: Timestamp) -> String {
     out.text
 }
 
+/// Adds one line to `text`, folded when it is long: the rest goes on lines
+/// that start with a space.
+pub(crate) fn add_line(text: &mut String, line: &str) {
+    let mut rest = line;
+    let mut room = MAX_LINE_BYTES;
+    while rest.len() > room {
+        let mut cut = room;
+        while !rest.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        text.push_str(&rest[..cut]);
+        text.push_str(LINE_END);
+        text.push(' ');
+        rest = &rest[cut..];
+        // The space at the start counts.
+        room = MAX_LINE_BYTES - 1;
+    }
+    text.push_str(rest);
+    text.push_str(LINE_END);
+}
+
 #[derive(Default)]
 struct Writer {
     text: String,
 }
 
 impl Writer {
-    /// Adds one line, folded when it is long: the rest goes on lines that
-    /// start with a space.
     fn line(&mut self, line: &str) {
-        let mut rest = line;
-        let mut room = MAX_LINE_BYTES;
-        while rest.len() > room {
-            let mut cut = room;
-            while !rest.is_char_boundary(cut) {
-                cut -= 1;
-            }
-            self.text.push_str(&rest[..cut]);
-            self.text.push_str(LINE_END);
-            self.text.push(' ');
-            rest = &rest[cut..];
-            // The space at the start counts.
-            room = MAX_LINE_BYTES - 1;
-        }
-        self.text.push_str(rest);
-        self.text.push_str(LINE_END);
+        add_line(&mut self.text, line);
     }
 
     fn event(&mut self, event: &Event, stamp: &str) {

@@ -34,6 +34,8 @@ pub enum Failure {
     /// The server answered with an error.
     Server,
     NotACalendar,
+    /// The server does not take the name and the password of the account.
+    SignIn,
     Other,
 }
 
@@ -50,6 +52,7 @@ impl Failure {
             Self::Gone => Text::CalendarSyncGone,
             Self::Server => Text::CalendarSyncServer,
             Self::NotACalendar => Text::CalendarNotACalendar,
+            Self::SignIn => Text::AccountSignIn,
             Self::Other => Text::CalendarSyncFailed,
         };
         text.get(lang)

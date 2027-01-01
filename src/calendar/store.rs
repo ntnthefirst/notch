@@ -4,20 +4,22 @@
 
 #[cfg(test)]
 mod tests;
+mod words;
 
+pub use words::{compose, revise};
+
+use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
 
 use super::agenda::{CalendarId, Source};
 use super::event::{Event, EventTime, Reminder, Task, When};
 use super::ical::Feed;
-use super::limits::{
-    MAX_CALENDARS, MAX_DESCRIPTION_CHARS, MAX_EVENTS, MAX_RECURRENCE_DATES, MAX_REMINDERS,
-    MAX_RULE_LIST, MAX_TITLE_CHARS,
-};
+use super::limits::{MAX_CALENDARS, MAX_EVENTS, MAX_RECURRENCE_DATES, MAX_TITLE_CHARS};
 use super::rrule::Rule;
 use super::zone::NamedZones;
 use crate::strings::{Lang, Text};
+use words::one_line;
 
 /// Which colour of the palette the user's own events have.
 pub const OWN_COLOUR: u8 = 0;
@@ -112,6 +114,8 @@ pub enum StoreError {
     EndBeforeStart,
     TooManyEvents,
     TooManyCalendars,
+    /// The calendar it is in cannot take the change from here.
+    ReadOnly,
 }
 
 impl StoreError {
@@ -123,6 +127,7 @@ impl StoreError {
             Self::EndBeforeStart => Text::CalendarEndBeforeStart,
             Self::TooManyEvents => Text::CalendarFull,
             Self::TooManyCalendars => Text::CalendarTooMany,
+            Self::ReadOnly => Text::AccountReadOnly,
         };
         text.get(lang)
     }
@@ -178,15 +183,25 @@ impl Store {
         if self.own.len() >= MAX_EVENTS {
             return Err(StoreError::TooManyEvents);
         }
-        let mut event = Event::new(
-            format!("{UID_PREFIX}{}", self.serial),
-            String::new(),
-            draft.time.clone(),
-        );
-        fill(&mut event, draft)?;
+        let event = compose(format!("{UID_PREFIX}{}", self.serial), draft)?;
         self.serial = self.serial.saturating_add(1);
         self.own.push(event);
         self.own.last().ok_or(StoreError::UnknownEvent)
+    }
+
+    /// Keeps an event that was in another calendar as one of the user's
+    /// own, under an identifier of its own.
+    pub fn adopt(&mut self, event: Event) -> Result<(), StoreError> {
+        if self.own.len() >= MAX_EVENTS {
+            return Err(StoreError::TooManyEvents);
+        }
+        self.own.push(Event {
+            uid: format!("{UID_PREFIX}{}", self.serial),
+            recurrence_id: None,
+            ..event
+        });
+        self.serial = self.serial.saturating_add(1);
+        Ok(())
     }
 
     /// Changes one of the user's own events to what the draft says.
@@ -194,12 +209,7 @@ impl Store {
     /// keeps its time and its repeat rule.
     pub fn edit(&mut self, uid: &str, draft: Draft) -> Result<&Event, StoreError> {
         let event = self.own_mut(uid)?;
-        let same_times = event.time == draft.time && event.recurrence.rule == draft.rule;
-        fill(event, draft)?;
-        if !same_times {
-            event.recurrence.excluded.clear();
-        }
-        event.sequence = event.sequence.saturating_add(1);
+        revise(event, draft)?;
         Ok(event)
     }
 
@@ -306,6 +316,22 @@ impl Store {
         Ok(())
     }
 
+    /// Replaces the events of a calendar with these identifiers by `events`.
+    pub fn amend(
+        &mut self,
+        id: u32,
+        uids: &BTreeSet<String>,
+        events: Vec<Event>,
+        zones: NamedZones,
+    ) -> Result<(), StoreError> {
+        let calendar = self.subscription_mut(id)?;
+        let kept = Arc::make_mut(&mut calendar.events);
+        kept.retain(|event| !uids.contains(&event.uid));
+        kept.extend(events);
+        calendar.zones.extend(zones);
+        Ok(())
+    }
+
     /// Every calendar as an agenda takes it in: the user's own first.
     pub fn sources(&self) -> Vec<Source<'_>> {
         let own = Source {
@@ -335,60 +361,4 @@ impl Store {
             .find(|calendar| calendar.id == id);
         calendar.ok_or(StoreError::UnknownCalendar)
     }
-}
-
-/// Puts what a draft says into an event, tidied up and within the limits
-/// that hold for events from feeds too.
-fn fill(event: &mut Event, draft: Draft) -> Result<(), StoreError> {
-    let in_order = match &draft.time {
-        EventTime::AllDay { start, end } => end > start,
-        // Across two zones only the zone data can tell, and then a flight
-        // that lands before it left on the clock is fine.
-        EventTime::Timed { start, end } => start.zone != end.zone || end.local >= start.local,
-    };
-    if !in_order {
-        return Err(StoreError::EndBeforeStart);
-    }
-    event.summary = one_line(&draft.summary, MAX_TITLE_CHARS);
-    event.location = one_line(&draft.location, MAX_TITLE_CHARS);
-    event.description = draft
-        .description
-        .trim()
-        .chars()
-        .filter(|character| *character == '\n' || !character.is_control())
-        .take(MAX_DESCRIPTION_CHARS)
-        .collect();
-    event.time = draft.time;
-    event.task = draft.task;
-    // A to-do is due at one moment, and is ticked off once.
-    if event.task.is_some()
-        && let EventTime::Timed { start, end } = &mut event.time
-    {
-        *end = start.clone();
-    }
-    let rule = draft.rule.filter(|_| draft.task.is_none());
-    event.recurrence.rule = rule.map(|mut rule| {
-        rule.interval = rule.interval.max(1);
-        rule.by_month.truncate(MAX_RULE_LIST);
-        rule.by_month_day.truncate(MAX_RULE_LIST);
-        rule.by_day.truncate(MAX_RULE_LIST);
-        rule.by_set_pos.truncate(MAX_RULE_LIST);
-        rule
-    });
-    event.reminders = draft.reminders;
-    event.reminders.truncate(MAX_REMINDERS);
-    Ok(())
-}
-
-/// Text for a single line: no line breaks or other control characters, and
-/// not longer than `max_chars`.
-fn one_line(text: &str, max_chars: usize) -> String {
-    let plain = |character: char| {
-        if character.is_control() {
-            ' '
-        } else {
-            character
-        }
-    };
-    text.trim().chars().map(plain).take(max_chars).collect()
 }

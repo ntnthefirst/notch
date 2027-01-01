@@ -155,6 +155,13 @@ impl NamedZones {
         }
     }
 
+    /// Adds every zone of `other`.
+    pub fn extend(&mut self, other: Self) {
+        for (id, zone) in other.zones {
+            self.insert(id, zone);
+        }
+    }
+
     pub fn get(&self, id: &str) -> Option<&RuleZone> {
         self.zones
             .iter()
