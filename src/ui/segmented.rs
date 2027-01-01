@@ -47,10 +47,11 @@ impl Ui<'_> {
         );
         if chosen < labels.len() {
             let piece = self.snap_rect(slot(place.value));
-            self.painter.fill_rounded(
+            self.surface(
                 piece,
                 piece.height() / 2.0,
-                palette.fill_pressed.faded(fade),
+                palette.piece.faded(fade),
+                palette.piece_rim.faded(fade),
             );
         }
         self.frame

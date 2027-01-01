@@ -82,8 +82,7 @@ fn title(cx: &Cx<'_>, entry: &CalendarEntry) -> String {
 
 fn row(cx: &Cx<'_>, entry: &CalendarEntry) -> Line {
     let n = u64::from(entry.id);
-    let colour = COLOURS[usize::from(entry.colour) % COLOURS.len()];
-    let mut line = Line::new(ROW.item(n), title(cx, entry)).lead(Lead::Dot(colour));
+    let mut line = Line::new(ROW.item(n), title(cx, entry)).lead(Lead::Dot(entry.colour));
     line = if entry.stale {
         line.warn(format!(
             "{}. {}",

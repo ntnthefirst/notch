@@ -95,6 +95,7 @@ pub const GLASS: Palette = Palette {
     fill: WHITE.alpha(0.055),
     fill_hover: WHITE.alpha(0.085),
     fill_pressed: WHITE.alpha(0.105),
+    piece: WHITE.alpha(0.105),
     track: WHITE.alpha(0.16),
     rim: WHITE.alpha(0.1),
     focus: ACCENT,

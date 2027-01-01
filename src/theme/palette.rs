@@ -1,9 +1,14 @@
 //! The colours of everything inside the shell, by role.
 //!
 //! Drawing code never names a colour, only a role. So one set of roles
-//! serves the dark panel, and another, made from the colours the user
-//! chose in Windows, serves high contrast: no element has to know which
-//! one it is drawn with.
+//! serves the dark panel, another the window with the settings when apps
+//! are to look light, and another, made from the colours the user chose in
+//! Windows, serves high contrast: no element has to know which one it is
+//! drawn with.
+
+mod light;
+
+pub use light::LIGHT;
 
 use super::Color;
 use super::color::{SHELL, WHITE};
@@ -22,11 +27,17 @@ const ACCENT_FILL_PRESSED: Color = Color::rgb(8, 88, 190);
 /// red that says something failed.
 const WEEKEND: Color = Color::rgb(222, 112, 108);
 
+/// The luminance of the grey on which black and white read equally well.
+const HALFWAY: f32 = 0.179;
+
 /// A colour for every role.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     /// The shell itself, behind everything.
     pub shell: Color,
+    /// A column beside the page, such as the list of sections of a window:
+    /// a step away from the shell, so the two read as two.
+    pub side: Color,
     /// A card when it is drawn solid instead of as glass.
     pub surface: Color,
     /// What floats above the page: a tooltip.
@@ -66,6 +77,10 @@ pub struct Palette {
     /// held down, in a theme where that surface changes colour altogether.
     /// `None` where it only gets lighter and every label keeps its colour.
     pub ink_active: Option<Color>,
+    /// The piece that marks the chosen one of a few segments, and the line
+    /// around it.
+    pub piece: Color,
+    pub piece_rim: Color,
 
     /// The groove of a switch, a slider, a progress bar.
     pub track: Color,
@@ -103,6 +118,7 @@ pub struct Palette {
 /// The dark panel: white on black, with one blue.
 pub const DARK: Palette = Palette {
     shell: SHELL,
+    side: Color::rgb(18, 18, 19),
     surface: Color::rgb(28, 28, 30),
     raised: Color::rgb(44, 44, 46),
     raised_rim: WHITE.alpha(0.14),
@@ -123,6 +139,8 @@ pub const DARK: Palette = Palette {
     fill_pressed: WHITE.alpha(0.2),
     on_fill: WHITE,
     ink_active: None,
+    piece: WHITE.alpha(0.2),
+    piece_rim: WHITE.alpha(0.0),
     track: WHITE.alpha(0.2),
     track_line: WHITE.alpha(0.2),
     knob: WHITE,
@@ -158,6 +176,12 @@ pub struct SystemColors {
 }
 
 impl Palette {
+    /// Whether what is drawn lies on something light, for the few colours
+    /// that have no role, such as those calendars are told apart by.
+    pub fn is_light(&self) -> bool {
+        self.shell.luminance() > HALFWAY
+    }
+
     /// The colour of a label on a control that is `active` used, from 0
     /// to 1: `own` where labels keep their colour, and on its way to the
     /// one colour for that surface where they do not.
@@ -174,6 +198,7 @@ impl Palette {
     pub const fn high_contrast(system: &SystemColors) -> Self {
         Self {
             shell: system.window,
+            side: system.window,
             surface: system.window,
             raised: system.window,
             raised_rim: system.window_text,
@@ -194,6 +219,8 @@ impl Palette {
             fill_pressed: system.highlight,
             on_fill: system.button_text,
             ink_active: Some(system.highlight_text),
+            piece: system.highlight,
+            piece_rim: system.highlight,
             track: system.button_face,
             track_line: system.gray_text,
             knob: system.button_text,
@@ -217,140 +244,4 @@ impl Palette {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// What WCAG AA asks of text, and of the shapes that tell controls
-    /// apart.
-    const TEXT: f32 = 4.5;
-    const SHAPE: f32 = 3.0;
-
-    /// The two things text can lie on: the shell, and a solid card.
-    const GROUNDS: [Color; 2] = [DARK.shell, DARK.surface];
-
-    fn assert_reads(what: &str, color: Color, ground: Color, least: f32) {
-        let contrast = color.contrast_on(ground);
-        assert!(
-            contrast >= least,
-            "{what}: {contrast:.2} on {ground:?}, needs {least}"
-        );
-    }
-
-    #[test]
-    fn text_reads_on_the_shell_and_on_a_solid_card() {
-        for ground in GROUNDS {
-            assert_reads("text", DARK.text, ground, TEXT);
-            assert_reads("secondary", DARK.text_secondary, ground, TEXT);
-            assert_reads("tertiary", DARK.text_tertiary, ground, TEXT);
-            assert_reads("accent", DARK.accent, ground, TEXT);
-            assert_reads("negative", DARK.negative, ground, TEXT);
-            assert_reads("positive", DARK.positive, ground, TEXT);
-            assert_reads("warning", DARK.warning, ground, TEXT);
-            assert_reads("weekend", DARK.weekend, ground, TEXT);
-        }
-    }
-
-    #[test]
-    fn text_reads_on_every_state_of_a_control() {
-        for ground in GROUNDS {
-            for fill in [DARK.fill, DARK.fill_hover, DARK.fill_pressed] {
-                let surface = fill.over(ground);
-                assert_reads("label", DARK.on_fill, surface, TEXT);
-                assert_reads("second line", DARK.text_secondary, surface, TEXT);
-            }
-            // A placeholder lies on a field at rest.
-            let field = DARK.fill.over(ground);
-            assert_reads("placeholder", DARK.text_tertiary, field, TEXT);
-        }
-    }
-
-    #[test]
-    fn text_reads_on_accent_selection_and_tooltip() {
-        for fill in [
-            DARK.accent_fill,
-            DARK.accent_fill_hover,
-            DARK.accent_fill_pressed,
-        ] {
-            assert_reads("on accent", DARK.on_accent, fill, TEXT);
-        }
-        assert_reads("tooltip", DARK.text, DARK.raised, TEXT);
-        for ground in GROUNDS {
-            let selected = DARK.selection.over(ground);
-            assert_reads("selected text", DARK.on_selection, selected, TEXT);
-            let row = DARK.tint.over(ground);
-            assert_reads("selected row", DARK.on_tint, row, TEXT);
-            assert_reads("its second line", DARK.on_tint_secondary, row, TEXT);
-        }
-    }
-
-    #[test]
-    fn the_shapes_that_carry_state_stand_out() {
-        for ground in GROUNDS {
-            assert_reads("focus ring", DARK.focus, ground, SHAPE);
-            assert_reads("accent surface", DARK.accent_fill, ground, SHAPE);
-            assert_reads("knob", DARK.knob, DARK.track.over(ground), SHAPE);
-            assert_reads("knob when on", DARK.knob, DARK.accent_fill, SHAPE);
-        }
-    }
-
-    #[test]
-    fn labels_change_colour_only_where_the_theme_says_so() {
-        let red = DARK.negative;
-        assert_eq!(DARK.ink(red, 1.0), red);
-        let theme = Palette {
-            ink_active: Some(WHITE),
-            ..DARK
-        };
-        assert_eq!(theme.ink(red, 0.0), red);
-        assert_eq!(theme.ink(red, 1.0), WHITE);
-        assert_eq!(theme.ink(red, 7.0), WHITE);
-    }
-
-    #[test]
-    fn a_contrast_theme_keeps_its_pairs_together() {
-        let system = SystemColors {
-            window: Color::rgb(0, 0, 0),
-            window_text: Color::rgb(255, 255, 255),
-            hotlight: Color::rgb(128, 128, 255),
-            gray_text: Color::rgb(166, 166, 166),
-            highlight: Color::rgb(214, 180, 253),
-            highlight_text: Color::rgb(43, 43, 43),
-            button_face: Color::rgb(0, 0, 0),
-            button_text: Color::rgb(255, 255, 255),
-        };
-        let palette = Palette::high_contrast(&system);
-        assert_eq!(
-            (palette.shell, palette.text),
-            (system.window, system.window_text)
-        );
-        assert_eq!(
-            (palette.fill, palette.on_fill),
-            (system.button_face, system.button_text)
-        );
-        assert_eq!(
-            (palette.fill_hover, palette.ink_active),
-            (system.highlight, Some(system.highlight_text))
-        );
-        assert_eq!(
-            (palette.tint, palette.on_tint, palette.on_tint_secondary),
-            (
-                system.highlight,
-                system.highlight_text,
-                system.highlight_text
-            )
-        );
-        assert_eq!(
-            (palette.accent_fill, palette.on_accent),
-            (system.highlight, system.highlight_text)
-        );
-        assert_eq!(
-            (palette.selection, palette.on_selection),
-            (system.highlight, system.highlight_text)
-        );
-        assert_eq!(palette.text_disabled, system.gray_text);
-        // Nothing translucent: a theme's colours are used as they are.
-        for color in [palette.fill, palette.track, palette.hairline, palette.rim] {
-            assert_eq!(color.a, 1.0);
-        }
-    }
-}
+mod tests;

@@ -9,6 +9,7 @@ use super::fields::Fields;
 use crate::geometry::{Point, Rect};
 use crate::pages::text;
 use crate::render::Result;
+use crate::theme::calendar::colour_on;
 use crate::theme::kit::{CONTROL, ICON_BUTTON, RADIUS_ROW, SPACE, SPACE_TIGHT};
 use crate::theme::settings_window::{
     CARD_PAD, CONTROL_GAP, DOT, FIELD_HEIGHT, GROUP_GAP, HEAD_GAP, NOTE_LINES, ROW_MIN, ROW_PAD,
@@ -294,10 +295,11 @@ fn words(ui: &mut Ui<'_>, line: &Line, room: &Room, at: Point) -> Result<()> {
 fn lead(ui: &mut Ui<'_>, lead: &Lead, room: Rect) -> Result<()> {
     match lead {
         Lead::None => Ok(()),
-        Lead::Dot(color) => {
+        Lead::Dot(colour) => {
             let top = room.top() + (room.height() - DOT) / 2.0;
             let dot = Rect::new(room.left(), top, DOT, DOT);
-            ui.painter().fill_rounded(dot, DOT / 2.0, *color);
+            let color = colour_on(ui.palette(), *colour);
+            ui.painter().fill_rounded(dot, DOT / 2.0, color);
             Ok(())
         }
         Lead::Handle { id, name } => {

@@ -3,7 +3,6 @@
 //! the room for it and draws it.
 
 use crate::icons::Icon;
-use crate::theme::Color;
 use crate::ui::{Emphasis, Id, Tone};
 
 /// A button of a row.
@@ -85,8 +84,8 @@ pub(super) enum Control {
 pub(super) enum Lead {
     #[default]
     None,
-    /// The colour of a calendar.
-    Dot(Color),
+    /// The colour of a calendar, by its number.
+    Dot(u8),
     /// A handle to drag the row by.
     Handle { id: Id, name: String },
 }

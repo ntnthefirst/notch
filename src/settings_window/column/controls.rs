@@ -6,7 +6,7 @@ use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
 use crate::pages::text;
 use crate::render::Result;
-use crate::theme::calendar::COLOURS;
+use crate::theme::calendar::{COLOURS, colour_on};
 use crate::theme::kit::{
     CONTROL, ICON, ICON_BUTTON, RADIUS_SMALL, SEGMENT_PAD, SPACE, SPACE_TIGHT, SWITCH_WIDTH,
 };
@@ -140,7 +140,7 @@ pub(super) fn below(ui: &mut Ui<'_>, below: &Below, rect: Rect, fields: &Fields)
 fn swatches(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: u8, what: &str) -> Result<()> {
     let count = COLOURS.len() as f32;
     let step = SWATCH.min((rect.width() - (count - 1.0) * SPACE_TIGHT) / count);
-    for (index, color) in COLOURS.iter().enumerate() {
+    for index in 0..COLOURS.len() {
         let left = rect.left() + index as f32 * (step + SPACE_TIGHT);
         let place = ui.snap_rect(Rect::new(left, rect.top(), step, step));
         let item = id.item(index as u64);
@@ -152,7 +152,8 @@ fn swatches(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: u8, what: &str) -> Resu
             .selected(picked);
         let levels = ui.levels(item, picked);
         let dot = place.centered(Size::new(SWATCH_DOT, SWATCH_DOT));
-        ui.painter().fill_rounded(dot, SWATCH_DOT / 2.0, *color);
+        let color = colour_on(ui.palette(), index as u8);
+        ui.painter().fill_rounded(dot, SWATCH_DOT / 2.0, color);
         if picked {
             let ring = dot.grown(2.0 * SWATCH_RING);
             let palette = ui.palette();
