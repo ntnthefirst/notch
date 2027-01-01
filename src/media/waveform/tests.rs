@@ -242,7 +242,7 @@ fn a_first_note_grows_instead_of_popping() {
     }
     // Ten milliseconds in, the bar has only begun to rise.
     assert!(heights[0] < 0.4, "{heights:?}");
-    assert!(heights.windows(2).all(|pair| pair[1] - pair[0] < 0.25));
+    assert!(heights.windows(2).all(|pair| pair[1] - pair[0] < 0.35));
     assert!(heights[20] > 0.4, "{heights:?}");
 }
 
@@ -255,8 +255,9 @@ fn bars_come_down_calmly_when_the_sound_stops() {
         waveform.push_silence(480 * 10);
         heights.push(waveform.levels()[bar]);
     }
-    // A tenth of a second on, it is still most of the way up.
-    assert!(heights[1] > 0.6 * heights[0], "{heights:?}");
+    // A tenth of a second on, it has not dropped out; the drawing falls
+    // slower still.
+    assert!(heights[1] > 0.4 * heights[0], "{heights:?}");
     assert!(heights.windows(2).all(|pair| pair[1] <= pair[0]));
     // Within four seconds every bar is down, exactly.
     assert!(waveform.is_quiet(), "{:?}", waveform.levels());

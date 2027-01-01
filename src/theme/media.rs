@@ -76,9 +76,10 @@ pub const WAVE_LOW_HZ: f64 = 90.0;
 pub const WAVE_HIGH_HZ: f64 = 7_000.0;
 /// The bars take in sound in pieces of this length, in milliseconds.
 pub const WAVE_BLOCK_MS: f64 = 10.0;
-/// How fast a bar rises and falls. The slow fall is what keeps it calm.
-pub const WAVE_ATTACK_MS: f64 = 70.0;
-pub const WAVE_RELEASE_MS: f64 = 380.0;
+/// How fast the sound of a band is followed up and down. The drawing adds
+/// its own slower fall, which is what keeps the bars calm.
+pub const WAVE_ATTACK_MS: f64 = 35.0;
+pub const WAVE_RELEASE_MS: f64 = 200.0;
 /// How fast the loudest moment of the song is forgotten. A quiet passage
 /// looks quiet against it, and grows back slowly.
 pub const WAVE_GAIN_RELEASE_MS: f64 = 12_000.0;
@@ -93,13 +94,13 @@ pub const WAVE_FLOOR_RISE_MS: f64 = 600.0;
 pub const WAVE_CEILING_FALL_MS: f64 = 2_500.0;
 /// The range never counts as narrower than this, in decibels, so a steady
 /// sound stays around the middle instead of jumping about.
-pub const WAVE_RANGE_MIN_DB: f64 = 18.0;
+pub const WAVE_RANGE_MIN_DB: f64 = 12.0;
 /// Bar height at the bottom of its range. The top is full height.
 pub const WAVE_LOW: f64 = 0.15;
 /// Sound below the first level, in decibels of full scale, shows nothing,
 /// and from the second on it shows in full. A faint hiss stays small.
 pub const WAVE_SILENT_DB: f64 = -80.0;
-pub const WAVE_AUDIBLE_DB: f64 = -45.0;
+pub const WAVE_AUDIBLE_DB: f64 = -55.0;
 /// How much of each neighbouring band a bar takes on.
 pub const WAVE_SPREAD: f64 = 0.12;
 /// The loudest moment never counts as fainter than this, as a share of full
