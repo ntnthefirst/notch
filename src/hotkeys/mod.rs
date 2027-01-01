@@ -59,8 +59,8 @@ impl Action {
             .find(|action| usize::try_from(action.id()) == Ok(id))
     }
 
-    /// The shortcut the settings give this action.
-    pub const fn shortcut(self, shortcuts: &Shortcuts) -> Shortcut {
+    /// The shortcut the settings give this action, if they give it one.
+    pub const fn shortcut(self, shortcuts: &Shortcuts) -> Option<Shortcut> {
         match self {
             Self::Toggle => shortcuts.toggle,
             Self::OpenClipboard => shortcuts.clipboard,
@@ -109,10 +109,10 @@ mod tests {
     #[test]
     fn each_action_reads_its_own_setting() {
         let shortcuts = Shortcuts::default();
-        assert_eq!(Action::Toggle.shortcut(&shortcuts), Shortcut::TOGGLE);
+        assert_eq!(Action::Toggle.shortcut(&shortcuts), Some(Shortcut::TOGGLE));
         assert_eq!(
             Action::OpenClipboard.shortcut(&shortcuts),
-            Shortcut::CLIPBOARD
+            Some(Shortcut::CLIPBOARD)
         );
     }
 }

@@ -10,8 +10,8 @@ fn shortcut(text: &str) -> Shortcut {
 
 fn settings(toggle: &str, clipboard: &str) -> Shortcuts {
     Shortcuts {
-        toggle: shortcut(toggle),
-        clipboard: shortcut(clipboard),
+        toggle: Some(shortcut(toggle)),
+        clipboard: Some(shortcut(clipboard)),
     }
 }
 
@@ -250,5 +250,21 @@ fn everything_is_given_back_on_release_and_on_drop() {
     bindings.apply(&Shortcuts::default());
     assert_eq!(table.registered().len(), 2);
     drop(bindings);
+    assert!(table.registered().is_empty());
+}
+
+#[test]
+fn an_action_without_a_shortcut_claims_nothing_and_gives_the_old_one_back() {
+    let (table, mut bindings) = bindings();
+    bindings.apply(&Shortcuts::default());
+    let mut without = Shortcuts::default();
+    without.clipboard = None;
+    let report = bindings.apply(&without);
+    assert_eq!(report.len(), 1);
+    assert_eq!(table.registered(), [(Action::Toggle, Shortcut::TOGGLE)]);
+    assert!(!bindings.is_active(Action::OpenClipboard));
+    // Two without one do not count as the same shortcut.
+    without.toggle = None;
+    assert!(bindings.apply(&without).is_empty());
     assert!(table.registered().is_empty());
 }

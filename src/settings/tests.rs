@@ -39,8 +39,8 @@ fn the_defaults_are_the_documented_ones() {
     assert!(!defaults.general.explorer_menu);
     assert!(!defaults.general.first_run_done);
     assert_eq!(defaults.pages.opening(), Page::Home);
-    assert_eq!(defaults.shortcuts.toggle, shortcut("Ctrl+Alt+N"));
-    assert_eq!(defaults.shortcuts.clipboard, shortcut("Ctrl+Alt+V"));
+    assert_eq!(defaults.shortcuts.toggle, Some(shortcut("Ctrl+Alt+N")));
+    assert_eq!(defaults.shortcuts.clipboard, Some(shortcut("Ctrl+Alt+V")));
     assert_eq!(defaults.appearance.surface, Surface::Automatic);
     assert_eq!(defaults.pages.visible(), Page::ALL);
     assert_eq!(Document::default().settings(), &defaults);
@@ -108,8 +108,8 @@ fn every_setting_reads_from_the_file() {
     assert_eq!(read.general.language, Language::English);
     assert!(read.general.start_with_windows);
     assert!(read.general.explorer_menu);
-    assert_eq!(read.shortcuts.toggle, shortcut("Ctrl+Shift+F9"));
-    assert_eq!(read.shortcuts.clipboard, shortcut("Alt+Win+V"));
+    assert_eq!(read.shortcuts.toggle, Some(shortcut("Ctrl+Shift+F9")));
+    assert_eq!(read.shortcuts.clipboard, Some(shortcut("Alt+Win+V")));
     assert_eq!(read.appearance.surface, Surface::Solid);
     assert_eq!(
         read.pages.visible()[..3],
@@ -129,7 +129,7 @@ fn missing_keys_keep_their_defaults() {
         read.general.start_with_windows,
         defaults.general.start_with_windows
     );
-    assert_eq!(read.shortcuts.clipboard, shortcut("Ctrl+F2"));
+    assert_eq!(read.shortcuts.clipboard, Some(shortcut("Ctrl+F2")));
     assert_eq!(read.shortcuts.toggle, defaults.shortcuts.toggle);
     assert_eq!(read.appearance, defaults.appearance);
     assert_eq!(read.pages, defaults.pages);
@@ -149,8 +149,8 @@ fn a_value_of_the_wrong_type_costs_only_its_own_field() {
     assert_eq!(read.general.language, Language::Dutch);
     assert!(!read.general.start_with_windows);
     assert!(!read.general.explorer_menu);
-    assert_eq!(read.shortcuts.toggle, Shortcut::TOGGLE);
-    assert_eq!(read.shortcuts.clipboard, shortcut("Ctrl+Shift+V"));
+    assert_eq!(read.shortcuts.toggle, Some(Shortcut::TOGGLE));
+    assert_eq!(read.shortcuts.clipboard, Some(shortcut("Ctrl+Shift+V")));
     assert_eq!(read.appearance.surface, Surface::Automatic);
 }
 
@@ -260,8 +260,8 @@ fn what_is_saved_reads_back_the_same() {
     chosen.general.language = Language::English;
     chosen.general.start_with_windows = true;
     chosen.general.explorer_menu = true;
-    chosen.shortcuts.toggle = shortcut("Ctrl+Shift+Win+F12");
-    chosen.shortcuts.clipboard = shortcut("Alt+Insert");
+    chosen.shortcuts.toggle = Some(shortcut("Ctrl+Shift+Win+F12"));
+    chosen.shortcuts.clipboard = Some(shortcut("Alt+Insert"));
     chosen.appearance.surface = Surface::Glass;
     chosen.pages.order = PageOrder::new([Page::Focus, Page::Notes]);
     chosen.pages.set_enabled(Page::Home, false);

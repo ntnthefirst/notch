@@ -39,7 +39,11 @@ pub struct Sample {
 impl Content for Sample {
     fn texts(&self) -> Vec<String> {
         let shortcuts = &self.settings.shortcuts;
-        let keys = [shortcuts.toggle, shortcuts.clipboard].map(|shortcut| shortcut.to_string());
+        let keys = [shortcuts.toggle, shortcuts.clipboard].map(|shortcut| {
+            shortcut
+                .map(|shortcut| shortcut.to_string())
+                .unwrap_or_default()
+        });
         self.problems.iter().cloned().chain(keys).collect()
     }
 }
@@ -57,8 +61,8 @@ pub fn sample(state: State, lang: Lang) -> Option<Sample> {
             };
             settings.general.start_with_windows = true;
             settings.appearance.surface = Surface::Glass;
-            settings.shortcuts.toggle = Shortcut::parse(TOGGLE).ok()?;
-            settings.shortcuts.clipboard = Shortcut::parse(CLIPBOARD).ok()?;
+            settings.shortcuts.toggle = Some(Shortcut::parse(TOGGLE).ok()?);
+            settings.shortcuts.clipboard = Some(Shortcut::parse(CLIPBOARD).ok()?);
             let mut order: Vec<Page> = settings.pages.order.pages().to_vec();
             order.reverse();
             settings.pages.order = PageOrder::new(order);
@@ -80,7 +84,7 @@ pub fn sample(state: State, lang: Lang) -> Option<Sample> {
         settings.pages.disabled = PageSet::new(off.copied());
         settings.appearance.surface = Surface::Solid;
         let clashing = Shortcut::parse(CLASHING).ok()?;
-        settings.shortcuts.toggle = clashing;
+        settings.shortcuts.toggle = Some(clashing);
         problems.extend(clash_sentence(&altgr_clashes(&clashing), lang));
     }
     Some(Sample { settings, problems })

@@ -52,7 +52,7 @@ impl Fixture {
 
 fn with_toggle(text: &str) -> Shortcuts {
     Shortcuts {
-        toggle: Shortcut::parse(text).unwrap(),
+        toggle: Some(Shortcut::parse(text).unwrap()),
         ..Shortcuts::default()
     }
 }
@@ -128,7 +128,7 @@ fn changed_settings_are_registered_at_once_and_keep_working() {
             fixture.table.registered(),
             [
                 (Action::OpenClipboard, Shortcut::CLIPBOARD),
-                (Action::Toggle, changed.toggle)
+                (Action::Toggle, Shortcut::parse("Ctrl+Alt+J").unwrap())
             ]
         );
         fixture.press(Action::Toggle.id());

@@ -29,7 +29,7 @@ pub enum SettingsEffect {
     StartWithWindows(bool),
     ExplorerMenu(bool),
     /// Register this shortcut; keep the old one when that fails.
-    Shortcut(Action, Shortcut),
+    Shortcut(Action, Option<Shortcut>),
     /// Link or unlink a tool, or change the address tools talk to.
     Ai(AiEffect),
     /// Put the connection for AI tools on the clipboard, in this form.
@@ -76,7 +76,7 @@ impl fmt::Debug for SettingsEffect {
             Self::Change(_) => f.write_str("Change(..)"),
             Self::StartWithWindows(on) => write!(f, "StartWithWindows({on})"),
             Self::ExplorerMenu(on) => write!(f, "ExplorerMenu({on})"),
-            Self::Shortcut(action, shortcut) => write!(f, "Shortcut({action:?}, {shortcut})"),
+            Self::Shortcut(action, shortcut) => write!(f, "Shortcut({action:?}, {shortcut:?})"),
             Self::Ai(effect) => write!(f, "Ai({effect:?})"),
             Self::Share(form) => write!(f, "Share({form:?})"),
             Self::AddCalendar { colour, .. } => write!(f, "AddCalendar(colour {colour})"),

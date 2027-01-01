@@ -49,6 +49,9 @@ macro_rules! prefs {
             PrefsRecordingNote => "Escape annuleert.", "Escape cancels.";
             PrefsRecord => "Wijzigen", "Change";
             PrefsReset => "Standaard", "Default";
+            PrefsShortcutNone => "Geen", "None";
+            /// The button that records a shortcut, while there is none.
+            PrefsShortcutChoose => "Kiezen", "Choose";
 
             PrefsBubble => "Bolletje achter de knoppen", "Bubble behind the buttons";
             PrefsBubbleNote =>
@@ -256,6 +259,10 @@ macro_rules! prefs {
             FirstOpenNote =>
                 "Duw de muis tegen het midden van de bovenrand, of gebruik de sneltoets.",
                 "Push the mouse against the middle of the top edge, or use the shortcut.";
+            /// The same while the shortcut to show and hide is switched off.
+            FirstOpenNoteNoKeys =>
+                "Duw de muis tegen het midden van de bovenrand.",
+                "Push the mouse against the middle of the top edge.";
             FirstStartTitle => "Starten met Windows?", "Start with Windows?";
             FirstStartNote =>
                 "Dan staat Notch klaar als je inlogt. Je kunt dit later aanpassen.",

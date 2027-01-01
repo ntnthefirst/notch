@@ -48,11 +48,11 @@ fn each_changed_setting_is_named_on_its_own() {
             Change::Appearance(appearance::Field::Bubble),
         ),
         (
-            |s| s.shortcuts.toggle = Shortcut::CLIPBOARD,
+            |s| s.shortcuts.toggle = Some(Shortcut::CLIPBOARD),
             Change::Shortcuts(shortcuts::Field::Toggle),
         ),
         (
-            |s| s.shortcuts.clipboard = Shortcut::TOGGLE,
+            |s| s.shortcuts.clipboard = Some(Shortcut::TOGGLE),
             Change::Shortcuts(shortcuts::Field::Clipboard),
         ),
         (

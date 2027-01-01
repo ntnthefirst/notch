@@ -16,6 +16,7 @@ const MODE: Id = Id::new("settings.mode");
 const DOWNLOADS: Id = Id::new("settings.downloads");
 const RECORD: Id = Id::new("settings.shortcut.record");
 const RESET: Id = Id::new("settings.shortcut.reset");
+const NONE: Id = Id::new("settings.shortcut.none");
 
 pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
     let general = &cx.model.settings.general;
@@ -80,10 +81,10 @@ fn shortcut(cx: &Cx<'_>, n: usize, action: Action) -> Line {
         Action::OpenClipboard => Text::PrefsShortcutClipboard,
     };
     let recording = cx.state.recording == Some(action);
-    let label = if recording {
-        cx.say(Text::PrefsRecording)
-    } else {
-        current.to_string()
+    let label = match current {
+        _ if recording => cx.say(Text::PrefsRecording),
+        Some(shortcut) => shortcut.to_string(),
+        None => cx.say(Text::PrefsShortcutChoose),
     };
     let line = Line::new(RECORD.item(n as u64), cx.say(title)).buttons(vec![
         Press::new(RECORD.item(n as u64), label)
@@ -93,9 +94,12 @@ fn shortcut(cx: &Cx<'_>, n: usize, action: Action) -> Line {
                 Emphasis::Plain
             })
             .toggled(recording),
+        Press::new(NONE.item(n as u64), cx.say(Text::PrefsShortcutNone))
+            .emphasis(Emphasis::Quiet)
+            .toggled(current.is_none()),
         Press::new(RESET.item(n as u64), cx.say(Text::PrefsReset))
             .emphasis(Emphasis::Quiet)
-            .disabled(current == default_of(action)),
+            .disabled(current == Some(default_of(action))),
     ]);
     if recording {
         let refused = cx.state.refused.clone();
@@ -143,8 +147,11 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
                 act.state.record((!again).then_some(action));
             } else if id == RESET.item(n as u64) {
                 act.state.record(None);
-                act.out
-                    .push(SettingsEffect::Shortcut(action, default_of(action)));
+                let default = Some(default_of(action));
+                act.out.push(SettingsEffect::Shortcut(action, default));
+            } else if id == NONE.item(n as u64) {
+                act.state.record(None);
+                act.out.push(SettingsEffect::Shortcut(action, None));
             }
         }
     }

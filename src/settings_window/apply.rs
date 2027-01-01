@@ -260,7 +260,7 @@ impl Backend {
         self.change(settings)
     }
 
-    fn shortcut(&mut self, action: Action, shortcut: Shortcut) -> Outcome {
+    fn shortcut(&mut self, action: Action, shortcut: Option<Shortcut>) -> Outcome {
         let lang = self.lang();
         let old = self.settings().shortcuts.clone();
         let mut settings = self.settings().clone();
