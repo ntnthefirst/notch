@@ -72,7 +72,6 @@ macro_rules! calendar_accounts {
                 "There is no calendar at this address. Check the address.";
             AccountSyncing => "Bijwerken\u{2026}", "Updating\u{2026}";
             AccountSynced => "Bijgewerkt om {time}", "Updated at {time}";
-            AccountSyncedOn => "Bijgewerkt op {day}", "Updated on {day}";
             AccountNotYet => "Nog niet bijgewerkt", "Not updated yet";
             AccountSyncNow => "Nu bijwerken", "Update now";
             AccountNewPassword => "Nieuw app-wachtwoord", "New app password";
@@ -80,7 +79,6 @@ macro_rules! calendar_accounts {
                 "Het account gaat uit Notch. Op de server en op je andere toestellen blijft alles staan.",
                 "The account leaves Notch. Everything stays on the server and on your other devices.";
             AccountLooksOnly => "Alleen lezen", "Read only";
-            AccountNewEvents => "Nieuwe afspraken", "New events";
             AccountTarget => "Nieuwe afspraken komen in", "New events go to";
             /// Stands under the description of such an event.
             AccountKeptNote =>

@@ -138,7 +138,7 @@ macro_rules! prefs {
             PrefsNameHint => "Leeg: de naam uit de agenda", "Empty: the name in the calendar";
             PrefsColour => "Kleur", "Colour";
             PrefsAdd => "Toevoegen", "Add";
-            PrefsYourCalendars => "Agenda's via een link", "Calendars by link";
+            PrefsYourCalendars => "Toegevoegd via een link", "Added by link";
             PrefsNoCalendars => "Nog geen agenda's toegevoegd.", "No calendars added yet.";
             PrefsEdit => "Wijzigen", "Edit";
             PrefsSave => "Opslaan", "Save";

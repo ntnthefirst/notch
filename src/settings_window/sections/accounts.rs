@@ -269,7 +269,8 @@ fn targets<'m>(cx: &'m Cx<'_>) -> impl Iterator<Item = (&'m LinkedEntry, u32)> {
         .filter_map(|one| Some((one, one.calendar?)))
 }
 
-fn target(cx: &Cx<'_>) -> Vec<Block> {
+/// Where new events go, once there is a choice.
+fn target(cx: &Cx<'_>) -> Option<Block> {
     let mut chips: Vec<Press> = targets(cx)
         .map(|(one, number)| {
             let name = calendar::title(cx, &one.name);
@@ -277,12 +278,12 @@ fn target(cx: &Cx<'_>) -> Vec<Block> {
         })
         .collect();
     if chips.is_empty() {
-        return Vec::new();
+        return None;
     }
     let here = chips.iter().all(|chip| chip.toggled != Some(true));
     chips.insert(0, Press::new(TARGET.item(0), "Notch").toggled(here));
     let line = Line::new(TARGET, cx.say(Text::AccountTarget)).buttons(chips);
-    vec![cx.head(Text::AccountNewEvents), line.into()]
+    Some(line.into())
 }
 
 /// Every page this can open.
