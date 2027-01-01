@@ -52,7 +52,7 @@ use self::answer::{header, status};
 use self::handle::{Handle, reason, set_option, wide};
 use self::peer::{Peers, Watched};
 use super::protect::Plain;
-use crate::net::{Call, FetchError, Fetcher, Request, Response, is_public};
+use crate::net::{Call, FetchError, Fetcher, HttpsUrl, Request, Response, is_public};
 
 const USER_AGENT: &str = concat!("Notch/", env!("CARGO_PKG_VERSION"));
 /// The status that comes with a body worth reading.
@@ -68,35 +68,19 @@ pub struct WinHttpFetcher;
 
 impl Fetcher for WinHttpFetcher {
     fn get(&self, request: &Request<'_>) -> Result<Response, FetchError> {
-        let url = request.url;
-        if leads_inside(url.host(), url.port()) {
-            return Err(FetchError::Local);
-        }
-        let target = Target {
-            host: url.host(),
-            port: url.port(),
-            path: url.target(),
-            secure: true,
-            way: Way::System,
-            peers: Peers::Public,
-        };
-        exchange(&target, request)
+        exchange(&Target::of(request.url)?, request)
     }
 
     fn call(&self, call: &Call<'_>) -> Result<Response, FetchError> {
-        let url = call.url;
-        if leads_inside(url.host(), url.port()) {
-            return Err(FetchError::Local);
-        }
-        let target = Target {
-            host: url.host(),
-            port: url.port(),
-            path: url.target(),
-            secure: true,
-            way: Way::System,
-            peers: Peers::Public,
-        };
-        place(&target, call)
+        place(&Target::of(call.url)?, call)
+    }
+
+    fn download(
+        &self,
+        request: &Request<'_>,
+        take: &mut dyn FnMut(&[u8]) -> bool,
+    ) -> Result<Response, FetchError> {
+        pass_on(&Target::of(request.url)?, request, take)
     }
 }
 
@@ -139,6 +123,23 @@ struct Target<'a> {
     peers: Peers,
 }
 
+impl<'a> Target<'a> {
+    /// The way to an address, unless that leads to the user's own network.
+    fn of(url: &'a HttpsUrl) -> Result<Self, FetchError> {
+        if leads_inside(url.host(), url.port()) {
+            return Err(FetchError::Local);
+        }
+        Ok(Self {
+            host: url.host(),
+            port: url.port(),
+            path: url.target(),
+            secure: true,
+            way: Way::System,
+            peers: Peers::Public,
+        })
+    }
+}
+
 /// What goes to the server, and how much may come back.
 struct Sent<'a> {
     method: &'a str,
@@ -150,6 +151,21 @@ struct Sent<'a> {
 }
 
 fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, FetchError> {
+    let mut body = Vec::new();
+    let mut response = pass_on(target, request, &mut |piece| {
+        body.extend_from_slice(piece);
+        true
+    })?;
+    response.body = body;
+    Ok(response)
+}
+
+/// As [`exchange`], with the body handed over while it comes in.
+fn pass_on(
+    target: &Target<'_>,
+    request: &Request<'_>,
+    take: &mut dyn FnMut(&[u8]) -> bool,
+) -> Result<Response, FetchError> {
     let sent = Sent {
         method: "GET",
         headers: &request.headers(),
@@ -158,7 +174,7 @@ fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, Fetc
         total_ms: request.total_ms,
         max_bytes: request.max_bytes,
     };
-    converse(target, &sent, |status| status == OK)
+    converse(target, &sent, |status| status == OK, take)
 }
 
 /// As [`exchange`], for a request that can hold a password: the copy of
@@ -174,15 +190,23 @@ fn place(target: &Target<'_>, call: &Call<'_>) -> Result<Response, FetchError> {
         total_ms: call.total_ms,
         max_bytes: call.max_bytes,
     };
-    converse(target, &sent, |status| SUCCESS.contains(&status))
+    let mut body = Vec::new();
+    let reads = |status| SUCCESS.contains(&status);
+    let mut response = converse(target, &sent, reads, &mut |piece| {
+        body.extend_from_slice(piece);
+        true
+    })?;
+    response.body = body;
+    Ok(response)
 }
 
-/// Sends a request and reads its answer, with the body when `reads` says
-/// the status comes with one worth reading.
+/// Sends a request and reads its answer. The body goes to `take` when
+/// `reads` says the status comes with one worth reading.
 fn converse(
     target: &Target<'_>,
     request: &Sent<'_>,
     reads: impl Fn(u16) -> bool,
+    take: &mut dyn FnMut(&[u8]) -> bool,
 ) -> Result<Response, FetchError> {
     let deadline = Instant::now() + Duration::from_millis(request.total_ms);
     let session = open_session(target, request.timeout_ms)?;
@@ -214,7 +238,7 @@ fn converse(
     if reads(response.status) {
         response.etag = header(handle, WINHTTP_QUERY_ETAG);
         response.modified = header(handle, WINHTTP_QUERY_LAST_MODIFIED);
-        response.body = read_body(handle, request.max_bytes, deadline)?;
+        read_body(handle, request.max_bytes, deadline, take)?;
     }
     Ok(response)
 }
@@ -294,13 +318,19 @@ fn open_request(
     Ok(request)
 }
 
-fn read_body(request: &Handle, max_bytes: usize, deadline: Instant) -> Result<Vec<u8>, FetchError> {
-    let mut body = Vec::new();
+/// Hands the body to `take`, piece by piece, for as long as that wants it.
+fn read_body(
+    request: &Handle,
+    max_bytes: usize,
+    deadline: Instant,
+    take: &mut dyn FnMut(&[u8]) -> bool,
+) -> Result<(), FetchError> {
+    let mut so_far = 0;
     let mut chunk = [0_u8; CHUNK_BYTES];
     loop {
         // One byte past the limit is enough to know the answer is too
         // long; more is never asked for.
-        let room = (max_bytes + 1).saturating_sub(body.len()).min(chunk.len());
+        let room = (max_bytes + 1).saturating_sub(so_far).min(chunk.len());
         let mut read = 0_u32;
         // SAFETY: the answer was received; the call writes at most `room`
         // bytes into `chunk`, which is at least that large, and the count
@@ -308,11 +338,15 @@ fn read_body(request: &Handle, max_bytes: usize, deadline: Instant) -> Result<Ve
         unsafe { WinHttpReadData(request.0, chunk.as_mut_ptr().cast(), room as u32, &mut read) }
             .map_err(|error| reason(&error))?;
         if read == 0 {
-            return Ok(body);
+            return Ok(());
         }
-        body.extend_from_slice(&chunk[..(read as usize).min(room)]);
-        if body.len() > max_bytes {
+        let piece = &chunk[..(read as usize).min(room)];
+        so_far += piece.len();
+        if so_far > max_bytes {
             return Err(FetchError::TooLarge);
+        }
+        if !take(piece) {
+            return Err(FetchError::Failed);
         }
         if Instant::now() > deadline {
             return Err(FetchError::Timeout);

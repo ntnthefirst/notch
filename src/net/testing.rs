@@ -2,11 +2,15 @@
 //! and contacts nobody.
 
 use std::collections::VecDeque;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::{FetchError, Fetcher, Request, Response};
 
 const OK: u16 = 200;
+/// The pieces in which a download is handed over.
+const PIECE: usize = 64 * 1024;
 
 /// What one request asked for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,6 +28,27 @@ pub struct Asked {
 struct Script {
     replies: VecDeque<Result<Response, FetchError>>,
     asked: Vec<Asked>,
+    /// A folder that stands in for the servers once the script is out of
+    /// replies.
+    folder: Option<PathBuf>,
+}
+
+impl Script {
+    /// The next reply. From the folder it is the file that is called what
+    /// comes last in the address.
+    fn reply(&mut self, url: &str) -> Result<Response, FetchError> {
+        if let Some(reply) = self.replies.pop_front() {
+            return reply;
+        }
+        let name = url.rsplit('/').next().unwrap_or_default();
+        let folder = self.folder.as_deref().ok_or(FetchError::Unreachable)?;
+        let body = fs::read(folder.join(name)).map_err(|_| FetchError::Unreachable)?;
+        Ok(Response {
+            status: OK,
+            body,
+            ..Response::default()
+        })
+    }
 }
 
 /// Gives the scripted replies in order. A copy shares the script, so a
@@ -36,6 +61,14 @@ impl FakeFetcher {
     pub fn new(replies: Vec<Result<Response, FetchError>>) -> Self {
         let fetcher = Self::default();
         fetcher.script().replies = replies.into();
+        fetcher
+    }
+
+    /// Answers from the files in `folder`, for a whole app in a process of
+    /// its own, that no test can hand a script.
+    pub fn serving(folder: &Path) -> Self {
+        let fetcher = Self::default();
+        fetcher.script().folder = Some(folder.to_path_buf());
         fetcher
     }
 
@@ -72,8 +105,25 @@ impl Fetcher for FakeFetcher {
             total_ms: request.total_ms,
             max_bytes: request.max_bytes,
         });
-        let reply = script.replies.pop_front();
-        reply.unwrap_or(Err(FetchError::Unreachable))
+        script.reply(request.url.as_str())
+    }
+
+    fn download(
+        &self,
+        request: &Request<'_>,
+        take: &mut dyn FnMut(&[u8]) -> bool,
+    ) -> Result<Response, FetchError> {
+        let mut response = self.get(request)?;
+        let body = std::mem::take(&mut response.body);
+        if response.status == OK {
+            if body.len() > request.max_bytes {
+                return Err(FetchError::TooLarge);
+            }
+            if !body.chunks(PIECE).all(take) {
+                return Err(FetchError::Failed);
+            }
+        }
+        Ok(response)
     }
 }
 
