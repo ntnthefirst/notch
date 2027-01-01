@@ -19,6 +19,7 @@ use mailbox::Mailbox;
 use super::ai::Ai;
 use super::calendar::Calendar;
 use super::mail::Mail;
+use super::notifications::Notifications;
 use super::smart::Smart;
 use super::updates::Updates;
 use super::{Changed, Lend, Lends, Name, Part, Start, With};
@@ -29,6 +30,7 @@ use crate::clipboard::port::Port;
 use crate::explorer_menu::{Classes, ExplorerMenu};
 use crate::hotkeys::{Binding, GlobalShortcuts};
 use crate::mail::account::Entry;
+use crate::notifications::Access;
 use crate::pages::ai::{Connected, ToolLink};
 use crate::pages::{Models, Want};
 use crate::panel::desk::Desk;
@@ -83,6 +85,7 @@ struct Seen {
     waved_away: bool,
     updates: UpdateView,
     pinned: usize,
+    access: Option<Access>,
 }
 
 pub struct Settings {
@@ -185,7 +188,7 @@ impl Settings {
         calendar: &mut Calendar,
         smart: &mut Smart,
         mail: &mut Mail,
-        (updates, pinned): (&mut Updates, usize),
+        (updates, notifications, pinned): (&mut Updates, &Notifications, usize),
         with: &mut With<'_>,
     ) {
         if self.window.is_none() && self.mailbox.is_empty() {
@@ -206,8 +209,10 @@ impl Settings {
         }
         if std::mem::take(&mut self.look_up) {
             look_up(ai, with);
+            notifications.look(with);
         }
-        self.tell(ai, calendar, smart, mail, (updates, pinned), with);
+        let access = notifications.access();
+        self.tell(ai, calendar, smart, mail, (updates, pinned, access), with);
     }
 
     fn tell(
@@ -216,7 +221,7 @@ impl Settings {
         calendar: &mut Calendar,
         smart: &Smart,
         mail: &Mail,
-        (updates, pinned): (&Updates, usize),
+        (updates, pinned, access): (&Updates, usize, Option<Access>),
         with: &With<'_>,
     ) {
         let (Some(window), Some(backend)) = (&self.window, &self.backend) else {
@@ -238,6 +243,7 @@ impl Settings {
             waved_away: smart.has_dismissals(),
             updates: updates.view(with),
             pinned,
+            access,
         };
         if !self.stale && now == self.seen {
             return;
@@ -249,6 +255,7 @@ impl Settings {
         let mut model = backend.model(book, now.habits.clone(), &now.tools);
         model.waved_away = now.waved_away;
         model.pinned = now.pinned;
+        model.notification_access = now.access;
         model.connection.clone_from(&now.connection);
         model.mail.clone_from(&now.mail);
         model.updates.clone_from(&now.updates);

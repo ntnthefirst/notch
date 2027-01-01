@@ -7,7 +7,9 @@ use super::general::index;
 use super::{Act, Cx, segment};
 use crate::edit::Editor;
 use crate::edit::Mode;
+use crate::notifications::Access;
 use crate::settings::focus::{Apps, Length};
+use crate::settings::pages::Page;
 use crate::strings::Text;
 use crate::ui::{Emphasis, Id, Tone};
 
@@ -33,10 +35,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         Line::new(LENGTH, cx.say(Text::PrefsSessionLength))
             .control(length)
             .into(),
-        Line::new(HOLD, cx.say(Text::PrefsHold))
-            .note(cx.say(Text::PrefsHoldNote))
-            .switch(HOLD, focus.hold_notifications, false)
-            .into(),
+        holding(cx).into(),
         cx.head(Text::PrefsDistracting),
         Line::new(ADD, cx.say(Text::PrefsAppName))
             .note(cx.say(Text::PrefsDistractingNote))
@@ -67,6 +66,34 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         );
     }
     blocks
+}
+
+/// The switch cannot be turned while there is nothing it could hold, and
+/// says why.
+fn holding(cx: &Cx<'_>) -> Line {
+    let model = cx.model;
+    let why = if !model.settings.pages.is_enabled(Page::Notifications) {
+        Some(Text::PrefsHoldPageOff)
+    } else if model
+        .notification_access
+        .is_some_and(|access| access != Access::Allowed)
+    {
+        Some(Text::PrefsHoldNoAccess)
+    } else {
+        None
+    };
+    let note = match why {
+        Some(why) => format!("{} {}", cx.say(why), cx.say(Text::PrefsOnlyInNotch)),
+        None => format!(
+            "{} {}",
+            cx.say(Text::PrefsHoldNote),
+            cx.say(Text::PrefsOnlyInNotch)
+        ),
+    };
+    let on = model.settings.focus.hold_notifications;
+    Line::new(HOLD, cx.say(Text::PrefsHold))
+        .note(note)
+        .switch(HOLD, on, why.is_some())
 }
 
 fn add(act: &mut Act<'_>) {

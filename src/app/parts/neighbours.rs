@@ -92,8 +92,9 @@ pub fn settings(
     calendar: &mut Calendar,
     smart: &mut Smart,
     mail: &mut Mail,
-    (updates, clipboard): (&mut Updates, &Clipboard),
+    (updates, clipboard, notifications): (&mut Updates, &Clipboard, &Notifications),
     with: &mut With<'_>,
 ) {
-    settings.exchange(ai, calendar, smart, mail, (updates, clipboard.pinned()), with);
+    let kept = (updates, notifications, clipboard.pinned());
+    settings.exchange(ai, calendar, smart, mail, kept, with);
 }

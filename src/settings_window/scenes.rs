@@ -62,6 +62,11 @@ pub const SCENES: &[Scene] = scenes![
     "settings-accounts-text225", TALL, Look::of(Section::Calendar).accounts(Accounts::Joining).text(2.25);
     "settings-notifications", DEFAULT_SIZE, Look::of(Section::Notifications);
     "settings-focus", TALL, Look::of(Section::Focus);
+    "settings-focus-noaccess", TALL, Look::of(Section::Focus).unallowed();
+    "settings-light-focus", TALL, Look::of(Section::Focus).unallowed().light();
+    "settings-focus-text225", TALL, Look::of(Section::Focus).unallowed().text(2.25);
+    "settings-notifications-text225", TALL, Look::of(Section::Notifications).text(2.25);
+    "settings-light-notifications", DEFAULT_SIZE, Look::of(Section::Notifications).light();
     "settings-ai", TALL, Look::of(Section::Ai);
     "settings-ai-off", DEFAULT_SIZE, Look::of(Section::Ai).bare();
     "settings-ai-renew", TALL, Look::of(Section::Ai).renewing();

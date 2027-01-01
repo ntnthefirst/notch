@@ -172,6 +172,15 @@ macro_rules! prefs {
             PrefsHoldNote =>
                 "Ze komen tevoorschijn als de sessie voorbij is.",
                 "They show when the session is over.";
+            /// Said of holding and of muting.
+            PrefsOnlyInNotch =>
+                "Dit geldt alleen in Notch: Windows toont zelf nog pop-ups.",
+                "This only counts in Notch: Windows still shows its own pop-ups.";
+            PrefsHoldPageOff =>
+                "De pagina Meldingen staat uit.", "The Notifications page is off.";
+            PrefsHoldNoAccess =>
+                "Notch mag je meldingen niet lezen. Geef toegang via de pagina Meldingen.",
+                "Notch may not read your notifications. Allow it on the Notifications page.";
             PrefsDistracting => "Afleidende apps", "Distracting apps";
             PrefsDistractingNote =>
                 "Staat zo'n app tijdens focus een minuut vooraan, dan krijg je een seintje.",

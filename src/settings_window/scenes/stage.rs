@@ -58,6 +58,8 @@ enum State {
     Removing,
     Clearing,
     Forgetting,
+    /// Windows does not let Notch read notifications.
+    Unallowed,
     Renewing,
     Fixed,
     /// The account is at another provider than the usual one.
@@ -173,6 +175,10 @@ impl Look {
         self.state(State::Clearing)
     }
 
+    pub(super) const fn unallowed(self) -> Self {
+        self.state(State::Unallowed)
+    }
+
     pub(super) const fn forgetting(self) -> Self {
         self.state(State::Forgetting)
     }
@@ -266,6 +272,9 @@ impl Stage {
             State::Clearing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::ResetHabits);
+            }
+            State::Unallowed => {
+                stage.model.notification_access = Some(crate::notifications::Access::Denied);
             }
             State::Forgetting => {
                 use crate::settings_window::state::Pending;

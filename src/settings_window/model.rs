@@ -10,6 +10,7 @@ use crate::app::calendar::{AccountEntry, JoinState};
 use crate::app::updates::UpdateView;
 use crate::look::Obstacle;
 use crate::mail::account::Entry;
+use crate::notifications::Access;
 use crate::pages::ai::Connected;
 use crate::settings::Settings;
 use crate::smart::counters::AppUsage;
@@ -78,6 +79,8 @@ pub struct Model {
     pub waved_away: bool,
     /// How many items of the clipboard history are pinned.
     pub pinned: usize,
+    /// What Windows last said about reading notifications.
+    pub notification_access: Option<Access>,
     /// Where the app keeps its files.
     pub data_folder: String,
     /// Why this PC shows no glass, when it does not.

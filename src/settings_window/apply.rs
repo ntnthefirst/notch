@@ -175,6 +175,7 @@ impl Backend {
             connection: None,
             waved_away: false,
             pinned: 0,
+            notification_access: None,
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
             mail: Vec::new(),

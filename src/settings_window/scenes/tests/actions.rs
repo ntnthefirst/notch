@@ -7,6 +7,7 @@ use crate::dev::offscreen::Offscreen;
 use crate::hotkeys::Action;
 use crate::mail::account::Wish;
 use crate::motion::Pace;
+use crate::notifications::Access;
 use crate::pages::ai::{AiEffect, Connected};
 use crate::pages::{Input, Typing};
 use crate::settings::appearance::{Bubble, Colours};
@@ -430,4 +431,24 @@ fn the_page_of_a_provider_opens_and_an_account_goes_after_a_second_click() {
     assert_eq!(window.click(Id::new("settings.mail.remove").item(1)), []);
     let out = window.click(Id::new("settings.mail.sure").item(1));
     assert_eq!(out, [SettingsEffect::Mail(Wish::Remove(1))]);
+}
+
+#[test]
+fn holding_cannot_be_switched_while_there_is_nothing_to_hold() {
+    let hold = Id::new("settings.focus.hold");
+    let mut window = Window::open(Section::Focus);
+    assert_eq!(window.click(hold).len(), 1);
+    assert!(window.shows("Windows toont zelf nog pop-ups"));
+
+    window.stage.model.notification_access = Some(Access::Denied);
+    window.draw();
+    assert_eq!(window.click(hold), []);
+    assert!(window.shows("mag je meldingen niet lezen"));
+
+    window.stage.model.notification_access = Some(Access::Allowed);
+    let pages = &mut window.stage.model.settings.pages;
+    pages.set_enabled(Page::Notifications, false);
+    window.draw();
+    assert_eq!(window.click(hold), []);
+    assert!(window.shows("De pagina Meldingen staat uit"));
 }

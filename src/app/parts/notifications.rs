@@ -13,7 +13,7 @@ use crate::appicons::AppIcons;
 use crate::appicons::system::MakeFetch;
 use crate::focus::HeldNotification;
 use crate::notifications::inbox::Inbox;
-use crate::notifications::{Demand, Focus};
+use crate::notifications::{Access, Demand, Focus};
 use crate::opener::Opener;
 use crate::pages::{Effect, Models};
 use crate::settings::pages::Page;
@@ -68,6 +68,19 @@ impl Notifications {
         }
         self.prepare(with);
         with.redraw();
+    }
+
+    /// Finds out whether Notch may read them, for the window with the
+    /// settings. The user is asked nothing, and while the page is off
+    /// nothing is looked at.
+    pub fn look(&self, with: &With<'_>) {
+        if with.settings.pages.is_enabled(Page::Notifications) {
+            self.app.look(&*self.inbox);
+        }
+    }
+
+    pub fn access(&self) -> Option<Access> {
+        self.app.access()
     }
 
     /// What arrived while a session holds, for the session to count.
@@ -132,9 +145,7 @@ impl Part for Notifications {
     fn opening(&mut self, with: &mut With<'_>) {
         self.open = true;
         // The answer comes later; the tab then joins the row.
-        if with.settings.pages.is_enabled(Page::Notifications) {
-            self.app.look(&*self.inbox);
-        }
+        self.look(with);
         self.prepare(with);
     }
 
