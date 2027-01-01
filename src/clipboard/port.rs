@@ -149,6 +149,9 @@ impl fmt::Debug for Picture {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Form<'a> {
     Text(&'a str),
+    /// A text that no list of copies may keep: not one of Windows, not one
+    /// of another program, and not on another device.
+    Secret(&'a str),
     /// The bytes of the clipboard's HTML format.
     Html(&'a [u8]),
     /// The bytes of the clipboard's rich text format.
@@ -163,6 +166,7 @@ impl fmt::Debug for Form<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Text(text) => write!(f, "Text({} bytes)", text.len()),
+            Self::Secret(_) => f.write_str("Secret(..)"),
             Self::Html(data) => write!(f, "Html({} bytes)", data.len()),
             Self::Rtf(data) => write!(f, "Rtf({} bytes)", data.len()),
             Self::Png(data) => write!(f, "Png({} bytes)", data.len()),
@@ -344,6 +348,7 @@ mod tests {
         let paths = [PathBuf::from(r"C:\Users\jan\geheim.txt")];
         let forms = [
             Form::Text("geheim"),
+            Form::Secret("geheim"),
             Form::Html(b"<b>geheim</b>"),
             Form::Rtf(b"{geheim}"),
             Form::Png(b"geheim"),

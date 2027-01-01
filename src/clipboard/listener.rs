@@ -114,13 +114,13 @@ impl LiveHistory {
 
     /// Puts a text on the clipboard that is not an item of the history,
     /// such as the answer to a sum.
-    pub fn write_text(&self, text: &str) -> Result<(), PasteError> {
+    pub fn write_text(&self, text: Form<'_>) -> Result<(), PasteError> {
         let mut state = self
             .core
             .state
             .try_borrow_mut()
             .map_err(|_| PasteError::Busy)?;
-        state.port.write(&[Form::Text(text)])
+        state.port.write(&[text])
     }
 
     /// The text on the clipboard at this moment, when it may be read.

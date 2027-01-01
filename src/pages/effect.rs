@@ -112,17 +112,32 @@ pub struct How {
 
 /// Text on its way to the clipboard.
 #[derive(Clone, PartialEq, Eq)]
-pub struct Copied(String);
+pub struct Copied {
+    text: String,
+    secret: bool,
+}
 
 impl Copied {
+    /// A text with a key in it, which no list of copies may keep.
+    pub const fn secret(text: String) -> Self {
+        Self { text, secret: true }
+    }
+
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.text
+    }
+
+    pub const fn is_secret(&self) -> bool {
+        self.secret
     }
 }
 
 impl From<String> for Copied {
     fn from(text: String) -> Self {
-        Self(text)
+        Self {
+            text,
+            secret: false,
+        }
     }
 }
 

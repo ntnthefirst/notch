@@ -99,6 +99,7 @@ pub enum Event {
 #[derive(Clone, PartialEq, Eq)]
 pub enum Written {
     Text(String),
+    Secret(String),
     Html(Vec<u8>),
     Rtf(Vec<u8>),
     Png(Vec<u8>),
@@ -109,6 +110,7 @@ impl Written {
     fn of(form: &Form<'_>) -> Self {
         match *form {
             Form::Text(text) => Self::Text(text.to_owned()),
+            Form::Secret(text) => Self::Secret(text.to_owned()),
             Form::Html(data) => Self::Html(data.to_vec()),
             Form::Rtf(data) => Self::Rtf(data.to_vec()),
             Form::Png(data) => Self::Png(data.to_vec()),
@@ -119,6 +121,7 @@ impl Written {
     fn as_form(&self) -> Form<'_> {
         match self {
             Self::Text(text) => Form::Text(text),
+            Self::Secret(text) => Form::Secret(text),
             Self::Html(data) => Form::Html(data),
             Self::Rtf(data) => Form::Rtf(data),
             Self::Png(data) => Form::Png(data),

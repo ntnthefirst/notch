@@ -39,7 +39,7 @@ use crate::clipboard::history::Limits;
 use crate::clipboard::item::{Image, ItemId};
 use crate::clipboard::listener::LiveHistory;
 use crate::clipboard::paste::PasteMode;
-use crate::clipboard::port::{PasteError, PasteTarget, Port, ReadError};
+use crate::clipboard::port::{Form, PasteError, PasteTarget, Port, ReadError};
 use crate::clipboard::watch::{Outcome, Watch};
 use crate::pages::clipboard::Pictures as Shows;
 use crate::pages::effect::Copied;
@@ -238,7 +238,12 @@ impl ClipboardApp {
     /// Puts a text on the clipboard: an answer to a sum, or what another
     /// page offers to copy. Returns whether it got there.
     pub fn copy_text(&mut self, text: &Copied) -> bool {
-        let written = self.history.write_text(text.as_str());
+        let form = if text.is_secret() {
+            Form::Secret(text.as_str())
+        } else {
+            Form::Text(text.as_str())
+        };
+        let written = self.history.write_text(form);
         let done = written.is_ok();
         self.report(written);
         done

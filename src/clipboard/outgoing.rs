@@ -12,11 +12,16 @@ use std::borrow::Cow;
 
 use super::formats::{self, NAME_HTML, NAME_OWN, NAME_PNG, NAME_RTF};
 use super::port::Form;
+use super::privacy::{FORMAT_EXCLUDE_FROM_MONITORS, FORMAT_HISTORY_FLAG};
 use super::wire;
 
 /// What the mark holds. Only its being there is looked at; the clipboard
 /// takes no format without content.
 const OWN_MARK: &[u8] = &[1];
+/// Whether a copy may travel to the user's other devices.
+const NAME_CLOUD_FLAG: &str = "CanUploadToCloudClipboard";
+/// The number zero, as the flags about keeping a copy hold it.
+const NO: &[u8] = &[0; 4];
 
 /// The format a block is offered as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +69,20 @@ pub fn plan<'a>(forms: &[Form<'a>]) -> Option<Vec<Block<'a>>> {
     for form in forms {
         match *form {
             Form::Text(text) => {
+                blocks.push(Block::of(
+                    Slot::Fixed(formats::TEXT),
+                    wire::text_to_utf16(text),
+                ));
+            }
+            Form::Secret(text) => {
+                // The marks come before the text, so nobody sees the one
+                // without the other.
+                let marks = [
+                    FORMAT_EXCLUDE_FROM_MONITORS,
+                    FORMAT_HISTORY_FLAG,
+                    NAME_CLOUD_FLAG,
+                ];
+                blocks.extend(marks.map(|name| Block::of(Slot::Named(name), NO)));
                 blocks.push(Block::of(
                     Slot::Fixed(formats::TEXT),
                     wire::text_to_utf16(text),
@@ -123,6 +142,22 @@ mod tests {
     #[test]
     fn nothing_to_write_leaves_the_clipboard_alone() {
         assert!(plan(&[]).is_none());
+    }
+
+    #[test]
+    fn a_secret_says_that_nobody_may_keep_it() {
+        let blocks = plan(&[Form::Secret("x")]).unwrap();
+        let named = |name| (Slot::Named(name), &[0_u8; 4][..], false);
+        assert_eq!(
+            laid_out(&blocks),
+            [
+                MARK,
+                named("ExcludeClipboardContentFromMonitorProcessing"),
+                named("CanIncludeInClipboardHistory"),
+                named("CanUploadToCloudClipboard"),
+                (Slot::Fixed(formats::TEXT), &[b'x', 0, 0, 0][..], false),
+            ]
+        );
     }
 
     #[test]
