@@ -212,6 +212,33 @@ answers, also when the other is in front. A document that only exists in
 the cloud, or that has changes you did not save, gives no PDF: Notch says so
 and opens the tray. It never saves a document for you.
 
+## The address for AI tools is open to every program on this PC
+
+A program cannot keep an address on the PC to one Windows account: every
+program on it, of every account, can connect to `127.0.0.1`. It could also
+take the port while Notch is closed, and then a linked tool would send it
+the key.
+
+Instead every request has to carry a random key of 256 bits, requests that
+come from a web page are refused, and what can be reached is small: the
+tools never touch the clipboard, notes, calendar, notifications or files.
+Notch keeps the key encrypted. The tools do not: it is readable in their
+settings files, and in the copies Notch puts beside those before a change.
+A new key makes the old ones worthless.
+
+The connection is plain HTTP. It never leaves the PC.
+
+## A tool at the address does not say in which folder it works
+
+A program Notch starts knows its folder; a request to an address does not
+carry it. When exactly one session of that tool is known through its hooks,
+what the tool says is shown there. With more than one, it gets a row of its
+own without a project rather than a guess.
+
+Notch speaks the revision of the protocol of 2025-11-25 and older ones. A
+tool that only speaks a newer one is refused. An answer that was broken off
+halfway cannot be picked up again; the tool asks anew.
+
 ## A settings file made by linking stays after unlinking
 
 Linking an AI tool that has no settings file yet has to create one. Notch

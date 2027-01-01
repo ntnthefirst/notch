@@ -1073,8 +1073,9 @@ never removes those copies; delete them yourself once you are sure.
 - Pass:
   - Step 2: Notch says it is linked. Beside each of the two files is one
     new copy with `.notch-backup-` in its name, the same as the file was.
-  - Step 3: `.claude.json` has gained `notch` under `mcpServers`, with the
-    path of `notch.exe` and `--mcp`. `settings.json` has gained one entry
+  - Step 3: `.claude.json` has gained `notch` under `mcpServers`, with
+    `"type": "http"`, the address `http://127.0.0.1:47600/mcp` or one with
+    a port just above it, and a header `Authorization`. `settings.json` has gained one entry
     under `hooks` for each of `SessionStart`, `UserPromptSubmit`,
     `PreToolUse`, `PostToolUse`, `Notification`, `Stop` and `SessionEnd`,
     after any entries of your own. Nothing else in either file changed and
@@ -1094,7 +1095,7 @@ never removes those copies; delete them yourself once you are sure.
     is told there was no answer, says so, and does not go on as if you had
     agreed. After `Niet antwoorden` it is told the same.
   - Step 8: Claude Code works as usual. It shows no error about a hook,
-    and a tool of notch answers that Notch is not running.
+    and says that it cannot reach notch.
   - Step 9: Notch says it is unlinked. The `notch` entry and the seven
     hook entries are gone, your own entries are as they were, and each
     file has a second copy beside it.
@@ -1112,13 +1113,63 @@ never removes those copies; delete them yourself once you are sure.
 - Appears: the Notch panel, and the text editor you open yourself.
 - Steps:
   1. Turn the switch for Claude Code on.
-  2. In `.claude.json`, add `"--verbose"` to the `args` of `notch` and save.
+  2. In `.claude.json`, change the `timeout` of `notch` and save.
   3. Turn the switch off. Open the file again.
 - Pass: Notch says it is unlinked and that what you changed yourself is
   still there. The `notch` entry with your change is still in
   `.claude.json`; the hooks are gone from `settings.json`.
 - Why by hand: the automated tests cover this on made-up files. This is
   the same with a real file that the real program also writes to.
+
+### A new key shuts a linked tool out until it is linked again
+
+- Status: unverified
+- Needs: Claude Code on this PC.
+- Appears: the settings window of Notch, and the terminal you start Claude
+  Code in.
+- Steps:
+  1. Turn the switch for Claude Code on. Open the settings of Notch, `AI`.
+  2. Under `Verbinding`, press `Nieuwe sleutel`, then `Ja, vernieuwen`.
+  3. Start Claude Code and type `/mcp`.
+  4. Press `Opnieuw koppelen` beside Claude Code. Start Claude Code again
+     and type `/mcp`.
+  5. Turn the switch `AI-tools laten verbinden` off and look at `/mcp` once
+     more. Turn it on and restart Notch and Claude Code.
+  6. Turn the switch for Claude Code off.
+- Pass:
+  - Step 2: the line of Claude Code says that it still has the previous
+    address or key.
+  - Step 3: `notch` is listed as failed.
+  - Step 4: `notch` is connected again.
+  - Step 5: while the switch is off, `notch` cannot be reached and the
+    settings say so beside Claude Code. Afterwards it is connected without
+    linking again.
+  - Step 6: `.claude.json` has no `notch` entry any more.
+- Why by hand: the automated tests do all of this with a client of their
+  own over the same address. How the real program shows a refused key, and
+  that it does not start asking for a sign-in, only shows there.
+
+### The ready command and JSON work in another tool
+
+- Status: unverified
+- Needs: Claude Code, and another program that takes an MCP server as JSON
+  with a `url` and `headers`.
+- Appears: the settings window of Notch, a terminal and the other program.
+- Steps:
+  1. With Claude Code not linked, turn on `AI-tools laten verbinden` in the
+     settings of Notch, `AI`.
+  2. Press `Opdracht kopiëren`. Open the clipboard page of Notch, and the
+     clipboard history of Windows with `Win`+`V`.
+  3. Paste the command in a terminal and run it. Start Claude Code and type
+     `/mcp`. Undo it with `claude mcp remove --scope user notch`.
+  4. Press `JSON kopiëren` and paste it in the settings of the other
+     program.
+- Pass:
+  - Step 2: the command, which holds the key, is in neither history.
+  - Step 3: `notch` is connected with its seven tools.
+  - Step 4: the program lists the seven tools.
+- Why by hand: the tests never touch the real clipboard and never start
+  another program.
 
 ### Linking the Claude desktop app
 
@@ -1170,7 +1221,7 @@ never removes those copies; delete them yourself once you are sure.
   - Step 5: both blocks are gone. If Codex wrote nothing to the file in
     between, it is byte for byte what it was before step 1.
 - Why by hand: the tests work on made-up files. Whether Codex accepts the
-  two blocks, starts the program on `notify` with what the hook process
+  two blocks, connects to the `url` with the header in `http_headers`, starts the program on `notify` with what the hook process
   expects, and waits as long as `tool_timeout_sec` says, only shows with
   the real program.
 ## Convert

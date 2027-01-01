@@ -101,6 +101,7 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - the last copy received of each calendar you added by a link, so it shows while you are offline. This copy is not encrypted;
 - the list of files on the shelf (their places, not copies);
 - widgets, and a record of what was added to other programs;
+- the key with which AI tools reach Notch, encrypted for your Windows account;
 - if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy. The offers you waved away are kept the same way, and cleared with it.
 
 Clipboard history and notifications live in memory only and are gone when Notch closes. What a program marks as not to be recorded stays out of the history.
@@ -113,7 +114,7 @@ Nothing about you is sent anywhere. There is no update check. Notch makes these 
 - **Widget sources** that you or your AI added, over HTTPS to public addresses, without cookies or credentials. The weather and GitHub widgets ask [Open-Meteo](https://open-meteo.com/) and the GitHub API once you switch them on.
 - **To your phone**, only while its code is on screen: a small server on your own network that asks for a long random secret in the address. **This connection is not encrypted**, so others on the same network can look in.
 
-Links and buttons you click open in your browser. The connection your AI tools use to reach Notch stays on the PC and gives them no access to your clipboard, notes, calendar, notifications, files or keystrokes.
+Links and buttons you click open in your browser. The connection your AI tools use to reach Notch stays on the PC, needs a key, and gives them no access to your clipboard, notes, calendar, notifications, files or keystrokes.
 
 ## Requirements
 
@@ -160,11 +161,13 @@ Notch can be linked to Claude Code, the Claude desktop app and Codex, each with 
 
 | Tool | What is added | Where |
 | --- | --- | --- |
-| Claude Code | An MCP server, and hooks that report the state of a session | `.claude.json` and `.claude\settings.json` in your user folder |
-| Claude desktop app | An MCP server | `Claude\claude_desktop_config.json` in `%APPDATA%` |
-| Codex | An MCP server and a notify line | `.codex\config.toml` in your user folder |
+| Claude Code | An MCP server at an address, and hooks that report the state of a session | `.claude.json` and `.claude\settings.json` in your user folder |
+| Claude desktop app | An MCP server that is started as a program | `Claude\claude_desktop_config.json` in `%APPDATA%` |
+| Codex | An MCP server at an address, and a notify line | `.codex\config.toml` in your user folder |
 
 The file is copied aside first. Everything Notch did not add stays as it is, and unlinking removes what was added, unless you changed it yourself.
+
+Claude Code and Codex talk to Notch at `http://127.0.0.1:47600/mcp`, or at the next free port, and have to send a random key with every request. Only programs on this PC can reach that address. Notch listens there only while a tool is linked to it or while you switch on **Connection** in the settings under AI. There you can also copy the address, a ready command or JSON for other tools, and make a new key; linked tools then have to be linked again. The key is readable in the settings of each tool you link, and in the copies made beside those files. The settings file of the Claude desktop app can only start programs, so that app keeps using `notch.exe --mcp`. Links from before this address existed keep working.
 
 Through the MCP server a tool can send a notice, set its status, ask you a question, and add or remove its own widgets. No answer is never treated as consent. Usage limits of these tools are not shown, because they offer no documented way to read them.
 
