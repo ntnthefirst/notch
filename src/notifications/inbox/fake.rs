@@ -4,7 +4,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use super::{Inbox, OnAnswer, OnUpdate};
+use super::{Inbox, OnAnswer, OnLook, OnUpdate, Shows, look_at};
 use crate::notifications::{Access, Demand, ListenError, Notification, Source, Watcher, pump};
 
 struct State {
@@ -21,6 +21,9 @@ struct State {
     /// How often the user was asked for access.
     requests: usize,
     on_change: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// Looks are kept back until the test lets them answer.
+    slow: bool,
+    waiting: Vec<(Shows, OnLook)>,
 }
 
 /// A handle to the fake. Clones share one inbox, so a test keeps one while
@@ -52,6 +55,8 @@ impl FakeInbox {
                 fetches: 0,
                 requests: 0,
                 on_change: None,
+                slow: false,
+                waiting: Vec::new(),
             })),
         }
     }
@@ -84,6 +89,24 @@ impl FakeInbox {
     /// Makes opening the inbox fail, until told otherwise.
     pub fn fail_with(&self, failure: Option<ListenError>) {
         self.state().failure = failure;
+    }
+
+    /// Keeps back the answer to every look from now on, as a Windows that
+    /// takes its time.
+    pub fn answer_slowly(&self) {
+        self.state().slow = true;
+    }
+
+    /// Answers the looks that were kept back, and later ones at once.
+    pub fn answer_now(&self) {
+        let waiting = {
+            let mut state = self.state();
+            state.slow = false;
+            std::mem::take(&mut state.waiting)
+        };
+        for (shows, on_look) in waiting {
+            on_look(look_at(self, &shows));
+        }
     }
 
     /// Reports a change, the way Windows would. Goes nowhere while nobody
@@ -147,8 +170,15 @@ impl Inbox for FakeInbox {
         Ok(())
     }
 
-    fn look_up_access(&self, on_answer: OnAnswer) -> Result<(), ListenError> {
-        on_answer(self.open()?.state().access);
+    fn look(&self, shows: Shows, on_look: OnLook) -> Result<(), ListenError> {
+        let inbox = self.open()?;
+        let mut state = inbox.state();
+        if state.slow {
+            state.waiting.push((shows, on_look));
+        } else {
+            drop(state);
+            on_look(look_at(&inbox, &shows));
+        }
         Ok(())
     }
 

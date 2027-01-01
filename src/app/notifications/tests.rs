@@ -99,6 +99,45 @@ impl Scene {
     }
 }
 
+/// What one look at a list of `held` finds, with `access`.
+fn looked(access: Access, held: &[u64]) -> bool {
+    let mut scene = Scene::new(access);
+    let list = held.iter().map(|&id| message(id, "Post")).collect();
+    scene.inbox.put(Ok(list));
+    scene.app.look(&scene.inbox);
+    scene.woken.recv_timeout(WAIT).expect("an answer");
+    scene.app.take();
+    assert_eq!(scene.inbox.requests(), 0);
+    // Only whether there is one is kept.
+    assert_eq!(scene.app.state().center.count(), 0);
+    scene.app.has_any()
+}
+
+#[test]
+fn one_look_says_whether_there_is_anything_to_show() {
+    assert!(looked(Access::Allowed, &[1]));
+    assert!(!looked(Access::Allowed, &[]));
+    assert!(!looked(Access::Denied, &[1]));
+    assert!(!looked(Access::NotAsked, &[1]));
+}
+
+#[test]
+fn a_muted_app_is_nothing_to_show() {
+    let mut scene = Scene::new(Access::Allowed);
+    scene.app.apply_settings(&Notifications {
+        muted: MutedApps(vec![MutedApp {
+            key: "sample.post".to_owned(),
+            name: "Post".to_owned(),
+        }]),
+        ..Notifications::default()
+    });
+    scene.inbox.put(Ok(vec![message(1, "Post")]));
+    scene.app.look(&scene.inbox);
+    scene.woken.recv_timeout(WAIT).expect("an answer");
+    scene.app.take();
+    assert!(!scene.app.has_any());
+}
+
 #[test]
 fn access_is_asked_for_only_on_the_click() {
     let offscreen = Offscreen::new().unwrap();

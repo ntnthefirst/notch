@@ -133,7 +133,10 @@ impl World {
                 notice: self.smart_notice(),
                 offers: self.offers(),
                 widgets_there: self.widgets.as_ref().is_some_and(has_widgets),
-                notifications_allowed: self.notifications.is_some(),
+                has_notifications: self
+                    .notifications
+                    .as_ref()
+                    .is_some_and(|listed| listed.center.count() > 0),
             },
         };
         draw(&cx)

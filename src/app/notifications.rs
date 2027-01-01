@@ -29,7 +29,7 @@ use std::thread;
 
 use crate::appicons::{AppIcons, AppIdentity, Tile};
 use crate::focus::HeldNotification;
-use crate::notifications::inbox::Inbox;
+use crate::notifications::inbox::{Inbox, Look};
 use crate::notifications::{
     Access, Arrival, Center, Demand, Focus, ListenError, OpenError, Update, Watcher,
 };
@@ -46,8 +46,8 @@ pub type Wake = Arc<dyn Fn() + Send + Sync>;
 enum News {
     Read(Update),
     Answered(Access),
-    /// What Windows says about access, looked up on the side.
-    Found(Access),
+    /// What one look on the side found.
+    Found(Look),
     Opened(Option<OpenError>),
 }
 
@@ -56,8 +56,8 @@ pub struct NotificationsApp {
     center: Center,
     muted: Vec<MutedApp>,
     access: Option<Access>,
-    /// Windows lets the app read, as of the last time it said.
-    allowed: bool,
+    /// There is a notification to show, as of the last look or list.
+    any: bool,
     /// A list came in since access was given.
     listed: bool,
     unread: Option<ListenError>,
@@ -79,7 +79,7 @@ impl NotificationsApp {
             center: Center::new(),
             muted: Vec::new(),
             access: None,
-            allowed: false,
+            any: false,
             listed: false,
             unread: None,
             unopened: None,
@@ -138,17 +138,17 @@ impl NotificationsApp {
         }
     }
 
-    /// Asks Windows whether reading is allowed, to know whether the page
-    /// has a use. Nothing is read and the user is asked nothing.
-    pub fn look_up_access(&self, inbox: &dyn Inbox) {
+    /// Looks once whether there is anything to show, to know whether the
+    /// page has a use. The user is asked nothing and nothing is kept.
+    pub fn look(&self, inbox: &dyn Inbox) {
         let (news, wake) = (self.news.0.clone(), Arc::clone(&self.wake));
-        let on_answer = move |access| send(&news, &wake, News::Found(access));
-        // A Windows that cannot say counts as a no.
-        let _ = inbox.look_up_access(Box::new(on_answer));
+        let on_look = move |found| send(&news, &wake, News::Found(found));
+        // A Windows that cannot say has nothing to show.
+        let _ = inbox.look(Box::new(self.center.shows()), Box::new(on_look));
     }
 
-    pub const fn may_read(&self) -> bool {
-        self.allowed
+    pub const fn has_any(&self) -> bool {
+        self.any
     }
 
     /// Takes in what came in. Returns the new notifications.
@@ -163,13 +163,14 @@ impl NotificationsApp {
                     let settling = std::mem::take(&mut self.settling);
                     let focus = if settling { Focus::Off } else { self.focus };
                     arrivals.extend(self.center.sync(list, focus));
+                    self.count();
                 }
                 News::Read(Update::Failed(error)) => self.unread = Some(error),
                 News::Answered(access) => {
                     self.answered(access);
                     self.refresh();
                 }
-                News::Found(access) => self.allowed = access == Access::Allowed,
+                News::Found(found) => self.any = found.any,
                 News::Opened(failure) => self.unopened = failure,
             }
         }
@@ -178,12 +179,12 @@ impl NotificationsApp {
 
     fn answered(&mut self, access: Access) {
         self.access = Some(access);
-        self.allowed = access == Access::Allowed;
         self.unread = None;
         // What may no longer be read is not kept either.
         if access != Access::Allowed {
             self.listed = false;
             self.center.sync(Vec::new(), self.focus);
+            self.any = false;
         }
     }
 
@@ -211,7 +212,15 @@ impl NotificationsApp {
                 self.refresh();
             }
         }
+        // What was cleared or muted here is no longer something to show.
+        if self.listed {
+            self.count();
+        }
         true
+    }
+
+    fn count(&mut self) {
+        self.any = self.center.count() > 0;
     }
 
     fn ask(&mut self, inbox: &dyn Inbox) {
@@ -265,7 +274,7 @@ impl NotificationsApp {
     pub fn release(&mut self, handed_back: &[HeldNotification]) {
         self.focus = Focus::Off;
         self.settling = false;
-        self.center.release(handed_back);
+        self.any |= !self.center.release(handed_back).is_empty();
     }
 
     /// Whether the notifications are being followed, or could not be.

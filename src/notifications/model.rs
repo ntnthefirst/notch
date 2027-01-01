@@ -235,6 +235,15 @@ impl Center {
         }
     }
 
+    /// Which of a list from Windows would be shown, by what is muted and
+    /// cleared now. For a look on another thread.
+    pub fn shows(&self) -> impl Fn(&Notification) -> bool + Send + 'static {
+        let (muted, dismissed) = (self.muted.clone(), self.dismissed.clone());
+        move |note| {
+            !dismissed.contains(&note.id) && !muted.contains(&app_key(&note.app_id, &note.app_name))
+        }
+    }
+
     /// How many notifications are shown.
     pub fn count(&self) -> usize {
         self.entries.iter().filter(|entry| !entry.held).count()

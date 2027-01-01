@@ -1,8 +1,9 @@
 //! The notifications of other apps. The app behind it is
 //! [`NotificationsApp`](crate::app::notifications::NotificationsApp).
 //!
-//! They are only asked for while their page is on screen, and while a
-//! focus session holds them back. Out of sight nothing is read.
+//! They are read while their page is on screen and while a focus session
+//! holds them back. Each time the panel opens they are also looked at once,
+//! only to see whether there is one. Out of sight nothing is read.
 
 use std::sync::Arc;
 
@@ -42,9 +43,6 @@ impl Notifications {
         let wake = start.wake(Name::Notifications);
         let mut app = NotificationsApp::new(Arc::clone(&wake));
         app.apply_settings(&start.settings.notifications);
-        if start.settings.pages.is_enabled(Page::Notifications) {
-            app.look_up_access(&*tools.inbox);
-        }
         Self {
             app,
             inbox: tools.inbox,
@@ -133,9 +131,9 @@ impl Part for Notifications {
 
     fn opening(&mut self, with: &mut With<'_>) {
         self.open = true;
-        // The user may have changed it in the settings of Windows.
+        // The answer comes later; the tab then joins the row.
         if with.settings.pages.is_enabled(Page::Notifications) {
-            self.app.look_up_access(&*self.inbox);
+            self.app.look(&*self.inbox);
         }
         self.prepare(with);
     }
@@ -156,7 +154,7 @@ impl Part for Notifications {
 impl Lend for &NotificationsApp {
     fn fill<'a>(&'a self, models: &mut Models<'a>) {
         models.notifications = self.is_started().then(|| self.state());
-        models.notifications_allowed = self.may_read();
+        models.has_notifications = self.has_any();
     }
 }
 

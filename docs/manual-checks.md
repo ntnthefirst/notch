@@ -662,8 +662,8 @@ a program without a package, as Notch is, Windows reports notification
 access as allowed without a question, and refuses to report changes to
 the notifications (error 0x80070490). So Notch asks for the list: every 3
 seconds while their page is on screen, every 15 seconds while a focus
-session holds them back, and not at all at any other time
-(`docs/limits.md`). The checks below are written with that in mind.
+session holds them back, once when the panel opens to see whether there is
+one, and not at all at any other time (`docs/limits.md`). The checks below are written with that in mind.
 
 ### A call in Teams is seen from start to end
 
@@ -3004,13 +3004,16 @@ and a stand-in for Office, on a desktop nobody sees.
 
 - Status: unverified
 - Steps:
-  1. With nothing playing, copied or linked, bring up the panel.
+  1. With nothing playing, copied or linked, and the notification centre of
+     Windows empty, bring up the panel. Close it, send yourself a
+     notification and bring it up again.
   2. Keep it open, start a song, and stop the player again.
   3. Settings, Pages: press `Nu openen` under Widgets and under Calls.
 - Pass:
   - Step 1: the row holds Start, Agenda, Notities and Focus, plus what has
-    something on this PC (Windows usually allows reading notifications, so
-    that page is likely there).
+    something on this PC. Meldingen is absent at first and stands in the row
+    the second time, shortly after the panel is out, without the open page
+    moving.
   - Step 2: the media tab appears and goes without the open page moving. While
     the media page is open it stays until you turn to another page.
   - Step 3: the panel opens on that page.

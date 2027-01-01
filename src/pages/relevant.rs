@@ -21,7 +21,7 @@ pub fn has_use(page: PageId, cx: &Context<'_>) -> bool {
             .clipboard
             .is_some_and(|clip| clip.paused || !clip.history.is_empty()),
         PageId::Calls => models.call.is_some() || models.calls.mirror.is_some(),
-        PageId::Notifications => models.notifications_allowed,
+        PageId::Notifications => models.has_notifications,
         PageId::Ai => models.ai.is_some_and(is_in_use),
         PageId::Widgets => models.widgets_there,
     }
@@ -70,6 +70,14 @@ mod tests {
             useful(&World::quiet(Lang::Nl)),
             [PageId::Home, PageId::Calendar, PageId::Notes, PageId::Focus]
         );
+    }
+
+    #[test]
+    fn notifications_wait_while_there_is_none_to_show() {
+        for state in [State::Empty, State::Waiting, State::Failing] {
+            let world = World::quiet(Lang::Nl).with_notifications(state);
+            assert!(!useful(&world).contains(&PageId::Notifications));
+        }
     }
 
     #[test]

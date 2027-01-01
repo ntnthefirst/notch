@@ -4,8 +4,8 @@ use std::thread;
 
 use windows::core::Error;
 
-use super::{Inbox, OnAnswer, OnUpdate};
-use crate::notifications::{Demand, ListenError, Source, Watcher};
+use super::{Inbox, OnAnswer, OnLook, OnUpdate, Shows, look_at};
+use crate::notifications::{Demand, ListenError, Watcher};
 use crate::platform::com;
 use crate::platform::notification_listener::{self, Listener};
 
@@ -23,15 +23,15 @@ impl Inbox for SystemInbox {
     }
 
     /// On a thread of its own: Windows answers through another process.
-    fn look_up_access(&self, on_answer: OnAnswer) -> Result<(), ListenError> {
+    fn look(&self, shows: Shows, on_look: OnLook) -> Result<(), ListenError> {
         // This thread may be the first to make the listener and is gone
         // before the others are.
         com::stay_loaded().map_err(unavailable)?;
-        let worker = thread::Builder::new().name("notification-access".to_owned());
+        let worker = thread::Builder::new().name("notification-look".to_owned());
         let spawned = worker.spawn(move || {
             // Without a listener nothing is known, and nothing is shown.
             if let Ok(listener) = Listener::open() {
-                on_answer(listener.access());
+                on_look(look_at(&listener, &shows));
             }
         });
         spawned

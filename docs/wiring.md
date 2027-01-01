@@ -67,7 +67,8 @@ first frame) and again whenever it draws with the strip at rest. So what the
 rule reads has to be lent without the page having been shown: the AI part
 reads whether a tool is linked when it starts, the widgets part looks whether
 the folder holds a file each time the panel opens, and the notifications part
-asks Windows whether it may read, without reading.
+looks once each time it opens whether Windows lists a notification the notch
+would show. That look keeps a yes or a no and nothing else.
 
 The open page stays until the user leaves it. A page that is asked for
 (`Host::open`, `Host::go_to`, `Effect::GoTo`, a drag) is shown whether it has

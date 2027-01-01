@@ -4,7 +4,7 @@
 use notch::app::parts::Ask;
 use notch::ipc::{Request, Response};
 use notch::json;
-use notch::notifications::Access;
+use notch::notifications::{Access, Content, Notification};
 use notch::pages::Effect;
 use notch::platform::dragdrop::{DropEvent, ScreenPoint};
 use notch::platform::service_window::{message, timer};
@@ -139,21 +139,76 @@ fn music_that_starts_gets_a_tab_and_the_open_page_stays() {
     });
 }
 
+impl App {
+    /// One notification of another app, that Windows lets the notch read.
+    fn a_notification_waits(&self) {
+        let inbox = &self.fakes().inbox;
+        inbox.allow(Access::Allowed);
+        inbox.put(Ok(vec![note()]));
+    }
+
+    /// The panel opened and everything that was on its way has arrived.
+    fn opened(&self) {
+        self.running.panel().remote().open();
+        self.hold_open();
+        self.pass(SETTLE_MS);
+    }
+}
+
+fn note() -> Notification {
+    Notification {
+        id: 1,
+        app_id: "sample.post".to_owned(),
+        app_name: "Post".to_owned(),
+        title: Content::new("Made up"),
+        body: Content::new("Made up"),
+        arrived_unix_ms: 1,
+    }
+}
+
 #[test]
-fn notifications_show_once_windows_lets_them_be_read() {
+fn notifications_show_when_windows_lets_them_be_read_and_there_are_some() {
     on_a_hidden_desktop(|| {
         let app = App::with_pages("row-notifications");
-        app.running.panel().remote().open();
-        app.hold_open();
+        app.fakes().inbox.allow(Access::Allowed);
+        app.opened();
         assert!(!app.row().contains(&Page::Notifications));
         app.leave();
-        app.fakes().inbox.allow(Access::Allowed);
-        app.running.panel().remote().open();
-        app.hold_open();
+        app.fakes().inbox.put(Ok(vec![note()]));
+        app.opened();
         app.until(|app| app.row().contains(&Page::Notifications));
-        // Looked up, never asked for or read.
+        assert_eq!(app.page(), Some(Page::Home));
+        // One look per opening, and the user is asked nothing.
+        assert_eq!(app.fakes().inbox.fetches(), 2);
         assert_eq!(app.fakes().inbox.requests(), 0);
+    });
+}
+
+#[test]
+fn notifications_that_may_not_be_read_get_no_tab_and_are_not_asked_for() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("row-denied");
+        app.a_notification_waits();
+        app.fakes().inbox.allow(Access::Denied);
+        app.opened();
+        assert!(!app.row().contains(&Page::Notifications));
         assert_eq!(app.fakes().inbox.fetches(), 0);
+        assert_eq!(app.fakes().inbox.requests(), 0);
+    });
+}
+
+#[test]
+fn a_late_answer_adds_the_tab_without_moving_the_open_page() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("row-late");
+        app.a_notification_waits();
+        app.fakes().inbox.answer_slowly();
+        app.opened();
+        assert_eq!(app.page(), Some(Page::Home));
+        assert!(!app.row().contains(&Page::Notifications));
+        app.fakes().inbox.answer_now();
+        app.until(|app| app.row().contains(&Page::Notifications));
+        assert_eq!(app.page(), Some(Page::Home));
     });
 }
 
@@ -172,7 +227,10 @@ fn a_widget_and_a_question_of_a_tool_get_their_pages_a_tab() {
         app.put_a_question();
         app.running.panel().remote().open();
         app.hold_open();
-        assert!(app.row().contains(&Page::Widgets), "{:?}", app.row());
-        assert!(app.row().contains(&Page::Ai), "{:?}", app.row());
+        // Both come from other threads and may be a moment behind.
+        app.until(|app| {
+            let row = app.row();
+            row.contains(&Page::Widgets) && row.contains(&Page::Ai)
+        });
     });
 }

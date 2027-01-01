@@ -145,9 +145,9 @@ pub struct Models<'a> {
     pub offers: Option<ForApp<'a>>,
     /// The folder of the widgets holds one, whether or not it was read.
     pub widgets_there: bool,
-    /// Windows lets the app read notifications. Known without following
-    /// them.
-    pub notifications_allowed: bool,
+    /// There is a notification the notch would show. Known without
+    /// following them.
+    pub has_notifications: bool,
 }
 
 impl Default for Models<'_> {
@@ -177,7 +177,7 @@ impl Default for Models<'_> {
             notice: None,
             offers: None,
             widgets_there: false,
-            notifications_allowed: false,
+            has_notifications: false,
         }
     }
 }

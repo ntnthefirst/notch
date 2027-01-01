@@ -101,8 +101,8 @@ macro_rules! prefs {
             PrefsWaitsClipboard => "Verschijnt zodra je iets kopieert", "Shows once you copy something";
             PrefsWaitsCalls => "Verschijnt tijdens een gesprek", "Shows during a call";
             PrefsWaitsNotifications =>
-                "Verschijnt als Notch je meldingen mag lezen",
-                "Shows once Notch may read your notifications";
+                "Verschijnt als er meldingen zijn",
+                "Shows when there are notifications";
             PrefsWaitsAi => "Verschijnt als een AI-tool gekoppeld is", "Shows once an AI tool is linked";
             PrefsWaitsWidgets => "Verschijnt als je een widget hebt", "Shows once you have a widget";
             /// Button that opens the panel on a page that is not in the row.

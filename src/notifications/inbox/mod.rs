@@ -11,13 +11,37 @@ mod system;
 
 pub use system::SystemInbox;
 
-use super::{Access, Demand, ListenError, Update, Watcher};
+use super::{Access, Demand, ListenError, Notification, Source, Update, Watcher};
 
 /// Told of every update, on the thread of the watcher. It must hand the
 /// update on and return.
 pub type OnUpdate = Box<dyn FnMut(Update) + Send>;
 /// Told once what the user answered, on another thread.
 pub type OnAnswer = Box<dyn FnOnce(Access) + Send>;
+/// Told once what one look found, on another thread.
+pub type OnLook = Box<dyn FnOnce(Look) + Send>;
+/// Whether a notification is one the notch would show: not muted and not
+/// cleared there.
+pub type Shows = Box<dyn Fn(&Notification) -> bool + Send>;
+
+/// What one look found. It holds nothing any notification said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Look {
+    pub access: Access,
+    /// Reading is allowed and there is at least one to show.
+    pub any: bool,
+}
+
+/// Looks once. The list is asked for only where reading is allowed, and
+/// is gone when this returns.
+fn look_at(source: &impl Source, shows: &Shows) -> Look {
+    let access = source.access();
+    let any = access == Access::Allowed
+        && source
+            .fetch()
+            .is_ok_and(|list| list.iter().any(|note| shows(note)));
+    Look { access, any }
+}
 
 /// What the app asks of the notifications of Windows.
 pub trait Inbox {
@@ -25,9 +49,9 @@ pub trait Inbox {
     /// show a question of its own, so this is only for a click by the
     /// user. Returns at once; `on_answer` hears the answer that stands.
     fn request_access(&self, on_answer: OnAnswer) -> Result<(), ListenError>;
-    /// Finds out whether reading is allowed, without asking the user and
-    /// without reading anything. Returns at once.
-    fn look_up_access(&self, on_answer: OnAnswer) -> Result<(), ListenError>;
+    /// Finds out whether there is anything to show, with one look and
+    /// without ever asking the user for anything. Returns at once.
+    fn look(&self, shows: Shows, on_look: OnLook) -> Result<(), ListenError>;
     /// Starts reading, on a thread of its own, for as long as the watcher
     /// lives. It never asks the user for anything: what is not allowed is
     /// an [`Update::Access`], and what fails an [`Update::Failed`].

@@ -16,9 +16,12 @@ notification comes or goes; for Notch the request is refused (error
 Instead Notch asks Windows for the list of notifications at a fixed pace:
 every 3 seconds while their page is on screen, and every 15 seconds while a
 focus session holds them back. A notification can therefore show up to
-3 seconds late on its page. At any other time nothing is asked, to keep
-Notch light: the page catches up when it opens, and the small notch does
-not announce notifications.
+3 seconds late on its page. Apart from that the list is looked at once
+each time the panel opens, only to see whether there is a notification:
+that decides whether the page stands in the row, and nothing of the list
+is kept. At any other time nothing is asked, to keep Notch light: the page
+catches up when it opens, and the small notch does not announce
+notifications.
 
 Every time reading starts, Notch asks for the reports again. When Windows
 gives them and one has been seen to arrive, they are used and the list is
