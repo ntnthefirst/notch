@@ -11,7 +11,7 @@ use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Action, Event, Id, Phase, Pointed, Stroke, Typed};
 
 use super::super::effect::SettingsEffect;
-use super::super::fields::{self, LINK};
+use super::super::fields::{self, LINK, PASSWORD};
 use super::super::first_run;
 use super::super::model::Model;
 use super::super::sections::{self, Act, Section};
@@ -121,6 +121,7 @@ impl Screen {
     pub fn closing(&mut self, model: &Model) -> Vec<SettingsEffect> {
         let mut out = Vec::new();
         self.state.record(None);
+        self.state.close_account();
         if self.state.first_run.take().is_some() {
             let mut act = Act {
                 model,
@@ -230,7 +231,10 @@ impl Screen {
             && !matches!(stroke.key, Key::Tab | Key::BackTab)
         {
             match self.kit.type_key(id, editor, stroke) {
-                Typed::Used => self.state.bad_link = false,
+                Typed::Used => {
+                    self.state.bad_link = false;
+                    self.state.bad_account = None;
+                }
                 Typed::Copy => copy(id, editor.copy().map(str::to_owned), out),
                 Typed::Cut => copy(id, editor.cut(), out),
                 Typed::Paste => out.push(SettingsEffect::Paste),
@@ -268,6 +272,15 @@ impl Screen {
     /// there is none.
     fn escape(&mut self, model: &Model, out: &mut Vec<SettingsEffect>) {
         if self.state.pending.take().is_some() || self.state.editing.take().is_some() {
+            return;
+        }
+        if self.state.account.is_some() {
+            let mut act = Act {
+                model,
+                state: &mut self.state,
+                out,
+            };
+            sections::leave_account(&mut act);
             return;
         }
         out.extend(self.closing(model));
@@ -310,6 +323,7 @@ impl Screen {
         {
             self.state.bad_link &= id != LINK;
             self.state.mail.problem = None;
+            self.state.bad_account = None;
         }
     }
 }

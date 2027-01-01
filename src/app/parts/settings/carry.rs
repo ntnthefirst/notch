@@ -8,7 +8,7 @@ use crate::app::parts::mail::Mail;
 use crate::app::parts::smart::Smart;
 use crate::app::parts::{Ask, Part, With};
 use crate::calendar::store::StoreError;
-use crate::pages::{ClipEffect, Effect};
+use crate::pages::{ClipEffect, Effect, Link};
 use crate::platform::protect::SecretLink;
 use crate::settings_window::apply::{Book, Handed};
 use crate::settings_window::{CalendarEntry, SettingsEffect};
@@ -52,7 +52,13 @@ impl Settings {
             SettingsEffect::AddCalendar { .. }
                 | SettingsEffect::ChangeCalendar { .. }
                 | SettingsEffect::RemoveCalendar(_)
+                | SettingsEffect::Account(_)
+                | SettingsEffect::SyncCalendars
         );
+        if of_calendars {
+            // So they know what time it is.
+            calendar.heard(with);
+        }
         let outcome = match calendar.book() {
             Some(book) => backend.carry(effect, book),
             None => backend.carry(effect, &mut NoCalendars),
@@ -89,6 +95,11 @@ impl Settings {
             }
             Some(Handed::OpenLink(link)) => with.ask(Ask::Do(Effect::OpenLink(link))),
             Some(Handed::ShowPage(page)) => with.ask(Ask::Open(Some(page))),
+            Some(Handed::OpenSite(site)) => {
+                if let Some(link) = Link::parse(site) {
+                    with.ask(Ask::Do(Effect::OpenLink(link)));
+                }
+            }
             Some(Handed::Copy(text)) => with.ask(Ask::Do(Effect::CopyText(text))),
             _ => {}
         }

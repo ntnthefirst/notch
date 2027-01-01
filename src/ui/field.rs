@@ -52,6 +52,8 @@ pub struct Field<'t> {
     /// The text is a secret: a screen reader is only told whether there
     /// is any.
     pub secret: bool,
+    /// Nor does it show: every letter is drawn as a star.
+    pub masked: bool,
 }
 
 impl<'t> Field<'t> {
@@ -65,6 +67,7 @@ impl<'t> Field<'t> {
             plain: false,
             ticks: None,
             secret: false,
+            masked: false,
         }
     }
 
@@ -82,6 +85,15 @@ impl<'t> Field<'t> {
     pub const fn secret(self) -> Self {
         Self {
             secret: true,
+            ..self
+        }
+    }
+
+    /// A secret that nobody may read along with either.
+    pub const fn masked(self) -> Self {
+        Self {
+            secret: true,
+            masked: true,
             ..self
         }
     }
@@ -128,7 +140,7 @@ impl Ui<'_> {
         let now = self.env.now;
         let editor = field.editor;
         let room = self.field_box(id, rect, field)?;
-        let shown = ticks::shown(editor.text(), field.ticks);
+        let shown = ticks::shown(editor.text(), field.ticks, field.masked);
         let layout = self
             .text
             .layout(&shown, field.style, field.fit(room.width()))?;

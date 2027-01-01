@@ -31,8 +31,12 @@ pub struct Tick {
 /// Finds the boxes of a text, from top to bottom.
 pub type Ticks = fn(&str) -> Vec<Tick>;
 
-/// `text` as it is laid out: with every box empty.
-pub(super) fn shown(text: &str, ticks: Option<Ticks>) -> Cow<'_, str> {
+/// `text` as it is laid out: with every box empty, or as stars. Either way
+/// it has as many bytes, so every place in it stays where it was.
+pub(super) fn shown(text: &str, ticks: Option<Ticks>, masked: bool) -> Cow<'_, str> {
+    if masked {
+        return Cow::Owned("*".repeat(text.len()));
+    }
     let done: Vec<usize> = ticks
         .map(|ticks| ticks(text))
         .unwrap_or_default()
@@ -144,8 +148,13 @@ mod tests {
     #[test]
     fn a_done_box_is_laid_out_as_an_empty_one_of_the_same_length() {
         let text = "\u{e9} [x] melk";
-        assert_eq!(shown(text, Some(boxes)), "\u{e9} [ ] melk");
-        assert_eq!(shown(text, None), text);
-        assert!(matches!(shown("melk", Some(boxes)), Cow::Borrowed(_)));
+        assert_eq!(shown(text, Some(boxes), false), "\u{e9} [ ] melk");
+        assert_eq!(shown(text, None, false), text);
+        assert!(matches!(
+            shown("melk", Some(boxes), false),
+            Cow::Borrowed(_)
+        ));
+        // A star for every byte: the places stay, and nothing can be read.
+        assert_eq!(shown("m\u{e9}lk", Some(boxes), true), "*****");
     }
 }

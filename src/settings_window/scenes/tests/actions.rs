@@ -18,6 +18,8 @@ use crate::strings::Lang;
 use crate::ui::interaction::is_stop;
 use crate::ui::{Id, Key, Role};
 
+mod accounts;
+
 struct Window {
     offscreen: Offscreen,
     stage: Stage,

@@ -68,6 +68,7 @@ pub enum Handed {
     Copy(Copied),
     Paste,
     ShowPage(Page),
+    OpenSite(&'static str),
     Close,
     /// Adds or removes a mail account.
     Mail(Wish),
@@ -163,6 +164,8 @@ impl Backend {
             in_explorer_menu: self.ports.menu.is_enabled(lang).unwrap_or(false),
             shortcut_problems: Action::ALL.map(problem),
             calendars: book.entries(),
+            accounts: book.accounts(),
+            joining: book.joining(),
             tools: tools
                 .iter()
                 .filter_map(|link| tool(link, self.ports.home.as_deref()))
@@ -212,6 +215,15 @@ impl Backend {
                 told(book.change(id, &name, colour), lang)
             }
             SettingsEffect::RemoveCalendar(id) => told(book.remove(id), lang),
+            SettingsEffect::Account(act) => match book.manage(act) {
+                Ok(()) => Outcome::default(),
+                Err(text) => Outcome::said(text.get(lang)),
+            },
+            SettingsEffect::SyncCalendars => {
+                book.sync();
+                Outcome::default()
+            }
+            SettingsEffect::OpenSite(site) => Outcome::handed(Handed::OpenSite(site)),
             SettingsEffect::ClearClipboard => Outcome::handed(Handed::ClearClipboard),
             SettingsEffect::ResetHabits => Outcome::handed(Handed::ResetHabits),
             SettingsEffect::Copy(text) => Outcome::handed(Handed::Copy(text)),

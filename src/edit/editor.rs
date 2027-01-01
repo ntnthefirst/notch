@@ -75,6 +75,11 @@ impl Editor {
         self.revision += 1;
     }
 
+    /// The text itself, for something that is not to be kept here.
+    pub fn into_text(self) -> String {
+        self.text
+    }
+
     pub fn text(&self) -> &str {
         &self.text
     }

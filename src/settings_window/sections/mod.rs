@@ -2,6 +2,7 @@
 //! its controls do.
 
 mod about;
+mod accounts;
 mod ai;
 mod appearance;
 mod calendar;
@@ -166,6 +167,10 @@ pub(super) fn entered(section: Section, field: Id, act: &mut Act<'_>) {
         _ => {}
     }
 }
+
+pub(super) use accounts::leave as leave_account;
+#[cfg(all(test, feature = "dev"))]
+pub(super) use accounts::sites as account_sites;
 
 /// The segment of `group` that `id` is, out of `count`.
 pub(super) fn segment(id: Id, group: Id, count: usize) -> Option<usize> {

@@ -257,7 +257,7 @@ impl Typed {
         let (about, switch) = if self.can_be_todo() {
             about.split_right(ui.chip_width(task)?, ENTRY_GAP)
         } else {
-            (about, Rect::ZERO)
+            (about, Rect::EMPTY)
         };
         let small = text::line(ui, CAPTION);
         let third = if more.is_empty() {

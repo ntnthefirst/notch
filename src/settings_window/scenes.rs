@@ -1,5 +1,6 @@
 //! Every section and every screen of the first run, drawn off screen.
 
+mod accounts;
 mod made_up;
 mod stage;
 #[cfg(test)]
@@ -8,6 +9,7 @@ mod tools;
 
 use windows::core::Result;
 
+use self::accounts::Accounts;
 use self::stage::{Look, Stage};
 use super::Section;
 use crate::dev::scenes::{Axes, Scene, Variant};
@@ -51,6 +53,11 @@ pub const SCENES: &[Scene] = scenes![
     "settings-mail-remove", TALL, Look::of(Section::Mail).removing();
     "settings-mail-text225", TALL, Look::of(Section::Mail).text(2.25);
     "settings-light-mail", TALL, Look::of(Section::Mail).light();
+    "settings-accounts", TALL, Look::of(Section::Calendar).accounts(Accounts::Listed);
+    "settings-accounts-add", TALL, Look::of(Section::Calendar).accounts(Accounts::Joining);
+    "settings-accounts-google", TALL, Look::of(Section::Calendar).accounts(Accounts::Google);
+    "settings-accounts-edit", TALL, Look::of(Section::Calendar).accounts(Accounts::Renewing);
+    "settings-accounts-text225", TALL, Look::of(Section::Calendar).accounts(Accounts::Joining).text(2.25);
     "settings-notifications", DEFAULT_SIZE, Look::of(Section::Notifications);
     "settings-focus", TALL, Look::of(Section::Focus);
     "settings-ai", TALL, Look::of(Section::Ai);
@@ -79,6 +86,8 @@ pub const SCENES: &[Scene] = scenes![
     "settings-light-pages", TALL, Look::of(Section::Pages).light();
     "settings-light-calendar-edit", TALL, Look::of(Section::Calendar).editing().light();
     "settings-light-calendar-remove", TALL, Look::of(Section::Calendar).removing().light();
+    "settings-light-accounts", TALL, Look::of(Section::Calendar).accounts(Accounts::Listed).light();
+    "settings-light-accounts-add", TALL, Look::of(Section::Calendar).accounts(Accounts::Joining).light();
     "settings-light-ai", TALL, Look::of(Section::Ai).light();
     "settings-light-ai-renew", TALL, Look::of(Section::Ai).renewing().light();
     "settings-light-privacy", TALL, Look::of(Section::Privacy).light();

@@ -6,6 +6,7 @@ use std::fmt;
 
 use crate::ai::Tool;
 use crate::ai::link::Route;
+use crate::app::calendar::{AccountEntry, JoinState};
 use crate::look::Obstacle;
 use crate::mail::account::Entry;
 use crate::pages::ai::Connected;
@@ -64,6 +65,9 @@ pub struct Model {
     /// do not work. Empty when they do.
     pub shortcut_problems: [Option<String>; 2],
     pub calendars: Vec<CalendarEntry>,
+    /// The accounts with calendars, and how adding one stands.
+    pub accounts: Vec<AccountEntry>,
+    pub joining: JoinState,
     pub tools: Vec<ToolState>,
     /// The address those tools talk to, once it has been looked up.
     pub connection: Option<Connected>,

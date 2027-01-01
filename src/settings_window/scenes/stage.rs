@@ -2,6 +2,7 @@
 
 use windows::core::Result;
 
+use super::accounts::Accounts;
 use super::made_up::{lengthen, model};
 #[cfg(test)]
 use crate::dev::offscreen::Offscreen;
@@ -59,6 +60,7 @@ enum State {
     Fixed,
     /// The account is at another provider than the usual one.
     At(Provider),
+    Accounts(Accounts),
 }
 
 impl Look {
@@ -167,6 +169,10 @@ impl Look {
     pub(super) const fn clearing(self) -> Self {
         self.state(State::Clearing)
     }
+
+    pub(super) const fn accounts(self, accounts: Accounts) -> Self {
+        self.state(State::Accounts(accounts))
+    }
 }
 
 /// The window, what it is lent and the time it is at.
@@ -244,6 +250,7 @@ impl Stage {
                 super::tools::grow_old(&mut stage.model);
             }
             State::At(provider) => stage.screen.state.mail.provider = provider,
+            State::Accounts(accounts) => accounts.set(&mut stage),
             State::Clearing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::ResetHabits);

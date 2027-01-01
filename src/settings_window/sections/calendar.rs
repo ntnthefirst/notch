@@ -6,7 +6,7 @@ use super::super::effect::SettingsEffect;
 use super::super::fields::{self, LINK, NAME, RENAME};
 use super::super::model::CalendarEntry;
 use super::super::state::Pending;
-use super::{Act, Cx};
+use super::{Act, Cx, accounts};
 use crate::platform::protect::SecretLink;
 use crate::strings::Text;
 use crate::theme::calendar::COLOURS;
@@ -23,7 +23,8 @@ const SURE: Id = Id::new("settings.calendar.sure");
 const CANCEL: Id = Id::new("settings.calendar.cancel");
 
 pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
-    let mut blocks = vec![cx.head(Text::PrefsCalendarAdd), add(cx).into()];
+    let mut blocks = accounts::blocks(cx);
+    blocks.extend([cx.head(Text::PrefsCalendarAdd), add(cx).into()]);
     blocks.push(cx.head(Text::PrefsYourCalendars));
     if cx.model.calendars.is_empty() {
         blocks.push(Block::Text {
@@ -72,17 +73,47 @@ fn add(cx: &Cx<'_>) -> Line {
     }
 }
 
-fn title(cx: &Cx<'_>, entry: &CalendarEntry) -> String {
-    if entry.name.is_empty() {
+pub(super) fn title(cx: &Cx<'_>, name: &str) -> String {
+    if name.is_empty() {
         cx.say(Text::PrefsUnnamed)
     } else {
-        entry.name.clone()
+        name.to_owned()
     }
+}
+
+/// The button that starts to change a calendar.
+pub(super) fn edit(cx: &Cx<'_>, id: u32) -> Press {
+    let button = Press::new(EDIT.item(u64::from(id)), cx.say(Text::PrefsEdit));
+    button.emphasis(Emphasis::Quiet)
+}
+
+/// The colour picked for a calendar that is being changed.
+pub(super) fn chosen(cx: &Cx<'_>, id: u32) -> Option<u8> {
+    let (editing, colour) = cx.state.editing?;
+    (editing == id).then_some(colour)
+}
+
+/// The row of a calendar that is being changed.
+pub(super) fn styling(cx: &Cx<'_>, line: Line, id: u32, colour: u8) -> Line {
+    line.below(field(
+        RENAME,
+        cx.say(Text::PrefsName),
+        cx.say(Text::PrefsNameHint),
+    ))
+    .below(Below::Swatches {
+        id: COLOUR,
+        chosen: colour,
+        name: cx.say(Text::PrefsColour),
+    })
+    .buttons(vec![
+        Press::new(SAVE.item(u64::from(id)), cx.say(Text::PrefsSave)).emphasis(Emphasis::Primary),
+        Press::new(CANCEL, cx.say(Text::PrefsCancel)).emphasis(Emphasis::Quiet),
+    ])
 }
 
 fn row(cx: &Cx<'_>, entry: &CalendarEntry) -> Line {
     let n = u64::from(entry.id);
-    let mut line = Line::new(ROW.item(n), title(cx, entry)).lead(Lead::Dot(entry.colour));
+    let mut line = Line::new(ROW.item(n), title(cx, &entry.name)).lead(Lead::Dot(entry.colour));
     line = if entry.stale {
         line.warn(format!(
             "{}. {}",
@@ -96,29 +127,12 @@ fn row(cx: &Cx<'_>, entry: &CalendarEntry) -> Line {
     if cx.state.pending == Some(Pending::RemoveCalendar(entry.id)) {
         return line.buttons(vec![
             Press::new(SURE.item(n), cx.say(Text::PrefsYesRemove)).emphasis(Emphasis::Danger),
-            quiet(CANCEL, Text::PrefsCancel),
+            Press::new(CANCEL, cx.say(Text::PrefsCancel)).emphasis(Emphasis::Quiet),
         ]);
     }
-    match cx.state.editing {
-        Some((id, chosen)) if id == entry.id => line
-            .below(field(
-                RENAME,
-                cx.say(Text::PrefsName),
-                cx.say(Text::PrefsNameHint),
-            ))
-            .below(Below::Swatches {
-                id: COLOUR,
-                chosen,
-                name: cx.say(Text::PrefsColour),
-            })
-            .buttons(vec![
-                Press::new(SAVE.item(n), cx.say(Text::PrefsSave)).emphasis(Emphasis::Primary),
-                quiet(CANCEL, Text::PrefsCancel),
-            ]),
-        _ => line.buttons(vec![
-            quiet(EDIT, Text::PrefsEdit),
-            quiet(REMOVE, Text::PrefsRemove),
-        ]),
+    match chosen(cx, entry.id) {
+        Some(colour) => styling(cx, line, entry.id, colour),
+        None => line.buttons(vec![edit(cx, entry.id), quiet(REMOVE, Text::PrefsRemove)]),
     }
 }
 
@@ -150,11 +164,19 @@ pub(super) fn entered(field: Id, act: &mut Act<'_>) {
     match field {
         LINK | NAME => subscribe(act),
         RENAME => save(act),
-        _ => {}
+        _ => accounts::entered(field, act),
     }
 }
 
+/// Starts to change a calendar.
+fn change(act: &mut Act<'_>, id: u32, name: &str, colour: u8) {
+    act.state.pending = None;
+    act.state.editing = Some((id, colour));
+    act.state.fields.rename = fields::filled(name);
+}
+
 pub(super) fn activate(id: Id, act: &mut Act<'_>) {
+    accounts::activate(id, act);
     for n in 0..COLOURS.len() {
         if id == NEW_COLOUR.item(n as u64) {
             act.state.colour = n as u8;
@@ -168,12 +190,25 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
     if id == ADD {
         subscribe(act);
     }
+    if id == CANCEL {
+        act.state.pending = None;
+        act.state.editing = None;
+    }
+    let linked = act.model.accounts.iter().flat_map(|entry| &entry.calendars);
+    for one in linked {
+        let Some(number) = one.calendar else {
+            continue;
+        };
+        if id == EDIT.item(u64::from(number)) {
+            change(act, number, &one.name, one.colour);
+        } else if id == SAVE.item(u64::from(number)) {
+            save(act);
+        }
+    }
     for entry in &act.model.calendars {
         let n = u64::from(entry.id);
         if id == EDIT.item(n) {
-            act.state.pending = None;
-            act.state.editing = Some((entry.id, entry.colour));
-            act.state.fields.rename = fields::filled(&entry.name);
+            change(act, entry.id, &entry.name, entry.colour);
         } else if id == SAVE.item(n) {
             save(act);
         } else if id == REMOVE.item(n) {
@@ -182,9 +217,6 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
         } else if id == SURE.item(n) {
             act.state.pending = None;
             act.out.push(SettingsEffect::RemoveCalendar(entry.id));
-        } else if id == CANCEL.item(n) {
-            act.state.pending = None;
-            act.state.editing = None;
         }
     }
 }

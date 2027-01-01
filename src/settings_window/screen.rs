@@ -8,7 +8,7 @@ use super::column;
 use super::first_run;
 use super::model::Model;
 use super::sections::{self, Cx, Section};
-use super::state::State;
+use super::state::{AccountForm, State};
 use super::title_bar::{self, Stance};
 use crate::geometry::Rect;
 use crate::pages::text;
@@ -89,6 +89,13 @@ impl Screen {
         self.state.colour = 0;
     }
 
+    /// The account that was asked for is there.
+    pub fn account_added(&mut self) {
+        if matches!(self.state.account, Some(AccountForm::Add(_))) {
+            self.state.close_account();
+        }
+    }
+
     /// Whether a shortcut waits for its keys: the window then hands every
     /// key to [`Screen::record_key`].
     pub fn is_recording(&self) -> bool {
@@ -130,7 +137,16 @@ impl Screen {
         })?;
         self.view = view;
         self.split = view.left() - CONTENT_PAD;
-        Ok(needs)
+        let Some(id) = self.state.focus.take() else {
+            return Ok(needs);
+        };
+        // Only now it is there to go to.
+        self.kit.interaction_mut().set_focus(Some(id), true);
+        self.scroll_to(id, env.now, env.pace);
+        Ok(Needs {
+            animating: true,
+            ..needs
+        })
     }
 }
 

@@ -3,6 +3,7 @@
 use std::fmt;
 
 use crate::ai::connection::Share;
+use crate::app::calendar::AccountAct;
 use crate::hotkeys::Action;
 use crate::mail::account::Wish;
 use crate::pages::ai::AiEffect;
@@ -43,6 +44,11 @@ pub enum SettingsEffect {
         colour: u8,
     },
     RemoveCalendar(u32),
+    Account(AccountAct),
+    /// Bring every calendar up to date.
+    SyncCalendars,
+    /// Open this page of a provider in the browser.
+    OpenSite(&'static str),
     ClearClipboard,
     ResetHabits,
     /// Put this on the clipboard.
@@ -73,6 +79,9 @@ impl fmt::Debug for SettingsEffect {
             Self::AddCalendar { colour, .. } => write!(f, "AddCalendar(colour {colour})"),
             Self::ChangeCalendar { id, .. } => write!(f, "ChangeCalendar({id})"),
             Self::RemoveCalendar(id) => write!(f, "RemoveCalendar({id})"),
+            Self::Account(act) => write!(f, "Account({act:?})"),
+            Self::SyncCalendars => f.write_str("SyncCalendars"),
+            Self::OpenSite(site) => write!(f, "OpenSite({site})"),
             Self::ClearClipboard => f.write_str("ClearClipboard"),
             Self::ResetHabits => f.write_str("ResetHabits"),
             Self::Copy(_) => f.write_str("Copy(..)"),

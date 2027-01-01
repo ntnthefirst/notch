@@ -1,6 +1,7 @@
 //! Every section and first-run screen passes what the pages pass, and the
 //! window does what its controls say.
 
+use super::accounts::Accounts;
 use super::stage::{Look, Stage};
 use crate::accessibility::audit;
 use crate::dev::offscreen::Offscreen;
@@ -28,6 +29,14 @@ fn looks() -> Vec<(String, Look)> {
     let calendar = Look::of(Section::Calendar);
     looks.push(("editing".to_owned(), calendar.editing()));
     looks.push(("removing".to_owned(), calendar.removing()));
+    for accounts in [
+        Accounts::Listed,
+        Accounts::Joining,
+        Accounts::Google,
+        Accounts::Renewing,
+    ] {
+        looks.push((format!("{accounts:?}"), calendar.accounts(accounts)));
+    }
     looks.push(("no calendars".to_owned(), calendar.bare()));
     let home = Look::of(Section::Home);
     looks.push(("fixed home".to_owned(), home.fixed()));

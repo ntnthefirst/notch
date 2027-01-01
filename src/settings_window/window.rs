@@ -213,6 +213,14 @@ impl SettingsWindow {
         self.refresh();
     }
 
+    /// The account that was asked for is there: its form closes.
+    pub fn account_added(&self) {
+        if let Ok(mut state) = self.inner.state.try_borrow_mut() {
+            state.screen.account_added();
+        }
+        self.refresh();
+    }
+
     /// Something the window shows changed outside it.
     pub fn refresh(&self) {
         self.inner.invalidate(self.window.id());

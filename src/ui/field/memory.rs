@@ -36,6 +36,7 @@ pub(in crate::ui) struct Memory {
     pub(super) fit: Fit,
     style: TextStyle,
     ticks: Option<Ticks>,
+    masked: bool,
     /// Where each checklist box takes the pointer, and where in the text
     /// it stands.
     boxes: Vec<(Rect, usize)>,
@@ -56,6 +57,7 @@ impl Memory {
             fit: Fit::FREE,
             style: BODY,
             ticks: None,
+            masked: false,
             boxes: Vec::new(),
             caret: Rect::EMPTY,
             goal: None,
@@ -109,6 +111,7 @@ impl Memory {
         self.fit = field.fit(room.width());
         self.style = field.style;
         self.ticks = field.ticks;
+        self.masked = field.masked;
         self.caret = caret.moved(self.origin.x, self.origin.y);
         (self.origin, self.since, self.shift)
     }
@@ -138,7 +141,7 @@ impl Memory {
 
     /// The text of the field as it was laid out for drawing.
     pub(super) fn layout(&self, text: &Typesetter, value: &str) -> Result<Layout> {
-        let shown = ticks::shown(value, self.ticks);
+        let shown = ticks::shown(value, self.ticks, self.masked);
         text.layout(&shown, self.style, self.fit)
     }
 

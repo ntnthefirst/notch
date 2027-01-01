@@ -21,6 +21,7 @@ use super::calendar::Calendar;
 use super::mail::Mail;
 use super::smart::Smart;
 use super::{Changed, Lend, Lends, Name, Part, Start, With};
+use crate::app::calendar::{AccountEntry, JoinState};
 use crate::autostart::{Autostart, RunKey};
 use crate::clipboard::port::Port;
 use crate::explorer_menu::{Classes, ExplorerMenu};
@@ -74,6 +75,8 @@ struct Seen {
     said: Option<Text>,
     calendars: Vec<CalendarEntry>,
     mail: Vec<Entry>,
+    accounts: Vec<AccountEntry>,
+    joining: JoinState,
     habits: Vec<AppUsage>,
     waved_away: bool,
 }
@@ -200,12 +203,16 @@ impl Settings {
             return;
         };
         let (tools, connection, said) = links(ai);
-        let entries = calendar.book().map(|book| book.entries());
+        let (entries, accounts, joining) = calendar.book().map_or_else(Default::default, |book| {
+            (book.entries(), book.accounts(), book.joining())
+        });
         let now = Seen {
             tools,
             connection,
             said,
-            calendars: entries.unwrap_or_default(),
+            calendars: entries,
+            accounts,
+            joining,
             mail: mail.entries(),
             habits: smart.summary(with.now.wall.unix_ms),
             waved_away: smart.has_dismissals(),
@@ -225,6 +232,9 @@ impl Settings {
         *self.mailbox.model.borrow_mut() = model;
         if now.said != self.seen.said {
             window.say(now.said.map(|said| said.get(model_lang).to_owned()));
+        }
+        if self.seen.joining == JoinState::Busy && now.joining == JoinState::Idle {
+            window.account_added();
         }
         window.refresh();
         self.seen = now;

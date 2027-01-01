@@ -1,16 +1,19 @@
 //! What the window remembers between frames that no setting holds: where
 //! it is, what is typed and what is waiting for an answer.
 
-use super::fields::Fields;
+use super::fields::{Fields, filled};
 use super::sections::Section;
+use crate::accounts::Provider;
 use crate::hotkeys::Action;
-use crate::mail::account::{NotAdded, Provider};
-use crate::ui::Scroll;
+use crate::mail::account::{NotAdded, Provider as MailProvider};
+use crate::strings::Text;
+use crate::ui::{Id, Scroll};
 
 /// Something that is done only after a second click.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Pending {
     RemoveCalendar(u32),
+    RemoveAccount(u32),
     ClearClipboard,
     ResetHabits,
     /// A new key for the AI tools.
@@ -21,9 +24,25 @@ pub(super) enum Pending {
 /// The mail account that is about to be added.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct MailForm {
-    pub(super) provider: Provider,
+    pub(super) provider: MailProvider,
     /// Why what was typed cannot be used.
     pub(super) problem: Option<NotAdded>,
+}
+
+/// Where the calendar is that is being added.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Pick {
+    With(Provider),
+    Google,
+    Microsoft,
+}
+
+/// The form of an account that is open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum AccountForm {
+    Add(Pick),
+    /// Another password for this account.
+    Renew(u32),
 }
 
 /// No derived `Debug`: the fields hold what the user typed.
@@ -44,6 +63,13 @@ pub(super) struct State {
     pub(super) colour: u8,
     pub(super) bad_link: bool,
     pub(super) mail: MailForm,
+    pub(super) account: Option<AccountForm>,
+    /// Why what was typed for an account does not do.
+    pub(super) bad_account: Option<Text>,
+    /// The account was asked for: how that went is told.
+    pub(super) joined: bool,
+    /// What is to get the keyboard next.
+    pub(super) focus: Option<Id>,
     /// Why the last thing asked for did not happen.
     pub(super) notice: Option<String>,
     /// The screen of the first run that shows, when it shows.
@@ -72,5 +98,16 @@ impl State {
         self.mail.problem = None;
         // No password waits in a section that is out of sight.
         self.fields.mail_password = Fields::default().mail_password;
+        self.close_account();
+    }
+
+    /// Puts the form of an account away, and what was typed in it.
+    pub(super) fn close_account(&mut self) {
+        drop(self.fields.take_password());
+        self.fields.server = filled("");
+        self.fields.user = filled("");
+        self.account = None;
+        self.bad_account = None;
+        self.joined = false;
     }
 }
