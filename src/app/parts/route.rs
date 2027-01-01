@@ -49,15 +49,11 @@ impl Set {
             Effect::Calendar(effect) => self.calendar.carry_out(effect, with),
             Effect::Calls(_) => self.calls.carry_out(&effect, with),
             // A window of the app that is open already comes in front;
-            // without one the notifications part starts the app and says
-            // when that fails.
+            // without one the notifications part starts the app. The panel
+            // stays then, because it says so when that fails.
             Effect::Notifications(NotificationsEffect::Open(ref app))
                 if Home::raise(&AppTarget::new(app), with.calls) =>
             {
-                with.ask(Ask::Close);
-            }
-            Effect::Notifications(NotificationsEffect::Open(_)) => {
-                self.notifications.carry_out(&effect, with);
                 with.ask(Ask::Close);
             }
             Effect::Notifications(_) => self.notifications.carry_out(&effect, with),
