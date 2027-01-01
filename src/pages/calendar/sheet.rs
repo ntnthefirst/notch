@@ -17,6 +17,7 @@ use crate::theme::TextStyle;
 use crate::theme::calendar_page::{
     COLUMN, GLIDE, GRID_HEIGHT, MARK_INSET, MARK_RADIUS, OUTSIDE, STRIP_FADE, TURN_FADE,
 };
+use crate::theme::days::RING_BELOW;
 use crate::theme::kit::RIM_PX;
 use crate::ui::layout::pixels;
 use crate::ui::{Id, Role, Ui};
@@ -158,10 +159,18 @@ impl Sheet<'_> {
         let week = (0..7).map(|by| monday.add_days(by));
         let (middle, _) = field.middle;
         let fade = Fade::Horizontal(STRIP_FADE * there, STRIP_FADE * there);
-        ui.clipped(field.zone, fade, |ui| {
+        // The dots end where the zone does; a ring beside them is larger.
+        let height = field.zone.height() + RING_BELOW;
+        let zone = Rect::new(
+            field.zone.left(),
+            field.zone.top(),
+            field.zone.width(),
+            height,
+        );
+        ui.clipped(zone, fade, |ui| {
             if there > 0.0 {
                 let painter = ui.painter();
-                painter.translucent(field.zone, there, || {
+                painter.translucent(zone, there, || {
                     let sides = (-BESIDE - 1..=BESIDE + 1).map(|by| middle.add_days(by));
                     for date in sides.filter(|date| date.week_start() != monday) {
                         self.draw_day(ui, cx, date, field.of_week(date))?;

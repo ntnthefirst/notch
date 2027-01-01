@@ -15,5 +15,7 @@ pub const DOTS_MAX: usize = 3;
 /// A shape of its own, so it does not lean on colour to be told apart.
 pub const RING: f32 = 6.0;
 pub const RING_LINE: f32 = 1.25;
+/// How far the ring reaches below the dots it stands beside.
+pub const RING_BELOW: f32 = (RING - DOT) / 2.0;
 /// How much is left of the colour of a dot under a day that is over.
 pub const DOT_PAST: f32 = 0.45;
