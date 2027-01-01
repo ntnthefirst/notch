@@ -7,13 +7,15 @@ use notch::clipboard::port::fake::{Clip, Event, Written};
 use notch::clipboard::port::{PasteError, PasteTarget, ReadError};
 use notch::clipboard::privacy::Signals;
 use notch::pages::Effect;
-use notch::pages::clipboard::row_id;
+use notch::pages::clipboard::{PAUSE, row_id};
 use notch::pages::effect::Copied;
 use notch::platform::service_window::{message, timer};
 use notch::platform::window::WindowId;
 use notch::reveal::State;
 use notch::settings::pages::Page;
+use notch::settings::store;
 use notch::shelf::carry::DragEnd;
+use notch::storage::DataDir;
 
 use crate::accessibility::a_screen_reader_runs;
 use crate::support::{App, SETTLE_MS, on_a_hidden_desktop};
@@ -222,5 +224,37 @@ fn a_clipboard_that_cannot_be_read_says_so() {
         assert!(app.clip_problem().is_some());
         app.put_away();
         app.assert_asleep();
+    });
+}
+
+#[test]
+fn switching_the_page_off_lets_go_of_the_clipboard_and_its_shortcut() {
+    on_a_hidden_desktop(|| {
+        let app = with_a_line("clip-off");
+        app.put_away();
+        let switch = |on| {
+            app.stage().ask(Ask::Settings(Box::new(move |settings| {
+                settings.pages.set_enabled(Page::Clipboard, on);
+            })));
+        };
+        switch(false);
+        assert!(!app.fakes().clipboard.is_listening());
+        assert!(app.history().is_empty());
+        assert_eq!(app.fakes().hotkeys.registered().len(), 1);
+        switch(true);
+        assert!(app.fakes().clipboard.is_listening());
+        assert!(app.history().is_empty(), "it starts afresh");
+        assert_eq!(app.fakes().hotkeys.registered().len(), 2);
+    });
+}
+
+#[test]
+fn a_pause_on_the_page_is_kept_in_the_settings() {
+    on_a_hidden_desktop(|| {
+        let app = with_a_line("clip-pause-kept");
+        app.click(PAUSE);
+        let stored = store::load(&DataDir::new(app.profile.data_dir())).value;
+        assert!(!stored.settings().clipboard.keep);
+        assert!(!app.fakes().clipboard.is_listening());
     });
 }

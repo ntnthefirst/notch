@@ -36,6 +36,8 @@ impl Clipboard {
             port: tools.port,
             lang: start.look.lang,
             wake: start.wake(Name::Clipboard),
+            page_on: start.settings.pages.is_enabled(Page::Clipboard),
+            keep: start.settings.clipboard.keep,
         };
         Self {
             app: Some(ClipboardApp::start(start.service, parts)),
@@ -48,6 +50,13 @@ impl Clipboard {
         let Some(app) = &mut self.app else {
             return;
         };
+        if let ClipEffect::Pause(paused) = effect {
+            // One truth: the button on the page and the switch under
+            // privacy are the same setting, and it outlives a restart.
+            with.ask(Ask::Settings(Box::new(move |settings| {
+                settings.clipboard.keep = !paused;
+            })));
+        }
         match app.carry_out(effect) {
             After::Paste => {
                 with.ask(Ask::Close);
@@ -144,8 +153,20 @@ impl Part for Clipboard {
     }
 
     fn changed(&mut self, what: Changed, with: &mut With<'_>) {
-        if let (Changed::Windows, Some(app)) = (what, &mut self.app) {
-            app.set_lang(with.lang());
+        let Some(app) = &mut self.app else {
+            return;
+        };
+        match what {
+            Changed::Windows => app.set_lang(with.lang()),
+            Changed::Settings => {
+                let page_on = with.settings.pages.is_enabled(Page::Clipboard);
+                app.allow(page_on, with.settings.clipboard.keep);
+                if !page_on {
+                    self.paste_at = None;
+                }
+                with.redraw();
+            }
+            _ => {}
         }
     }
 

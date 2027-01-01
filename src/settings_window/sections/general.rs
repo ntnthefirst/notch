@@ -5,6 +5,7 @@ use super::super::effect::SettingsEffect;
 use super::{Act, Cx, segment};
 use crate::hotkeys::Action;
 use crate::settings::general::{Language, Mode};
+use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
 use crate::strings::Text;
 use crate::ui::{Emphasis, Id};
@@ -108,8 +109,11 @@ fn shortcut(cx: &Cx<'_>, n: usize, action: Action) -> Line {
             None => line.note(cx.say(Text::PrefsRecordingNote)),
         }
     } else {
+        let off =
+            action == Action::OpenClipboard && !cx.model.settings.pages.is_enabled(Page::Clipboard);
         match &cx.model.shortcut_problems[n] {
             Some(why) => line.warn(why.clone()),
+            None if off => line.note(cx.say(Text::PrefsShortcutPageOff)),
             None => line,
         }
     }

@@ -214,6 +214,12 @@ impl Watch {
         self.free(&removed);
     }
 
+    /// Removes every item, pinned or not.
+    pub fn forget_all(&mut self) {
+        let removed = self.history.forget_all();
+        self.free(&removed);
+    }
+
     /// Puts an item back on the clipboard, in the forms `mode` asks for.
     pub fn copy(&self, port: &mut dyn Port, id: ItemId, mode: PasteMode) -> Result<(), PasteError> {
         let item = self.history.get(id).ok_or(PasteError::ItemGone)?;

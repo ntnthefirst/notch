@@ -14,6 +14,7 @@ const KEPT: Id = Id::new("settings.privacy.kept");
 const FOLDER: Id = Id::new("settings.privacy.folder");
 const COPY: Id = Id::new("settings.privacy.copy");
 const CLIPBOARD: Id = Id::new("settings.privacy.clipboard");
+const KEEP: Id = Id::new("settings.privacy.keep");
 const HABITS: Id = Id::new("settings.privacy.habits");
 const APP: Id = Id::new("settings.privacy.app");
 const SURE: Id = Id::new("settings.privacy.sure");
@@ -44,6 +45,8 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         Line::new(KEPT.child("memory"), cx.say(Text::PrefsKeptMemory))
             .note(cx.say(Text::PrefsKeptClipboard))
             .into(),
+        cx.head(Text::PageClipboard),
+        keeping(cx).into(),
         cx.head(Text::PrefsClear),
         clearing(
             cx,
@@ -74,6 +77,20 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
         blocks.push(habit(cx, n, usage).into());
     }
     blocks
+}
+
+/// The switch that is the pause button of the clipboard page as well.
+fn keeping(cx: &Cx<'_>) -> Line {
+    let settings = &cx.model.settings;
+    let page_on = settings.pages.is_enabled(Page::Clipboard);
+    let note = if page_on {
+        Text::PrefsClipboardKeepNote
+    } else {
+        Text::PrefsClipboardPageOff
+    };
+    Line::new(KEEP, cx.say(Text::PrefsClipboardKeep))
+        .note(cx.say(note))
+        .switch(KEEP, page_on && settings.clipboard.keep, !page_on)
 }
 
 /// A row with a button that asks "are you sure" before it does anything.
@@ -113,6 +130,8 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
     if id == COPY {
         let folder = act.model.data_folder.clone();
         act.out.push(SettingsEffect::Copy(folder.into()));
+    } else if id == KEEP {
+        act.change(|s| s.clipboard.keep = !s.clipboard.keep);
     } else if id == CLIPBOARD {
         act.state.pending = Some(Pending::ClearClipboard);
     } else if id == HABITS {

@@ -23,7 +23,7 @@ use crate::pages::ai::{AiEffect, LinkState, ToolLink};
 use crate::pages::{Copied, Link};
 use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
-use crate::settings::shortcuts::Shortcuts;
+use crate::settings::shortcuts::{Shortcuts, registered};
 use crate::settings::store;
 use crate::settings::{Change, Document, Settings};
 use crate::smart::counters::AppUsage;
@@ -262,13 +262,13 @@ impl Backend {
 
     fn shortcut(&mut self, action: Action, shortcut: Option<Shortcut>) -> Outcome {
         let lang = self.lang();
-        let old = self.settings().shortcuts.clone();
+        let old = registered(self.settings());
         let mut settings = self.settings().clone();
         match action {
             Action::Toggle => settings.shortcuts.toggle = shortcut,
             Action::OpenClipboard => settings.shortcuts.clipboard = shortcut,
         }
-        self.bindings = self.ports.keys.apply(&settings.shortcuts);
+        self.bindings = self.ports.keys.apply(&registered(&settings));
         let refused = self
             .bindings
             .iter()

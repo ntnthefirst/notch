@@ -36,6 +36,7 @@ use crate::render::Result;
 use crate::settings::Settings;
 use crate::settings::pages::Page;
 use crate::settings_window::Section;
+use crate::settings::shortcuts::registered;
 use crate::storage::DataDir;
 use crate::strings::Lang;
 use crate::tray::{Command, TrayIcon};
@@ -311,7 +312,7 @@ fn shortcuts(
     });
     // Which shortcuts another program holds is for the settings to show.
     // The panel runs without them.
-    let _ = shortcuts.apply(&settings.shortcuts);
+    let _ = shortcuts.apply(&registered(settings));
     Rc::new(shortcuts)
 }
 

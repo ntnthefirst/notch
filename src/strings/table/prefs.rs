@@ -50,6 +50,10 @@ macro_rules! prefs {
             PrefsRecord => "Wijzigen", "Change";
             PrefsReset => "Standaard", "Default";
             PrefsShortcutNone => "Geen", "None";
+            /// Under the shortcut for the clipboard while its page is off.
+            PrefsShortcutPageOff =>
+                "De klembordpagina staat uit: de toets doet nu niets.",
+                "The clipboard page is off: the keys do nothing now.";
             /// The button that records a shortcut, while there is none.
             PrefsShortcutChoose => "Kiezen", "Choose";
 
@@ -231,6 +235,13 @@ macro_rules! prefs {
             PrefsKeptMemory => "Alleen in het geheugen", "In memory only";
             PrefsKeptClipboard => "Klembordgeschiedenis en meldingen", "Clipboard history and notifications";
             PrefsClear => "Wissen", "Clear";
+            PrefsClipboardKeep => "Klembord onthouden", "Remember the clipboard";
+            PrefsClipboardKeepNote =>
+                "Uit is pauzeren, zoals met de knop op de klembordpagina: er komt niets nieuws bij, ook na een herstart.",
+                "Off is pausing, as the button on the clipboard page does: nothing new is kept, also after a restart.";
+            PrefsClipboardPageOff =>
+                "De klembordpagina staat uit: er wordt niets bewaard.",
+                "The clipboard page is off: nothing is kept.";
             PrefsClearClipboard => "Klembordgeschiedenis", "Clipboard history";
             PrefsClearClipboardNote =>
                 "Vergeet alles wat Notch van het klembord bijhoudt.",

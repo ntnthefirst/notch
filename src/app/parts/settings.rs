@@ -33,7 +33,7 @@ use crate::pages::ai::{Connected, ToolLink};
 use crate::pages::{Models, Want};
 use crate::panel::desk::Desk;
 use crate::platform::app_name;
-use crate::settings::shortcuts::Shortcuts;
+use crate::settings::shortcuts::{Shortcuts, registered};
 use crate::settings::store;
 use crate::settings_window::apply::{Backend, Book, Keys, Ports};
 use crate::settings_window::{CalendarEntry, Section, SettingsEffect, SettingsWindow};
@@ -151,7 +151,7 @@ impl Settings {
         let Some(backend) = &mut self.backend else {
             return false;
         };
-        let bindings = self.shortcuts.apply(&with.settings.shortcuts);
+        let bindings = self.shortcuts.apply(&registered(with.settings));
         backend.adopt(with.settings, bindings);
         *self.mailbox.model.borrow_mut() = backend.model(&NoCalendars, Vec::new(), &[]);
         // The one that was closed goes before there is another of its kind.
@@ -317,7 +317,7 @@ impl Part for Settings {
 
     fn changed(&mut self, what: Changed, with: &mut With<'_>) {
         if let (Changed::Settings, Some(backend)) = (what, &mut self.backend) {
-            let bindings = self.shortcuts.apply(&with.settings.shortcuts);
+            let bindings = self.shortcuts.apply(&registered(with.settings));
             backend.adopt(with.settings, bindings);
         }
         if let (Changed::Windows, Some(backend)) = (what, &mut self.backend) {

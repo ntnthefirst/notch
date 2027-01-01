@@ -18,6 +18,7 @@
 mod section;
 
 pub mod appearance;
+pub mod clipboard;
 mod document;
 pub mod focus;
 pub mod general;
@@ -92,6 +93,7 @@ sections! {
     focus: Focus,
     mail: Mail,
     updates: Updates,
+    clipboard: Clipboard,
 }
 
 #[cfg(test)]

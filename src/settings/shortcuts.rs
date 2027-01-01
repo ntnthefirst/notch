@@ -1,5 +1,6 @@
 //! The shortcuts that work anywhere on the desktop.
 
+use super::pages::Page;
 use super::section::Stored;
 use super::shortcut::Shortcut;
 use crate::json::Value;
@@ -18,6 +19,16 @@ impl Stored for Option<Shortcut> {
     fn to_json(&self) -> Value {
         Value::from(self.map_or_else(|| NONE.to_owned(), |shortcut| shortcut.to_string()))
     }
+}
+
+/// The shortcuts to register. That of the clipboard is left to other
+/// programs while its page is off: there is nothing it could open.
+pub fn registered(settings: &super::Settings) -> Shortcuts {
+    let mut shortcuts = settings.shortcuts.clone();
+    if !settings.pages.is_enabled(Page::Clipboard) {
+        shortcuts.clipboard = None;
+    }
+    shortcuts
 }
 
 section! {
@@ -49,6 +60,15 @@ mod tests {
             Stored::from_json(&Value::from("Shift+Win+F5")),
             Some(shortcut)
         );
+    }
+
+    #[test]
+    fn the_shortcut_of_a_page_that_is_off_is_not_registered() {
+        let mut settings = crate::settings::Settings::default();
+        assert_eq!(registered(&settings), settings.shortcuts);
+        settings.pages.set_enabled(Page::Clipboard, false);
+        assert_eq!(registered(&settings).clipboard, None);
+        assert_eq!(registered(&settings).toggle, settings.shortcuts.toggle);
     }
 
     #[test]

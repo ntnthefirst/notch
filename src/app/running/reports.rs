@@ -14,6 +14,7 @@ use crate::panel::{Observer, Panel};
 use crate::platform::power;
 use crate::platform::service_window::{ServiceWindow, Subscription, message, timer};
 use crate::reveal::State;
+use crate::settings::shortcuts::registered;
 use crate::tray::TrayIcon;
 
 /// Passes on what the panel says to those it concerns.
@@ -101,7 +102,7 @@ pub(super) fn on_settings(
             panel.apply_settings(settings);
         }
         if let Some(shortcuts) = shortcuts.upgrade() {
-            let _ = shortcuts.apply(&settings.shortcuts);
+            let _ = shortcuts.apply(&registered(settings));
         }
     }));
 }

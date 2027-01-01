@@ -1,6 +1,7 @@
 //! What was copied last, on the home page. A click pastes, as it does on
 //! the clipboard page.
 
+use super::super::PageId;
 use super::super::clipboard::{ClipEffect, ClipModel, Lead, draw_lead, lead_of, title, wish};
 use super::super::context::Context;
 use super::super::effect::Reply;
@@ -28,7 +29,9 @@ pub(super) fn draw(ui: &mut Ui<'_>, zone: Rect, cx: &Context<'_>) -> Result<()> 
     let lang = cx.lang;
     let Some(clip) = cx.models.clipboard.filter(|clip| !clip.history.is_empty()) else {
         let paused = cx.models.clipboard.is_some_and(|clip| clip.paused);
-        let words = if paused {
+        let words = if !cx.models.home.leads_to(PageId::Clipboard) {
+            Text::ClipOffEmpty
+        } else if paused {
             Text::ClipPausedEmpty
         } else {
             Text::ClipEmpty
