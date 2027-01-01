@@ -1,4 +1,4 @@
-//! One `GET` over HTTPS, through WinHTTP.
+//! One request over HTTPS, through WinHTTP.
 //!
 //! WinHTTP (`winhttp.dll`) is the HTTP client that ships with Windows. It
 //! checks the server's certificate against the system's store and uses
@@ -7,8 +7,9 @@
 //! The calls here block, so the caller runs them on a worker thread. Each
 //! request gets a session of its own that is closed when it ends: nothing
 //! is kept between two requests, not a cookie and not a connection. A
-//! request sends no cookies and no credentials, also not to a proxy or a
-//! server that asks for them, and it does not follow a redirect; the
+//! request sends no cookies, and no credentials but those a [`Call`] has in
+//! its headers, also not to a proxy or a server that asks for them, and it
+//! does not follow a redirect; the
 //! redirect is handed back as the answer, so the caller can check where it
 //! leads first. Nothing is cached either: a request that names the version
 //! the caller has gets the server's own "not modified" back as the answer.
@@ -50,11 +51,14 @@ use windows::core::PCWSTR;
 use self::answer::{header, status};
 use self::handle::{Handle, reason, set_option, wide};
 use self::peer::{Peers, Watched};
-use crate::net::{FetchError, Fetcher, Request, Response, is_public};
+use super::protect::Plain;
+use crate::net::{Call, FetchError, Fetcher, Request, Response, is_public};
 
 const USER_AGENT: &str = concat!("Notch/", env!("CARGO_PKG_VERSION"));
 /// The status that comes with a body worth reading.
 const OK: u16 = 200;
+/// The statuses that come with one in answer to a [`Call`].
+const SUCCESS: std::ops::Range<u16> = 200..300;
 /// How much of the answer is read in one go.
 const CHUNK_BYTES: usize = 8 * 1024;
 
@@ -77,6 +81,22 @@ impl Fetcher for WinHttpFetcher {
             peers: Peers::Public,
         };
         exchange(&target, request)
+    }
+
+    fn call(&self, call: &Call<'_>) -> Result<Response, FetchError> {
+        let url = call.url;
+        if leads_inside(url.host(), url.port()) {
+            return Err(FetchError::Local);
+        }
+        let target = Target {
+            host: url.host(),
+            port: url.port(),
+            path: url.target(),
+            secure: true,
+            way: Way::System,
+            peers: Peers::Public,
+        };
+        place(&target, call)
     }
 }
 
@@ -119,7 +139,51 @@ struct Target<'a> {
     peers: Peers,
 }
 
+/// What goes to the server, and how much may come back.
+struct Sent<'a> {
+    method: &'a str,
+    headers: &'a str,
+    body: &'a [u8],
+    timeout_ms: u32,
+    total_ms: u64,
+    max_bytes: usize,
+}
+
 fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, FetchError> {
+    let sent = Sent {
+        method: "GET",
+        headers: &request.headers(),
+        body: &[],
+        timeout_ms: request.timeout_ms,
+        total_ms: request.total_ms,
+        max_bytes: request.max_bytes,
+    };
+    converse(target, &sent, |status| status == OK)
+}
+
+/// As [`exchange`], for a request that can hold a password: the copy of
+/// its headers that is made here is wiped.
+fn place(target: &Target<'_>, call: &Call<'_>) -> Result<Response, FetchError> {
+    let headers = call.header_lines().ok_or(FetchError::Failed)?;
+    let headers = Plain::from(headers.into_bytes());
+    let sent = Sent {
+        method: call.method,
+        headers: std::str::from_utf8(&headers).map_err(|_| FetchError::Failed)?,
+        body: call.body,
+        timeout_ms: call.timeout_ms,
+        total_ms: call.total_ms,
+        max_bytes: call.max_bytes,
+    };
+    converse(target, &sent, |status| SUCCESS.contains(&status))
+}
+
+/// Sends a request and reads its answer, with the body when `reads` says
+/// the status comes with one worth reading.
+fn converse(
+    target: &Target<'_>,
+    request: &Sent<'_>,
+    reads: impl Fn(u16) -> bool,
+) -> Result<Response, FetchError> {
     let deadline = Instant::now() + Duration::from_millis(request.total_ms);
     let session = open_session(target, request.timeout_ms)?;
     let host = wide(target.host);
@@ -127,8 +191,8 @@ fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, Fetc
     // the call.
     let connection =
         Handle::new(unsafe { WinHttpConnect(session.0, PCWSTR(host.as_ptr()), target.port, 0) })?;
-    let watched = Watched::new(open_request(&connection, target)?);
-    watched.send(&request.headers())?;
+    let watched = Watched::new(open_request(&connection, target, request.method)?);
+    watched.send(request.headers, request.body)?;
     let handle = watched.handle();
     // SAFETY: the request is open and was sent; the reserved pointer must
     // be null.
@@ -147,7 +211,7 @@ fn exchange(target: &Target<'_>, request: &Request<'_>) -> Result<Response, Fetc
         location: header(handle, WINHTTP_QUERY_LOCATION),
         ..Response::default()
     };
-    if response.status == OK {
+    if reads(response.status) {
         response.etag = header(handle, WINHTTP_QUERY_ETAG);
         response.modified = header(handle, WINHTTP_QUERY_LAST_MODIFIED);
         response.body = read_body(handle, request.max_bytes, deadline)?;
@@ -195,8 +259,12 @@ fn open_session(target: &Target<'_>, timeout_ms: u32) -> Result<Handle, FetchErr
     Ok(session)
 }
 
-fn open_request(connection: &Handle, target: &Target<'_>) -> Result<Handle, FetchError> {
-    let verb = wide("GET");
+fn open_request(
+    connection: &Handle,
+    target: &Target<'_>,
+    method: &str,
+) -> Result<Handle, FetchError> {
+    let verb = wide(method);
     let path = wide(target.path);
     let flags = if target.secure {
         WINHTTP_FLAG_SECURE

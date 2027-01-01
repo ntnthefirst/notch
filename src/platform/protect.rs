@@ -121,12 +121,12 @@ impl Drop for Output {
     }
 }
 
-/// Overwrites the bytes with zeros in a way the compiler may not skip, as
+/// Overwrites the items with zeros in a way the compiler may not skip, as
 /// it would for memory that is about to be freed.
-fn wipe(bytes: &mut [u8]) {
-    for byte in bytes.iter_mut() {
-        // SAFETY: `byte` is a valid, exclusive reference to one byte.
-        unsafe { std::ptr::write_volatile(byte, 0) };
+pub(crate) fn wipe<T: Copy + Default>(items: &mut [T]) {
+    for item in items.iter_mut() {
+        // SAFETY: `item` is a valid, exclusive reference to one item.
+        unsafe { std::ptr::write_volatile(item, T::default()) };
     }
     compiler_fence(Ordering::SeqCst);
 }
@@ -136,6 +136,7 @@ fn wipe(bytes: &mut [u8]) {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Plain(Vec<u8>);
 
+/// Takes over bytes that are a secret from here on.
 impl From<Vec<u8>> for Plain {
     fn from(bytes: Vec<u8>) -> Self {
         Self(bytes)

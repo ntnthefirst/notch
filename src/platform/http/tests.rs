@@ -6,6 +6,8 @@
 //! request may come, a marker request shows that none came; nothing waits
 //! to see whether one still arrives.
 
+mod call;
+
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::{self, Receiver};

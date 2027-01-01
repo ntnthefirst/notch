@@ -57,7 +57,7 @@ fn wiping_leaves_only_zeros() {
     let mut bytes = *b"secret";
     wipe(&mut bytes);
     assert_eq!(bytes, [0; 6]);
-    wipe(&mut []);
+    wipe::<u8>(&mut []);
 }
 
 #[test]

@@ -40,6 +40,7 @@ use windows::Win32::Networking::WinSock::{
 
 use super::handle::{Handle, reason};
 use crate::net::{FetchError, is_public};
+use crate::platform::protect::wipe;
 
 /// Most of a server name that is read from WinHTTP, in UTF-16 units. A
 /// name on the internet has at most 253.
@@ -105,16 +106,25 @@ impl Watched {
         &self.request
     }
 
-    /// Sends the request with these header lines and without a body.
-    pub(super) fn send(&self, headers: &str) -> Result<(), FetchError> {
-        let headers: Vec<u16> = headers.encode_utf16().collect();
+    /// Sends the request with these header lines and this body.
+    pub(super) fn send(&self, headers: &str, body: &[u8]) -> Result<(), FetchError> {
+        let length = u32::try_from(body.len()).map_err(|_| FetchError::TooLarge)?;
+        let mut units: Vec<u16> = Vec::with_capacity(headers.len());
+        units.extend(headers.encode_utf16());
+        let optional = (length > 0).then_some(body.as_ptr().cast::<c_void>());
+        // WinHTTP reads what it is given, also when that is empty.
+        let lines = (!units.is_empty()).then_some(units.as_slice());
         let context = std::ptr::from_ref::<Lookups>(&self.lookups) as usize;
-        // SAFETY: the request is open; the headers are passed with their
-        // length and there is no body. `context` is what WinHTTP hands to
-        // `note_lookup`: the address of `lookups`, which stays where it is
-        // and outlives the request.
-        unsafe { WinHttpSendRequest(self.request.0, Some(&headers), None, 0, 0, context) }
-            .map_err(|error| reason(&error))
+        // SAFETY: the request is open; the headers and the body are passed
+        // with their lengths and outlive the call, which has sent them when
+        // it returns. `context` is what WinHTTP hands to `note_lookup`: the
+        // address of `lookups`, which stays where it is and outlives the
+        // request.
+        let sent =
+            unsafe { WinHttpSendRequest(self.request.0, lines, optional, length, length, context) };
+        // They can hold a password.
+        wipe(&mut units);
+        sent.map_err(|error| reason(&error))
     }
 
     /// Whether the answer that is coming in is from a server this request

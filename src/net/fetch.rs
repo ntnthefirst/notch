@@ -3,12 +3,12 @@
 use std::fmt;
 use std::sync::Arc;
 
-use crate::theme::net::{HEADER_VALUE_MAX_CHARS, REDIRECTS_MAX};
+use crate::theme::net::{CALL_HEADER_MAX_CHARS, HEADER_VALUE_MAX_CHARS, REDIRECTS_MAX};
 
 use super::url::HttpsUrl;
 
 /// The answers that send a request on to another address.
-const REDIRECTS: [u16; 5] = [301, 302, 303, 307, 308];
+pub(crate) const REDIRECTS: [u16; 5] = [301, 302, 303, 307, 308];
 
 /// One request, as handed to a [`Fetcher`].
 #[derive(Clone, Copy)]
@@ -67,6 +67,55 @@ impl fmt::Debug for Request<'_> {
     }
 }
 
+/// A request with a method, headers and a body of its own, for a server
+/// the user has an account with.
+#[derive(Clone, Copy)]
+pub struct Call<'a> {
+    pub method: &'a str,
+    pub url: &'a HttpsUrl,
+    /// Name and value. One of them can hold a password.
+    pub headers: &'a [(&'a str, &'a str)],
+    pub body: &'a [u8],
+    /// As in [`Request`].
+    pub timeout_ms: u32,
+    pub total_ms: u64,
+    pub max_bytes: usize,
+}
+
+impl Call<'_> {
+    /// The header lines, each closed with a line end. `None` when one of
+    /// them is not plain text on one line: leaving out a condition would
+    /// turn a careful change into one that overwrites.
+    pub fn header_lines(&self) -> Option<String> {
+        let room = self
+            .headers
+            .iter()
+            .map(|(name, value)| name.len() + value.len() + 4);
+        // Made in one go: a text that grows leaves copies of a password.
+        let mut lines = String::with_capacity(room.sum());
+        for (name, value) in self.headers {
+            let plain = value.bytes().all(|b| b == b' ' || b.is_ascii_graphic());
+            if value.is_empty() || value.len() > CALL_HEADER_MAX_CHARS || !plain {
+                return None;
+            }
+            for part in [name, ": ", value, "\r\n"] {
+                lines.push_str(part);
+            }
+        }
+        Some(lines)
+    }
+}
+
+/// Without the address, the headers and the body.
+impl fmt::Debug for Call<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Call")
+            .field("method", &self.method)
+            .field("bytes", &self.body.len())
+            .finish_non_exhaustive()
+    }
+}
+
 /// Visible ASCII, with spaces only inside it, and not too long.
 fn is_header_value(value: &str) -> bool {
     let plain = value.bytes().all(|b| b == b' ' || b.is_ascii_graphic());
@@ -115,11 +164,19 @@ pub enum FetchError {
 
 /// The one thing that touches the network.
 ///
-/// An implementation sends a single `GET` over TLS with a certificate
-/// check. It sends no cookies and no credentials, keeps none, and does not
-/// follow a redirect: it hands the redirect back as the answer.
+/// An implementation sends a single request over TLS with a certificate
+/// check. It sends no cookies, keeps none, and does not follow a redirect:
+/// it hands the redirect back as the answer. Credentials go out only in the
+/// headers of a [`Call`], which whoever has an account with a server makes.
 pub trait Fetcher {
     fn get(&self, request: &Request<'_>) -> Result<Response, FetchError>;
+
+    /// Sends something else than a plain `GET`. A fetcher that only reads
+    /// refuses.
+    fn call(&self, call: &Call<'_>) -> Result<Response, FetchError> {
+        let _ = call;
+        Err(FetchError::Failed)
+    }
 }
 
 /// Shared by whoever needs the network: the calendar and the widgets each
@@ -127,6 +184,10 @@ pub trait Fetcher {
 impl<T: Fetcher + ?Sized> Fetcher for Arc<T> {
     fn get(&self, request: &Request<'_>) -> Result<Response, FetchError> {
         (**self).get(request)
+    }
+
+    fn call(&self, call: &Call<'_>) -> Result<Response, FetchError> {
+        (**self).call(call)
     }
 }
 

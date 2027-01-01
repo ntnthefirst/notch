@@ -7,7 +7,8 @@
 //!   carries no user name or password, and it points at the public
 //!   internet, never at this computer or the user's network.
 //! - [`Fetcher`] is the one thing that touches the network. It sends no
-//!   cookies and no credentials and follows no redirect itself. The real
+//!   cookies, no credentials but those in a [`Call`] to a server the user
+//!   has an account with, and follows no redirect itself. The real
 //!   one lives in [`crate::platform::http`]; tests and the test profile
 //!   get the scripted one, which contacts nobody.
 //! - [`follow`] asks once, follows a few redirects by hand, and holds each
@@ -21,5 +22,6 @@ mod fetch;
 pub mod testing;
 mod url;
 
-pub use fetch::{FetchError, Fetcher, FollowError, Request, Response, follow};
+pub(crate) use fetch::REDIRECTS;
+pub use fetch::{Call, FetchError, Fetcher, FollowError, Request, Response, follow};
 pub use url::{HttpsUrl, Purpose, UrlError, is_public};

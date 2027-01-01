@@ -6,3 +6,6 @@ pub const URL_MAX_CHARS: usize = 2_048;
 pub const REDIRECTS_MAX: usize = 3;
 /// Longest value of a header the app sends along, in characters.
 pub const HEADER_VALUE_MAX_CHARS: usize = 512;
+/// The same for a request to a server the user has an account with, where
+/// a header can hold a name and a password.
+pub const CALL_HEADER_MAX_CHARS: usize = 2_048;
