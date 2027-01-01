@@ -96,6 +96,8 @@ features = [
     "Media_Core",
     "Media_MediaProperties",
     "Media_Transcoding",
+    "Networking",
+    "Networking_Sockets",
     "Storage",
     "Storage_FileProperties",
     "Storage_Streams",

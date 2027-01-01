@@ -131,9 +131,16 @@ fn wipe(bytes: &mut [u8]) {
     compiler_fence(Ordering::SeqCst);
 }
 
-/// Bytes that were sealed, in the open. They are wiped when this is
-/// dropped and never show up in debug output.
+/// Bytes that were sealed, or are about to be, in the open. They are wiped
+/// when this is dropped and never show up in debug output.
+#[derive(Clone, PartialEq, Eq)]
 pub struct Plain(Vec<u8>);
+
+impl From<Vec<u8>> for Plain {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+}
 
 impl Deref for Plain {
     type Target = [u8];

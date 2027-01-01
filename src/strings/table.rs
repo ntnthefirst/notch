@@ -57,6 +57,8 @@ mod focus;
 #[macro_use]
 mod home;
 #[macro_use]
+mod mail;
+#[macro_use]
 mod media;
 #[macro_use]
 mod notes;
@@ -100,5 +102,6 @@ gather! {
         calls
         reader
         prefs
+        mail
     ]
 }

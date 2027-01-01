@@ -83,5 +83,6 @@ pub mod pipe;
 #[cfg(test)]
 pub mod scratch;
 pub mod timezone;
+pub mod tls_stream;
 pub mod transcode;
 pub mod wic;

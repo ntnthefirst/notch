@@ -1,13 +1,14 @@
-//! The legacy code page of this PC. Programs that take their command
-//! line as bytes, which includes some that ship with Windows, see every
-//! name through it.
+//! Legacy code pages. Programs that take their command line as bytes,
+//! which includes some that ship with Windows, see every name through the
+//! one of this PC; mail is still written in many others.
 
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 
 use windows::Win32::Foundation::BOOL;
 use windows::Win32::Globalization::{
-    CP_ACP, CP_UTF8, GetACP, WC_NO_BEST_FIT_CHARS, WideCharToMultiByte,
+    CP_ACP, CP_UTF8, GetACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar,
+    WC_NO_BEST_FIT_CHARS, WideCharToMultiByte,
 };
 use windows::core::PCSTR;
 
@@ -40,9 +41,36 @@ pub fn fits_legacy(text: &OsStr) -> bool {
     length > 0 && !replaced.as_bool()
 }
 
+/// The text that `bytes` are in the code page `page`. What the page has no
+/// character for becomes a mark. `None` when Windows does not have it.
+pub fn decode(page: u32, bytes: &[u8]) -> Option<String> {
+    if bytes.is_empty() {
+        return Some(String::new());
+    }
+    let none = MULTI_BYTE_TO_WIDE_CHAR_FLAGS(0);
+    // SAFETY: the bytes are a valid slice, and without a buffer the call
+    // only counts.
+    let length = unsafe { MultiByteToWideChar(page, none, bytes, None) };
+    let mut wide = vec![0_u16; usize::try_from(length).ok().filter(|length| *length > 0)?];
+    // SAFETY: as above, and `wide` is valid for writing its own length.
+    let written = unsafe { MultiByteToWideChar(page, none, bytes, Some(&mut wide)) };
+    let written = usize::try_from(written).ok().filter(|count| *count > 0)?;
+    Some(String::from_utf16_lossy(wide.get(..written)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bytes_are_read_in_the_code_page_they_were_written_in() {
+        let latin = decode(1252, b"Zo\xeb \x80 5");
+        assert_eq!(latin.as_deref(), Some("Zo\u{eb} \u{20ac} 5"));
+        let japanese = decode(932, b"\x93\xfa\x96\x7b");
+        assert_eq!(japanese.as_deref(), Some("\u{65e5}\u{672c}"));
+        assert_eq!(decode(1252, b"").as_deref(), Some(""));
+        assert_eq!(decode(64_999, b"abc"), None);
+    }
 
     #[test]
     fn plain_names_always_fit() {

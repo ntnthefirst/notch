@@ -31,6 +31,7 @@ pub mod ipc;
 pub mod json;
 pub mod live_view;
 pub mod look;
+pub mod mail;
 pub mod mcp;
 pub mod media;
 pub mod motion;
