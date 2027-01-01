@@ -32,7 +32,7 @@ pub const TAB: f32 = ICON_BUTTON;
 pub const TAB_GAP: f32 = SPACE_TIGHT;
 pub const TAB_STEP: f32 = TAB + TAB_GAP;
 
-/// The bubble of glass behind a tab at rest. It is a little larger than
+/// The bubble behind a tab at rest. It is a little larger than
 /// the tab, and lies clear of the icons beside it.
 pub const BUBBLE_WIDTH: f32 = 36.0;
 pub const BUBBLE_HEIGHT: f32 = 30.0;

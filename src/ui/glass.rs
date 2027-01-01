@@ -67,11 +67,12 @@ impl Ui<'_> {
         self.surface(rect, radius, palette.surface, palette.rim);
     }
 
-    /// Draws a bubble of clear glass with round ends, `strength` of the
-    /// way there. It lies on the black at the top of the panel, so it is
-    /// the same in the glass look and in the solid one. A contrast theme
-    /// has no light to draw it with, and gets its outline.
-    pub fn bubble(&self, rect: Rect, strength: f32) -> Result<()> {
+    /// Draws a bubble with round ends, `strength` of the way there: in one
+    /// colour, or of clear glass without a `fill`. It lies on the black at
+    /// the top of the panel, so it is the same in the glass look and in the
+    /// solid one. A contrast theme has no colours of its own, and gets its
+    /// outline.
+    pub fn bubble(&self, rect: Rect, strength: f32, fill: Option<Color>) -> Result<()> {
         let radius = rect.height() / 2.0;
         let palette = self.env.palette;
         if palette.ink_active.is_some() {
@@ -80,6 +81,11 @@ impl Ui<'_> {
             let line = palette.rim.faded(strength);
             self.painter
                 .stroke_rounded(inside, radius - width / 2.0, width, line);
+            return Ok(());
+        }
+        if let Some(fill) = fill {
+            self.painter
+                .fill_rounded(rect, radius, fill.faded(strength));
             return Ok(());
         }
         let [top, middle, bottom] = BUBBLE_FILL.map(|fill| fill.faded(strength));

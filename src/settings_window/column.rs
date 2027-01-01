@@ -88,7 +88,7 @@ fn room(ui: &Ui<'_>, line: &Line, width: f32) -> Result<Room> {
 fn high_of(ui: &Ui<'_>, below: &Below) -> f32 {
     match below {
         Below::Field { .. } => FIELD_HEIGHT.max(text::line(ui, BODY) + SPACE),
-        Below::Swatches { .. } => SWATCH,
+        Below::Swatches { .. } | Below::Bubbles { .. } => SWATCH,
         Below::Zones { .. } => zones::height(ui),
     }
 }

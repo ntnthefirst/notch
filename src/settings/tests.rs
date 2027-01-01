@@ -60,7 +60,10 @@ fn a_new_settings_file_spells_out_every_setting() {
         saved(&fresh, "shortcuts"),
         r#"{"toggle":"Ctrl+Alt+N","clipboard":"Ctrl+Alt+V"}"#
     );
-    assert_eq!(saved(&fresh, "appearance"), r#"{"surface":"automatic"}"#);
+    assert_eq!(
+        saved(&fresh, "appearance"),
+        r#"{"surface":"automatic","bubble":"white"}"#
+    );
     assert_eq!(
         saved(&fresh, "pages"),
         concat!(
@@ -223,7 +226,7 @@ fn unknown_keys_survive_a_save_in_their_place() {
     );
     assert_eq!(
         saved(&document, "appearance"),
-        r##"{"surface":"solid","tint":"#102030"}"##
+        r##"{"surface":"solid","tint":"#102030","bubble":"white"}"##
     );
     assert_eq!(
         saved(&document, "holograms"),
@@ -243,7 +246,10 @@ fn a_save_writes_usable_values_over_unusable_ones() {
             r#""start_with_windows":false,"explorer_menu":false,"offer_downloads":true,"first_run_done":false}"#
         )
     );
-    assert_eq!(saved(&document, "appearance"), r#"{"surface":"automatic"}"#);
+    assert_eq!(
+        saved(&document, "appearance"),
+        r#"{"surface":"automatic","bubble":"white"}"#
+    );
 }
 
 #[test]

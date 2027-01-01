@@ -9,6 +9,7 @@ use crate::geometry::{Rect, Size};
 use crate::icons::Icon;
 use crate::render::Result;
 use crate::strings::{Lang, Text};
+use crate::theme::bubble::Filled;
 use crate::theme::pages::{BUBBLE_HEIGHT, CORNER_INSET, CORNER_LIGHT, TAB, TAB_STEP};
 use crate::ui::{Id, Role, Ui, Value};
 
@@ -40,13 +41,19 @@ pub(super) fn effect(id: Id, pinned: bool) -> Option<Effect> {
 
 /// Draws the two buttons in `band`. Whether the notch is `pinned` shows in
 /// the pin: it is filled then, and white.
-pub(super) fn draw(ui: &mut Ui<'_>, band: Rect, pinned: bool, lang: Lang) -> Result<()> {
+pub(super) fn draw(
+    ui: &mut Ui<'_>,
+    band: Rect,
+    pinned: bool,
+    fill: Option<Filled>,
+    lang: Lang,
+) -> Result<()> {
     let [settings, pin] = places(band).map(|place| ui.snap_rect(place));
     let name = Text::TraySettings.get(lang);
     ui.record(SETTINGS, Role::Button, reach(settings))
         .name(name)
         .detail(name);
-    button(ui, SETTINGS, settings, Icon::Settings, false)?;
+    button(ui, SETTINGS, settings, (Icon::Settings, false), fill)?;
     // The name stays the same and the state says how it stands. The
     // tooltip says what a press does now.
     let does = if pinned {
@@ -58,21 +65,35 @@ pub(super) fn draw(ui: &mut Ui<'_>, band: Rect, pinned: bool, lang: Lang) -> Res
         .name(Text::NotchPin.get(lang))
         .detail(does.get(lang))
         .value(Value::Toggle(pinned));
-    button(ui, PIN, pin, Icon::Pin, pinned)
+    button(ui, PIN, pin, (Icon::Pin, pinned), fill)
 }
 
-fn button(ui: &mut Ui<'_>, id: Id, rect: Rect, icon: Icon, on: bool) -> Result<()> {
+fn button(
+    ui: &mut Ui<'_>,
+    id: Id,
+    rect: Rect,
+    (icon, on): (Icon, bool),
+    fill: Option<Filled>,
+) -> Result<()> {
     let levels = ui.levels(id, on);
     let active = levels.active();
     if active > 0.0 {
         let bubble = ui.snap_rect(rect.centered(Size::new(BUBBLE_HEIGHT, BUBBLE_HEIGHT)));
         let size = size_of(active) * squeezed(levels.press);
         ui.painter().scaled(bubble.center(), size, || {
-            ui.bubble(bubble, active * CORNER_LIGHT)
+            let light = if fill.is_some() { 1.0 } else { CORNER_LIGHT };
+            ui.bubble(bubble, active * light, fill.map(|fill| fill.fill))
         })?;
     }
     let on = levels.on.clamp(0.0, 1.0);
-    glyph(ui, icon, rect, ink(ui, active.max(on)), on, levels.hover)?;
+    glyph(
+        ui,
+        icon,
+        rect,
+        ink(ui, active.max(on), active, fill),
+        on,
+        levels.hover,
+    )?;
     ring(ui, rect, BUBBLE_HEIGHT, levels.focus);
     Ok(())
 }

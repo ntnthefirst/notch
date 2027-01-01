@@ -47,6 +47,8 @@ pub const PASTE_MAX_BYTES: usize = 64 * 1024;
 pub const DOT: f32 = 10.0;
 pub const SWATCH: f32 = 28.0;
 pub const SWATCH_DOT: f32 = 16.0;
+/// A colour that stands out less than this from the card gets a line.
+pub const SHAPE_CONTRAST: f32 = 3.0;
 pub const SWATCH_RING: f32 = 2.0;
 
 /// The drawing of the home page: its largest width, its height, its

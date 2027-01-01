@@ -7,11 +7,16 @@ use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
 use crate::pages::text;
 use crate::render::Result;
+use crate::settings::appearance::Bubble;
+use crate::theme::Color;
+use crate::theme::bubble::dot;
 use crate::theme::calendar::{COLOURS, colour_on};
 use crate::theme::kit::{
     CONTROL, ICON, ICON_BUTTON, RADIUS_SMALL, SEGMENT_PAD, SPACE, SPACE_TIGHT, SWITCH_WIDTH,
 };
-use crate::theme::settings_window::{CONTROL_GAP, SEGMENT_MIN, SWATCH, SWATCH_DOT, SWATCH_RING};
+use crate::theme::settings_window::{
+    CONTROL_GAP, SEGMENT_MIN, SHAPE_CONTRAST, SWATCH, SWATCH_DOT, SWATCH_RING,
+};
 use crate::theme::typography::BODY;
 use crate::ui::{Button, Field, Id, Label, Role, Tone, Ui, Value};
 
@@ -134,37 +139,70 @@ pub(super) fn below(ui: &mut Ui<'_>, below: &Below, rect: Rect, fields: &Fields)
             None => Ok(()),
         },
         Below::Swatches { id, chosen, name } => swatches(ui, *id, rect, *chosen, name),
+        Below::Bubbles { id, chosen, names } => {
+            bubbles(ui, *id, rect, *chosen, names);
+            Ok(())
+        }
         Below::Zones { id, places, names } => zones::draw(ui, *id, rect, places, names),
     }
 }
 
-/// The colours a calendar can have, the chosen one with a ring.
+/// The colours a calendar can have.
 fn swatches(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: u8, what: &str) -> Result<()> {
-    let count = COLOURS.len() as f32;
+    let palette = ui.palette();
+    let dots: Vec<_> = (0..COLOURS.len())
+        .map(|index| {
+            let color = colour_on(palette, index as u8);
+            (format!("{what} {}", index + 1), color)
+        })
+        .collect();
+    dots_in(ui, id, rect, usize::from(chosen), &dots);
+    Ok(())
+}
+
+/// What the bubble in the panel can be filled with. The names show as
+/// tooltips: glass cannot be told by its dot.
+fn bubbles(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: usize, names: &[String]) {
+    let dots: Vec<_> = names
+        .iter()
+        .zip(Bubble::ALL)
+        .map(|(name, bubble)| (name.clone(), dot(*bubble)))
+        .collect();
+    dots_in(ui, id, rect, chosen, &dots);
+}
+
+/// A row of colours, the chosen one with a ring. A thin line keeps a dot
+/// apart from a card of its own colour.
+fn dots_in(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: usize, dots: &[(String, Color)]) {
+    let count = dots.len() as f32;
     let step = SWATCH.min((rect.width() - (count - 1.0) * SPACE_TIGHT) / count);
-    for index in 0..COLOURS.len() {
+    for (index, (name, color)) in dots.iter().enumerate() {
         let left = rect.left() + index as f32 * (step + SPACE_TIGHT);
         let place = ui.snap_rect(Rect::new(left, rect.top(), step, step));
         let item = id.item(index as u64);
-        let picked = usize::from(chosen) == index;
-        let name = format!("{what} {}", index + 1);
+        let picked = chosen == index;
         ui.record(item, Role::Button, place)
-            .name(&name)
+            .name(name)
+            .detail(name)
             .value(Value::Toggle(picked))
             .selected(picked);
         let levels = ui.levels(item, picked);
         let dot = place.centered(Size::new(SWATCH_DOT, SWATCH_DOT));
-        let color = colour_on(ui.palette(), index as u8);
-        ui.painter().fill_rounded(dot, SWATCH_DOT / 2.0, color);
+        let palette = ui.palette();
+        ui.painter().fill_rounded(dot, SWATCH_DOT / 2.0, *color);
+        if color.contrast_on(palette.surface.over(palette.shell)) < SHAPE_CONTRAST {
+            let line = ui.hairline();
+            let inside = dot.grown(-line / 2.0);
+            ui.painter()
+                .stroke_rounded(inside, inside.height() / 2.0, line, palette.text_tertiary);
+        }
         if picked {
             let ring = dot.grown(2.0 * SWATCH_RING);
-            let palette = ui.palette();
             ui.painter()
                 .stroke_rounded(ring, ring.height() / 2.0, SWATCH_RING, palette.text);
         }
         ui.focus_ring(place, place.height() / 2.0, levels.focus, true);
     }
-    Ok(())
 }
 
 /// The handle a row is dragged by.

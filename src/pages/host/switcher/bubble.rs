@@ -1,4 +1,4 @@
-//! The bubble of glass in the page switcher: which tab it is on its way
+//! The bubble in the page switcher: which tab it is on its way
 //! to, where it is, and the shape it has there. Pure: the time comes in
 //! with every frame.
 //!

@@ -8,6 +8,7 @@ pub mod ai;
 pub mod ai_page;
 pub mod appicons;
 pub mod brand;
+pub mod bubble;
 pub mod calendar;
 pub mod calendar_page;
 pub mod calls;

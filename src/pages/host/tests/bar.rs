@@ -4,8 +4,9 @@
 use super::super::corner::{PIN, SETTINGS};
 use super::*;
 use crate::pages::scenes::shelf;
+use crate::settings::appearance::Bubble;
 use crate::settings::general::Mode;
-use crate::theme::pages::MARGIN;
+use crate::theme::pages::{BUBBLE_WIDTH, MARGIN};
 use crate::theme::shell::OPEN_WIDTH;
 use crate::ui::{Role, Value};
 
@@ -36,6 +37,44 @@ fn the_bubble_goes_along_with_the_pointer_and_then_everything_rests() {
     bench.act(Input::Leave);
     assert!(bench.draw().animating);
     assert!(bench.settle().is_idle());
+}
+
+/// How bright each pixel of the row through the middle of the tab of
+/// `page` is, as wide as the bubble at rest.
+fn across(bench: &mut Bench<'_>, page: PageId) -> Vec<u8> {
+    let at = middle(bench, page);
+    let pixels = bench.pixels();
+    let half = (BUBBLE_WIDTH / 2.0) as u32 - 2;
+    let (x, y) = (at.x as u32, at.y as u32);
+    (x - half..x + half)
+        .filter_map(|x| pixels.get(x, y))
+        .map(|pixel| pixel.g)
+        .collect()
+}
+
+#[test]
+fn the_icon_on_a_filled_bubble_is_dark_and_beside_it_light() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = open(&offscreen, PageId::Calendar);
+    bench.settle();
+    let (bright, dark) = (200, 60);
+    let on = across(&mut bench, PageId::Calendar);
+    assert!(on.iter().filter(|level| **level > bright).count() > on.len() / 2);
+    assert!(on.iter().any(|level| *level < dark));
+    // Once it is elsewhere, the open page has its white icon again.
+    let at = middle(&bench, PageId::Notes);
+    bench.act(Input::Move(at));
+    bench.settle();
+    let left = across(&mut bench, PageId::Calendar);
+    // The icon is half as wide as the bubble.
+    assert!(left.iter().filter(|level| **level < dark).count() > left.len() / 3);
+    assert!(left.iter().any(|level| *level > bright));
+    // Glass leaves the panel dark under the icon.
+    bench.host.set_bubble(Bubble::Glass);
+    bench.act(Input::Leave);
+    bench.settle();
+    let on = across(&mut bench, PageId::Calendar);
+    assert!(on.iter().filter(|level| **level < bright).count() > on.len() / 2);
 }
 
 #[test]

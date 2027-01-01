@@ -50,6 +50,17 @@ macro_rules! prefs {
             PrefsRecord => "Wijzigen", "Change";
             PrefsReset => "Standaard", "Default";
 
+            PrefsBubble => "Bolletje achter de knoppen", "Bubble behind the buttons";
+            PrefsBubbleNote =>
+                "Glijdt mee met je muis over de pagina's.",
+                "Follows your mouse along the pages.";
+            PrefsWhite => "Wit", "White";
+            PrefsBlue => "Blauw", "Blue";
+            PrefsGreen => "Groen", "Green";
+            PrefsOrange => "Oranje", "Orange";
+            PrefsPurple => "Paars", "Purple";
+            PrefsPink => "Roze", "Pink";
+            PrefsGlass => "Glas", "Glass";
             PrefsSurface => "Materiaal", "Material";
             PrefsSurfaceNote =>
                 "Automatisch kiest glas waar deze pc het goed tekent.",

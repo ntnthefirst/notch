@@ -2,10 +2,11 @@
 //! what it asks the app for. It draws into memory; no window, no mouse.
 
 use super::{World, shelf};
-use crate::dev::offscreen::{Offscreen, Target};
+use crate::dev::offscreen::{Offscreen, Pixels, Target};
 use crate::geometry::{Point, Rect, Size};
 use crate::pages::{Context, Effect, Host, How, Input, PageId, Typing, Wants};
 use crate::shelf::payload::{Feedback, Offer, Payload};
+use crate::theme::color::SHELL;
 use crate::theme::shell::{OPEN_HEIGHT, OPEN_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 use crate::ui::{Element, Id, Key, Needs, Stroke};
 
@@ -61,6 +62,18 @@ impl<'a> Bench<'a> {
                 .lend(scale, |cx| host.draw_open(canvas, cx, PANEL))
         });
         drawn.unwrap()
+    }
+
+    /// What one more frame looks like, drawn on black as in the app: the
+    /// other frames of a bench are drawn over each other.
+    pub fn pixels(&mut self) -> Pixels {
+        let cleared = self.target.draw(|canvas| {
+            canvas.clear(SHELL);
+            Ok(())
+        });
+        cleared.unwrap();
+        self.draw();
+        self.target.pixels().unwrap()
     }
 
     /// Draws one frame of the small notch.

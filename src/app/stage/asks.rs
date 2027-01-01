@@ -133,6 +133,7 @@ impl Stage {
             change(&mut inner.settings);
             inner.host.set_pages(&inner.settings.pages);
             inner.host.set_pinned(inner.settings.general.mode);
+            inner.host.set_bubble(inner.settings.appearance.bubble);
             now = Some(inner.settings.clone());
         });
         let Some(settings) = now else {

@@ -101,6 +101,13 @@ pub(super) enum Below {
     },
     /// The colours of the calendars; colour `n` is `id.item(n)`.
     Swatches { id: Id, chosen: u8, name: String },
+    /// What the bubble can be filled with, by name; the one at `n` is
+    /// `id.item(n)`.
+    Bubbles {
+        id: Id,
+        chosen: usize,
+        names: Vec<String>,
+    },
     /// A drawing of the home page with what is in its places.
     Zones {
         id: Id,

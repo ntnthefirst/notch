@@ -124,6 +124,7 @@ impl Stage {
         let mut host = Host::new()?;
         host.set_pages(&build.settings.pages);
         host.set_pinned(build.settings.general.mode);
+        host.set_bubble(build.settings.appearance.bubble);
         host.set_text_scale(look.text_scale);
         let mut calls = build.calls;
         let mut start = Start {

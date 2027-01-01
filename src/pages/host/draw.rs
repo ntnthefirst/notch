@@ -12,6 +12,7 @@ use super::switcher::{self, Bubble, Tabs};
 use super::{Face, Host, corner};
 use crate::geometry::Rect;
 use crate::render::{Canvas, Fade, Result};
+use crate::theme::bubble::Filled;
 use crate::theme::kit::SPACE_TIGHT;
 use crate::theme::pages::{MARGIN, OPEN_FROM, SLIDE_FADE, SMALL_GONE_AT};
 use crate::ui::layout::Insets;
@@ -95,6 +96,7 @@ impl Host {
             strip,
             bubble,
             pinned,
+            fill,
             open_placed,
             small_placed,
             ..
@@ -104,7 +106,7 @@ impl Host {
         open_placed.clear();
         let (_, needs) = kit.paint(canvas, &cx.env, |ui| {
             let mut place = Place::new(body, open_placed, false);
-            bar(ui, body, cx, Bar::of(book, strip, bubble, *pinned))?;
+            bar(ui, body, cx, Bar::of(book, strip, bubble, (*pinned, *fill)))?;
             pages(ui, &mut place, cx, book, strip)
         })?;
         Ok(needs)
@@ -130,6 +132,7 @@ impl Host {
             strip,
             bubble,
             pinned,
+            fill,
             open_placed,
             small_placed,
             ..
@@ -145,7 +148,12 @@ impl Host {
                 })?;
                 painter.translucent(between.open, blend.open, || {
                     let mut place = Place::new(between.open, open_placed, true);
-                    bar(ui, between.open, cx, Bar::of(book, strip, bubble, *pinned))?;
+                    bar(
+                        ui,
+                        between.open,
+                        cx,
+                        Bar::of(book, strip, bubble, (*pinned, *fill)),
+                    )?;
                     pages(ui, &mut place, cx, book, strip)
                 })?;
                 for picture in shared::travelling(small_placed, open_placed, blend) {
@@ -187,15 +195,23 @@ struct Bar<'a> {
     strip: &'a Strip,
     bubble: &'a mut Bubble,
     pinned: bool,
+    /// What its bubbles are filled with.
+    fill: Option<Filled>,
 }
 
 impl<'a> Bar<'a> {
-    const fn of(book: &'a Book, strip: &'a Strip, bubble: &'a mut Bubble, pinned: bool) -> Self {
+    const fn of(
+        book: &'a Book,
+        strip: &'a Strip,
+        bubble: &'a mut Bubble,
+        (pinned, fill): (bool, Option<Filled>),
+    ) -> Self {
         Self {
             book,
             strip,
             bubble,
             pinned,
+            fill,
         }
     }
 }
@@ -212,9 +228,10 @@ fn bar(ui: &mut Ui<'_>, body: Rect, cx: &Context<'_>, bar: Bar<'_>) -> Result<()
         strip: bar.strip.sample(cx.env.now),
         current: bar.strip.current(),
         lang: cx.lang,
+        fill: bar.fill,
     };
     switcher::draw(ui, band(body), tabs, bar.bubble)?;
-    corner::draw(ui, band(body), bar.pinned, cx.lang)
+    corner::draw(ui, band(body), bar.pinned, bar.fill, cx.lang)
 }
 
 /// The page the strip rests on, in the open panel that is the area of

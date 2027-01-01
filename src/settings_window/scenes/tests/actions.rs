@@ -4,6 +4,7 @@ use crate::dev::offscreen::Offscreen;
 use crate::hotkeys::Action;
 use crate::motion::Pace;
 use crate::pages::{Input, Typing};
+use crate::settings::appearance::Bubble;
 use crate::settings::pages::Page;
 use crate::settings::shortcut::Modifiers;
 use crate::settings_window::scenes::stage::Stage;
@@ -94,6 +95,17 @@ fn a_choice_changes_the_setting_at_once() {
     assert!(matches!(out[..], [SettingsEffect::Change(_)]));
     let surface = window.stage.model.settings.appearance.surface;
     assert_eq!(surface.code(), "solid");
+}
+
+#[test]
+fn every_dot_gives_the_bubble_its_own_colour() {
+    let mut window = Window::open(Section::Appearance);
+    for (index, bubble) in Bubble::ALL.iter().enumerate().rev() {
+        let dot = Id::new("settings.bubble").item(index as u64);
+        let out = window.click(dot);
+        assert!(matches!(out[..], [SettingsEffect::Change(_)]), "{bubble:?}");
+        assert_eq!(window.stage.model.settings.appearance.bubble, *bubble);
+    }
 }
 
 #[test]

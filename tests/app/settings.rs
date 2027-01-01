@@ -10,7 +10,7 @@ use notch::platform::app_window;
 use notch::platform::message::{Button, Message, PointerEvent};
 use notch::platform::px::PxPoint;
 use notch::platform::window::{self, WindowId};
-use notch::settings::appearance::Surface;
+use notch::settings::appearance::{Bubble, Surface};
 use notch::settings::pages::Page;
 use notch::settings::{Settings, store};
 use notch::settings_window::SettingsWindow;
@@ -155,6 +155,8 @@ fn a_switch_applies_at_once_and_reaches_its_port() {
         app.click_in(&window, SIDE.item(APPEARANCE));
         app.click_in(&window, Id::new("settings.surface").item(1));
         assert_eq!(app.stored_settings().appearance.surface, Surface::Solid);
+        app.click_in(&window, Id::new("settings.bubble").item(1));
+        assert_eq!(app.stored_settings().appearance.bubble, Bubble::Blue);
 
         // Switching off takes away exactly what was added.
         app.click_in(&window, SIDE.item(GENERAL));

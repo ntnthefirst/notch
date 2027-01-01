@@ -28,8 +28,10 @@ use super::small::{NOTCH, Small};
 use super::smart::Ranking;
 use crate::geometry::{Point, Rect};
 use crate::render::Result;
+use crate::settings::appearance::{Appearance, Bubble as BubbleFill};
 use crate::settings::general::Mode;
 use crate::settings::pages::Pages as PageSettings;
+use crate::theme::bubble::{Filled, filled};
 use crate::ui::{Id, Kit};
 use book::Book;
 use drag::Pull;
@@ -56,10 +58,12 @@ pub struct Host {
     kit: Kit,
     book: Book,
     strip: Strip,
-    /// The bubble of glass that marks a tab of the switcher.
+    /// The bubble that marks a tab of the switcher.
     bubble: Bubble,
     /// Whether the user keeps the small notch on screen.
     pinned: bool,
+    /// What the bubbles in the band are filled with. `None` is glass.
+    fill: Option<Filled>,
     /// The page the user chose to have the panel open on.
     opening: PageId,
     /// A page that was asked for while the panel was not open.
@@ -104,6 +108,7 @@ impl Host {
             strip,
             bubble: Bubble::default(),
             pinned: false,
+            fill: filled(Appearance::default().bubble),
             opening: PageId::Home,
             asked: None,
             small: Small::default(),
@@ -142,6 +147,11 @@ impl Host {
     /// screen, which the pin on the panel shows.
     pub fn set_pinned(&mut self, mode: Mode) {
         self.pinned = mode == Mode::AlwaysVisible;
+    }
+
+    /// Takes over from the settings what the bubbles are filled with.
+    pub fn set_bubble(&mut self, bubble: BubbleFill) {
+        self.fill = filled(bubble);
     }
 
     /// Where the page is that the panel opens on. The first one when it
