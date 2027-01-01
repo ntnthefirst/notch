@@ -205,8 +205,10 @@ impl Libre {
 impl Engine for Libre {
     fn run(&self, task: &Task) -> Result<Vec<PathBuf>, Stop> {
         let program = self.program.as_deref().filter(|program| program.is_file());
-        let program = program.ok_or(Text::ConvertNoOffice)?;
+        // A file that cannot be read is the first thing to say: no program
+        // would help there.
         let sources = self.sources()?;
+        let program = program.ok_or(Text::ConvertNoOffice)?;
         let room = Workspace::create(&self.room).map_err(|_| Text::ConvertCannotWrite)?;
 
         // Nothing gets its real name before every file is written.
