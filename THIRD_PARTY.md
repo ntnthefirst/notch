@@ -1,8 +1,19 @@
 # Third parties
 
-Notch contacts a server only for a calendar link or a widget source that
-you added yourself. Nothing is sent on its own: no telemetry and no update
-check.
+Notch contacts a server for what you added yourself, such as a calendar, a
+mail account or a widget, and GitHub to see whether there is a newer version
+of Notch. There is no telemetry.
+
+## Releases on GitHub
+
+- Used by: the update check, at most once a day and with a switch in the
+  settings, and the button that installs a newer version.
+- Address: `https://api.github.com/repos/ntnthefirst/notch/releases/latest`,
+  and for the program `https://github.com/` and the two servers GitHub keeps
+  the files of releases on.
+- Sent: no account, no cookie and nothing about you beyond what any request
+  shows a server: your IP address and the name and version of the app.
+- Terms: the same as for the GitHub REST API below.
 
 ## Services used by the shipped widgets
 

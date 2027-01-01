@@ -77,7 +77,7 @@ It hangs from the top of your main screen. Animations, contrast themes and text 
 - Drag the notch upwards to tuck it away.
 - On the small notch: swipe sideways to change track, scroll to change the volume, middle-click to mute.
 - On the open panel: swipe sideways to change page.
-- The tray icon opens the panel, hides or shows it, opens the settings and quits.
+- The tray icon opens the panel, hides or shows it, opens the settings and quits. When there is a newer version it has an entry for that too.
 
 **Shortcuts**, both of which you can change:
 
@@ -104,6 +104,7 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - the last copy received of each calendar you added by a link or an account, and the changes that still have to be sent, so they are there while you are offline. This copy is not encrypted;
 - the list of files on the shelf (their places, not copies);
 - widgets, and a record of what was added to other programs;
+- when Notch last looked for a newer version, and what it found;
 - the key with which AI tools reach Notch, encrypted for your Windows account;
 - if Notch learns which page or format you use per app, only the names, which you can see and reset under Privacy. The offers you waved away are kept the same way, and cleared with it.
 
@@ -111,8 +112,9 @@ Clipboard history, notifications and mail live in memory only and are gone when 
 
 To offer a finished download, Notch hears from Windows which files appear in your Downloads folder. Their names are not kept. Turn the switch off and the folder is not followed.
 
-Nothing about you is sent anywhere. There is no update check. Notch makes these connections:
+Nothing about you is sent anywhere. Notch makes these connections:
 
+- **GitHub**, over HTTPS, to see whether there is a newer version: at most once a day by itself, or when you press `Nu kijken` (Look now). It sends no account, no key and nothing about you beyond what any request shows a server, which is your IP address and the name and version of the app. A switch under `Over` (About) in the settings turns the daily look off.
 - **Calendar links** that you added, over HTTPS.
 - **Calendar accounts** that you added, over HTTPS. Your app password goes only to the server of that account; for iCloud also to the numbered server Apple keeps your calendars on. What you add, change or delete in such a calendar goes there too.
 - **Mail servers** of the accounts you added, over TLS with a certificate that Windows trusts and never without. Only while the mail page is open and a minute after, unless you let Notch look for new mail in the background. Pictures in a message are never fetched, and links open only when you press them.
@@ -120,6 +122,14 @@ Nothing about you is sent anywhere. There is no update check. Notch makes these 
 - **To your phone**, only while its code is on screen: a small server on your own network that asks for a long random secret in the address. **This connection is not encrypted**, so others on the same network can look in.
 
 Links and buttons you click open in your browser. The connection your AI tools use to reach Notch stays on the PC, needs a key, and gives them no access to your clipboard, notes, calendar, mail, notifications, files or keystrokes.
+
+## Updates
+
+The settings show your version under `Over` (About). When there is a newer one you read there what is new, the gear in the panel gets a small dot and the menu of the tray icon an extra entry. Nothing else tells you, and nothing installs by itself.
+
+One press on `Installeren en opnieuw starten` (Install and restart) downloads the new version from GitHub, checks it, puts it in the place of the old one and starts it. Your notes and settings are saved first, and starting with Windows and linked AI tools keep working, because the program stays where it was. If the new version does not start, the old one comes back and the settings say so. If Notch may not write in its own folder, such as in `Program Files`, it says so and opens the release page for you.
+
+**The program is not signed with a certificate.** Notch checks that what it downloads is exactly the file GitHub offers for that version. That does not prove who made it, and Windows can warn you the first time you start a copy that you downloaded yourself.
 
 ## Requirements
 
@@ -129,7 +139,9 @@ Links and buttons you click open in your browser. The connection your AI tools u
 
 ## Building from source
 
-There are no downloads; you build it yourself. You need [rustup](https://rustup.rs/). The project pins the GNU toolchain (`stable-x86_64-pc-windows-gnu`, in `rust-toolchain.toml`), so neither Visual Studio nor the Windows SDK is needed.
+Released versions are on the [releases page](https://github.com/ntnthefirst/notch/releases): one `notch.exe`, without an installer. Put it in a folder of your own, so that it can update itself.
+
+To build it yourself you need [rustup](https://rustup.rs/). The project pins the GNU toolchain (`stable-x86_64-pc-windows-gnu`, in `rust-toolchain.toml`), so neither Visual Studio nor the Windows SDK is needed.
 
 ```powershell
 powershell -NoProfile -File scripts/low.ps1 build --release
@@ -138,6 +150,8 @@ powershell -NoProfile -File scripts/low.ps1 build --release
 The program is then `target\release\notch.exe`. The scripts run cargo at low priority and put the linker tools of the toolchain on the path.
 
 `scripts/check.ps1` runs everything a change has to pass: formatting, lints, tests and the release build.
+
+Work happens on `dev`. A release needs a higher version in `Cargo.toml` and an entry for it in [CHANGELOG.md](CHANGELOG.md); `scripts/release.ps1` says whether there is something to release. With `-Publish` it builds the program and puts it on GitHub, which is for the build machine to do.
 
 The `dev` feature holds the test and drawing tools and is never part of a release build. It runs the app against stand-ins in a folder of its own, and draws every page to PNG files without a window:
 

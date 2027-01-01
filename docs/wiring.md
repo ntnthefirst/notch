@@ -12,6 +12,7 @@ calls what. Building a page is in `docs/pages.md`.
 | The host | `src/pages/host` | The pages, their order, where the user is in them |
 | A part | `src/app/parts/<name>.rs` | Its ports, its models, its workers, its files |
 | The run loop | `src/app/running.rs` | The panel, the hidden window, tray icon, shortcuts, full-screen watch, the pipe; who hears which message is in `running/reports.rs` |
+| The rounds | `src/app/rounds.rs` | The claim on the profile, and passing the app on to a new version after an update |
 
 Everything runs on the thread of the window, except the workers of a part.
 A worker touches nothing: it leaves its news in a channel and calls its
@@ -172,6 +173,7 @@ What each of the other parts finds ready for it:
 | settings | `show`, `Start::shortcuts`, `Ask::Settings` and `Changed::Settings`, `neighbours::settings` |
 | smart | `With::situation` for the rule on what nobody asked for; `neighbours::appearances` lets its notices and the reminders of the calendar take turns, `neighbours::video` says what plays in the app in front |
 | accessibility | `object` for `WM_GETOBJECT`, `drawn`, `announce`, `hidden` |
+| updates | `act` for the buttons in the settings, `view` for what they show, `Ask::Newer` for the gear and the tray menu, `Ask::Restart` once the new program is in its place |
 
 The sound port is shared: each part has one of its own and hears every
 change. Until focus is connected nobody asks Windows about battery saver,
@@ -198,3 +200,23 @@ set to, `look` shows the host and the models. `cargo run --features dev --
 --stress <file>` opens every connected page a few hundred times and writes
 down memory and handles; `--idle-cost <file>` what the hidden app costs, and
 the small notch while a song plays, and how fast the app starts and shows.
+
+## An update
+
+The part `updates` looks and fetches on a thread of its own. What it found
+is a file beside the program, held open and checked. Then, in this order:
+
+1. The part renames the two files and asks `Ask::Restart`. The stage keeps
+   the successor and closes the panel the way quitting does, so that
+   every part writes what it has.
+2. `rounds::run` lets go of the window, the icon, the shortcuts and the
+   claim on the profile.
+3. It starts the new program with `--after-update` and waits for its
+   report. The new one reports when it has run for two seconds.
+4. With the report the old process ends, and the new one removes its file.
+   Without it the new one is stopped, the files go back, and the same
+   process starts a new round. `updates.json` keeps what the settings
+   tell about it.
+
+`--after-update` and the name of the event are what older versions expect
+of every newer one. They stay as they are.
