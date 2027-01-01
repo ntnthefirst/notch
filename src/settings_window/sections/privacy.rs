@@ -32,6 +32,7 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
                 Text::PrefsKeptWidgets,
                 Text::PrefsKeptShelf,
                 Text::PrefsKeptAi,
+                Text::PrefsKeptUpdates,
                 Text::PrefsKeptKey,
             ][..],
         ),

@@ -5,6 +5,7 @@ use super::super::effect::SettingsEffect;
 use super::{Act, Cx};
 use crate::app::updates::{Looked, Stage, UpdateAct};
 use crate::pages::format;
+use crate::pages::regional::Regional;
 use crate::strings::{Lang, Text};
 use crate::ui::{Emphasis, Id};
 use crate::updates::record::Newer;
@@ -72,9 +73,10 @@ fn updates(cx: &Cx<'_>) -> Vec<Line> {
     let line = Line::new(UPDATES, cx.say(Text::UpdateTitle));
     let line = match (view.stage, view.trouble, view.looked) {
         (Stage::Idle, Some(trouble), _) => went_wrong(cx, UPDATES, trouble),
-        (Stage::Idle, None, Some(looked)) => {
-            line.note(with(cx.say(Text::UpdateCurrent), &when(cx.lang, looked)))
-        }
+        (Stage::Idle, None, Some(looked)) => line.note(with(
+            cx.say(Text::UpdateCurrent),
+            &when(cx.lang, cx.model.regional, looked),
+        )),
         (Stage::Idle, None, None) => line.note(cx.say(Text::UpdateNever)),
         _ => line.note(cx.say(Text::UpdateLooking)),
     };
@@ -153,12 +155,12 @@ fn look(cx: &Cx<'_>) -> Press {
 }
 
 /// When that was, as in "vandaag 14:05".
-fn when(lang: Lang, looked: Looked) -> String {
-    let time = format::clock(looked.at.time());
+fn when(lang: Lang, regional: Regional, looked: Looked) -> String {
+    let time = format::clock(regional, looked.at.time());
     let day = if looked.today {
         Text::UpdateToday.get(lang).to_owned()
     } else {
-        format::day_month(lang, looked.at.date())
+        format::day_month(lang, regional, looked.at.date())
     };
     format!("{day} {time}")
 }

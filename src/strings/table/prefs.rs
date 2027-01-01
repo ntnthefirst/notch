@@ -254,6 +254,9 @@ macro_rules! prefs {
             PrefsKeptUnsent =>
                 "Agendawijzigingen die nog verstuurd moeten worden, niet versleuteld",
                 "Calendar changes still to be sent, not encrypted";
+            PrefsKeptUpdates =>
+                "Wanneer Notch naar een nieuwere versie keek, en wat er was",
+                "When Notch looked for a newer version, and what it found";
             PrefsKeptShelf =>
                 "De lijst van de pagina Bestanden, geen kopie\u{eb}n",
                 "The list on the Files page, not copies";
