@@ -176,7 +176,7 @@ expect_used = "deny"
 undocumented_unsafe_blocks = "deny"
 
 [profile.release]
-opt-level = "s"
+opt-level = "z"
 lto = "fat"
 codegen-units = 1
 # A fault in one piece of work, such as converting a damaged file, must not
