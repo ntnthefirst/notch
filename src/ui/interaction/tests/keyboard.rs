@@ -245,3 +245,23 @@ fn the_keyboard_can_be_given_to_an_element() {
     assert_eq!(rig.focus(), None);
     assert!(!rig.input.pointing(FIELD).focused);
 }
+
+#[test]
+fn a_button_of_the_window_works_by_pointer_and_leaves_the_keyboard_alone() {
+    let close = Id::new("close");
+    let mut rig = Rig::new();
+    rig.frame = Frame::default();
+    for (id, left) in [(SAVE, 0.0), (DELETE, 70.0)] {
+        let rect = Rect::new(left, 0.0, 60.0, 28.0);
+        rig.frame.add(id, Role::Button, rect);
+    }
+    let rect = Rect::new(140.0, 0.0, 46.0, 32.0);
+    rig.frame.add(close, Role::Button, rect).aside();
+    rig.click(DELETE);
+    assert_eq!(rig.click(close), Action::Activate(close));
+    assert_eq!(rig.focus(), Some(DELETE));
+    rig.key(Key::Right);
+    assert_eq!(rig.focus(), Some(DELETE));
+    rig.key(Key::Tab);
+    assert_eq!(rig.focus(), Some(SAVE));
+}

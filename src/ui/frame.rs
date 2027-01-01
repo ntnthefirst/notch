@@ -127,6 +127,8 @@ pub struct Element {
     /// Enter and Space use it only once the user has moved to it with the
     /// keyboard: see [`Adding::guarded`].
     pub guarded: bool,
+    /// The keyboard never goes to it: see [`Adding::aside`].
+    pub aside: bool,
     name: Span,
     detail: Span,
     also: Span,
@@ -178,6 +180,7 @@ impl Frame {
             parent: self.parents.last().copied(),
             position: None,
             guarded: false,
+            aside: false,
             name: Span::default(),
             detail: Span::default(),
             also: Span::default(),
@@ -338,6 +341,14 @@ impl Adding<'_> {
     /// also one that was dragged off, does not count.
     pub fn guarded(self) -> Self {
         self.set(|element| element.guarded = true)
+    }
+
+    /// For a button that belongs to the window and not to the page, as the
+    /// ones that close and maximise it: the Tab key and the arrow keys
+    /// pass it by, and a click leaves the keyboard where it was. Windows
+    /// has keys of its own for what it does.
+    pub fn aside(self) -> Self {
+        self.set(|element| element.aside = true)
     }
 
     /// Its place among its siblings, counted from zero, out of `count`.

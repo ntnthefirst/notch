@@ -316,7 +316,7 @@ fn node(
         help,
         held: held(element, view),
         enabled: !element.disabled,
-        focusable: element.is_usable(),
+        focusable: element.is_usable() && !element.aside,
         focused: false,
         selected: element.selected,
         place: element

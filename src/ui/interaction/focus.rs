@@ -25,7 +25,7 @@ pub(super) fn roving_parent<'a>(frame: &'a Frame, element: &Element) -> Option<&
 /// Whether the Tab key stops at `element`. A list or a row of tabs is one
 /// stop: its selected member, or its first when none is selected.
 pub(crate) fn is_stop(frame: &Frame, element: &Element) -> bool {
-    if !element.is_usable() {
+    if !element.is_usable() || element.aside {
         return false;
     }
     let Some(parent) = roving_parent(frame, element) else {
@@ -93,7 +93,7 @@ pub(super) fn neighbour(frame: &Frame, from: &Element, key: Key) -> Option<Id> {
         .elements()
         .iter()
         .filter(|element| element.id != from.id && element.is_usable())
-        .filter(|element| !element.visible.is_empty())
+        .filter(|element| !element.visible.is_empty() && !element.aside)
         .filter_map(|element| Some((distance(&from.rect, &element.rect, key)?, element.id)))
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id)| id)

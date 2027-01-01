@@ -39,7 +39,9 @@ impl Interaction {
         if !element.is_usable() {
             return Action::None;
         }
-        self.set_focus(Some(element.id), false);
+        if !element.aside {
+            self.set_focus(Some(element.id), false);
+        }
         self.count_click(element.id, at, now);
         self.press = Some(Press {
             id: element.id,
