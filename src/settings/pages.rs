@@ -155,6 +155,10 @@ section! {
     Opens => opens: Opens = Opens::default();
     /// Only the pages that have something to show stand in the panel.
     OnlyUseful => only_useful: bool = true;
+    /// The panel opens on the page that was open last.
+    Remember => remember: bool = true;
+    /// Which page that was. Kept by the panel, not chosen by the user.
+    Last => last: Opens = Opens::default();
 }
 
 impl Pages {

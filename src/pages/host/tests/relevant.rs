@@ -147,6 +147,7 @@ fn the_panel_opens_on_the_first_page_when_the_chosen_one_has_no_use() {
     let offscreen = Offscreen::new().unwrap();
     let settings = PageSettings {
         opens: Opens(Some(PageId::Media)),
+        remember: false,
         ..PageSettings::default()
     };
     let mut bench = arrive(&offscreen, &settings);
@@ -162,4 +163,48 @@ fn pages_that_all_wait_still_leave_one_to_look_at() {
     let offscreen = Offscreen::new().unwrap();
     let bench = arrive(&offscreen, &only(&[PageId::Media, PageId::Ai]));
     assert_eq!(bench.host.pages(), [PageId::Media]);
+}
+
+#[test]
+fn the_panel_opens_again_on_the_page_that_was_open_last() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = arrive(&offscreen, &PageSettings::default());
+    assert_eq!(bench.host.current(), Some(PageId::Home));
+    bench.click(tab(PageId::Notes));
+    bench.settle();
+    bench.host.hide();
+    assert_eq!(bench.host.last(), Some(PageId::Notes));
+    // Nothing that happens while it is hidden makes it forget.
+    bench.host.hide();
+    bench.host.set_pages(&PageSettings::default());
+    begin(&mut bench);
+    assert_eq!(bench.host.current(), Some(PageId::Notes));
+}
+
+#[test]
+fn a_last_page_without_a_use_makes_way_for_the_first() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut bench = arrive(&offscreen, &PageSettings::default());
+    play(&mut bench);
+    bench.click(tab(PageId::Media));
+    bench.settle();
+    bench.host.hide();
+    fall_silent(&mut bench);
+    bench.host.hide();
+    begin(&mut bench);
+    assert_eq!(bench.host.current(), Some(PageId::Home));
+}
+
+#[test]
+fn after_a_restart_the_settings_say_which_page_was_last() {
+    let offscreen = Offscreen::new().unwrap();
+    let mut settings = PageSettings {
+        last: Opens(Some(PageId::Focus)),
+        ..PageSettings::default()
+    };
+    let bench = arrive(&offscreen, &settings);
+    assert_eq!(bench.host.current(), Some(PageId::Focus));
+    settings.remember = false;
+    let bench = arrive(&offscreen, &settings);
+    assert_eq!(bench.host.current(), Some(PageId::Home));
 }

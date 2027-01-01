@@ -5,6 +5,7 @@ use super::{Late, Stage};
 use crate::app::parts::{Ask, Changed};
 use crate::app::tray;
 use crate::pages::{Carried, Input};
+use crate::settings::pages::Opens;
 use crate::settings::{Settings, store};
 
 /// How much is done in one go. Two parts that keep asking each other
@@ -150,6 +151,24 @@ impl Stage {
         self.tell_parts(Changed::Settings);
         // Another language may have been chosen.
         self.windows_changed(false);
+    }
+
+    /// Writes down which page was open last, when it is another one, for
+    /// the next time the app runs. A failure costs no more than that.
+    pub(super) fn keep_last_page(&self) {
+        let mut now = None;
+        self.alter(|inner| {
+            let last = Opens(inner.host.last());
+            if last.0.is_some() && inner.settings.pages.last != last {
+                inner.settings.pages.last = last;
+                now = Some(inner.settings.clone());
+            }
+        });
+        if let Some(settings) = now {
+            let mut document = store::load(&self.data).value;
+            document.set(settings);
+            let _ = store::save(&self.data, &document);
+        }
     }
 
     fn tell_parts(&self, what: Changed) {

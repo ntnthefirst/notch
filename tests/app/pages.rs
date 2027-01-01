@@ -168,6 +168,7 @@ fn the_panel_opens_on_the_page_the_settings_say() {
         let app = App::with_pages("opening");
         app.stage().ask(Ask::Settings(Box::new(|settings| {
             settings.pages.opens = Opens(Some(Page::Calendar));
+            settings.pages.remember = false;
         })));
         app.stage().ask(Ask::Open(None));
         app.point_at(ON_PANEL);
@@ -180,5 +181,26 @@ fn the_panel_opens_on_the_page_the_settings_say() {
         app.stage().ask(Ask::Open(None));
         app.pass(100);
         assert_eq!(app.page(), Some(Page::Calendar));
+    });
+}
+
+#[test]
+fn the_panel_goes_on_where_it_was_also_after_a_restart() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("remember");
+        app.open(Page::Notes);
+        app.put_away();
+        let kept = app.stored_settings().pages.last;
+        assert_eq!(kept, Opens(Some(Page::Notes)));
+        app.stage().ask(Ask::Open(None));
+        app.pass(100);
+        assert_eq!(app.page(), Some(Page::Notes));
+        app.put_away();
+        // A page that has nothing to show any more makes way for the first.
+        app.open(Page::Widgets);
+        app.put_away();
+        app.stage().ask(Ask::Open(None));
+        app.pass(100);
+        assert_eq!(app.page(), Some(Page::Home));
     });
 }

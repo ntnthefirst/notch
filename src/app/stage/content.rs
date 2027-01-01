@@ -87,6 +87,7 @@ impl Content for Stage {
         }
         self.opens.set(false);
         self.enter(gone);
+        self.keep_last_page();
     }
 
     fn caret(&self) -> Option<Rect> {

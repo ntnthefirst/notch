@@ -66,6 +66,9 @@ pub struct Host {
     fill: Option<Filled>,
     /// The page the user chose to have the panel open on.
     opening: PageId,
+    /// Whether that is the page that was open last, and which one it was.
+    remember: bool,
+    last: Option<PageId>,
     /// A page that was asked for while the panel was not open.
     asked: Option<PageId>,
     small: Small,
@@ -110,6 +113,8 @@ impl Host {
             pinned: false,
             fill: filled(Appearance::default().bubble),
             opening: PageId::Home,
+            remember: false,
+            last: None,
             asked: None,
             small: Small::default(),
             ranking: Ranking::default(),
@@ -129,6 +134,8 @@ impl Host {
     /// The page that is open stays open when it is still among them.
     pub fn set_pages(&mut self, settings: &PageSettings) {
         self.opening = settings.opening();
+        self.remember = settings.remember;
+        self.last = self.last.or(settings.last.0);
         let open = matches!(self.face, Face::Open | Face::Between)
             .then(|| self.current())
             .flatten();
@@ -154,10 +161,19 @@ impl Host {
         self.fill = filled(bubble);
     }
 
-    /// Where the page is that the panel opens on. The first one when it
-    /// does not show.
+    /// The page that was open last, for after a restart.
+    pub fn last(&self) -> Option<PageId> {
+        self.last
+    }
+
+    /// Where the page is that the panel opens on: the one that was open
+    /// last, or else the one from the settings. The first one when that
+    /// page does not show.
     fn first(&self) -> usize {
-        self.book.index_of(self.opening).unwrap_or(0)
+        let last = self.last.filter(|_| self.remember);
+        self.book
+            .index_of(last.unwrap_or(self.opening))
+            .unwrap_or(0)
     }
 
     /// Changes which pages stand in the row and keeps the strip on the
@@ -237,8 +253,9 @@ impl Host {
     }
 
     /// The panel starts to open: the pages that have a use stand in the
-    /// row, and it is on the page that was asked for, or the one from the
-    /// settings, or the first. Call it before the first frame.
+    /// row, and it is on the page that was asked for, or the one that was
+    /// open last, or the one from the settings, or the first. Call it
+    /// before the first frame.
     pub fn arrive(&mut self, cx: &Context<'_>) {
         let asked = self.asked.take();
         self.book.decide(cx, None);

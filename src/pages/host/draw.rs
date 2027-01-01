@@ -90,6 +90,7 @@ impl Host {
         self.face = Face::Open;
         self.ranking.update(cx);
         self.prepare_pages(cx, body);
+        self.last = self.current().or(self.last);
         let Self {
             kit,
             book,

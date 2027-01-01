@@ -17,6 +17,7 @@ const FIRST: Id = Id::new("settings.page.first");
 const SHOW: Id = Id::new("settings.page.show");
 const NOW: Id = Id::new("settings.page.now");
 const ONLY: Id = Id::new("settings.page.only");
+const REMEMBER: Id = Id::new("settings.page.remember");
 
 /// When a page stands in the row that only does while it has a use.
 const fn waits(page: Page) -> Option<Text> {
@@ -52,6 +53,10 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             .note(cx.say(Text::PrefsOnlyUsefulNote))
             .switch(ONLY, pages.only_useful, false)
             .into(),
+        Line::new(REMEMBER, cx.say(Text::PrefsRemember))
+            .note(cx.say(Text::PrefsRememberNote))
+            .switch(REMEMBER, pages.remember, false)
+            .into(),
         Block::Text {
             key: ROW.child("note"),
             text: cx.say(Text::PrefsPagesNote),
@@ -68,11 +73,11 @@ fn row(cx: &Cx<'_>, pages: &Pages, page: Page, at: usize, count: usize) -> Line 
     let title = cx.say(page::title(page));
     let on = pages.is_enabled(page);
     let named = |text: Text| format!("{title}: {}", cx.say(text));
-    let first = pages.opening() == page;
+    let first = !pages.remember && pages.opening() == page;
     let waits = waits(page).filter(|_| on && pages.only_useful);
     let mut widgets = Vec::new();
     // The page that opens says so in words; the others offer to be it.
-    if on && !first {
+    if on && !first && !pages.remember {
         let open_first = Press::new(of(FIRST, page), cx.say(Text::PrefsOpenFirst));
         widgets.push(Widget::Press(open_first.emphasis(Emphasis::Quiet)));
     }
@@ -123,6 +128,11 @@ pub(super) fn activate(id: Id, act: &mut Act<'_>) {
     if id == ONLY {
         let only = !pages.only_useful;
         act.change(|s| s.pages.only_useful = only);
+        return;
+    }
+    if id == REMEMBER {
+        let remember = !pages.remember;
+        act.change(|s| s.pages.remember = remember);
         return;
     }
     if let Some(&page) = Page::ALL.iter().find(|&&page| of(NOW, page) == id) {

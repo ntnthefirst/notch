@@ -93,14 +93,18 @@ macro_rules! prefs {
                 "This window is light or dark, like Windows. Motion and text size follow Windows too.";
 
             PrefsPagesNote =>
-                "Sleep of gebruik de pijlen om de volgorde te veranderen. Eén pagina opent als eerste.",
-                "Drag or use the arrows to change the order. One page opens first.";
+                "Sleep of gebruik de pijlen om de volgorde te veranderen.",
+                "Drag or use the arrows to change the order.";
             PrefsDrag => "Verslepen", "Drag";
             PrefsMoveUp => "Omhoog", "Move up";
             PrefsMoveDown => "Omlaag", "Move down";
             PrefsOpenFirst => "Als eerste openen", "Open first";
             PrefsOpensFirst => "Opent als eerste", "Opens first";
             PrefsShowPage => "Tonen", "Show";
+            PrefsRemember => "Verdergaan waar je was", "Pick up where you left off";
+            PrefsRememberNote =>
+                "Opent op de laatste pagina. Is die er niet, dan op de eerste.",
+                "Opens on the last page. If that is not there, on the first.";
             PrefsOnlyUseful => "Alleen tonen wat er is", "Only show what has something in it";
             PrefsOnlyUsefulNote =>
                 "Een pagina zonder inhoud staat niet in de rij.",

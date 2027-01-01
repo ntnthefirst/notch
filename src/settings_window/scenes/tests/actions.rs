@@ -98,6 +98,20 @@ fn a_choice_changes_the_setting_at_once() {
 }
 
 #[test]
+fn a_page_to_open_on_can_be_picked_once_the_last_one_is_not_remembered() {
+    let mut window = Window::open(Section::Pages);
+    let first = Id::new("settings.page.first").child("notes");
+    let has = |window: &Window| {
+        let frame = window.stage.screen.kit().frame();
+        frame.elements().iter().any(|element| element.id == first)
+    };
+    assert!(!has(&window));
+    window.click(Id::new("settings.page.remember"));
+    assert!(!window.stage.model.settings.pages.remember);
+    assert!(has(&window));
+}
+
+#[test]
 fn every_dot_gives_the_bubble_its_own_colour() {
     let mut window = Window::open(Section::Appearance);
     for (index, bubble) in Bubble::ALL.iter().enumerate().rev() {

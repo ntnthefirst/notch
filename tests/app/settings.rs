@@ -85,7 +85,7 @@ impl App {
         self.settle();
     }
 
-    fn stored_settings(&self) -> Settings {
+    pub(crate) fn stored_settings(&self) -> Settings {
         let data = DataDir::new(self.profile.data_dir().to_owned());
         store::load(&data).value.settings().clone()
     }
