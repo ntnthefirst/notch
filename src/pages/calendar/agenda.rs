@@ -169,8 +169,9 @@ impl List {
                 let is_coming = item.phase != Phase::Past && !item.fills_day();
                 is_coming || (event.is_open_task() && item.phase != Phase::Past)
             };
-            // A meeting that can be joined comes before everything.
-            if let Some(first) = join.or_else(|| items.iter().position(is_ahead)) {
+            // Open to-dos do not push away a meeting that can be joined.
+            let meeting = join.filter(|_| items.iter().any(|it| it.entry.event.is_open_task()));
+            if let Some(first) = meeting.or_else(|| items.iter().position(is_ahead)) {
                 let view = rect.height();
                 self.scroll.set_extent(length, view, now, Pace::Reduced);
                 let top = first as f32 * height;
