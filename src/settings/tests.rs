@@ -62,7 +62,7 @@ fn a_new_settings_file_spells_out_every_setting() {
     );
     assert_eq!(
         saved(&fresh, "appearance"),
-        r#"{"surface":"automatic","bubble":"white"}"#
+        r#"{"colours":"automatic","surface":"automatic","bubble":"white"}"#
     );
     assert_eq!(
         saved(&fresh, "pages"),
@@ -226,7 +226,7 @@ fn unknown_keys_survive_a_save_in_their_place() {
     );
     assert_eq!(
         saved(&document, "appearance"),
-        r##"{"surface":"solid","tint":"#102030","bubble":"white"}"##
+        r##"{"surface":"solid","tint":"#102030","colours":"automatic","bubble":"white"}"##
     );
     assert_eq!(
         saved(&document, "holograms"),
@@ -248,7 +248,7 @@ fn a_save_writes_usable_values_over_unusable_ones() {
     );
     assert_eq!(
         saved(&document, "appearance"),
-        r#"{"surface":"automatic","bubble":"white"}"#
+        r#"{"colours":"automatic","surface":"automatic","bubble":"white"}"#
     );
 }
 

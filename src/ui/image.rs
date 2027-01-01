@@ -210,9 +210,10 @@ impl Ui<'_> {
             part.height() * down,
         );
         painter.picture(&held.bitmap, part, place, image.radius, opacity);
-        if image.scaling == Scaling::Cover {
+        if image.scaling == Scaling::Cover || self.env.palette.is_light() {
             // A line around it, as around every surface: a dark cover
-            // keeps its edge on the dark panel.
+            // keeps its edge on the dark panel, and a white page on the
+            // light one.
             let clear = self.env.palette.fill.alpha(0.0);
             let rim = self.env.palette.rim.faded(opacity);
             self.surface(place, image.radius, clear, rim);

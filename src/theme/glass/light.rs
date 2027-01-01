@@ -10,8 +10,8 @@ use crate::theme::palette::{INK, LIGHT, Palette};
 /// Light comes from above here as well. On something this bright it is the
 /// shadow below that shows a surface, so the lower edge is the strong one.
 pub const GLAZE: Glaze = Glaze {
-    tint: Color::rgb(246, 245, 243).alpha(0.84),
-    edge_tint: Color::rgb(248, 247, 245).alpha(0.9),
+    tint: Color::rgb(246, 245, 243).alpha(0.88),
+    edge_tint: Color::rgb(248, 247, 245).alpha(0.92),
     // The line around the whole shell does this work.
     rim: INK.alpha(0.0),
     sheen: WHITE.alpha(0.04),
@@ -29,6 +29,8 @@ pub const GLASS_LIGHT: Palette = Palette {
     text_tertiary: INK.alpha(0.74),
     text_disabled: INK.alpha(0.42),
     accent: ACCENT,
+    // White text stays on it under the sheen, which is stronger here.
+    accent_fill_hover: Color::rgb(14, 107, 224),
     on_tint_secondary: INK.alpha(0.8),
     fill: INK.alpha(0.045),
     fill_hover: INK.alpha(0.07),

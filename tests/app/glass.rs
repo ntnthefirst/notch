@@ -5,7 +5,7 @@ use notch::app::parts::Ask;
 use notch::look::{Facts, Look};
 use notch::platform::service_window::message;
 use notch::reveal::State;
-use notch::settings::appearance::Surface;
+use notch::settings::appearance::{Colours, Surface};
 use notch::settings::pages::Page;
 use notch::theme::Palette;
 
@@ -67,6 +67,36 @@ fn the_page_takes_the_colours_of_the_panel_it_stands_on() {
         let painted = painted_after(&app, || learn(&app, saving));
         assert!(painted.is_empty());
         app.assert_asleep();
+    });
+}
+
+#[test]
+fn light_and_dark_change_under_an_open_panel_in_one_frame() {
+    on_a_hidden_desktop(|| {
+        let app = App::with_pages("light");
+        app.open(Page::Home);
+        app.until(|app| app.look(|_, cx| cx.models.planner.is_some()));
+        app.pass(SETTLE_MS);
+        assert_eq!(colours(&app), Look::Solid.palette(false));
+
+        let painted = painted_after(&app, || {
+            app.desk.light_apps.set(true);
+            app.deliver(message::SETTING_CHANGE, 0, 0);
+        });
+        assert_eq!(painted, [Look::Solid]);
+        assert_eq!(colours(&app), Look::Solid.palette(true));
+
+        let choose = |colours| {
+            app.stage().ask(Ask::Settings(Box::new(move |settings| {
+                settings.appearance.colours = colours;
+            })));
+        };
+        let painted = painted_after(&app, || choose(Colours::Dark));
+        assert_eq!(painted, [Look::Solid]);
+        assert_eq!(colours(&app), Look::Solid.palette(false));
+        choose(Colours::Automatic);
+        app.pass(100);
+        assert_eq!(colours(&app), Look::Solid.palette(true));
     });
 }
 

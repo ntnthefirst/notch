@@ -55,6 +55,6 @@ pub const LIGHT: Palette = Palette {
     warning: Color::rgb(130, 80, 0),
     negative: Color::rgb(178, 22, 22),
     weekend: Color::rgb(170, 52, 48),
-    glow: 0.14,
+    glow: 0.0,
     glass: false,
 };

@@ -4,7 +4,7 @@ use crate::dev::offscreen::Offscreen;
 use crate::hotkeys::Action;
 use crate::motion::Pace;
 use crate::pages::{Input, Typing};
-use crate::settings::appearance::Bubble;
+use crate::settings::appearance::{Bubble, Colours};
 use crate::settings::pages::Page;
 use crate::settings::shortcut::Modifiers;
 use crate::settings_window::scenes::stage::Stage;
@@ -109,6 +109,19 @@ fn a_page_to_open_on_can_be_picked_once_the_last_one_is_not_remembered() {
     window.click(Id::new("settings.page.remember"));
     assert!(!window.stage.model.settings.pages.remember);
     assert!(has(&window));
+}
+
+#[test]
+fn the_colours_are_automatic_light_or_dark() {
+    let mut window = Window::open(Section::Appearance);
+    for (index, colours) in Colours::ALL.iter().enumerate().rev() {
+        let out = window.click(Id::new("settings.colours").item(index as u64));
+        assert!(
+            matches!(out[..], [SettingsEffect::Change(_)]),
+            "{colours:?}"
+        );
+        assert_eq!(window.stage.model.settings.appearance.colours, *colours);
+    }
 }
 
 #[test]

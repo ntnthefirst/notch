@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::super::{Tile, icon_area, icon_pixels, paint};
+use super::super::{Tile, icon_area, icon_pixels, paint, turned};
 use crate::dev::offscreen::{Offscreen, Pixel, Pixels};
 use crate::geometry::{Point, Size};
 use crate::platform::bitmap;
@@ -14,6 +14,10 @@ use crate::theme::appicons as tokens;
 const MARGIN: f32 = 8.0;
 
 fn painted(tile: &Tile, side: f32, scale: f32) -> Pixels {
+    painted_for(false, tile, side, scale)
+}
+
+fn painted_for(light: bool, tile: &Tile, side: f32, scale: f32) -> Pixels {
     let offscreen = Offscreen::new().unwrap();
     let image = Size::new(side + 2.0 * MARGIN, side + 2.0 * MARGIN);
     let target = offscreen.target(image, scale).unwrap();
@@ -24,7 +28,7 @@ fn painted(tile: &Tile, side: f32, scale: f32) -> Pixels {
                 tile,
                 Point::new(MARGIN, MARGIN),
                 side,
-                false,
+                light,
             )
         })
         .unwrap();
@@ -161,4 +165,28 @@ fn an_icon_of_another_size_is_fitted_to_the_same_area() {
     let pixels = painted(&Tile::Icon(Arc::new(large.unwrap())), side, 1.0);
     let (left, top, right, bottom) = ink_box(&pixels);
     assert_eq!((right - left, bottom - top), (count, count));
+}
+
+#[test]
+fn on_a_light_panel_the_plate_is_light_and_the_icon_dark() {
+    let side = tokens::ROW_SIDE;
+    let count = icon_pixels(side, 1.0);
+    let white = vec![255; (4 * count * count) as usize];
+    let picture = bitmap::Pixels::new(count, count, white).unwrap();
+    let pixels = painted_for(true, &Tile::Icon(Arc::new(picture)), side, 1.0);
+    let middle = (MARGIN + side / 2.0) as u32;
+    let plate = pixels.get(middle, MARGIN as u32);
+    assert_eq!(plate, Some(pixel_of(tokens::PLATE_LIGHT)));
+    assert_eq!(pixels.get(middle, middle).unwrap().g, 0);
+}
+
+#[test]
+fn a_turned_icon_is_just_as_see_through() {
+    // White, half see-through white, dark grey and nothing at all.
+    let bytes = vec![
+        255, 255, 255, 255, 128, 128, 128, 128, 40, 40, 40, 255, 0, 0, 0, 0,
+    ];
+    let icon = bitmap::Pixels::new(4, 1, bytes).unwrap();
+    let expected = [0, 0, 0, 255, 0, 0, 0, 128, 215, 215, 215, 255, 0, 0, 0, 0];
+    assert_eq!(turned(&icon).unwrap().bytes(), expected);
 }

@@ -19,6 +19,10 @@ pub(super) fn draw(ui: &mut Ui<'_>, id: Id, card: Rect, matrix: &Matrix, name: &
     let scale = ui.env().scale;
     let painter = ui.painter();
     painter.fill_rounded(card, CODE_RADIUS, CODE_PAPER);
+    // White paper needs an edge on a light panel.
+    let line = ui.hairline();
+    let edge = card.grown(-line / 2.0);
+    painter.stroke_rounded(edge, CODE_RADIUS - line / 2.0, line, ui.palette().rim);
     let size = matrix.size();
     let module = module_pixels(card.width() * scale, size) / scale;
     let span = module * size as f32;

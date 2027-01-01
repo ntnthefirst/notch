@@ -350,6 +350,16 @@ fn light_and_dark_follow_windows_while_it_is_open() {
         app_window::send_key(window.id(), WM_SETTINGCHANGE, 0);
         pump();
         assert_eq!(corner(), dark);
+
+        // The choice of the user goes before Windows, in the next frame.
+        click(&window, Id::new("settings.side").item(1));
+        click(&window, Id::new("settings.colours").item(1));
+        assert_eq!(corner(), light);
+        click(&window, Id::new("settings.colours").item(2));
+        desk.light_apps.set(true);
+        app_window::send_key(window.id(), WM_SETTINGCHANGE, 0);
+        pump();
+        assert_eq!(corner(), dark);
     });
 }
 
