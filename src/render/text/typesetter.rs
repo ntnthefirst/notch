@@ -199,6 +199,13 @@ impl Typesetter {
         let mut utf16 = self.utf16.borrow_mut();
         utf16.clear();
         utf16.extend(text.encode_utf16());
+        if fit.lines == Lines::One {
+            // DirectWrite starts a new line at a break even when it may not
+            // wrap, and that would be drawn over what comes below.
+            for unit in utf16.iter_mut().filter(|unit| is_break(**unit)) {
+                *unit = u16::from(b' ');
+            }
+        }
         // SAFETY: the factory and the format are live COM objects, and the
         // text outlives the call, which copies it.
         let dwrite = unsafe {
@@ -291,4 +298,9 @@ impl Typesetter {
             cap: self.fonts.cap_height(family, style.weight) * style.size,
         })
     }
+}
+
+/// Whether a line ends at this character. Each of them is one unit long.
+const fn is_break(unit: u16) -> bool {
+    matches!(unit, 0x0A..=0x0D | 0x85 | 0x2028 | 0x2029)
 }

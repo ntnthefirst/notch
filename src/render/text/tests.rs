@@ -83,6 +83,29 @@ fn one_line_is_trimmed_to_its_room_with_an_ellipsis() {
 }
 
 #[test]
+fn what_is_set_on_one_line_stays_there_whatever_breaks_are_in_it() {
+    let text = typesetter();
+    for spoken in [
+        "Boek nu\nBekijk",
+        "Boek nu\rBekijk",
+        "Boek nu\u{2028}Bekijk",
+    ] {
+        for fit in [Fit::FREE, Fit::line(400.0)] {
+            let layout = text.layout(spoken, BODY, fit).unwrap();
+            assert_eq!(layout.lines(), 1, "{spoken:?}");
+            assert_eq!(
+                layout.size().width,
+                width(&text, "Boek nu Bekijk", BODY),
+                "{spoken:?}"
+            );
+        }
+        // Where there is room for more lines, the breaks are kept.
+        let layout = text.layout(spoken, BODY, Fit::lines(400.0, 3)).unwrap();
+        assert_eq!(layout.lines(), 2, "{spoken:?}");
+    }
+}
+
+#[test]
 fn several_lines_are_clamped_and_the_last_one_is_trimmed() {
     let text = typesetter();
     let sentence = "Je agenda is leeg tot donderdag, daarna volgen drie afspraken op rij.";
