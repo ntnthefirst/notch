@@ -15,7 +15,7 @@ mod focus;
 mod home;
 pub mod light;
 mod list;
-mod mail;
+pub mod mail;
 pub mod mail_world;
 pub mod media;
 mod notes;

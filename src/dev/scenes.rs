@@ -23,6 +23,7 @@ const CATALOGUE: &[&[Scene]] = &[
     crate::pages::scenes::SCENES,
     crate::pages::scenes::bar::SCENES,
     crate::pages::scenes::light::SCENES,
+    crate::pages::scenes::mail::SCENES,
     crate::settings_window::scenes::SCENES,
     crate::look::scenes::SCENES,
 ];
