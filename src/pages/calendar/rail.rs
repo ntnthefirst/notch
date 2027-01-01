@@ -16,7 +16,7 @@ use crate::theme::calendar_page::{RAIL_BUTTON_GAP, TURN_FADE};
 use crate::theme::kit::ICON_BUTTON;
 use crate::theme::typography::{CAPTION, DISPLAY, HEADLINE, TITLE, Weight};
 use crate::theme::{Color, TextStyle};
-use crate::ui::{Button, Id, Role, Ui, icon_inset};
+use crate::ui::{Button, Id, Role, Ui};
 
 const MONTH: Id = CALENDAR.child("month");
 /// Unfolds the strip into the month, and folds it up again.
@@ -60,8 +60,8 @@ impl Rail<'_> {
             (Text::CalendarUnfold, Icon::ChevronDown)
         };
         // Its icon begins the row, under the month.
-        let toggle = lower[0].moved(-icon_inset(lower[0].width()), 0.0);
-        ui.icon_button(TOGGLE, toggle, Button::new(label.get(cx.lang)), icon)?;
+        let toggle = Button::new(label.get(cx.lang)).leading();
+        ui.icon_button(TOGGLE, lower[0], toggle, icon)?;
         if !self.on_today {
             let today = Button::new(Text::CalendarToToday.get(cx.lang));
             ui.icon_button(TODAY, lower[1], today, Icon::Calendar)?;

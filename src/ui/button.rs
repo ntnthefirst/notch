@@ -46,6 +46,10 @@ pub struct Button<'t> {
     /// Shown as its tooltip. A button with an icon shows its label there
     /// when this is empty.
     pub detail: &'t str,
+    /// For a bare icon button that begins a row at the edge of its zone:
+    /// its icon stands at that edge, and the ground that comes up reaches
+    /// past it. Where it can be clicked stays as it is.
+    pub leading: bool,
 }
 
 impl<'t> Button<'t> {
@@ -58,6 +62,7 @@ impl<'t> Button<'t> {
             second_form: None,
             turning: false,
             detail: "",
+            leading: false,
         }
     }
 
@@ -102,6 +107,13 @@ impl<'t> Button<'t> {
     pub const fn second_form(self, second: bool) -> Self {
         Self {
             second_form: Some(second),
+            ..self
+        }
+    }
+
+    pub const fn leading(self) -> Self {
+        Self {
+            leading: true,
             ..self
         }
     }
@@ -290,6 +302,11 @@ impl Ui<'_> {
             coat = coat.bare(&button, self.env.palette, &levels);
         }
         let turns = button.turning.then(|| self.turns()).flatten();
+        let rect = if button.leading {
+            rect.moved(-self.snap(icon_inset(rect.width())), 0.0)
+        } else {
+            rect
+        };
         let painter = self.painter;
         painter.scaled(rect.center(), press_scale(&levels), || {
             self.surface(rect, rect.height() / 2.0, coat.fill, coat.rim);
