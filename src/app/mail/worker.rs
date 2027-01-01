@@ -2,8 +2,8 @@
 //! one connection: whether and when there is a next one is for the app to
 //! say. It sleeps until the server or the app has something to say.
 
-use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -26,6 +26,21 @@ pub(super) enum Told {
     Left(Failure),
 }
 
+/// What was told and not read yet, each with the connection it is from.
+#[derive(Default)]
+pub(super) struct Letterbox(Mutex<Vec<(u64, Told)>>);
+
+impl Letterbox {
+    fn put(&self, run: u64, told: Told) {
+        let mut letters = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        letters.push((run, told));
+    }
+
+    pub(super) fn empty(&self) -> Vec<(u64, Told)> {
+        std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
 /// What reaches the thread.
 enum In {
     Heard(Heard),
@@ -45,14 +60,15 @@ impl Worker {
         account: Account,
         dial: Arc<dyn Dial>,
         run: u64,
-        news: Sender<(u64, Told)>,
+        news: Weak<Letterbox>,
         wake: Wake,
     ) -> Option<Self> {
         let (to, from) = mpsc::channel();
         let hear = to.clone();
         let tell = move |told| {
             // Nobody is left to tell when the app is closing.
-            if news.send((run, told)).is_ok() {
+            if let Some(news) = news.upgrade() {
+                news.put(run, told);
                 wake();
             }
         };

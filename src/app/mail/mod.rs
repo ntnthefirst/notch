@@ -20,7 +20,6 @@ mod tests;
 mod worker;
 
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, Sender, channel};
 
 use crate::mail::MailKey;
 use crate::mail::account::{Accounts, Entry, NotAdded, Standing, Wish};
@@ -31,7 +30,7 @@ use crate::pages::{Effect, Link};
 use crate::storage::DataDir;
 use crate::theme::mail::LINGER_MS;
 use inbox::Inbox;
-use worker::{Told, Wake, Worker};
+use worker::{Letterbox, Told, Wake, Worker};
 
 pub struct MailApp {
     accounts: Accounts,
@@ -46,15 +45,14 @@ pub struct MailApp {
     /// Until when the connections stay without anyone looking.
     until: u64,
     runs: u64,
-    tell: Sender<(u64, Told)>,
-    news: Receiver<(u64, Told)>,
+    /// Where the connections leave what they have to tell.
+    news: Arc<Letterbox>,
 }
 
 impl MailApp {
     /// Reads which accounts there are. Connects to none of them yet.
     pub fn start(data: DataDir, dial: Arc<dyn Dial>, wake: Wake) -> Self {
         let accounts = Accounts::load(data);
-        let (tell, news) = channel();
         Self {
             inboxes: accounts
                 .list()
@@ -69,8 +67,7 @@ impl MailApp {
             wanted: false,
             until: 0,
             runs: 0,
-            tell,
-            news,
+            news: Arc::default(),
         }
     }
 
@@ -194,7 +191,7 @@ impl MailApp {
     /// changed.
     pub fn take_in(&mut self, now: u64) -> bool {
         let mut fresh = false;
-        while let Ok((run, told)) = self.news.try_recv() {
+        for (run, told) in self.news.empty() {
             let inbox = self.inboxes.iter_mut();
             // A connection that was left may still have said something.
             let Some(inbox) = inbox
@@ -261,7 +258,7 @@ impl MailApp {
                 continue;
             };
             self.runs += 1;
-            let (dial, tell) = (Arc::clone(&self.dial), self.tell.clone());
+            let (dial, tell) = (Arc::clone(&self.dial), Arc::downgrade(&self.news));
             let wake = Arc::clone(&self.wake);
             inbox.worker = Worker::start(account, dial, self.runs, tell, wake);
             inbox.run = self.runs;
@@ -319,13 +316,11 @@ impl MailApp {
                 summary: summary.clone(),
             })
         });
-        self.messages = listed.collect();
         let order = |one: &Listed| {
             let summary = &one.summary;
             (summary.unread, summary.received, one.key.uid)
         };
-        self.messages
-            .sort_by_key(|one| std::cmp::Reverse(order(one)));
+        self.messages = arranged(listed.collect(), &|one, other| order(one) > order(other));
     }
 
     /// As [`MailApp::sort`], but while nothing new came every message
@@ -335,7 +330,20 @@ impl MailApp {
         self.sort();
         let place = |one: &Listed| old.iter().position(|key| *key == one.key);
         if self.messages.iter().all(|one| place(one).is_some()) {
-            self.messages.sort_by_key(place);
+            let messages = std::mem::take(&mut self.messages);
+            self.messages = arranged(messages, &|one, other| place(one) < place(other));
         }
     }
+}
+
+/// The messages with each one behind all that go `before` it. There are a
+/// few hundred at most, nearly in order already, and this takes a tenth of
+/// the room in the program that the sort of the library does.
+fn arranged(messages: Vec<Listed>, before: &dyn Fn(&Listed, &Listed) -> bool) -> Vec<Listed> {
+    let mut sorted: Vec<Listed> = Vec::with_capacity(messages.len());
+    for message in messages {
+        let last = sorted.iter().rposition(|other| !before(&message, other));
+        sorted.insert(last.map_or(0, |at| at + 1), message);
+    }
+    sorted
 }
