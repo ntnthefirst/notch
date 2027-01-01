@@ -2,7 +2,7 @@
 
 Notch is a free panel for Windows that lives at the top edge of the screen and keeps music, calendar, clipboard, files, notes, calls, notifications, focus and your AI tools within one push of the mouse.
 
-![The open panel on the home page: the playing song with its controls, this week with two appointments, and the time.](docs/images/home.png)
+![The open panel on the home page: a white bubble behind the home icon in the row of pages, the playing song with its controls, and this week with two appointments.](docs/images/home.png)
 
 The pictures on this page are drawn by Notch itself from made-up sample data, in its solid dark look, over a plain background. Where Windows can draw it well, the panel is glass that blurs what lies behind it. In the settings you choose between `Automatisch` (Automatic), which picks glass where it can, and `Effen` (Solid).
 
@@ -24,7 +24,7 @@ On a PC with fewer processors the shares are larger: with 4 of the same speed, m
 
 ## The pages
 
-- **Home**: what plays, the week strip with today's agenda, and one tile with whatever matters most right now.
+- **Home**: shows by itself what there is right now, such as what plays, the week with today's agenda, or a running focus session. Or choose three widgets that always stay in their place.
 - **Calendar**: a week strip that unfolds into a month, your own events typed as you would say them ("tomorrow 2:30pm dentist", "elke maandag 9u stand-up"), calendars added by an iCal link, reminders, and a Join button for Teams, Meet and Zoom.
 
 ![The calendar page as a month, with coloured dots on days with events, the agenda of today and a field to type a new event.](docs/images/calendar.png)
@@ -55,11 +55,15 @@ On a PC with fewer processors the shares are larger: with 4 of the same speed, m
 
 **What comes by itself.** The small notch only shows up unasked for a reminder, a question of an AI tool, a finished download, or a nudge during a focus session. It stays for a few seconds, never takes the keyboard and stays away in full screen; during a focus session only the nudge shows. What you wave away three times in a row stays away. Bring the notch up yourself and it offers what fits the app you work in: a small screen for a video, a PDF of the open document, converting the selected files, or the microphone and the mirror for a meeting.
 
-Which pages show, and in which order, is set in the settings window, as is everything else.
+A page only has an icon in the row when it has something to show: no AI page without a linked tool, no tray without files. Home, calendar, notes and focus are always there. One switch in the settings brings all of them back, and there you also choose which pages take part and in which order.
+
+One bubble follows the mouse along the icons. It is white, or a colour you pick, or glass. At the right end of the row a gear opens the settings, and a pin keeps the small notch on screen.
+
+The settings window is light or dark, as Windows is for apps. The panel itself stays black, like the edge of the screen it hangs from.
 
 ## Opening and using it
 
-The panel stays out of sight until you want it. Full-screen programs suppress it. You can also choose to have the small notch always on screen.
+The panel stays out of sight until you want it. Full-screen programs suppress it. The pin at the top right of the panel keeps the small notch always on screen.
 
 It hangs from the top of your main screen. Animations, contrast themes and text size follow Windows. The panel itself does not grow with the text size: what you read follows it all the way, names and labels stop earlier.
 
@@ -138,7 +142,7 @@ The second command makes the pictures on this page again. Checks that only mean 
 
 ## What Windows does not allow
 
-- Notifications are read while their page is open, up to 3 seconds late, and during a focus session. The small notch does not announce them.
+- Notifications are read while their page is open, up to 3 seconds late, and during a focus session. Each time the panel opens Notch also looks once whether there is one, to decide whether the page shows. The small notch does not announce them.
 - The Explorer entries sit under "Show more options" on Windows 11.
 - A screen shared from an ordinary window is not noticed, so the panel can still appear.
 - Glass does not bend what lies behind it, and Windows 10 has no glass.

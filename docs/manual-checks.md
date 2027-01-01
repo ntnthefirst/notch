@@ -29,6 +29,9 @@ One path through the real app on your own PC, at most 20 minutes, from the
 first start to quitting and removing it. It covers what tests cannot prove.
 Each step names the longer check, which you can do another time.
 
+- Status: passed, all 15 steps, on 2027-01-01, Windows 11 26H2 (build 26300),
+  at 100% scaling. The longer checks keep their own status.
+
 **What appears.** The window of the first run, once. The notch and the panel
 at the top edge, an icon in the tray, and the windows you open yourself.
 There is no sound of its own.
@@ -373,13 +376,17 @@ $run = Start-Process target\debug\notch.exe -PassThru `
   3. Close the panel. Open it with the pointer already where the last
      icon comes.
   4. Turn off "Animation effects" in Windows and do step 1 again.
+  5. Pick another colour for the bubble under Appearance in the settings,
+     and then glass. Open the panel after each.
 - Pass:
-  - Steps 1 and 2: one bubble of glass follows the pointer without a
+  - Steps 1 and 2: one white bubble follows the pointer without a
     jump, stretches while it goes fast and settles softly. It gets a
     little smaller while you hold, and goes back to the open page once
     the pointer has left.
   - Step 3: the bubble does not fly in from the other side.
   - Step 4: the bubble is at the icon at once.
+  - Step 5: it has the colour you picked, and the icon on it is easy to
+    see all along the way.
 
 ### The pin keeps the small notch, and the settings open beside it
 
