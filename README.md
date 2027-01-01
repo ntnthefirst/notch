@@ -25,7 +25,7 @@ On a PC with fewer processors the shares are larger: with 4 of the same speed, m
 ## The pages
 
 - **Home**: shows by itself what there is right now, such as what plays, the week with today's agenda, or a running focus session. Or choose three widgets that always stay in their place.
-- **Calendar**: a week strip that unfolds into a month, your own events typed as you would say them ("tomorrow 2:30pm dentist", "elke maandag 9u stand-up"), calendars added by an iCal link, reminders, and a Join button for Teams, Meet and Zoom.
+- **Calendar**: a week strip that unfolds into a month, your own events typed as you would say them ("tomorrow 2:30pm dentist", "elke maandag 9u stand-up"), calendars of an account at iCloud, Fastmail, Nextcloud or another CalDAV server, calendars added by an iCal link, reminders, and a Join button for Teams, Meet and Zoom.
 
 ![The calendar page as a month, with coloured dots on days with events, the agenda of today and a field to type a new event.](docs/images/calendar.png)
 
@@ -100,7 +100,8 @@ What is kept is in `%LOCALAPPDATA%\Notch`:
 - notes as text files, and deleted notes until you remove them for good;
 - your own events, and calendar links encrypted for your Windows account;
 - mail accounts, with their passwords encrypted for your Windows account. Removing an account removes both;
-- the last copy received of each calendar you added by a link, so it shows while you are offline. This copy is not encrypted;
+- for each calendar account its server, your name there and the names of its calendars, with the app password encrypted for your Windows account;
+- the last copy received of each calendar you added by a link or an account, and the changes that still have to be sent, so they are there while you are offline. This copy is not encrypted;
 - the list of files on the shelf (their places, not copies);
 - widgets, and a record of what was added to other programs;
 - the key with which AI tools reach Notch, encrypted for your Windows account;
@@ -113,6 +114,7 @@ To offer a finished download, Notch hears from Windows which files appear in you
 Nothing about you is sent anywhere. There is no update check. Notch makes these connections:
 
 - **Calendar links** that you added, over HTTPS.
+- **Calendar accounts** that you added, over HTTPS. Your app password goes only to the server of that account; for iCloud also to the numbered server Apple keeps your calendars on. What you add, change or delete in such a calendar goes there too.
 - **Mail servers** of the accounts you added, over TLS with a certificate that Windows trusts and never without. Only while the mail page is open and a minute after, unless you let Notch look for new mail in the background. Pictures in a message are never fetched, and links open only when you press them.
 - **Widget sources** that you or your AI added, over HTTPS to public addresses, without cookies or credentials. The weather and GitHub widgets ask [Open-Meteo](https://open-meteo.com/) and the GitHub API once you switch them on.
 - **To your phone**, only while its code is on screen: a small server on your own network that asks for a long random secret in the address. **This connection is not encrypted**, so others on the same network can look in.
@@ -154,7 +156,7 @@ The second command makes the pictures on this page again. Checks that only mean 
 - Glass does not bend what lies behind it, and Windows 10 has no glass.
 - Notch cannot switch the sound output; it opens the Windows setting instead.
 - It cannot see whether you muted yourself inside Teams, Zoom or Meet.
-- Calendars added by a link can only be read.
+- Calendars added by a link can only be read, so Google and Outlook too. In an account, events that repeat can only be read.
 - Mail of Outlook.com and Microsoft 365 cannot be read yet: Microsoft takes no passwords from mail programs, only a sign-in of its own.
 
 More, with the reasons: [docs/limits.md](docs/limits.md).

@@ -2771,7 +2771,7 @@ show its own start window the first time.
   that calendar.
 - Steps:
   1. In the settings, under `Agenda`, paste the link with Ctrl+V in `Link`
-     under `Agenda toevoegen` and press `Toevoegen`. Open the calendar page.
+     under `Agenda via een link` and press `Toevoegen`. Open the calendar page.
   2. Compare today and the coming week with the calendar itself, with an
      event in another time zone, one that lasts all day and one time of a
      series that was moved.
@@ -2787,6 +2787,45 @@ show its own start window the first time.
   - Step 4: the link is nowhere to be found.
 - Why by hand: the tests contact nobody. A real calendar has things in it
   that no test thought of.
+### An iCloud account goes both ways
+
+- Status: unverified
+- Needs: internet, an Apple Account with two-factor authentication, and an
+  iPhone or icloud.com with the same account. Make a calendar for the test.
+  You make the app password and type it yourself, and can revoke it at
+  account.apple.com afterwards.
+- Appears: the settings window, the panel, and a page in the browser.
+- Steps:
+  1. In the settings, under `Agenda`, press `Toevoegen` at `Account
+     toevoegen`, keep `iCloud`, and press `Open account.apple.com`. Follow
+     the steps and press `Verbinden`.
+  2. At `Nieuwe afspraken komen in`, choose the calendar for the test. On
+     the calendar page type `morgen 14u test` and press Enter.
+  3. Change the event on the iPhone. Press `Nu bijwerken` in the settings.
+  4. Delete it in Notch, and wait ten seconds.
+  5. Turn off the network, add another event, and turn the network on.
+  6. Press `Verwijderen` at the account, and then `Ja, verwijderen`.
+- Pass: the calendars come with their name and colour, and the password is
+  never readable on screen. What is made in step 2 and 5 comes on the
+  iPhone, the change of step 3 comes in Notch, and after step 4 the event is
+  gone in both. Step 6 takes the account out of Notch and nothing off the
+  iPhone.
+- Why by hand: no test signs in to a real server. The same steps are tested
+  against a server in memory.
+
+### A Nextcloud or Fastmail account is found
+
+- Status: unverified
+- Needs: an account at either, and an app password you made there.
+- Appears: the settings window.
+- Steps:
+  1. Add the account under `Agenda`. For Nextcloud type only the name of
+     the server, such as `cloud.example.com`.
+  2. Do it once with a wrong password.
+- Pass: the calendars appear; with the wrong password one sentence says so,
+  the rest of the form stays filled in and nothing is added.
+- Why by hand: real servers differ from each other in what they answer.
+
 ## The calls page
 
 ### The mirror shows you and lets go of the camera

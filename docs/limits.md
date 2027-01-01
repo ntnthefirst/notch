@@ -306,3 +306,57 @@ named but not fetched, and a link shows which site it leads to and opens
 only when you press it. Of a very long message only the start is fetched,
 and the page says so. The button in the corner opens the mail of Gmail,
 iCloud and Fastmail in the browser for the rest.
+
+## Notch does not sync with an iPhone itself
+
+Apple gives Windows programs no way to reach the calendar on a device.
+
+Instead Notch works with the iCloud account behind it: what you add in
+Notch shows on the iPhone and the other way round, as soon as both have
+spoken to iCloud. It takes an app password that you make yourself at Apple;
+your usual password is refused there. Changing your Apple password ends
+all app passwords.
+
+## Google and Microsoft calendars can only be read
+
+Both let other programs write only after a sign-in that the maker of the
+program has to register with them, and Google lets no password in at all.
+Notch does not have that sign-in.
+
+Instead it reads them through the secret iCal address of Google Calendar or
+the published ICS link of Outlook. Whoever has such a link can see the
+calendar, and a school or company can turn it off. New events made
+elsewhere appear only when Google or Microsoft updates the link, which can
+take hours.
+
+## A repeating event of an account is not changed from Notch
+
+Changing one appointment of a series touches the whole series on the
+server. A mistake there would reach all your devices, so Notch shows such
+events and leaves changing them to the calendar app of the provider.
+
+## Two changes at once: the server wins
+
+When an event was changed on the server after Notch last saw it, that
+version stays. Yours is not thrown away: it becomes an event of your own in
+Notch, with a note that says so.
+
+## An account keeps a window of time
+
+Notch fetches the events from a year back up to three years ahead. Older
+and later ones stay on the server and do not show.
+
+## A calendar server at home cannot be added
+
+Notch only contacts public addresses over HTTPS with a valid certificate,
+so that nothing can send your password astray. A Nextcloud that is only
+reachable inside your own network, or with a certificate of its own making,
+is refused.
+
+## A to-do stays on this PC
+
+A calendar server such as that of iCloud takes events only, and Apple keeps
+its reminders out of reach of other programs.
+
+Instead a to-do is always kept in Notch, also when new events go to an
+account.
