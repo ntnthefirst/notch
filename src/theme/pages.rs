@@ -3,7 +3,7 @@
 //! seconds.
 
 use super::appicons::BADGE_SIDE;
-use super::kit::{GRID, ICON_BUTTON, RADIUS_SMALL, SPACE_TIGHT, SPACE_ZONE};
+use super::kit::{GRID, ICON, ICON_BUTTON, SPACE_TIGHT, SPACE_ZONE};
 use super::shell::{OPEN_CORNER, OPEN_HEIGHT, OPEN_WIDTH};
 
 /// Height of the band along the top of the open panel. It belongs to the
@@ -24,12 +24,40 @@ pub const PAGE_HEIGHT: f32 = OPEN_HEIGHT - BAND - BAND_GAP - MARGIN;
 /// Free space on each side of the hairline between two zones of a page.
 pub const ZONE_GAP: f32 = SPACE_ZONE;
 
-/// A tab of the page switcher: the square the pointer hits, the free
-/// space to the next one, and the corners of the mark behind the
-/// selected one.
+/// A tab of the page switcher: the square around its icon, and the free
+/// space to the next one. The pointer hits half of that space on each
+/// side as well, so that there is no gap to fall through on the way along
+/// the row.
 pub const TAB: f32 = ICON_BUTTON;
 pub const TAB_GAP: f32 = SPACE_TIGHT;
-pub const TAB_RADIUS: f32 = RADIUS_SMALL;
+pub const TAB_STEP: f32 = TAB + TAB_GAP;
+
+/// The bubble of glass behind a tab at rest. It is a little larger than
+/// the tab, and lies clear of the icons beside it.
+pub const BUBBLE_WIDTH: f32 = 36.0;
+pub const BUBBLE_HEIGHT: f32 = 30.0;
+/// The most the bubble stretches along the way it goes, how much of a
+/// DIP it does so for each DIP per second, and how much lower it gets at
+/// its longest.
+pub const BUBBLE_STRETCH: f32 = 22.0;
+pub const BUBBLE_PULL: f32 = 0.036;
+pub const BUBBLE_THIN: f32 = 6.0;
+/// The size of a bubble while its tab or button is held down.
+pub const BUBBLE_SQUEEZE: f32 = 0.92;
+/// The size from which a bubble grows that comes up where it is.
+pub const BUBBLE_SEED: f32 = 0.7;
+/// The size of an icon with a bubble under it and the pointer on it.
+pub const ICON_LIFT: f32 = 1.12;
+/// For this long after the panel started to open, a bubble that is wanted
+/// further off than the next tab comes up there and does not fly in: the
+/// pointer may have been there all along. In seconds.
+pub const BUBBLE_FRESH: f64 = 0.7;
+
+/// The two buttons at the right end of the band. Their icons end above
+/// the right edge of the page, and their bubbles are round and not as
+/// bright as the one of the tabs.
+pub const CORNER_INSET: f32 = MARGIN - (TAB - ICON) / 2.0;
+pub const CORNER_LIGHT: f32 = 0.75;
 
 /// The most tabs the switcher is laid out for without getting narrower:
 /// every page there is, and one to spare.
@@ -80,3 +108,9 @@ const _: () =
 // Twelve tabs fit in the band with room to spare.
 const _: () =
     assert!(TABS_MAX as f32 * TAB + (TABS_MAX - 1) as f32 * TAB_GAP <= OPEN_WIDTH - 4.0 * MARGIN);
+// And the two buttons in the corner stay clear of them, also of a bubble
+// that is stretched out at the last tab.
+const _: () = assert!(
+    (OPEN_WIDTH + TABS_MAX as f32 * TAB_STEP) / 2.0 + BUBBLE_STRETCH
+        <= OPEN_WIDTH - CORNER_INSET - 2.0 * TAB_STEP
+);

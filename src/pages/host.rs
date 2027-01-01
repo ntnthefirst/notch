@@ -4,6 +4,7 @@
 //! the host for what is on it.
 
 mod book;
+mod corner;
 mod drag;
 mod draw;
 mod drops;
@@ -27,12 +28,14 @@ use super::small::{NOTCH, Small};
 use super::smart::Ranking;
 use crate::geometry::{Point, Rect};
 use crate::render::Result;
+use crate::settings::general::Mode;
 use crate::settings::pages::Pages as PageSettings;
 use crate::ui::{Id, Kit};
 use book::Book;
 use drag::Pull;
 use focus::Memory;
 use strip::Strip;
+use switcher::Bubble;
 use wheel::Swipe;
 
 pub use book::{Factory, SHELF};
@@ -53,6 +56,10 @@ pub struct Host {
     kit: Kit,
     book: Book,
     strip: Strip,
+    /// The bubble of glass that marks a tab of the switcher.
+    bubble: Bubble,
+    /// Whether the user keeps the small notch on screen.
+    pinned: bool,
     /// The page the user chose to have the panel open on.
     opening: PageId,
     small: Small,
@@ -93,6 +100,8 @@ impl Host {
             kit: Kit::new()?,
             book,
             strip,
+            bubble: Bubble::default(),
+            pinned: false,
             opening: PageId::Home,
             small: Small::default(),
             ranking: Ranking::default(),
@@ -124,6 +133,12 @@ impl Host {
             Some(index) => self.strip.jump(index),
             None => self.strip.jump(self.first()),
         }
+    }
+
+    /// Takes over from the settings whether the small notch stays on
+    /// screen, which the pin on the panel shows.
+    pub fn set_pinned(&mut self, mode: Mode) {
+        self.pinned = mode == Mode::AlwaysVisible;
     }
 
     /// Where the page is that the panel opens on. The first one when it
@@ -190,6 +205,7 @@ impl Host {
     pub fn open(&mut self, page: Option<PageId>) {
         let index = page.and_then(|page| self.book.index_of(page));
         self.strip.jump(index.unwrap_or_else(|| self.first()));
+        self.bubble.reset();
         self.focus.clear();
         if let Some(page) = self.current() {
             self.focus.expect(page);
@@ -218,6 +234,7 @@ impl Host {
         self.focus.clear();
         self.swipe = Swipe::default();
         self.strip.jump(self.first());
+        self.bubble.reset();
     }
 
     /// What the app has to keep going for what is on screen. Ask after

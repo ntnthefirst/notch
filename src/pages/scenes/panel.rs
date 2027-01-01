@@ -12,17 +12,16 @@ use crate::render::{Canvas, Result};
 use crate::shell::ShellGeometry;
 use crate::theme::gallery::UNDER_WAY;
 use crate::theme::kit::TOOLTIP_DELAY;
-use crate::theme::pages::{BAND, TAB, TAB_GAP};
+use crate::theme::pages::{BAND, TAB, TAB_GAP, TAB_STEP};
 use crate::theme::scene::MARGIN;
 use crate::theme::shell::{OPEN_WIDTH, SMALL_WIDTH};
 use crate::ui::{Key, Stroke};
 
 /// The middle of the tab at `index` among `count`, on the stage.
-fn tab_center(index: usize, count: usize) -> Point {
-    let step = TAB + TAB_GAP;
-    let width = count as f32 * step - TAB_GAP;
+pub(super) fn tab_center(index: usize, count: usize) -> Point {
+    let width = count as f32 * TAB_STEP - TAB_GAP;
     let left = MARGIN + (OPEN_WIDTH - width) / 2.0;
-    Point::new(left + index as f32 * step + TAB / 2.0, BAND / 2.0)
+    Point::new(left + index as f32 * TAB_STEP + TAB / 2.0, BAND / 2.0)
 }
 
 /// The switcher with the keyboard on the open page and the pointer

@@ -9,7 +9,7 @@ use super::drag::Pulled;
 use super::keyboard::By;
 use super::strip::Moved;
 use super::wheel::Owner;
-use super::{Face, Host, focus, switcher};
+use super::{Face, Host, corner, focus, switcher};
 use crate::geometry::Point;
 use crate::ui::{Action, Event, Key, Role, Stroke};
 
@@ -252,7 +252,10 @@ impl Host {
         if self.loose(Loose::Key(stroke), cx, effects) {
             return;
         }
+        let focused = self.kit.interaction().focused();
         match stroke.key {
+            // The last button of the band is an end, as the last tab is.
+            Key::Left | Key::Right if focused.is_some_and(corner::has) => {}
             Key::Left => self.step(-1, false, By::Keys, cx),
             Key::Right => self.step(1, false, By::Keys, cx),
             Key::Escape => effects.push(Effect::Close),
@@ -260,8 +263,8 @@ impl Host {
         }
     }
 
-    /// Takes what the kit made of an event to the tab or the page whose
-    /// element it is about.
+    /// Takes what the kit made of an event to the tab, the button or the
+    /// page whose element it is about.
     pub(super) fn dispatch(&mut self, action: Action, cx: &Context<'_>, effects: &mut Vec<Effect>) {
         let id = match action {
             Action::Activate(id) | Action::Adjust { id, .. } | Action::Point { id, .. } => id,
@@ -270,6 +273,12 @@ impl Host {
         if let Some(page) = switcher::page_of(id, self.book.order()) {
             if matches!(action, Action::Activate(_)) {
                 self.go(page, By::Pointer, cx);
+            }
+            return;
+        }
+        if let Some(effect) = corner::effect(id, self.pinned) {
+            if matches!(action, Action::Activate(_)) {
+                effects.push(effect);
             }
             return;
         }

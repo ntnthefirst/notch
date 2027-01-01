@@ -1,16 +1,26 @@
-//! The page switcher: a quiet row of icons in the band along the top of
-//! the open panel. The page that is open has the filled icon on a soft
-//! mark, and the mark follows the strip while pages are swiped.
+//! The page switcher: a row of icons in the band along the top of the
+//! open panel, and one bubble of glass. The bubble rests behind the page
+//! that is open, flows to the tab under the pointer and back, and follows
+//! the strip while pages are swiped. The page that is open keeps its
+//! filled, white icon wherever the bubble is.
+
+mod bubble;
 
 use super::super::page::{PageId, icon, title};
 use crate::geometry::{Rect, Size};
-use crate::icons::{self, Style};
+use crate::icons::{self, Icon, Style};
+use crate::motion::Sample;
 use crate::render::Result;
 use crate::strings::{Lang, Text};
-use crate::theme::kit::{ICON, RIM_PX};
-use crate::theme::pages::{TAB, TAB_GAP, TAB_RADIUS};
-use crate::ui::layout::pixels;
-use crate::ui::{Id, Role, Ui};
+use crate::theme::Color;
+use crate::theme::kit::ICON;
+use crate::theme::pages::{
+    BUBBLE_HEIGHT, BUBBLE_SQUEEZE, BUBBLE_WIDTH, ICON_LIFT, TAB, TAB_GAP, TAB_STEP,
+};
+use crate::ui::{Id, Levels, Role, Ui};
+use bubble::{Lead, Shown, covered, middle, shape};
+
+pub(super) use bubble::{Bubble, size_of};
 
 pub(super) const SWITCHER: Id = Id::new("page-switcher");
 
@@ -31,114 +41,156 @@ pub(super) fn row(band: Rect, count: usize) -> Rect {
     band.centered(Size::new(width, TAB))
 }
 
-/// Draws the tabs of `pages` in `band`. `at` is where the strip is, in
-/// pages, and `current` the page it rests on or travels to. With one
-/// page there is nothing to switch, and nothing is drawn.
-pub(super) fn draw(
-    ui: &mut Ui<'_>,
-    band: Rect,
-    pages: &[PageId],
-    at: f32,
-    current: usize,
-    lang: Lang,
-) -> Result<()> {
-    if pages.len() < 2 {
+/// What the pointer hits for the tab or the button in `rect`.
+pub(super) fn reach(rect: Rect) -> Rect {
+    rect.centered(Size::new(rect.width() + TAB_GAP, rect.height()))
+}
+
+/// The pages of the switcher in one frame.
+#[derive(Clone, Copy)]
+pub(super) struct Tabs<'a> {
+    pub(super) pages: &'a [PageId],
+    /// Where the strip is, in pages.
+    pub(super) strip: Sample,
+    /// The page it rests on or travels to.
+    pub(super) current: usize,
+    pub(super) lang: Lang,
+}
+
+/// Draws the tabs in `band`. With one page there is nothing to switch,
+/// and nothing is drawn.
+pub(super) fn draw(ui: &mut Ui<'_>, band: Rect, tabs: Tabs<'_>, bubble: &mut Bubble) -> Result<()> {
+    let count = tabs.pages.len();
+    if count < 2 {
+        bubble.reset();
         return Ok(());
     }
-    let row = ui.snap_rect(row(band, pages.len()));
-    let step = TAB + TAB_GAP;
-    ui.group(
-        SWITCHER,
-        Role::TabList,
-        row,
-        Text::PageSwitcher.get(lang),
-        |ui| {
-            let last = (pages.len() - 1) as f32;
-            let at = at.clamp(0.0, last);
-            let left = row.left() + at * step;
-            let mark = Rect::new(left, row.top(), TAB, TAB);
-            piece(ui, mark, 1.0);
-            for (index, page) in pages.iter().enumerate() {
-                let rect = Rect::new(row.left() + index as f32 * step, row.top(), TAB, TAB);
-                tab(
-                    ui,
-                    rect,
-                    *page,
-                    (index, pages.len()),
-                    index == current,
-                    covered(at, index),
-                    lang,
-                )?;
-            }
-            Ok(())
-        },
-    )
+    let row = ui.snap_rect(row(band, count));
+    let name = Text::PageSwitcher.get(tabs.lang);
+    ui.group(SWITCHER, Role::TabList, reach(row), name, |ui| {
+        let first = Rect::new(row.left(), row.top(), TAB, TAB);
+        let levels = record(ui, first, tabs);
+        let hovered = tabs
+            .pages
+            .iter()
+            .position(|page| ui.pointing(tab_id(*page)).hovered);
+        let lead = Lead {
+            pages: tabs.pages,
+            strip: tabs.strip,
+            current: tabs.current,
+            hovered,
+        };
+        let (now, pace) = (ui.env().now, ui.env().pace);
+        let shown = bubble.follow(lead, now, pace);
+        if shown.moving {
+            ui.animate();
+        }
+        let held = levels
+            .iter()
+            .fold(0.0_f32, |held, levels| held.max(levels.press));
+        glass(ui, first, shown, held)?;
+        for (index, (page, levels)) in tabs.pages.iter().zip(&levels).enumerate() {
+            let rect = first.moved(index as f32 * TAB_STEP, 0.0);
+            let on = covered(tabs.strip.value.clamp(0.0, (count - 1) as f32), index);
+            let under = covered(shown.at.value, index);
+            let ink = ink(ui, on.max(under).max(levels.hover));
+            glyph(ui, icon(*page), rect, ink, on, under * levels.hover)?;
+            ring(ui, rect, BUBBLE_WIDTH, levels.focus);
+        }
+        Ok(())
+    })
 }
 
-/// The soft piece behind a tab, from not there to there in full. The line
-/// around it is what tells it apart in a contrast theme, where its surface
-/// has the colour of the shell.
-fn piece(ui: &Ui<'_>, rect: Rect, strength: f32) {
-    if strength <= 0.0 {
-        return;
-    }
-    let palette = ui.palette();
-    let painter = ui.painter();
-    painter.fill_rounded(rect, TAB_RADIUS, palette.fill.faded(strength));
-    let line = pixels(RIM_PX, ui.env().scale);
-    let inside = rect.grown(-line / 2.0);
-    let rim = palette.rim.faded(strength);
-    painter.stroke_rounded(inside, TAB_RADIUS - line / 2.0, line, rim);
-}
-
-/// How far the mark lies behind the tab at `index` while the strip is at
-/// `at`.
-fn covered(at: f32, index: usize) -> f32 {
-    (1.0 - (at - index as f32).abs()).max(0.0)
-}
-
-/// One tab: the icon of its page, quiet until the pointer is on it or the
-/// mark is behind it. `on` is how far the mark is there, so that the icon
-/// fills under the finger and not only once the swipe is over. Its name is
-/// its tooltip.
-fn tab(
-    ui: &mut Ui<'_>,
-    rect: Rect,
-    page: PageId,
-    (index, count): (usize, usize),
-    selected: bool,
-    on: f32,
-    lang: Lang,
-) -> Result<()> {
-    let id = tab_id(page);
-    let name = title(page).get(lang);
-    ui.record(id, Role::Tab, rect)
+/// Records every tab, the first of which is in `first`, and returns how
+/// far each is into its states. Its name is its tooltip.
+fn record(ui: &mut Ui<'_>, first: Rect, tabs: Tabs<'_>) -> Vec<Levels> {
+    let count = tabs.pages.len();
+    let mut levels = Vec::with_capacity(count);
+    for (index, page) in tabs.pages.iter().enumerate() {
+        let id = tab_id(*page);
+        let name = title(*page).get(tabs.lang);
+        let selected = index == tabs.current;
+        ui.record(
+            id,
+            Role::Tab,
+            reach(first.moved(index as f32 * TAB_STEP, 0.0)),
+        )
         .name(name)
         .detail(name)
         .selected(selected)
         .position(index, count);
-    let levels = ui.levels(id, selected);
-    let palette = ui.palette();
-    piece(ui, rect, levels.hover.max(levels.press) * (1.0 - on));
-    let ink = palette
-        .text_tertiary
-        .mix(palette.text, on.max(levels.hover));
-    let square = rect.centered(Size::new(ICON, ICON));
-    // The outline makes way for the filled drawing.
-    for (style, share) in [(Style::Outline, 1.0 - on), (Style::Filled, on)] {
-        if share > 0.0 {
-            icons::paint(
-                ui.painter().canvas(),
-                icon(page),
-                square,
-                ink.faded(share),
-                style,
-            )?;
-        }
+        levels.push(ui.levels(id, selected));
     }
-    // Tabs lie close together: the ring stays inside its own.
-    ui.focus_ring(rect, TAB_RADIUS, levels.focus, true);
-    Ok(())
+    levels
+}
+
+/// Draws the bubble where it is `shown`, and smaller while its tab is
+/// `held` down. At rest its edge lies on whole pixels.
+fn glass(ui: &Ui<'_>, first: Rect, shown: Shown, held: f32) -> Result<()> {
+    let tab = Rect {
+        origin: middle(first, shown.at.value),
+        size: Size::new(0.0, 0.0),
+    };
+    let rect = shape(tab, shown.at.velocity);
+    let rect = if shown.moving || shown.at.velocity != 0.0 {
+        rect
+    } else {
+        ui.snap_rect(rect)
+    };
+    let size = size_of(shown.grown) * squeezed(held);
+    ui.painter().scaled(rect.center(), size, || {
+        ui.bubble(rect, shown.grown.clamp(0.0, 1.0))
+    })
+}
+
+/// The size of a bubble that is held down for `held`.
+pub(super) fn squeezed(held: f32) -> f32 {
+    1.0 - (1.0 - BUBBLE_SQUEEZE) * held
+}
+
+/// The colour of an icon in the band: quiet, and white for as far as it is
+/// `lit`.
+pub(super) fn ink(ui: &Ui<'_>, lit: f32) -> Color {
+    let palette = ui.palette();
+    palette.text_tertiary.mix(palette.text, lit.clamp(0.0, 1.0))
+}
+
+/// Draws `icon` in the middle of `rect`: filled for as far as it is `on`,
+/// so that it fills under the finger and not only once a swipe is over,
+/// and larger for as far as it is `lifted`.
+pub(super) fn glyph(
+    ui: &Ui<'_>,
+    icon: Icon,
+    rect: Rect,
+    ink: Color,
+    on: f32,
+    lifted: f32,
+) -> Result<()> {
+    let square = rect.centered(Size::new(ICON, ICON));
+    let size = 1.0 + (ICON_LIFT - 1.0) * lifted.clamp(0.0, 1.0);
+    let painter = ui.painter();
+    painter.scaled(rect.center(), size, || {
+        // The outline makes way for the filled drawing.
+        for (style, share) in [(Style::Outline, 1.0 - on), (Style::Filled, on)] {
+            if share > 0.0 {
+                icons::paint(
+                    painter.canvas(),
+                    icon,
+                    square,
+                    ink.faded(share.min(1.0)),
+                    style,
+                )?;
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Draws the focus ring along the inside of the bubble that would lie
+/// behind the tab or the button in `rect`.
+pub(super) fn ring(ui: &Ui<'_>, rect: Rect, width: f32, level: f32) {
+    let rect = ui.snap_rect(rect.centered(Size::new(width, BUBBLE_HEIGHT)));
+    ui.focus_ring(rect, rect.height() / 2.0, level, true);
 }
 
 #[cfg(test)]
@@ -161,9 +213,10 @@ mod tests {
     }
 
     #[test]
-    fn the_icons_fill_as_the_mark_passes_behind_them() {
-        assert_eq!([0, 1, 2].map(|tab| covered(0.0, tab)), [1.0, 0.0, 0.0]);
-        assert_eq!([0, 1, 2].map(|tab| covered(1.25, tab)), [0.0, 0.75, 0.25]);
+    fn there_is_no_gap_between_what_two_tabs_take() {
+        let first = Rect::new(100.0, 4.0, TAB, TAB);
+        let next = first.moved(TAB_STEP, 0.0);
+        assert_eq!(reach(first).right(), reach(next).left());
     }
 
     #[test]

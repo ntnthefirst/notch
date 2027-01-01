@@ -1,6 +1,7 @@
 //! The host as a whole, off screen: paging, the keyboard between pages,
 //! what pages keep and let go of, and what is wanted while they show.
 
+mod bar;
 mod drops;
 mod keyboard;
 mod probe;

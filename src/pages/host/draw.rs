@@ -8,7 +8,8 @@ use super::super::shared::{self, Blend, Place};
 use super::super::small;
 use super::book::Book;
 use super::strip::Strip;
-use super::{Face, Host, switcher};
+use super::switcher::{self, Bubble, Tabs};
+use super::{Face, Host, corner};
 use crate::geometry::Rect;
 use crate::render::{Canvas, Fade, Result};
 use crate::theme::pages::{OPEN_FROM, SLIDE_FADE, SMALL_GONE_AT};
@@ -75,8 +76,8 @@ impl Host {
     }
 
     /// Draws the open panel in `body`, the rectangle of the open panel
-    /// on the canvas: the page switcher and the page that is open, or
-    /// two pages while one slides in.
+    /// on the canvas: the band with the page switcher and the page that is
+    /// open, or two pages while one slides in.
     pub fn draw_open(
         &mut self,
         canvas: &Canvas<'_>,
@@ -90,6 +91,8 @@ impl Host {
             kit,
             book,
             strip,
+            bubble,
+            pinned,
             open_placed,
             small_placed,
             ..
@@ -99,7 +102,8 @@ impl Host {
         open_placed.clear();
         let (_, needs) = kit.paint(canvas, &cx.env, |ui| {
             let mut place = Place::new(body, open_placed, false);
-            open_panel(ui, &mut place, cx, book, strip)
+            bar(ui, body, cx, Bar::of(book, strip, bubble, *pinned))?;
+            pages(ui, &mut place, cx, book, strip)
         })?;
         Ok(needs)
     }
@@ -122,6 +126,8 @@ impl Host {
             kit,
             book,
             strip,
+            bubble,
+            pinned,
             open_placed,
             small_placed,
             ..
@@ -137,7 +143,8 @@ impl Host {
                 })?;
                 painter.translucent(between.open, blend.open, || {
                     let mut place = Place::new(between.open, open_placed, true);
-                    open_panel(ui, &mut place, cx, book, strip)
+                    bar(ui, between.open, cx, Bar::of(book, strip, bubble, *pinned))?;
+                    pages(ui, &mut place, cx, book, strip)
                 })?;
                 for picture in shared::travelling(small_placed, open_placed, blend) {
                     picture.draw(ui)?;
@@ -166,9 +173,41 @@ impl Host {
     }
 }
 
-/// The open panel in the area of `place`: the switcher in its band, and
-/// under it the page the strip rests on, or the two it lies between.
-fn open_panel(
+/// What stands in the band along the top of the open panel.
+struct Bar<'a> {
+    book: &'a Book,
+    strip: &'a Strip,
+    bubble: &'a mut Bubble,
+    pinned: bool,
+}
+
+impl<'a> Bar<'a> {
+    const fn of(book: &'a Book, strip: &'a Strip, bubble: &'a mut Bubble, pinned: bool) -> Self {
+        Self {
+            book,
+            strip,
+            bubble,
+            pinned,
+        }
+    }
+}
+
+/// Draws the band of the open panel `body`: the switcher in its middle,
+/// and the two buttons at its right end.
+fn bar(ui: &mut Ui<'_>, body: Rect, cx: &Context<'_>, bar: Bar<'_>) -> Result<()> {
+    let tabs = Tabs {
+        pages: bar.book.order(),
+        strip: bar.strip.sample(cx.env.now),
+        current: bar.strip.current(),
+        lang: cx.lang,
+    };
+    switcher::draw(ui, band(body), tabs, bar.bubble)?;
+    corner::draw(ui, band(body), bar.pinned, cx.lang)
+}
+
+/// The page the strip rests on, in the open panel that is the area of
+/// `place`, or the two it lies between.
+fn pages(
     ui: &mut Ui<'_>,
     place: &mut Place<'_>,
     cx: &Context<'_>,
@@ -178,8 +217,6 @@ fn open_panel(
     let body = place.area();
     let now = cx.env.now;
     let at = strip.at(now);
-    let tabs = band(body);
-    switcher::draw(ui, tabs, book.order(), at, strip.current(), cx.lang)?;
     let area = page_area(body);
     if area.is_empty() {
         return Ok(());

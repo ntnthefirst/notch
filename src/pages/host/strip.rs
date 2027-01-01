@@ -5,7 +5,7 @@
 use super::drag::{Speed, Way};
 use crate::geometry::Point;
 use crate::media::gestures::{Action as Swiped, Gestures};
-use crate::motion::{Animated, Pace, PageDrag, Pages};
+use crate::motion::{Animated, Pace, PageDrag, Pages, Sample};
 use crate::theme::motion::PAGE;
 use crate::theme::pages::SLIDE_REST;
 
@@ -101,7 +101,16 @@ impl Strip {
     /// Where the strip is at `now`, in pages: 1.5 is halfway between the
     /// second page and the third.
     pub(super) fn at(&self, now: f64) -> f32 {
-        self.position.sample(now).value / self.pages.width.max(1.0)
+        self.sample(now).value
+    }
+
+    /// The same, with how many pages per second go by.
+    pub(super) fn sample(&self, now: f64) -> Sample {
+        let width = self.pages.width.max(1.0);
+        let mut at = self.position.sample(now);
+        at.value /= width;
+        at.velocity /= width;
+        at
     }
 
     /// Whether a swipe is going on.

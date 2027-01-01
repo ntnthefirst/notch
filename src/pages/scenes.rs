@@ -4,6 +4,7 @@
 //! on, and a review that every page has to pass.
 
 pub mod ai;
+pub mod bar;
 #[cfg(test)]
 pub mod bench;
 mod calendar;

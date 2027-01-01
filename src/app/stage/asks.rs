@@ -132,6 +132,7 @@ impl Stage {
         self.alter(|inner| {
             change(&mut inner.settings);
             inner.host.set_pages(&inner.settings.pages);
+            inner.host.set_pinned(inner.settings.general.mode);
             now = Some(inner.settings.clone());
         });
         let Some(settings) = now else {

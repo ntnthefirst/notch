@@ -65,3 +65,10 @@ pub const TOOLTIP: Spring = Spring::new(0.2, 1.0);
 
 /// Scrolled content going back after it was pulled past its end.
 pub const SCROLL_RETURN: Spring = Spring::new(0.4, 1.0);
+
+/// The bubble of the page switcher flowing to another tab: quick off the
+/// mark, and a few percent past its place before it settles there.
+pub const BUBBLE: Spring = Spring::new(0.36, 0.7);
+
+/// A bubble coming up where it is, with the same life in it.
+pub const BUBBLE_GROW: Spring = Spring::new(0.28, 0.75);

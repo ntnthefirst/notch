@@ -11,8 +11,9 @@ use crate::geometry::{Point, Rect};
 use crate::render::{GradientStop, Paint, Painter, Result};
 use crate::theme::Color;
 use crate::theme::glass::{
-    RIM_BOTTOM, RIM_MIDDLE, RIM_TOP, SHADE, SHADE_REACH, SHADE_SHARE, SHEEN, SHEEN_REACH,
-    SHEEN_SHARE,
+    BUBBLE_FILL, BUBBLE_GLOW_ENDS, BUBBLE_LINE, BUBBLE_RIM, BUBBLE_RIM_WIDTH, BUBBLE_SHADE,
+    BUBBLE_SHADE_FROM, RIM_BOTTOM, RIM_MIDDLE, RIM_TOP, SHADE, SHADE_REACH, SHADE_SHARE, SHEEN,
+    SHEEN_REACH, SHEEN_SHARE,
 };
 use crate::theme::kit::RIM_PX;
 
@@ -52,6 +53,11 @@ fn downwards(rect: Rect, stops: &[GradientStop]) -> Paint<'_> {
     }
 }
 
+/// A line of `width` DIPs in whole pixels at `scale`, and at least one.
+fn whole_pixels(width: f32, scale: f32) -> f32 {
+    layout::snap(width, scale).max(layout::hairline(scale))
+}
+
 impl Ui<'_> {
     /// Draws a card: the surface that groups what belongs together. It is
     /// a piece of glass in the glass look, and otherwise the solid surface
@@ -59,6 +65,43 @@ impl Ui<'_> {
     pub fn card(&self, rect: Rect, radius: f32) {
         let palette = self.env.palette;
         self.surface(rect, radius, palette.surface, palette.rim);
+    }
+
+    /// Draws a bubble of clear glass with round ends, `strength` of the
+    /// way there. It lies on the black at the top of the panel, so it is
+    /// the same in the glass look and in the solid one. A contrast theme
+    /// has no light to draw it with, and gets its outline.
+    pub fn bubble(&self, rect: Rect, strength: f32) -> Result<()> {
+        let radius = rect.height() / 2.0;
+        let palette = self.env.palette;
+        if palette.ink_active.is_some() {
+            let width = whole_pixels(BUBBLE_LINE, self.env.scale);
+            let inside = rect.grown(-width / 2.0);
+            let line = palette.rim.faded(strength);
+            self.painter
+                .stroke_rounded(inside, radius - width / 2.0, width, line);
+            return Ok(());
+        }
+        let [top, middle, bottom] = BUBBLE_FILL.map(|fill| fill.faded(strength));
+        let fill = [
+            stop(0.0, top),
+            stop(BUBBLE_GLOW_ENDS, middle),
+            stop(1.0, bottom),
+        ];
+        self.painter
+            .paint_rounded(rect, radius, downwards(rect, &fill))?;
+        let shade = [
+            stop(BUBBLE_SHADE_FROM, BUBBLE_SHADE.alpha(0.0)),
+            stop(1.0, BUBBLE_SHADE.faded(strength)),
+        ];
+        self.painter
+            .paint_rounded(rect, radius, downwards(rect, &shade))?;
+        let [top, middle, bottom] = BUBBLE_RIM.map(|rim| rim.faded(strength));
+        let rim = [stop(0.0, top), stop(0.5, middle), stop(1.0, bottom)];
+        let width = whole_pixels(BUBBLE_RIM_WIDTH, self.env.scale);
+        let inside = rect.grown(-width / 2.0);
+        self.painter
+            .trace_rounded(inside, radius - width / 2.0, width, downwards(rect, &rim))
     }
 
     /// Draws the light on the glass in `rect`. `rim` is the colour of its

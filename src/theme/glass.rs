@@ -65,6 +65,22 @@ pub const RIM_TOP: f32 = 2.6;
 pub const RIM_MIDDLE: f32 = 0.7;
 pub const RIM_BOTTOM: f32 = 1.3;
 
+/// The bubble behind an icon: clear glass that lies on black and has to
+/// show by its light alone, in the solid look as well. What it is filled
+/// with at the top, where the glow from above has run out, and at the
+/// bottom.
+pub const BUBBLE_FILL: [Color; 3] = [WHITE.alpha(0.24), WHITE.alpha(0.1), WHITE.alpha(0.07)];
+pub const BUBBLE_GLOW_ENDS: f32 = 0.5;
+/// The shadow inside its lower edge, and where that begins.
+pub const BUBBLE_SHADE: Color = SHELL.alpha(0.3);
+pub const BUBBLE_SHADE_FROM: f32 = 0.62;
+/// The thin line around it: at the top, halfway and at the bottom.
+pub const BUBBLE_RIM: [Color; 3] = [WHITE.alpha(0.72), WHITE.alpha(0.16), WHITE.alpha(0.34)];
+/// How wide that line is, in DIPs, and never less than a pixel.
+pub const BUBBLE_RIM_WIDTH: f32 = 1.0;
+/// The line around a bubble in a contrast theme, which has no light.
+pub const BUBBLE_LINE: f32 = 1.5;
+
 /// The roles as glass. Only what lies on the glass itself differs from the
 /// solid panel: surfaces let the backdrop through, and what is read on
 /// them is lighter, since the glass may be lighter than black.
