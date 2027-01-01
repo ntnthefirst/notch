@@ -1,5 +1,5 @@
-//! Which look the panel is drawn with: as glass, or as the solid dark
-//! panel that is just as finished.
+//! Which look the panel is drawn with: as glass, or as the solid panel
+//! that is just as finished; and light or dark.
 //!
 //! [`choose`] is the rule, and it is pure. [`Chooser`] remembers what the
 //! rule was last told and whether glass failed since. [`Watch`] tells it
@@ -16,9 +16,10 @@ mod watch;
 
 use std::cell::Cell;
 
-use crate::settings::appearance::Surface;
+use crate::settings::appearance::{Colours, Surface};
 use crate::theme::Palette;
-use crate::theme::palette::{DARK, SystemColors};
+use crate::theme::glass::{GLASS, GLASS_LIGHT};
+use crate::theme::palette::{DARK, LIGHT, SystemColors};
 
 pub use watch::Watch;
 
@@ -29,9 +30,9 @@ pub const LEAST_BUILD: u32 = 22_000;
 /// How the inside of the panel is drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
-    /// Dark glass over what lies behind the panel, blurred.
+    /// Glass over what lies behind the panel, blurred.
     Glass,
-    /// Solid black and grey.
+    /// Nothing shows through.
     Solid,
 }
 
@@ -124,6 +125,11 @@ pub struct Chooser {
     setting: Cell<Surface>,
     facts: Cell<Facts>,
     glass_failed: Cell<bool>,
+    colours: Cell<Colours>,
+    /// Whether Windows has apps look light.
+    light_apps: Cell<bool>,
+    /// The colours of the contrast theme that is on.
+    contrast: Cell<Option<SystemColors>>,
 }
 
 impl Chooser {
@@ -132,6 +138,9 @@ impl Chooser {
             setting: Cell::new(setting),
             facts: Cell::new(facts),
             glass_failed: Cell::new(false),
+            colours: Cell::new(Colours::Automatic),
+            light_apps: Cell::new(false),
+            contrast: Cell::new(None),
         }
     }
 
@@ -150,11 +159,30 @@ impl Chooser {
 
     /// The colours for the look of this moment. A contrast theme goes
     /// before everything.
-    pub fn palette(&self, contrast: Option<&SystemColors>) -> Palette {
-        match contrast {
-            Some(theme) => Palette::high_contrast(theme),
-            None => self.look().palette(),
+    pub fn palette(&self) -> Palette {
+        match self.contrast.get() {
+            Some(theme) => Palette::high_contrast(&theme),
+            None => {
+                let light = self.colours.get().are_light(self.light_apps.get());
+                self.look().palette(light)
+            }
         }
+    }
+
+    /// Takes in which colours the user wants. Whoever calls this draws the
+    /// panel again.
+    pub fn set_colours(&self, colours: Colours) {
+        self.colours.set(colours);
+    }
+
+    /// Takes in the colours of Windows: whether apps are to look light, and
+    /// the contrast theme that is on. Says whether the panel has others
+    /// because of it.
+    pub fn set_windows_colours(&self, light_apps: bool, contrast: Option<SystemColors>) -> bool {
+        let before = self.palette();
+        self.light_apps.set(light_apps);
+        self.contrast.set(contrast);
+        self.palette() != before
     }
 
     /// Takes in the setting. Says whether the look changed.
@@ -183,10 +211,12 @@ impl Chooser {
 
 impl Look {
     /// The colours that go with this look, outside a contrast theme.
-    pub const fn palette(self) -> Palette {
-        match self {
-            Self::Glass => crate::theme::glass::GLASS,
-            Self::Solid => DARK,
+    pub const fn palette(self, light: bool) -> Palette {
+        match (self, light) {
+            (Self::Glass, false) => GLASS,
+            (Self::Glass, true) => GLASS_LIGHT,
+            (Self::Solid, false) => DARK,
+            (Self::Solid, true) => LIGHT,
         }
     }
 }

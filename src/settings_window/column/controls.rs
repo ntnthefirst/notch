@@ -163,10 +163,11 @@ fn swatches(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: u8, what: &str) -> Resu
 /// What the bubble in the panel can be filled with. The names show as
 /// tooltips: glass cannot be told by its dot.
 fn bubbles(ui: &mut Ui<'_>, id: Id, rect: Rect, chosen: usize, names: &[String]) {
+    let light = ui.palette().is_light();
     let dots: Vec<_> = names
         .iter()
         .zip(Bubble::ALL)
-        .map(|(name, bubble)| (name.clone(), dot(*bubble)))
+        .map(|(name, bubble)| (name.clone(), dot(*bubble, light)))
         .collect();
     dots_in(ui, id, rect, chosen, &dots);
 }

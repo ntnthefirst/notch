@@ -13,6 +13,7 @@ mod clip_world;
 mod clipboard;
 mod focus;
 mod home;
+pub mod light;
 mod list;
 pub mod media;
 mod notes;

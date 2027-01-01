@@ -28,6 +28,7 @@ use crate::geometry::{Point, Rect, Size};
 use crate::icons::{self, Icon, Style};
 use crate::platform::bitmap::Pixels;
 use crate::render::{Canvas, Painter, Result};
+use crate::theme::Color;
 use crate::theme::appicons as tokens;
 
 /// What is known about an app. Whoever shows a tile passes on the name it
@@ -141,20 +142,34 @@ const SQUARE: f32 = 0.0;
 const OPAQUE: f32 = 1.0;
 
 /// Draws a tile with this side, in DIPs, with its top left corner at
-/// `corner`.
+/// `corner`, for a `light` panel or a dark one.
 ///
 /// The pixels of an icon are handed to the render target each time one
 /// is drawn here. A page that draws a tile frame after frame can give
 /// the pixels of [`Tile::Icon`] to the image element of the kit, in
 /// [`icon_area`]: the kit keeps them at the render target.
-pub fn paint(painter: &Painter<'_>, tile: &Tile, corner: Point, side: f32) -> Result<()> {
+pub fn paint(
+    painter: &Painter<'_>,
+    tile: &Tile,
+    corner: Point,
+    side: f32,
+    light: bool,
+) -> Result<()> {
     let canvas = painter.canvas();
-    paint_plate(canvas, corner, side)?;
+    let (plate, ink) = if light {
+        (tokens::PLATE_LIGHT, tokens::QUIET_INK_LIGHT)
+    } else {
+        (tokens::PLATE, tokens::QUIET_INK)
+    };
+    paint_plate(canvas, corner, side, plate)?;
     match tile {
         Tile::Icon(pixels) => {
             let area = icon_area(corner, side, canvas.scale());
             let whole = Rect::new(0.0, 0.0, pixels.width() as f32, pixels.height() as f32);
-            let picture = painter.upload(pixels)?;
+            let picture = match light.then(|| turned(pixels)).flatten() {
+                Some(dark) => painter.upload(&dark)?,
+                None => painter.upload(pixels)?,
+            };
             painter.picture(&picture, whole, area, SQUARE, OPAQUE);
             Ok(())
         }
@@ -164,17 +179,30 @@ pub fn paint(painter: &Painter<'_>, tile: &Tile, corner: Point, side: f32) -> Re
             canvas,
             Icon::Apps,
             icon_area(corner, side, canvas.scale()),
-            tokens::QUIET_INK,
+            ink,
             Style::Outline,
         ),
     }
 }
 
+/// An icon that was made light to show on a dark plate, turned into a dark
+/// one: every gray the other way round, just as see-through.
+fn turned(icon: &Pixels) -> Option<Pixels> {
+    let mut bytes = icon.bytes().to_vec();
+    for pixel in bytes.chunks_exact_mut(4) {
+        let opacity = pixel[3];
+        for channel in &mut pixel[..3] {
+            *channel = opacity.saturating_sub(*channel);
+        }
+    }
+    Pixels::new(icon.width(), icon.height(), bytes)
+}
+
 /// The plate under every tile. The one place to change when the plate
 /// becomes glass.
-fn paint_plate(canvas: &Canvas<'_>, corner: Point, side: f32) -> Result<()> {
+fn paint_plate(canvas: &Canvas<'_>, corner: Point, side: f32, color: Color) -> Result<()> {
     let outline = plate::outline(corner, side);
-    canvas.fill_path(outline.start, &outline.steps, tokens::PLATE)
+    canvas.fill_path(outline.start, &outline.steps, color)
 }
 
 #[cfg(test)]

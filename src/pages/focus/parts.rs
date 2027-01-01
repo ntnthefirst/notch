@@ -79,7 +79,13 @@ pub(super) fn sentence(
 pub(super) fn tile(ui: &mut Ui<'_>, area: Rect, tile: Option<&Tile>) -> Result<()> {
     let square = area.centered(Size::new(APP_TILE, APP_TILE));
     let tile = tile.unwrap_or(&Tile::Generic);
-    appicons::paint(ui.painter(), tile, square.origin, APP_TILE)
+    appicons::paint(
+        ui.painter(),
+        tile,
+        square.origin,
+        APP_TILE,
+        ui.palette().is_light(),
+    )
 }
 
 /// Buttons side by side from the left of `row`, each as wide as its label

@@ -155,7 +155,7 @@ pub fn draw_dots(ui: &Ui<'_>, center: Point, marks: Option<&Dots>, share: f32) {
     let mut left = center.x - width / 2.0;
     for colour in shown {
         let dot = Point::new(ui.snap(left) + DOT / 2.0, ui.snap(center.y));
-        let color = calendar::colour(*colour).faded(share);
+        let color = calendar::colour_on(ui.palette(), *colour).faded(share);
         ui.painter().fill_circle(dot, DOT / 2.0, color);
         left += DOT + DOT_GAP;
     }

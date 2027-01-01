@@ -1,4 +1,4 @@
-//! The black shell of the notch.
+//! The shell of the notch: what everything else is drawn on.
 
 pub mod glass;
 pub mod outline;

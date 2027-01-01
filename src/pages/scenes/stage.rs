@@ -4,10 +4,9 @@ use super::{World, shelf};
 use crate::dev::scenes::Variant;
 use crate::geometry::{Rect, Size};
 use crate::pages::{Context, Host, PageId};
-use crate::render::{Canvas, Painter, Result};
+use crate::render::{Canvas, Result};
 use crate::shell::{self, ShellGeometry};
 use crate::theme::Palette;
-use crate::theme::palette::DARK;
 use crate::theme::scene::MARGIN;
 use crate::theme::shell::{OPEN_HEIGHT, OPEN_WIDTH};
 
@@ -20,27 +19,13 @@ pub(super) fn body_of(geometry: &ShellGeometry) -> Rect {
     Rect::new(geometry.left, 0.0, geometry.width, geometry.height)
 }
 
-/// Draws what the notch stands on: the black shell, or under a contrast
-/// theme a body in the colour that theme gives a window, which the shell
-/// has no drawing for yet.
+/// Draws what the notch stands on: the shell, in its own colours.
 pub(super) fn ground(
     canvas: &Canvas<'_>,
     geometry: &ShellGeometry,
     palette: &Palette,
 ) -> Result<()> {
-    if palette.shell == DARK.shell {
-        return shell::paint(canvas, geometry);
-    }
-    let body = body_of(geometry);
-    // Taller than the body, so its upper corners fall off the stage.
-    let fused = Rect::new(
-        body.left(),
-        body.top() - geometry.corner,
-        body.width(),
-        body.height() + geometry.corner,
-    );
-    Painter::new(canvas)?.fill_rounded(fused, geometry.corner, palette.shell);
-    Ok(())
+    shell::paint(canvas, geometry, palette)
 }
 
 /// The open panel, with the pages that are built and a stand-in for

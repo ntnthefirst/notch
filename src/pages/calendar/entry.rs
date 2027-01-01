@@ -271,7 +271,7 @@ impl Typed {
             second(&more),
         ];
         let name = Text::EntryPreview.get(lang);
-        let colour = calendar::colour(OWN_COLOUR);
+        let colour = calendar::colour_on(ui.palette(), OWN_COLOUR);
         ui.group(PREVIEW, Role::Group, about, name, |ui| {
             bar::draw(ui, about, PREVIEW, colour, rows, labels)
         })?;

@@ -214,7 +214,7 @@ fn draw_words(
         second(&place, Tone::Secondary),
         second(about, Tone::Tertiary).lines(lines.max(1)),
     ];
-    let colour = calendar::colour(entry.colour);
+    let colour = calendar::colour_on(ui.palette(), entry.colour);
     bar::draw(ui, rect, DETAIL, colour, rows, labels)
 }
 

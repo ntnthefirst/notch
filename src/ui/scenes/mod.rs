@@ -17,9 +17,9 @@ use crate::motion::Pace;
 use crate::render::{Canvas, Result};
 use crate::theme::color::WHITE;
 use crate::theme::gallery::{DESERT, NIGHT_SKY, PAD, SETTLED};
-use crate::theme::glass::{GLASS, TINT};
+use crate::theme::glass::{GLASS, GLASS_LIGHT, glaze};
 use crate::theme::kit::{CARET_BLINK, RADIUS_CARD};
-use crate::theme::palette::DARK;
+use crate::theme::palette::{DARK, LIGHT};
 use crate::theme::scene::MARGIN;
 use crate::theme::{Color, Palette};
 
@@ -62,6 +62,18 @@ pub const SCENES: &[Scene] = &[
         Axes::NONE,
         contrast_light,
     ),
+    Scene::new(
+        "light-kit-controls",
+        controls::SIZE,
+        Axes::NONE,
+        |to, as_| controls::draw(to, as_, &LIGHT_SHELL).map(drop),
+    ),
+    Scene::new("light-kit-glass", controls::SIZE, Axes::NONE, |to, as_| {
+        controls::draw(to, as_, &on_glass(GLASS_LIGHT, DARK.shell)).map(drop)
+    }),
+    Scene::new("light-kit-content", content::SIZE, Axes::NONE, |to, as_| {
+        content::draw(to, as_, &LIGHT_SHELL).map(drop)
+    }),
     Scene::new("kit-long-words", words::SIZE, Axes::LANG, long_words),
     Scene::new("kit-type", words::TYPE_SIZE, Axes::NONE, type_sizes),
 ];
@@ -76,11 +88,14 @@ fn controls_solid(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 
 /// On the glass of the panel over a white page: the lightest it gets.
 fn controls_glass(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    let sheet = Sheet {
-        palette: GLASS,
-        ground: TINT.over(WHITE),
-    };
-    controls::draw(canvas, variant, &sheet).map(drop)
+    controls::draw(canvas, variant, &on_glass(GLASS, WHITE)).map(drop)
+}
+
+fn on_glass(palette: Palette, backdrop: Color) -> Sheet {
+    Sheet {
+        palette,
+        ground: glaze(&palette).tint.over(backdrop),
+    }
 }
 
 fn content(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
@@ -125,6 +140,10 @@ const SHELL: Sheet = Sheet {
 const SOLID: Sheet = Sheet {
     palette: DARK,
     ground: DARK.surface,
+};
+const LIGHT_SHELL: Sheet = Sheet {
+    palette: LIGHT,
+    ground: LIGHT.shell,
 };
 const CONTRAST: Sheet = Sheet {
     palette: Palette::high_contrast(&NIGHT_SKY),

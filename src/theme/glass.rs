@@ -4,30 +4,81 @@
 //! black film. So the tint decides whether text can be read and not the
 //! wallpaper: it is dark enough that every pair of text and surface keeps
 //! 4.5 to 1 over the lightest backdrop there is. The tests below take the
-//! worst of them through it.
+//! worst of them through it. The same holds for the light glass, which is
+//! bright enough instead.
+
+mod light;
+
+pub use light::GLASS_LIGHT;
 
 use super::Color;
 use super::color::{SHELL, WHITE};
 use super::palette::{DARK, Palette};
 
-/// What the lower part of the open panel is tinted with. A trace of blue
-/// keeps the glass from looking like a grey film over a dark backdrop.
-pub const TINT: Color = Color::rgb(6, 7, 10).alpha(0.88);
+/// What glass of one shade is made of, apart from the roles of its
+/// palette: what it is tinted with, and the light and the shadow on it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Glaze {
+    /// What the lower part of the open panel is tinted with.
+    pub tint: Color,
+    /// The tint at the lower edge of the panel itself.
+    pub edge_tint: Color,
+    /// The light along the edge of the panel: nothing where it leaves the
+    /// bezel, and strongest along the bottom.
+    pub rim: Color,
+    /// The soft glow that falls on a control or a card from the top, and
+    /// the shadow along the inside of its lower edge.
+    pub sheen: Color,
+    pub shade: Color,
+    /// The thin line around it, as many times as strong as the rim of the
+    /// palette: at the top, halfway, and at the bottom.
+    pub rim_steps: [f32; 3],
+    /// The bubble behind an icon: clear glass that lies on the plain top of
+    /// the panel and has to show by its light alone, in the solid look as
+    /// well. What it is filled with at the top, where the glow from above
+    /// has run out, and at the bottom.
+    pub bubble_fill: [Color; 3],
+    /// The shadow inside its lower edge.
+    pub bubble_shade: Color,
+    /// The thin line around it: at the top, halfway and at the bottom.
+    pub bubble_rim: [Color; 3],
+}
+
+/// The dark glass. A trace of blue keeps it from looking like a grey film
+/// over a dark backdrop.
+pub const DARK_GLAZE: Glaze = Glaze {
+    tint: Color::rgb(6, 7, 10).alpha(0.88),
+    edge_tint: Color::rgb(3, 4, 6).alpha(0.92),
+    rim: WHITE.alpha(0.2),
+    sheen: WHITE.alpha(0.025),
+    shade: SHELL.alpha(0.12),
+    rim_steps: [2.6, 0.7, 1.3],
+    bubble_fill: [WHITE.alpha(0.24), WHITE.alpha(0.1), WHITE.alpha(0.07)],
+    bubble_shade: SHELL.alpha(0.3),
+    bubble_rim: [WHITE.alpha(0.72), WHITE.alpha(0.16), WHITE.alpha(0.34)],
+};
+
+/// The glass that goes with `palette`.
+pub fn glaze(palette: &Palette) -> &'static Glaze {
+    if palette.is_light() {
+        &light::GLAZE
+    } else {
+        &DARK_GLAZE
+    }
+}
 
 /// Down to here, in DIPs from the edge of the screen, the shell is as
-/// black as the bezel. It is the height of the small notch, which is
+/// solid as the bezel. It is the height of the small notch, which is
 /// therefore never glass.
 pub const FUSE: f32 = super::shell::SMALL_HEIGHT;
-/// The length over which the black below that runs out into the tint.
+/// The length over which the colour of the shell below that runs out into the tint.
 pub const FADE: f32 = 48.0;
 
-/// The faint shadow on the inside of the lower edge of the panel: how high
-/// it reaches, and the tint at the edge itself.
+/// How high the denser tint along the lower edge of the panel reaches.
 pub const EDGE: f32 = 18.0;
-pub const EDGE_TINT: Color = Color::rgb(3, 4, 6).alpha(0.92);
 
 /// How much glass there has to be, in DIPs, before there is a blur behind
-/// it. Less is still so dark that nobody sees through it, and the small
+/// it. Less is still so dense that nobody sees through it, and the small
 /// notch, which swings past its height for a moment, never has one.
 pub const BLUR_FROM: f32 = 8.0;
 /// How far the blur stays inside the edge of the panel, in DIPs: under the
@@ -39,10 +90,8 @@ pub const BLUR_INSET: f32 = 1.0;
 /// two and a half times as far in the frame after.
 pub const BLUR_LEAD: f32 = 2.5;
 
-/// The light along the edge of the panel, in DIPs wide: nothing where the
-/// panel leaves the bezel, and strongest along the bottom.
+/// The width of the line along the edge of the panel, in DIPs.
 pub const SHELL_RIM_WIDTH: f32 = 1.0;
-pub const SHELL_RIM: Color = WHITE.alpha(0.2);
 
 /// The grain that keeps the glass from looking like a flat film: the side
 /// of the tile it is made of, in pixels, and how opaque its lightest
@@ -50,38 +99,22 @@ pub const SHELL_RIM: Color = WHITE.alpha(0.2);
 pub const GRAIN_TILE: u32 = 64;
 pub const GRAIN: f32 = 0.012;
 
-/// The light on a control or a card. A soft glow falls from the top over
-/// this share of the height, and never further than this many DIPs.
-pub const SHEEN: Color = WHITE.alpha(0.025);
+/// The glow on a control or a card falls from the top over this share of
+/// the height, and never further than this many DIPs.
 pub const SHEEN_SHARE: f32 = 0.5;
 pub const SHEEN_REACH: f32 = 28.0;
-/// The shadow along the inside of the lower edge.
-pub const SHADE: Color = SHELL.alpha(0.12);
+/// The same for the shadow along the inside of the lower edge.
 pub const SHADE_SHARE: f32 = 0.3;
 pub const SHADE_REACH: f32 = 12.0;
-/// The thin bright line around it, as many times as strong as the rim of
-/// the palette: at the top, halfway, and at the bottom.
-pub const RIM_TOP: f32 = 2.6;
-pub const RIM_MIDDLE: f32 = 0.7;
-pub const RIM_BOTTOM: f32 = 1.3;
-
-/// The bubble behind an icon: clear glass that lies on black and has to
-/// show by its light alone, in the solid look as well. What it is filled
-/// with at the top, where the glow from above has run out, and at the
-/// bottom.
-pub const BUBBLE_FILL: [Color; 3] = [WHITE.alpha(0.24), WHITE.alpha(0.1), WHITE.alpha(0.07)];
+/// Where the glow on a bubble has run out, and where its shadow begins.
 pub const BUBBLE_GLOW_ENDS: f32 = 0.5;
-/// The shadow inside its lower edge, and where that begins.
-pub const BUBBLE_SHADE: Color = SHELL.alpha(0.3);
 pub const BUBBLE_SHADE_FROM: f32 = 0.62;
-/// The thin line around it: at the top, halfway and at the bottom.
-pub const BUBBLE_RIM: [Color; 3] = [WHITE.alpha(0.72), WHITE.alpha(0.16), WHITE.alpha(0.34)];
-/// How wide that line is, in DIPs, and never less than a pixel.
+/// How wide the line around it is, in DIPs, and never less than a pixel.
 pub const BUBBLE_RIM_WIDTH: f32 = 1.0;
 /// The line around a bubble in a contrast theme, which has no light.
 pub const BUBBLE_LINE: f32 = 1.5;
 
-/// The roles as glass. Only what lies on the glass itself differs from the
+/// The roles as dark glass. Only what lies on the glass itself differs from the
 /// solid panel: surfaces let the backdrop through, and what is read on
 /// them is lighter, since the glass may be lighter than black.
 pub const GLASS: Palette = Palette {
@@ -109,140 +142,4 @@ pub const GLASS: Palette = Palette {
 const ACCENT: Color = Color::rgb(144, 200, 255);
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const TEXT: f32 = 4.5;
-    const SHAPE: f32 = 3.0;
-
-    /// What may lie behind the panel: the two ends of the scale and every
-    /// full colour.
-    const BACKDROPS: [Color; 8] = [
-        Color::rgb(255, 255, 255),
-        Color::rgb(0, 0, 0),
-        Color::rgb(255, 0, 0),
-        Color::rgb(0, 255, 0),
-        Color::rgb(0, 0, 255),
-        Color::rgb(255, 255, 0),
-        Color::rgb(0, 255, 255),
-        Color::rgb(255, 0, 255),
-    ];
-
-    /// The most the light on a surface can add to it.
-    fn lit(surface: Color) -> Color {
-        SHEEN.over(surface)
-    }
-
-    /// Everything text lies on, over one backdrop: the panel under its
-    /// lightest specks, and a card on it.
-    fn grounds(backdrop: Color) -> [Color; 2] {
-        let shell = WHITE.alpha(GRAIN).over(TINT.over(backdrop));
-        [shell, lit(GLASS.surface.over(shell))]
-    }
-
-    fn on_every_ground(check: impl Fn(Color, &str)) {
-        for backdrop in BACKDROPS {
-            for (ground, name) in grounds(backdrop).into_iter().zip(["shell", "card"]) {
-                check(ground, &format!("{name} over {backdrop:?}"));
-            }
-        }
-    }
-
-    fn assert_reads(what: &str, color: Color, surface: Color, place: &str, least: f32) {
-        let contrast = color.contrast_on(surface);
-        assert!(
-            contrast >= least,
-            "{what} on {place}: {contrast:.2}, needs {least}"
-        );
-    }
-
-    #[test]
-    fn text_reads_on_any_backdrop() {
-        on_every_ground(|ground, place| {
-            for (what, color) in [
-                ("text", GLASS.text),
-                ("secondary", GLASS.text_secondary),
-                ("tertiary", GLASS.text_tertiary),
-                ("accent", GLASS.accent),
-                ("negative", GLASS.negative),
-                ("positive", GLASS.positive),
-                ("warning", GLASS.warning),
-                ("weekend", GLASS.weekend),
-            ] {
-                assert_reads(what, color, ground, place, TEXT);
-            }
-        });
-    }
-
-    #[test]
-    fn text_reads_on_every_state_of_a_control_on_any_backdrop() {
-        on_every_ground(|ground, place| {
-            for fill in [GLASS.fill, GLASS.fill_hover, GLASS.fill_pressed] {
-                let surface = lit(fill.over(ground));
-                for (what, color) in [
-                    ("label", GLASS.on_fill),
-                    ("second line", GLASS.text_secondary),
-                    ("accent label", GLASS.accent),
-                    ("dangerous label", GLASS.negative),
-                    ("weekend", GLASS.weekend),
-                ] {
-                    assert_reads(what, color, surface, place, TEXT);
-                }
-            }
-            let field = lit(GLASS.fill.over(ground));
-            assert_reads("placeholder", GLASS.text_tertiary, field, place, TEXT);
-        });
-    }
-
-    #[test]
-    fn text_reads_on_accent_selection_and_tooltip_on_any_backdrop() {
-        for fill in [
-            GLASS.accent_fill,
-            GLASS.accent_fill_hover,
-            GLASS.accent_fill_pressed,
-        ] {
-            assert_reads("text", GLASS.on_accent, lit(fill), "accent", TEXT);
-        }
-        // What floats is not glass, so nothing shows through it.
-        assert_eq!(GLASS.raised.a, 1.0);
-        assert_reads("text", GLASS.text, lit(GLASS.raised), "tooltip", TEXT);
-        on_every_ground(|ground, place| {
-            let selected = GLASS.selection.over(lit(GLASS.fill.over(ground)));
-            assert_reads("selected text", GLASS.on_selection, selected, place, TEXT);
-            let row = lit(GLASS.tint.over(ground));
-            assert_reads("selected row", GLASS.on_tint, row, place, TEXT);
-            assert_reads("its second line", GLASS.on_tint_secondary, row, place, TEXT);
-        });
-    }
-
-    #[test]
-    fn the_shapes_that_carry_state_stand_out_on_any_backdrop() {
-        on_every_ground(|ground, place| {
-            assert_reads("focus ring", GLASS.focus, ground, place, SHAPE);
-            let groove = lit(GLASS.track.over(ground));
-            assert_reads("knob", GLASS.knob, groove, place, SHAPE);
-            assert_reads("progress", GLASS.accent, groove, place, SHAPE);
-        });
-    }
-
-    #[test]
-    fn the_panel_only_gets_darker_towards_the_bezel_and_the_edge() {
-        for backdrop in BACKDROPS {
-            let glass = TINT.over(backdrop).luminance();
-            for step in 0..=10 {
-                let share = step as f32 / 10.0;
-                for end in [SHELL, EDGE_TINT] {
-                    let mixed = TINT.mix(end, share).over(backdrop).luminance();
-                    assert!(mixed <= glass + 1e-6, "{end:?} at {share}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn the_solid_panel_is_not_glass() {
-        const { assert!(GLASS.glass && !DARK.glass) };
-        // The bezel has one black, in every look.
-        assert_eq!(GLASS.shell, DARK.shell);
-    }
-}
+mod tests;

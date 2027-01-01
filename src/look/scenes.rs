@@ -1,6 +1,5 @@
 //! The glass look over a few wallpapers, for the dev renderer.
 
-use super::Look;
 use super::wall::{Wall, blurred};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Point, Rect, Size};
@@ -13,9 +12,11 @@ use crate::render::{Canvas, Figure, Group, Painter, Result};
 use crate::reveal;
 use crate::shelf::targets::Target;
 use crate::shell::{self, ShellGeometry, outline};
+use crate::theme::Palette;
 use crate::theme::gallery::PAD;
-use crate::theme::glass::{FUSE, GLASS};
+use crate::theme::glass::{FUSE, GLASS, GLASS_LIGHT};
 use crate::theme::kit::{CONTROL, RADIUS_CARD, SPACE};
+use crate::theme::palette::DARK;
 use crate::theme::scene::{BLUR_REACH, MARGIN, OPENING_AT};
 use crate::theme::shelf::TARGET_GAP;
 use crate::theme::typography::TITLE;
@@ -31,32 +32,44 @@ pub const SCENES: &[Scene] = &[
     Scene::new("glass-cards", OPEN, Axes::NONE, cards),
     Scene::new("glass-solid", OPEN, Axes::NONE, solid),
     Scene::new("glass-opening", OPEN, Axes::NONE, opening),
+    Scene::new("light-glass", OPEN, Axes::NONE, |canvas, variant| {
+        page(canvas, variant, Wall::Light, GLASS_LIGHT, PageId::Home)
+    }),
+    Scene::new("light-glass-dark", OPEN, Axes::NONE, |canvas, variant| {
+        page(canvas, variant, Wall::Dark, GLASS_LIGHT, PageId::Home)
+    }),
+    Scene::new("light-glass-busy", OPEN, Axes::NONE, |canvas, variant| {
+        page(canvas, variant, Wall::Busy, GLASS_LIGHT, PageId::Calendar)
+    }),
+    Scene::new("light-glass-vivid", OPEN, Axes::NONE, |canvas, variant| {
+        page(canvas, variant, Wall::Vivid, GLASS_LIGHT, PageId::Media)
+    }),
 ];
 
 fn light(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    page(canvas, variant, Wall::Light, Look::Glass, PageId::Home)
+    page(canvas, variant, Wall::Light, GLASS, PageId::Home)
 }
 
 fn dark(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    page(canvas, variant, Wall::Dark, Look::Glass, PageId::Home)
+    page(canvas, variant, Wall::Dark, GLASS, PageId::Home)
 }
 
 fn busy(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    page(canvas, variant, Wall::Busy, Look::Glass, PageId::Home)
+    page(canvas, variant, Wall::Busy, GLASS, PageId::Home)
 }
 
 fn vivid(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    page(canvas, variant, Wall::Vivid, Look::Glass, PageId::Calendar)
+    page(canvas, variant, Wall::Vivid, GLASS, PageId::Calendar)
 }
 
 fn media(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    page(canvas, variant, Wall::Light, Look::Glass, PageId::Media)
+    page(canvas, variant, Wall::Light, GLASS, PageId::Media)
 }
 
 /// The drop targets as they can look: large cards with a button on each.
 fn cards(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     let geometry = ShellGeometry::open(MARGIN);
-    ground(canvas, Wall::Vivid, Look::Glass, &geometry)?;
+    ground(canvas, Wall::Vivid, &GLASS, &geometry)?;
     let env = Env {
         palette: &GLASS,
         ..Env::dark(variant.scale.factor(), 0.0)
@@ -81,7 +94,7 @@ fn cards(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 
 /// What the panel falls back to, over the same page.
 fn solid(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
-    page(canvas, variant, Wall::Busy, Look::Solid, PageId::Home)
+    page(canvas, variant, Wall::Busy, DARK, PageId::Home)
 }
 
 /// Halfway from the notch to the panel, while the glass comes in.
@@ -89,7 +102,7 @@ fn opening(canvas: &Canvas<'_>, _: &Variant) -> Result<()> {
     let mut morph = Morph::new(reveal::Target::Small);
     morph.go(0.0, reveal::Target::Open, Pace::Full);
     let shape = morph.shape(OPENING_AT, canvas.size().width / 2.0);
-    ground(canvas, Wall::Busy, Look::Glass, &shape)
+    ground(canvas, Wall::Busy, &GLASS, &shape)
 }
 
 /// The open panel with one of its pages, over a wallpaper.
@@ -97,13 +110,13 @@ fn page(
     canvas: &Canvas<'_>,
     variant: &Variant,
     wall: Wall,
-    look: Look,
+    palette: Palette,
     page: PageId,
 ) -> Result<()> {
     let geometry = ShellGeometry::open(MARGIN);
-    ground(canvas, wall, look, &geometry)?;
+    ground(canvas, wall, &palette, &geometry)?;
     let mut world = World::new(variant.lang);
-    world.palette = look.palette();
+    world.palette = palette;
     let mut host = Host::with_pages(&shelf())?;
     host.open(Some(page));
     let body = Rect::new(geometry.left, 0.0, geometry.width, geometry.height);
@@ -115,7 +128,7 @@ fn page(
 
 /// The wallpaper with the shell on it. Behind glass the wallpaper is
 /// blurred, as Windows does it.
-fn ground(canvas: &Canvas<'_>, wall: Wall, look: Look, shape: &ShellGeometry) -> Result<()> {
+fn ground(canvas: &Canvas<'_>, wall: Wall, palette: &Palette, shape: &ShellGeometry) -> Result<()> {
     let size = canvas.size();
     // Blurred with what lies around it, as on a real desktop.
     let around = 3 * BLUR_REACH as u32;
@@ -124,9 +137,9 @@ fn ground(canvas: &Canvas<'_>, wall: Wall, look: Look, shape: &ShellGeometry) ->
         return Ok(());
     };
     cover(canvas, &sharp)?;
-    let (Look::Glass, Some(soft), Some(grain)) = (look, blurred(&sharp), shell::glass::grain())
+    let (true, Some(soft), Some(grain)) = (palette.glass, blurred(&sharp), shell::glass::grain())
     else {
-        return shell::paint(canvas, shape);
+        return shell::paint(canvas, shape, palette);
     };
     let edge = outline(shape);
     let inside = [Figure {
@@ -140,7 +153,7 @@ fn ground(canvas: &Canvas<'_>, wall: Wall, look: Look, shape: &ShellGeometry) ->
         mask: Some(&inside),
     };
     canvas.group(&group, || cover(canvas, &soft))?;
-    shell::paint_glass(canvas, shape, &grain)
+    shell::paint_glass(canvas, shape, palette, &grain)
 }
 
 fn cover(canvas: &Canvas<'_>, picture: &Pixels) -> Result<()> {

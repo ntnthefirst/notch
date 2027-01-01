@@ -29,18 +29,16 @@ const COLOURS_ON_LIGHT: [Color; 8] = [
     Color::rgb(138, 106, 66),
 ];
 
-/// The colour of the calendar with this number, on the dark panel.
-pub const fn colour(index: u8) -> Color {
-    COLOURS[index as usize % COLOURS.len()]
+/// The colour of the calendar with this number, on something `light` or
+/// on something dark.
+pub const fn colour_of(light: bool, index: u8) -> Color {
+    let set = if light { &COLOURS_ON_LIGHT } else { &COLOURS };
+    set[index as usize % set.len()]
 }
 
-/// The colour of the calendar with this number, on what `palette` draws.
+/// The same on what `palette` draws.
 pub fn colour_on(palette: &Palette, index: u8) -> Color {
-    if palette.is_light() {
-        COLOURS_ON_LIGHT[usize::from(index) % COLOURS_ON_LIGHT.len()]
-    } else {
-        colour(index)
-    }
+    colour_of(palette.is_light(), index)
 }
 
 #[cfg(test)]
@@ -65,8 +63,7 @@ mod tests {
 
     #[test]
     fn a_number_past_the_last_starts_over() {
-        assert_eq!(colour(0), COLOURS[0]);
-        assert_eq!(colour(8), COLOURS[0]);
-        assert_eq!(colour(255), COLOURS[255 % 8]);
+        assert_eq!(colour_of(false, 8), colour_of(false, 0));
+        assert_eq!(colour_of(true, 255), colour_of(true, 255 % 8));
     }
 }

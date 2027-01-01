@@ -100,6 +100,19 @@ pub const ACCENT_RED: Color = Color::rgb(255, 69, 58);
 pub const ACCENT_PINK: Color = Color::rgb(255, 55, 95);
 pub const ACCENT_PURPLE: Color = Color::rgb(191, 90, 242);
 
+/// The same colours on a light card, in the order of
+/// [`Accent`](crate::widgets::model::Accent).
+pub const ACCENTS_ON_LIGHT: [Color; 8] = [
+    Color::rgb(10, 104, 222),
+    Color::rgb(0, 112, 150),
+    Color::rgb(20, 118, 50),
+    Color::rgb(128, 96, 0),
+    Color::rgb(172, 80, 0),
+    Color::rgb(200, 32, 24),
+    Color::rgb(210, 20, 74),
+    Color::rgb(150, 62, 206),
+];
+
 /// Largest widget file. A widget is a handful of elements; a larger file is
 /// a mistake or an attempt to waste memory.
 pub const FILE_MAX_BYTES: usize = 32 * 1024;

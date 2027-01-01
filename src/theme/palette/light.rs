@@ -1,6 +1,6 @@
-//! The light set of colours: for the window with the settings, when apps
-//! are to look light. The notch and the panel never wear it, because they
-//! belong to the edge of the screen.
+//! The light set of colours: for the notch, the panel and the window with
+//! the settings alike, when the user wants them light or Windows has apps
+//! look so.
 
 use super::{ACCENT_FILL, ACCENT_FILL_HOVER, ACCENT_FILL_PRESSED, Palette};
 use crate::theme::Color;
@@ -8,7 +8,7 @@ use crate::theme::color::WHITE;
 
 /// Nearly black, with the same warmth as the greys it lies on. Every line
 /// and every quiet surface is this ink, thinned.
-const INK: Color = Color::rgb(28, 27, 25);
+pub(in crate::theme) const INK: Color = Color::rgb(28, 27, 25);
 
 /// The blue of the dark panel, deep enough to read as text on light grey.
 const ACCENT: Color = Color::rgb(0, 84, 186);
@@ -16,6 +16,8 @@ const ACCENT: Color = Color::rgb(0, 84, 186);
 /// White cards on a warm light grey, with ink and the same one blue.
 pub const LIGHT: Palette = Palette {
     shell: Color::rgb(244, 243, 240),
+    // The edge of a white window below it would swallow the panel.
+    edge: INK.alpha(0.2),
     side: Color::rgb(235, 233, 229),
     surface: WHITE,
     raised: WHITE,
@@ -53,6 +55,6 @@ pub const LIGHT: Palette = Palette {
     warning: Color::rgb(130, 80, 0),
     negative: Color::rgb(178, 22, 22),
     weekend: Color::rgb(170, 52, 48),
-    glow: 0.0,
+    glow: 0.14,
     glass: false,
 };

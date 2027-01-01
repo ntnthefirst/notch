@@ -2930,8 +2930,8 @@ Run this together with the checks under "Clipboard" above.
     taskbar comes when it is called.
   - Step 8: the menu of Windows, with what does not apply in grey. Alt and
     F10 do nothing, and Tab works right after.
-  - Step 9: all of it changes at once, the edge included. The notch and the
-    panel stay black.
+  - Step 9: all of it changes at once, the edge included, and the notch and
+    the panel with it.
   - Step 10: mark, name and buttons dim and come back.
   - Steps 1 to 10: round corners, a shadow and one thin line around it on
     Windows 11, the line along the top too.
@@ -2939,6 +2939,29 @@ Run this together with the checks under "Clipboard" above.
 - Why by hand: what Windows draws around a window, its layouts, its menu
   and a drag need the real desktop. The tests send the messages and look at
   what the window answers and draws.
+
+### Light or dark, for the notch, the panel and this window together
+
+- Status: unverified
+- Steps:
+  1. Settings, Appearance: leave `Kleuren` at `Automatisch`, pin the notch,
+     open the panel and switch apps to light and to dark in the settings of
+     Windows.
+  2. Choose `Licht` and then `Donker` while the panel is open.
+  3. Choose `Licht`. Open the panel over a white window, a dark window, a
+     busy wallpaper and a film, as glass and with `Effen`.
+  4. Go over the icons of the pages with each colour of the bubble.
+  5. Turn a contrast theme on and off.
+- Pass:
+  - Steps 1 and 2: notch, panel and window change at once, without a frame
+    that is half light and half dark.
+  - Step 3: everything can be read. On white, a thin line shows where the
+    panel and the notch end; there is no grey box around them.
+  - Step 4: the black bubble has a white icon, and glass shows.
+  - Step 5: the theme decides, and the chosen look comes back after it.
+- Why by hand: the blur, real wallpapers and the moment of the change need
+  the real desktop. The tests check the contrast of every pair of colours
+  over the worst backdrops.
 
 ## What the notch does by itself
 

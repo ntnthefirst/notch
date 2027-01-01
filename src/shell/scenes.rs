@@ -4,6 +4,7 @@ use super::{ShellGeometry, paint};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::Size;
 use crate::render::{Canvas, Result};
+use crate::theme::palette::DARK;
 use crate::theme::scene::MARGIN;
 use crate::theme::shell::{OPEN_HEIGHT, OPEN_WIDTH, SMALL_HEIGHT, SMALL_WIDTH};
 
@@ -29,9 +30,9 @@ const fn stage(width: f32, height: f32) -> Size {
 }
 
 fn small(canvas: &Canvas<'_>, _: &Variant) -> Result<()> {
-    paint(canvas, &ShellGeometry::small(MARGIN))
+    paint(canvas, &ShellGeometry::small(MARGIN), &DARK)
 }
 
 fn open(canvas: &Canvas<'_>, _: &Variant) -> Result<()> {
-    paint(canvas, &ShellGeometry::open(MARGIN))
+    paint(canvas, &ShellGeometry::open(MARGIN), &DARK)
 }

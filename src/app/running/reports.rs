@@ -86,6 +86,7 @@ pub(super) fn on_settings(
     stage.on_settings(Box::new(move |settings| {
         // Whatever changed, the panel is drawn again after this.
         let _ = chooser.set_setting(settings.appearance.surface);
+        chooser.set_colours(settings.appearance.colours);
         if let Some(panel) = panel.upgrade() {
             panel.apply_settings(settings);
         }

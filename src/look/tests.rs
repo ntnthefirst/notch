@@ -1,5 +1,7 @@
 use super::*;
 use crate::theme::Color;
+use crate::theme::glass::{GLASS, GLASS_LIGHT};
+use crate::theme::palette::LIGHT;
 
 /// Everything that speaks against glass, one thing at a time.
 fn unfit() -> [Facts; 8] {
@@ -108,10 +110,32 @@ fn a_contrast_theme_decides_the_colours() {
         button_text: colour,
     };
     let chooser = Chooser::new(Surface::Automatic, Facts::IDEAL);
-    assert_eq!(chooser.palette(None), Look::Glass.palette());
-    assert_eq!(chooser.palette(Some(&theme)).text, colour);
+    assert_eq!(chooser.palette(), GLASS);
+    chooser.set_colours(Colours::Light);
+    assert!(chooser.set_windows_colours(true, Some(theme)));
+    assert_eq!(chooser.palette().text, colour);
+    assert!(chooser.set_windows_colours(true, None));
+    chooser.set_colours(Colours::Dark);
     chooser.set_setting(Surface::Solid);
-    assert_eq!(chooser.palette(None), DARK);
+    assert_eq!(chooser.palette(), DARK);
+}
+
+#[test]
+fn light_or_dark_follows_windows_until_the_user_chooses() {
+    let chooser = Chooser::new(Surface::Automatic, Facts::IDEAL);
+    assert_eq!(chooser.palette(), GLASS);
+    assert!(chooser.set_windows_colours(true, None));
+    assert!(!chooser.set_windows_colours(true, None));
+    assert_eq!(chooser.palette(), GLASS_LIGHT);
+    // Glass that fails leaves a panel just as light.
+    chooser.glass_failed();
+    assert_eq!(chooser.palette(), LIGHT);
+
+    chooser.set_colours(Colours::Dark);
+    assert_eq!(chooser.palette(), DARK);
+    assert!(!chooser.set_windows_colours(false, None));
+    chooser.set_colours(Colours::Light);
+    assert_eq!(chooser.palette(), LIGHT);
 }
 
 #[test]

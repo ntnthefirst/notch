@@ -59,9 +59,9 @@ A page only has an icon in the row when it has something to show: no AI page wit
 
 The panel opens where you left it, also after a restart. When that page has nothing to show any more, it opens on the first one. If you would rather always start on the same page, switch this off in the settings and pick one.
 
-One bubble follows the mouse along the icons. It is white, or a colour you pick, or glass. At the right end of the row a gear opens the settings, and a pin keeps the small notch on screen.
+One bubble follows the mouse along the icons. It is white (black in the light look), or a colour you pick, or glass. At the right end of the row a gear opens the settings, and a pin keeps the small notch on screen.
 
-The settings window is light or dark, as Windows is for apps. The panel itself stays black, like the edge of the screen it hangs from.
+The notch, the panel and the settings window are light or dark together. They follow what Windows uses for apps, as it changes, or you choose light or dark yourself. A contrast theme goes before either.
 
 ## Opening and using it
 

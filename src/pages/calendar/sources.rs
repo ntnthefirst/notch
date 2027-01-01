@@ -111,7 +111,7 @@ fn draw_names(ui: &mut Ui<'_>, rect: Rect, calendars: &[Listed]) -> Result<()> {
         for (index, listed) in calendars.iter().take(SWATCHES).enumerate() {
             let left = place.left() + index as f32 * (DOT + DOT_GAP);
             let dot = Point::new(ui.snap(left) + DOT / 2.0, ui.snap(place.center().y));
-            let color = calendar::colour(listed.colour);
+            let color = calendar::colour_on(ui.palette(), listed.colour);
             ui.painter().fill_circle(dot, DOT / 2.0, color);
         }
         Ok(())

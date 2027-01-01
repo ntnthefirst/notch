@@ -27,6 +27,7 @@ use crate::platform::window::{self, WindowId};
 use crate::render::Factory;
 use crate::storage::DataDir;
 use crate::strings::Text;
+use crate::theme::Color;
 
 /// The timer of the next frame.
 const FRAME: usize = 1;
@@ -76,6 +77,8 @@ struct Inner {
     closed: Cell<bool>,
     /// The window is the one in use.
     active: Cell<bool>,
+    /// The ground that what Windows draws of the window was dressed for.
+    framed: Cell<Option<Color>>,
 }
 
 /// The settings window, at most one of which the app keeps. Dropping it
@@ -118,6 +121,7 @@ impl SettingsWindow {
             started: Instant::now(),
             closed: Cell::new(false),
             active: Cell::new(false),
+            framed: Cell::new(None),
         });
         let lang = inner.delegate.model().lang();
         let title = Text::PrefsTitle.get(lang);

@@ -11,6 +11,7 @@ use crate::platform::automation::Host;
 use crate::platform::layered::Surface;
 use crate::platform::module::Module;
 use crate::platform::window::{self, WindowId};
+use crate::settings::appearance::Colours;
 use crate::settings_window::Stance;
 use crate::strings::Text;
 use crate::theme::palette::{DARK, LIGHT, Palette};
@@ -22,18 +23,23 @@ const FRAME_MS: u32 = 15;
 
 impl Inner {
     /// The colours of this moment: those of a contrast theme, and otherwise
-    /// light or dark as Windows has apps look.
-    pub(super) fn palette(&self) -> Palette {
+    /// light or dark as the user wants it.
+    pub(super) fn palette(&self, colours: Colours) -> Palette {
         match accessibility::contrast_theme() {
             Some(contrast) => Palette::high_contrast(&contrast),
-            None if self.desk.light_apps() => LIGHT,
+            None if colours.are_light(self.desk.light_apps()) => LIGHT,
             None => DARK,
         }
     }
 
+    /// Which colours the user wants.
+    pub(super) fn colours(&self) -> Colours {
+        self.delegate.model().settings.appearance.colours
+    }
+
     /// Dresses what Windows draws of the window in the same colours.
-    pub(super) fn frame(&self, window: WindowId) {
-        let palette = self.palette();
+    pub(super) fn frame(&self, window: WindowId, palette: &Palette) {
+        self.framed.set(Some(palette.shell));
         calls::dress_frame(window, !palette.is_light(), palette.shell);
         calls::extend_top(window);
     }
@@ -47,7 +53,7 @@ impl Inner {
             *self.icons.borrow_mut() = Some(icons);
         }
         calls::remeasure(window);
-        self.frame(window);
+        self.frame(window, &self.palette(self.colours()));
         let wake = move || {
             let _ = window::post(window, reader::WAKE, 0, 0);
         };
@@ -60,6 +66,10 @@ impl Inner {
         let size = calls::inside(window);
         let scale = Self::scale(window);
         calls::set_title(window, Text::PrefsTitle.get(model.lang()));
+        let palette = self.palette(model.settings.appearance.colours);
+        if self.framed.get() != Some(palette.shell) {
+            self.frame(window, &palette);
+        }
         let mut state = self.state.borrow_mut();
         let state = &mut *state;
         state.stale = false;
@@ -71,7 +81,6 @@ impl Inner {
             Some(surface) if surface.size() == size => surface,
             _ => Surface::new(&self.factory, size, scale)?,
         };
-        let palette = self.palette();
         let env = Env {
             palette: &palette,
             pace: self.pace(),

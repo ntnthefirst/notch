@@ -67,12 +67,12 @@ keeps belong to the render target they were handed to.
   `split_left` and its siblings, `row`, `column`, `Grid`, `place`. Elements
   snap themselves to the pixels of the display. Every number comes from
   `theme::kit`.
-- **Colours.** By role from `env.palette`: `palette::DARK`, `glass::GLASS`,
-  or `Palette::high_contrast` with what
+- **Colours.** By role from `env.palette`: `palette::DARK` and `LIGHT`, the glass
+  sets `glass::GLASS` and `GLASS_LIGHT`, or `Palette::high_contrast` with what
   `platform::accessibility::contrast_theme` returned. `look::Chooser::palette`
-  says which. The settings window has `palette::LIGHT` instead of `DARK`
-  while Windows has apps look light; the notch and the panel never do. An
-  element never asks which one it has. Do not lay a
+  says which. An element never asks which one it has; the few colours
+  without a role take `palette.is_light()`, such as
+  `theme::calendar::colour_on`. Do not lay a
   surface of the glass palette on another one more than once: each lets more
   light through, and the contrast was checked for a control on a card.
 - **Glass.** Every control is a piece of glass by itself when the palette is.

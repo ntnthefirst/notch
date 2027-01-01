@@ -1,18 +1,17 @@
 //! Draws the shell with glass in its lower part.
 //!
-//! The top is the black of the bezel, as in the solid look. Below the
-//! height of the small notch the black runs out into a dark tint, through
-//! which whatever lies behind the panel shimmers. So a small notch is
+//! The top is as solid as in the solid look. Below the height of the small
+//! notch its colour runs out into a tint, through which whatever lies behind the panel shimmers. So a small notch is
 //! never glass, and the panel turns into it while it opens.
 
+use super::paint::{inside, paint_edge};
 use super::{ShellGeometry, outline, paint};
 use crate::geometry::{Direction, Point, Rect};
 use crate::platform::bitmap::Pixels;
 use crate::render::{Canvas, Figure, FillRule, GradientStop, Paint, Painter, Result};
-use crate::theme::color::{SHELL, WHITE};
-use crate::theme::glass::{
-    EDGE, EDGE_TINT, FADE, FUSE, GRAIN, GRAIN_TILE, SHELL_RIM, SHELL_RIM_WIDTH, TINT,
-};
+use crate::theme::color::WHITE;
+use crate::theme::glass::{EDGE, FADE, FUSE, GRAIN, GRAIN_TILE, SHELL_RIM_WIDTH, glaze};
+use crate::theme::{Color, Palette};
 
 /// How high the glass part of a shell is, in DIPs.
 pub fn glass_height(geometry: &ShellGeometry) -> f32 {
@@ -21,21 +20,26 @@ pub fn glass_height(geometry: &ShellGeometry) -> f32 {
 
 /// Draws the shell. `grain` is the texture of [`grain`], which the caller
 /// keeps between frames.
-pub fn paint_glass(canvas: &Canvas<'_>, geometry: &ShellGeometry, grain: &Pixels) -> Result<()> {
+pub fn paint_glass(
+    canvas: &Canvas<'_>,
+    geometry: &ShellGeometry,
+    palette: &Palette,
+    grain: &Pixels,
+) -> Result<()> {
     let height = glass_height(geometry);
     if height <= 0.0 {
-        return paint(canvas, geometry);
+        return paint(canvas, geometry, palette);
     }
     let shape = outline(geometry);
     let body = Figure {
         start: shape.start,
         steps: &shape.steps,
     };
-    let tint = tint(height);
+    let tint = tint(height, palette);
     canvas.fill_shape(&[body], FillRule::NonZero, below_the_bezel(height, &tint))?;
     let painter = Painter::new(canvas)?;
     // Where the tint is reached. Above it the specks would show as a line
-    // on the black.
+    // on the plain part.
     let textured = Rect::new(
         0.0,
         FUSE + FADE,
@@ -45,21 +49,16 @@ pub fn paint_glass(canvas: &Canvas<'_>, geometry: &ShellGeometry, grain: &Pixels
     if !textured.is_empty() {
         painter.clip(textured, || canvas.tile(body, grain))?;
     }
-    paint_rim(canvas, geometry, height)
+    paint_rim(canvas, geometry, height, glaze(palette).rim)?;
+    paint_edge(canvas, geometry, palette)
 }
 
 /// The thin light along the sides and the bottom.
-fn paint_rim(canvas: &Canvas<'_>, geometry: &ShellGeometry, height: f32) -> Result<()> {
-    let inset = SHELL_RIM_WIDTH / 2.0;
-    let inside = outline(&ShellGeometry {
-        left: geometry.left + inset,
-        width: geometry.width - SHELL_RIM_WIDTH,
-        height: geometry.height - inset,
-        shoulder: geometry.shoulder,
-        // Not smaller, as an exact copy inside would have: this way the
-        // line keeps clear of the edge in the corners as well.
-        corner: geometry.corner,
-    });
+fn paint_rim(canvas: &Canvas<'_>, geometry: &ShellGeometry, height: f32, rim: Color) -> Result<()> {
+    if rim.a <= 0.0 {
+        return Ok(());
+    }
+    let inside = outline(&inside(geometry));
     let [shoulder, down, first, along, second, up, _] = inside.steps;
     let steps = [down, first, along, second, up];
     // It starts and ends where the light is still nothing.
@@ -68,11 +67,11 @@ fn paint_rim(canvas: &Canvas<'_>, geometry: &ShellGeometry, height: f32) -> Resu
     let light = [
         GradientStop {
             offset: 0.0,
-            color: SHELL_RIM.alpha(0.0),
+            color: rim.alpha(0.0),
         },
         GradientStop {
             offset: 1.0,
-            color: SHELL_RIM.faded(reach),
+            color: rim.faded(reach),
         },
     ];
     let line = Figure {
@@ -92,24 +91,26 @@ fn below_the_bezel(height: f32, stops: &[GradientStop]) -> Paint<'_> {
     }
 }
 
-/// The tint of a glass part `height` high, from top to bottom: from black
-/// into the tint, and a little darker again along the edge. A panel on its
+/// The tint of a glass part `height` high, from top to bottom: from the
+/// colour of the shell into the tint, and a little denser again along the
+/// edge. A panel on its
 /// way out only gets as far as its height allows.
-fn tint(height: f32) -> [GradientStop; 4] {
+fn tint(height: f32, palette: &Palette) -> [GradientStop; 4] {
+    let glaze = glaze(palette);
     let height = height.max(f32::MIN_POSITIVE);
     let reached = (height / FADE).min(1.0);
-    let color = SHELL.mix(TINT, reached);
+    let color = palette.shell.mix(glaze.tint, reached);
     let clear_from = (FADE / height).min(1.0);
     let edge_from = (1.0 - EDGE / height).max(clear_from);
     let stop = |offset, color| GradientStop { offset, color };
     [
-        stop(0.0, SHELL),
+        stop(0.0, palette.shell),
         stop(clear_from, color),
         stop(edge_from, color),
         stop(
             1.0,
             if edge_from < 1.0 {
-                color.mix(EDGE_TINT, reached)
+                color.mix(glaze.edge_tint, reached)
             } else {
                 color
             },

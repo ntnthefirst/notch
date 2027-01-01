@@ -55,8 +55,9 @@ impl Notifications {
                     let tile = state.tiles.iter().find(|(key, _)| key == group.key);
                     let tile = tile.map_or(&Tile::Generic, |(_, tile)| tile);
                     let square = slots.leading.centered(Size::new(APP_TILE, APP_TILE));
+                    let light = ui.palette().is_light();
                     let paint = |painter: &Painter<'_>| {
-                        appicons::paint(painter, tile, square.origin, APP_TILE)
+                        appicons::paint(painter, tile, square.origin, APP_TILE, light)
                     };
                     // The button lies on the row, so the row comes first.
                     if goto::reachable(group.app_id, cx.models.windows) {

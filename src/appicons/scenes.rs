@@ -15,16 +15,25 @@ use super::{Tile, icon_pixels, paint};
 use crate::dev::scenes::{Axes, Scene, Variant};
 use crate::geometry::{Point, Size, Step};
 use crate::render::{Canvas, Painter};
+use crate::theme::Palette;
 use crate::theme::appicons::{BADGE_SIDE, LAUNCH_SIDE, ROW_SIDE};
-use crate::theme::color::SHELL;
+use crate::theme::palette::{DARK, LIGHT};
 use crate::theme::sheet::{APP_TILE_LARGE, GAP};
 
-pub const SCENES: &[Scene] = &[Scene::new(
-    "appicons-sheet",
-    Size::new(WIDTH, HEIGHT),
-    Axes::NONE,
-    sheet,
-)];
+pub const SCENES: &[Scene] = &[
+    Scene::new(
+        "appicons-sheet",
+        Size::new(WIDTH, HEIGHT),
+        Axes::NONE,
+        |canvas, variant| sheet(canvas, variant, &DARK),
+    ),
+    Scene::new(
+        "light-appicons-sheet",
+        Size::new(WIDTH, HEIGHT),
+        Axes::NONE,
+        |canvas, variant| sheet(canvas, variant, &LIGHT),
+    ),
+];
 
 /// One row per size of tile, the largest last. That one is no size of the
 /// panel: it is there to compare the weight and the centring of what is
@@ -115,20 +124,20 @@ fn tiles(side: f32, scale: f32) -> Vec<Tile> {
     row
 }
 
-fn sheet(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+fn sheet(canvas: &Canvas<'_>, variant: &Variant, set: &Palette) -> Result<()> {
     let corners = [
         Step::Line(Point::new(WIDTH, 0.0)),
         Step::Line(Point::new(WIDTH, HEIGHT)),
         Step::Line(Point::new(0.0, HEIGHT)),
     ];
-    canvas.fill_path(Point::new(0.0, 0.0), &corners, SHELL)?;
+    canvas.fill_path(Point::new(0.0, 0.0), &corners, set.shell)?;
     let scale = variant.scale.factor();
     let painter = Painter::new(canvas)?;
     let mut top = GAP;
     for side in SIDES {
         let mut left = GAP;
         for tile in &tiles(side, scale) {
-            paint(&painter, tile, Point::new(left, top), side)?;
+            paint(&painter, tile, Point::new(left, top), side, set.is_light())?;
             left += side + GAP;
         }
         top += side + GAP;

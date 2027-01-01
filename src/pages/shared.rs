@@ -177,10 +177,10 @@ fn mark_place(rect: Rect) -> Rect {
 fn app_mark(ui: &mut Ui<'_>, id: SharedId, rect: Rect, mark: AppMark<'_>) -> Result<()> {
     let tile = ui.snap_rect(mark_place(rect));
     let radius = APP_MARK * CORNER_SHARE + APP_MARK_RIM;
-    let shell = ui.palette().shell;
+    let (shell, light) = (ui.palette().shell, ui.palette().is_light());
     let paint = |painter: &Painter<'_>| {
         painter.fill_rounded(tile.grown(APP_MARK_RIM), radius, shell);
-        appicons::paint(painter, mark.tile, tile.origin, APP_MARK)
+        appicons::paint(painter, mark.tile, tile.origin, APP_MARK, light)
     };
     let button = badge::id(id.element());
     if mark.go {

@@ -22,6 +22,9 @@ pub const CORNER_SHARE: f32 = 0.28;
 /// The plate under an icon. Solid for now: the glass look of
 /// the inner layer replaces it, in `appicons::paint`.
 pub const PLATE: Color = Color::rgb(38, 38, 41);
+/// The plate on a light panel, and the icon for any app on it.
+pub const PLATE_LIGHT: Color = Color::rgb(226, 224, 220);
+pub const QUIET_INK_LIGHT: Color = Color::rgb(28, 27, 25).alpha(0.62);
 /// The icon that stands for any app. Quieter than white, as it says
 /// nothing about the app.
 pub const QUIET_INK: Color = Color {

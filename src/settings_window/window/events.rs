@@ -21,7 +21,7 @@ impl Handler for Inner {
         match event {
             Event::Paint => self.paint(id),
             Event::Erase(ground) => {
-                calls::wipe(id, ground, self.palette().shell);
+                calls::wipe(id, ground, self.palette(self.colours()).shell);
                 return Some(1);
             }
             Event::Resized { .. } => self.resized(id),
@@ -61,7 +61,7 @@ impl Handler for Inner {
             }
             Event::Timer(_) => return None,
             Event::SettingsChanged => {
-                self.frame(id);
+                self.frame(id, &self.palette(self.colours()));
                 self.invalidate(id);
             }
             Event::Object { wparam, lparam } => return self.object(id, wparam, lparam),

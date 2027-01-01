@@ -12,7 +12,8 @@ use crate::pages::{Host, Input, Wheel};
 use crate::render::{Canvas, Painter, Result};
 use crate::smart::context::Offer;
 use crate::strings::Lang;
-use crate::theme::color::SHELL;
+use crate::theme::Palette;
+use crate::theme::glass::SHELL_RIM_WIDTH;
 use crate::theme::kit::SPACE_ZONE;
 use crate::theme::media::WHEEL_NOTCH;
 use crate::theme::scene::MARGIN;
@@ -103,10 +104,20 @@ fn smart_states(lang: Lang) -> [(World, Gesture); 2 * SMART_ROWS] {
     .map(|world| (world, Gesture::None))
 }
 
+/// What one of them stands on, with the line around it where there is one.
+fn stand(canvas: &Canvas<'_>, body: Rect, palette: &Palette) -> Result<()> {
+    let painter = Painter::new(canvas)?;
+    painter.fill_rounded(body, SMALL_CORNER, palette.shell);
+    let line = SHELL_RIM_WIDTH;
+    let inside = body.grown(-line / 2.0);
+    painter.stroke_rounded(inside, SMALL_CORNER - line / 2.0, line, palette.edge);
+    Ok(())
+}
+
 /// One state on its own, on the stage of an open page.
 pub(super) fn one(canvas: &Canvas<'_>, variant: &Variant, world: &World) -> Result<()> {
     let body = Rect::new(MARGIN, SPACE_ZONE, SMALL_WIDTH, SMALL_HEIGHT);
-    Painter::new(canvas)?.fill_rounded(body, SMALL_CORNER, SHELL);
+    stand(canvas, body, &world.palette)?;
     let mut host = Host::new()?;
     world.lend(variant.scale.factor(), |cx| {
         host.draw_small(canvas, cx, body)
@@ -146,7 +157,7 @@ fn sheet(
         let mut host = Host::new()?;
         host.set_text_scale(text);
         let draw = |host: &mut Host| -> Result<()> {
-            Painter::new(canvas)?.fill_rounded(body, SMALL_CORNER, SHELL);
+            stand(canvas, body, &world.palette)?;
             world.lend(scale, |cx| host.draw_small(canvas, cx, body))?;
             Ok(())
         };

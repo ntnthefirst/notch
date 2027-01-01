@@ -54,13 +54,19 @@ macro_rules! prefs {
             PrefsBubbleNote =>
                 "Glijdt mee met je muis over de pagina's.",
                 "Follows your mouse along the pages.";
-            PrefsWhite => "Wit", "White";
+            PrefsWhite => "Zwart-wit", "Black and white";
             PrefsBlue => "Blauw", "Blue";
             PrefsGreen => "Groen", "Green";
             PrefsOrange => "Oranje", "Orange";
             PrefsPurple => "Paars", "Purple";
             PrefsPink => "Roze", "Pink";
             PrefsGlass => "Glas", "Glass";
+            PrefsColours => "Kleuren", "Colours";
+            PrefsColoursNote =>
+                "Voor de notch, het paneel en dit venster. Automatisch volgt Windows.",
+                "For the notch, the panel and this window. Automatic follows Windows.";
+            PrefsLight => "Licht", "Light";
+            PrefsDark => "Donker", "Dark";
             PrefsSurface => "Materiaal", "Material";
             PrefsSurfaceNote =>
                 "Automatisch kiest glas waar deze pc het goed tekent.",
@@ -89,8 +95,8 @@ macro_rules! prefs {
                 "Geen glas: Windows kon het niet tekenen.",
                 "No glass: Windows could not draw it.";
             PrefsFollowsWindows =>
-                "Dit venster is licht of donker, net als Windows. Ook beweging en tekstgrootte volgen Windows.",
-                "This window is light or dark, like Windows. Motion and text size follow Windows too.";
+                "Beweging, tekstgrootte en contrast volgen Windows.",
+                "Motion, text size and contrast follow Windows.";
 
             PrefsPagesNote =>
                 "Sleep of gebruik de pijlen om de volgorde te veranderen.",

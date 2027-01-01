@@ -104,7 +104,11 @@ impl Accent {
         Self::Purple,
     ];
 
-    pub const fn color(self) -> Color {
+    /// Its colour on a light card or on a dark one.
+    pub const fn color(self, light: bool) -> Color {
+        if light {
+            return theme::ACCENTS_ON_LIGHT[self as usize];
+        }
         match self {
             Self::Blue => theme::ACCENT_BLUE,
             Self::Teal => theme::ACCENT_TEAL,
@@ -275,6 +279,7 @@ pub struct Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::theme::palette::LIGHT;
 
     #[test]
     fn ids_are_lowercase_names() {
@@ -374,13 +379,16 @@ mod tests {
 
     #[test]
     fn every_accent_is_readable_on_the_card() {
-        let card = luminance(theme::CARD_SOLID);
-        for accent in Accent::ALL {
-            let contrast = (luminance(accent.color()) + 0.05) / (card + 0.05);
-            assert!(
-                contrast >= theme::ACCENT_MIN_CONTRAST,
-                "{accent:?} has contrast {contrast}"
-            );
+        for (card, light) in [(theme::CARD_SOLID, false), (LIGHT.shell, true)] {
+            let card = luminance(card);
+            for accent in Accent::ALL {
+                let own = luminance(accent.color(light));
+                let contrast = (own.max(card) + 0.05) / (own.min(card) + 0.05);
+                assert!(
+                    contrast >= theme::ACCENT_MIN_CONTRAST,
+                    "{accent:?} has contrast {contrast}"
+                );
+            }
         }
     }
 }

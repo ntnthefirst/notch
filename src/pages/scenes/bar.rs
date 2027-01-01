@@ -136,15 +136,15 @@ fn between(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 }
 
 /// At rest on another tab than that of the open page.
-fn hovered(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+pub(super) fn hovered(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     show(canvas, variant, None, at_tab(NEAR, SETTLED))
 }
 
-fn blue(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+pub(super) fn blue(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     filled(canvas, variant, Bubble::Blue)
 }
 
-fn glass(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+pub(super) fn glass(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     filled(canvas, variant, Bubble::Glass)
 }
 
@@ -163,7 +163,7 @@ fn settings(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
 }
 
 /// The pin that is in, with what a press does now.
-fn pinned(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+pub(super) fn pinned(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     let act = at_corner(0);
     show(
         canvas,

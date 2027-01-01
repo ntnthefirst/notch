@@ -338,7 +338,7 @@ fn strike(ui: &mut Ui<'_>, row: Rect, slots: RowSlots, title: &str) -> Result<()
 
 /// The bar of an event. While the event goes on it fills from the top.
 fn draw_bar(ui: &Ui<'_>, place: Rect, item: &Item<'_, '_>) {
-    let color = calendar::colour(item.entry.colour);
+    let color = calendar::colour_on(ui.palette(), item.entry.colour);
     let bar = Rect::new(
         place.left() + (place.width() - BAR) / 2.0,
         place.top() + EVENT_PAD,

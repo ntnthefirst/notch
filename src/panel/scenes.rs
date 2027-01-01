@@ -9,6 +9,7 @@ use crate::motion::Pace;
 use crate::render::{Canvas, Result};
 use crate::reveal::Target;
 use crate::shell;
+use crate::theme::palette::DARK;
 use crate::theme::scene::{CLOSING_AT, EMERGING_AT, MARGIN, OPENING_AT};
 use crate::theme::shell::{OPEN_HEIGHT, OPEN_WIDTH};
 
@@ -26,7 +27,8 @@ pub const SCENES: &[Scene] = &[
 fn mid_flight(canvas: &Canvas<'_>, from: Target, to: Target, seconds: f64) -> Result<()> {
     let mut morph = Morph::new(from);
     morph.go(0.0, to, Pace::Full);
-    shell::paint(canvas, &morph.shape(seconds, canvas.size().width / 2.0))
+    let shape = morph.shape(seconds, canvas.size().width / 2.0);
+    shell::paint(canvas, &shape, &DARK)
 }
 
 fn emerging(canvas: &Canvas<'_>, _: &Variant) -> Result<()> {

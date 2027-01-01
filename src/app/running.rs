@@ -98,6 +98,7 @@ impl Running {
         let chooser = Rc::clone(&parts.glass.chooser);
         // Nothing was drawn yet, so nobody has to hear of it.
         let _ = chooser.set_setting(settings.appearance.surface);
+        chooser.set_colours(settings.appearance.colours);
         let presenter = parts.glass.presenter;
         let panel = create_panel(profile, settings, &parts.desk, &parts.clock, presenter)?;
         let hub = Rc::new(RefCell::new(Hub::new()));

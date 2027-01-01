@@ -12,7 +12,8 @@ use super::switcher::{self, Bubble, Tabs};
 use super::{Face, Host, corner};
 use crate::geometry::Rect;
 use crate::render::{Canvas, Fade, Result};
-use crate::theme::bubble::Filled;
+use crate::settings::appearance::Bubble as BubbleFill;
+use crate::theme::bubble::filled;
 use crate::theme::kit::SPACE_TIGHT;
 use crate::theme::pages::{MARGIN, OPEN_FROM, SLIDE_FADE, SMALL_GONE_AT};
 use crate::ui::layout::Insets;
@@ -197,7 +198,7 @@ struct Bar<'a> {
     bubble: &'a mut Bubble,
     pinned: bool,
     /// What its bubbles are filled with.
-    fill: Option<Filled>,
+    fill: BubbleFill,
 }
 
 impl<'a> Bar<'a> {
@@ -205,7 +206,7 @@ impl<'a> Bar<'a> {
         book: &'a Book,
         strip: &'a Strip,
         bubble: &'a mut Bubble,
-        (pinned, fill): (bool, Option<Filled>),
+        (pinned, fill): (bool, BubbleFill),
     ) -> Self {
         Self {
             book,
@@ -224,15 +225,16 @@ fn bar(ui: &mut Ui<'_>, body: Rect, cx: &Context<'_>, bar: Bar<'_>) -> Result<()
     // The kit keeps a tooltip this little bit off the sides by itself.
     let aside = MARGIN - SPACE_TIGHT;
     ui.keep_tooltips_in(body.inset(Insets::new(aside, 0.0, aside, 0.0)));
+    let fill = filled(bar.fill, ui.palette().is_light());
     let tabs = Tabs {
         pages: bar.book.order(),
         strip: bar.strip.sample(cx.env.now),
         current: bar.strip.current(),
         lang: cx.lang,
-        fill: bar.fill,
+        fill,
     };
     switcher::draw(ui, band(body), tabs, bar.bubble)?;
-    corner::draw(ui, band(body), bar.pinned, bar.fill, cx.lang)
+    corner::draw(ui, band(body), bar.pinned, fill, cx.lang)
 }
 
 /// The page the strip rests on, in the open panel that is the area of

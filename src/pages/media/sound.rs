@@ -152,8 +152,9 @@ fn one(ui: &mut Ui<'_>, rect: Rect, cx: &Context<'_>, about: &Player) -> Result<
     let slots = ui.row(player(about.session), rect, row)?;
     let tile = slots.leading.centered(Size::new(PLAYER_TILE, PLAYER_TILE));
     let tile = ui.snap_rect(tile);
+    let light = ui.palette().is_light();
     let paint =
-        |painter: &Painter<'_>| appicons::paint(painter, &about.tile, tile.origin, PLAYER_TILE);
+        |painter: &Painter<'_>| appicons::paint(painter, &about.tile, tile.origin, PLAYER_TILE, light);
     // The button lies on the row, so the row is drawn first.
     if session.is_some_and(|session| goto::reachable(session.app_id(), cx.models.windows)) {
         let name = badge::label(cx.lang, &about.name);

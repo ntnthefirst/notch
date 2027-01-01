@@ -75,7 +75,8 @@ pub struct Stage {
     clock: Rc<dyn Clock>,
     zones: Arc<dyn Zones + Send + Sync>,
     read_look: ReadLook,
-    /// Knows whether the panel is glass or solid, and so its colours.
+    /// Knows whether the panel is glass or solid, light or dark, and so its
+    /// colours.
     chooser: Rc<Chooser>,
     apply: RefCell<Option<Apply>>,
     speak: RefCell<Option<Speak>>,
@@ -119,6 +120,9 @@ enum Late {
 impl Stage {
     pub fn new(build: Build<'_>) -> Result<Self> {
         let mut look = (build.look)();
+        build
+            .chooser
+            .set_windows_colours(build.desk.light_apps(), look.contrast);
         let windows_lang = look.lang;
         look.lang = build.settings.general.language.resolve(windows_lang);
         let mut host = Host::new()?;
@@ -247,7 +251,7 @@ impl Stage {
             windows_lang: *windows_lang,
             // Asked here and not kept: in a frame this is after the
             // presenter chose, which may have found that glass fails.
-            palette: self.chooser.palette(look.contrast.as_ref()),
+            palette: self.chooser.palette(),
             saving: *saving,
             wants: *wants,
             scene: *scene,

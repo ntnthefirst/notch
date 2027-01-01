@@ -197,8 +197,11 @@ fn draw_event(
     let title = entry.event.summary.as_str();
     ui.group(id, Role::Group, rect, title, |ui| {
         let bar = ui.snap_rect(Rect::new(rect.left(), rect.top(), BAR, rect.height()));
-        ui.painter()
-            .fill_rounded(bar, BAR / 2.0, calendar::colour(entry.colour));
+        ui.painter().fill_rounded(
+            bar,
+            BAR / 2.0,
+            calendar::colour_on(ui.palette(), entry.colour),
+        );
         let (_, words) = rect.split_left(BAR, BAR_GAP);
         let (top, bottom) = words.split_top(text::line(ui, BODY), 0.0);
         let label = Label::new(title).style(BODY.strong()).id(id.child("title"));

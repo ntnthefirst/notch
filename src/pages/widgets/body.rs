@@ -28,7 +28,7 @@ fn accent(ui: &Ui<'_>, accent: Accent) -> Color {
     if palette.ink_active.is_some() {
         palette.accent
     } else {
-        accent.color()
+        accent.color(palette.is_light())
     }
 }
 

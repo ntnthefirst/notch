@@ -31,7 +31,6 @@ use crate::render::Result;
 use crate::settings::appearance::{Appearance, Bubble as BubbleFill};
 use crate::settings::general::Mode;
 use crate::settings::pages::Pages as PageSettings;
-use crate::theme::bubble::{Filled, filled};
 use crate::ui::{Id, Kit};
 use book::Book;
 use drag::Pull;
@@ -62,8 +61,8 @@ pub struct Host {
     bubble: Bubble,
     /// Whether the user keeps the small notch on screen.
     pinned: bool,
-    /// What the bubbles in the band are filled with. `None` is glass.
-    fill: Option<Filled>,
+    /// What the bubbles in the band are filled with.
+    fill: BubbleFill,
     /// The page the user chose to have the panel open on.
     opening: PageId,
     /// Whether that is the page that was open last, and which one it was.
@@ -111,7 +110,7 @@ impl Host {
             strip,
             bubble: Bubble::default(),
             pinned: false,
-            fill: filled(Appearance::default().bubble),
+            fill: Appearance::default().bubble,
             opening: PageId::Home,
             remember: false,
             last: None,
@@ -158,7 +157,7 @@ impl Host {
 
     /// Takes over from the settings what the bubbles are filled with.
     pub fn set_bubble(&mut self, bubble: BubbleFill) {
-        self.fill = filled(bubble);
+        self.fill = bubble;
     }
 
     /// The page that was open last, for after a restart.

@@ -29,7 +29,8 @@ impl Stage {
     /// what Windows announces makes no difference here.
     pub fn windows_changed(&self, clock_too: bool) {
         let mut look = (self.read_look)();
-        let mut is_new = clock_too;
+        let light = self.desk.light_apps();
+        let mut is_new = self.chooser.set_windows_colours(light, look.contrast) || clock_too;
         let mut speaks = None;
         self.alter(|inner| {
             let windows_lang = look.lang;

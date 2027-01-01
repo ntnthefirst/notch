@@ -105,7 +105,7 @@ impl GlassPresenter {
 
     fn glass(&mut self, window: WindowId, frame: &Frame, content: &mut Drawing<'_>) -> Result<()> {
         self.back(window, frame)?;
-        self.picture.wear(Look::Glass);
+        self.picture.wear(Look::Glass, self.chooser.palette());
         self.picture.present(window, frame, content)
     }
 
@@ -142,7 +142,7 @@ impl Presenter for GlassPresenter {
         }
         self.blur = None;
         self.before = None;
-        self.picture.wear(Look::Solid);
+        self.picture.wear(Look::Solid, self.chooser.palette());
         self.picture.present(window, frame, content)
     }
 
@@ -154,10 +154,10 @@ impl Presenter for GlassPresenter {
 }
 
 /// The part of the window to blur for a shell, in pixels. Nothing while
-/// the shell is as good as black.
+/// the shell is as good as solid.
 ///
 /// It stays inside the shell on every side, and starts at the top, under
-/// the black. The picture and the blur reach the screen by different ways,
+/// the solid part. The picture and the blur reach the screen by different ways,
 /// and the blur may be a frame late: while the shell shrinks it is
 /// therefore cut to about where the shell will be in the next frame, so it never
 /// sticks out.

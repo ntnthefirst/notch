@@ -108,9 +108,10 @@ picture of what lies there. So Notch cannot bend the backdrop at the edges
 of the glass, as real glass does. The only other way is to record the
 screen all the time, which Notch does not do.
 
-Instead the glass has a dark tint, a little grain, and light along its
-edges that does not depend on the backdrop. The tint is dark on purpose:
-text has to stay readable over a white window too.
+Instead the glass has a tint, a little grain, and edges that do not depend
+on the backdrop. The tint is strong on purpose, dark in the dark look and
+bright in the light one: text has to stay readable over a white window and
+over a black film alike.
 
 ## There is no glass before Windows 11
 

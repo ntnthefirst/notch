@@ -37,11 +37,11 @@ fn the_page_takes_the_colours_of_the_panel_it_stands_on() {
         // The calendars come from a thread of their own, with a frame.
         app.until(|app| app.look(|_, cx| cx.models.planner.is_some()));
         app.pass(SETTLE_MS);
-        assert_eq!(colours(&app), Look::Solid.palette());
+        assert_eq!(colours(&app), Look::Solid.palette(false));
 
         let painted = painted_after(&app, || learn(&app, Facts::IDEAL));
         assert_eq!(painted, [Look::Glass]);
-        assert_eq!(colours(&app), Look::Glass.palette());
+        assert_eq!(colours(&app), Look::Glass.palette(false));
 
         let saving = Facts {
             battery_saver: Some(true),
@@ -49,18 +49,18 @@ fn the_page_takes_the_colours_of_the_panel_it_stands_on() {
         };
         let painted = painted_after(&app, || learn(&app, saving));
         assert_eq!(painted, [Look::Solid]);
-        assert_eq!(colours(&app), Look::Solid.palette());
+        assert_eq!(colours(&app), Look::Solid.palette(false));
 
         learn(&app, Facts::IDEAL);
         app.pass(100);
-        assert_eq!(colours(&app), Look::Glass.palette());
+        assert_eq!(colours(&app), Look::Glass.palette(false));
         let painted = painted_after(&app, || {
             app.stage().ask(Ask::Settings(Box::new(|settings| {
                 settings.appearance.surface = Surface::Solid;
             })));
         });
         assert_eq!(painted, [Look::Solid]);
-        assert_eq!(colours(&app), Look::Solid.palette());
+        assert_eq!(colours(&app), Look::Solid.palette(false));
 
         // Out of sight there is nothing to draw, whatever changes.
         app.put_away();
@@ -76,7 +76,7 @@ fn glass_that_fails_leaves_the_page_on_a_solid_panel_in_the_same_frame() {
         let app = App::with_pages("no-blur");
         learn(&app, Facts::IDEAL);
         app.open(Page::Calendar);
-        assert_eq!(colours(&app), Look::Glass.palette());
+        assert_eq!(colours(&app), Look::Glass.palette(false));
         let shown = app.look(|host, _| host.kit().frame().elements().len());
 
         app.no_blur.set(true);
@@ -84,7 +84,7 @@ fn glass_that_fails_leaves_the_page_on_a_solid_panel_in_the_same_frame() {
         let painted = painted_after(&app, || app.stage().ask(Ask::Redraw));
         assert_eq!(painted, [Look::Solid]);
         assert_eq!(app.frames(), frames + 1);
-        assert_eq!(colours(&app), Look::Solid.palette());
+        assert_eq!(colours(&app), Look::Solid.palette(false));
         assert_eq!(app.state(), State::Open);
         assert_eq!(app.page(), Some(Page::Calendar));
         let elements = app.look(|host, _| host.kit().frame().elements().len());

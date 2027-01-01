@@ -24,6 +24,7 @@ fn painted(tile: &Tile, side: f32, scale: f32) -> Pixels {
                 tile,
                 Point::new(MARGIN, MARGIN),
                 side,
+                false,
             )
         })
         .unwrap();

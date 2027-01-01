@@ -1,6 +1,6 @@
 //! Telling which settings changed.
 
-use super::appearance::{Bubble, Surface};
+use super::appearance::{Bubble, Colours, Surface};
 use super::general::{Language, Mode};
 use super::home::{Layout, Widget};
 use super::pages::{Page, PageOrder};
@@ -22,7 +22,7 @@ fn equal_settings_have_no_changes() {
 #[test]
 fn each_changed_setting_is_named_on_its_own() {
     let old = Settings::default();
-    let cases: [(Edit, Change); 12] = [
+    let cases: [(Edit, Change); 13] = [
         (
             |s| s.general.mode = Mode::AlwaysVisible,
             Change::General(general::Field::Mode),
@@ -38,6 +38,10 @@ fn each_changed_setting_is_named_on_its_own() {
         (
             |s| s.general.explorer_menu = true,
             Change::General(general::Field::ExplorerMenu),
+        ),
+        (
+            |s| s.appearance.colours = Colours::Light,
+            Change::Appearance(appearance::Field::Colours),
         ),
         (
             |s| s.appearance.bubble = Bubble::Glass,

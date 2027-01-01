@@ -11,6 +11,8 @@ use crate::platform::px::{PxPoint, PxSize};
 use crate::platform::window::WindowId;
 use crate::render::{Canvas, Factory, Result};
 use crate::shell::{self, ShellGeometry};
+use crate::theme::Palette;
+use crate::theme::palette::DARK;
 use crate::theme::panel::{CATCH, CLEAR};
 
 /// One picture of the panel.
@@ -55,6 +57,7 @@ pub struct LayeredPresenter {
     surface: Option<Surface>,
     scale: f32,
     look: Look,
+    palette: Palette,
     /// The texture of the glass, while there is glass to draw.
     grain: Option<Pixels>,
 }
@@ -66,15 +69,17 @@ impl LayeredPresenter {
             surface: None,
             scale: 0.0,
             look: Look::Solid,
+            palette: DARK,
             grain: None,
         })
     }
 
-    /// Draws every frame from now on in this look. It is solid to begin
-    /// with. Glass is for a panel with something blurred behind it, which
+    /// Draws every frame from now on in this look and these colours. It is
+    /// solid and dark to begin with. Glass is for a panel with something blurred behind it, which
     /// is what [`GlassPresenter`](super::glass::GlassPresenter) sees to.
-    pub(super) fn wear(&mut self, look: Look) {
+    pub(super) fn wear(&mut self, look: Look, palette: Palette) {
         self.look = look;
+        self.palette = palette;
         self.grain = match look {
             Look::Glass => self.grain.take().or_else(shell::glass::grain),
             Look::Solid => None,
@@ -125,9 +130,10 @@ impl Presenter for LayeredPresenter {
             if let Some(strip) = catch {
                 fill(canvas, &strip)?;
             }
+            let palette = &self.palette;
             match (self.look, &self.grain) {
-                (Look::Glass, Some(grain)) => shell::paint_glass(canvas, &geometry, grain),
-                _ => shell::paint(canvas, &geometry),
+                (Look::Glass, Some(grain)) => shell::paint_glass(canvas, &geometry, palette, grain),
+                _ => shell::paint(canvas, &geometry, palette),
             }?;
             content(canvas, is_new)
         })?;

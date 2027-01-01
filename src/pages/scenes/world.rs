@@ -8,6 +8,7 @@ mod reminder;
 mod smart;
 mod widgets_page;
 
+use std::cell::Cell;
 use std::sync::Arc;
 
 use super::clip_world::ClipWorld;
@@ -83,6 +84,20 @@ impl LiveSample {
             Self::Failed(sentence) => Live::Failed(sentence),
         }
     }
+}
+
+thread_local! {
+    /// The colours a new world has.
+    static WORN: Cell<Palette> = const { Cell::new(DARK) };
+}
+
+/// Runs `draw` with every world that is made in it in the colours of
+/// `palette`, for a scene that exists in the dark look already.
+pub(super) fn wearing<T>(palette: Palette, draw: impl FnOnce() -> T) -> T {
+    let before = WORN.replace(palette);
+    let drawn = draw();
+    WORN.set(before);
+    drawn
 }
 
 pub struct World {
@@ -162,7 +177,7 @@ impl World {
         Self {
             lang,
             home: HomeModel::default(),
-            palette: DARK,
+            palette: WORN.get(),
             pace: Pace::Full,
             since_ms: BEFORE_THE_MEETING,
             media: None,

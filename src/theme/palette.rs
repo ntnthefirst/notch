@@ -1,13 +1,13 @@
 //! The colours of everything inside the shell, by role.
 //!
 //! Drawing code never names a colour, only a role. So one set of roles
-//! serves the dark panel, another the window with the settings when apps
-//! are to look light, and another, made from the colours the user chose in
-//! Windows, serves high contrast: no element has to know which one it is
-//! drawn with.
+//! serves the dark look, another the light one, and another, made from the
+//! colours the user chose in Windows, serves high contrast: no element has
+//! to know which one it is drawn with.
 
 mod light;
 
+pub(in crate::theme) use light::INK;
 pub use light::LIGHT;
 
 use super::Color;
@@ -35,6 +35,9 @@ const HALFWAY: f32 = 0.179;
 pub struct Palette {
     /// The shell itself, behind everything.
     pub shell: Color,
+    /// The line around the shell, where it would not stand out from what
+    /// lies below it. See-through where it needs none.
+    pub edge: Color,
     /// A column beside the page, such as the list of sections of a window:
     /// a step away from the shell, so the two read as two.
     pub side: Color,
@@ -118,6 +121,7 @@ pub struct Palette {
 /// The dark panel: white on black, with one blue.
 pub const DARK: Palette = Palette {
     shell: SHELL,
+    edge: WHITE.alpha(0.0),
     side: Color::rgb(18, 18, 19),
     surface: Color::rgb(28, 28, 30),
     raised: Color::rgb(44, 44, 46),
@@ -198,6 +202,7 @@ impl Palette {
     pub const fn high_contrast(system: &SystemColors) -> Self {
         Self {
             shell: system.window,
+            edge: system.window_text,
             side: system.window,
             surface: system.window,
             raised: system.window,
