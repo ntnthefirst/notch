@@ -11,6 +11,7 @@ use std::fmt;
 use super::imap::{Credential, Login};
 pub use standing::{Entry, Standing};
 
+use crate::hex;
 use crate::json::{self, Object, Value};
 use crate::net::{HttpsUrl, Purpose};
 use crate::platform::protect::{self, Plain};
@@ -308,11 +309,7 @@ impl Accounts {
 
 fn write(accounts: &[Account]) -> String {
     let listed = accounts.iter().map(|account| {
-        let sealed: String = account
-            .sealed
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
+        let sealed = hex::encode(&account.sealed);
         let mut entry = Object::new();
         entry.insert("id", account.id);
         entry.insert("provider", account.provider.code());
@@ -361,18 +358,6 @@ fn entry(entry: &Value) -> Option<Account> {
         provider,
         server: entered.check().ok()?,
         address: entered.address,
-        sealed: unhex(word("password")?)?,
+        sealed: hex::decode(word("password")?, 2 * MAX_SEALED_BYTES)?,
     })
-}
-
-fn unhex(digits: &str) -> Option<Vec<u8>> {
-    let digits = digits.as_bytes();
-    if digits.len() > 2 * MAX_SEALED_BYTES || digits.len() % 2 != 0 {
-        return None;
-    }
-    let digit = |byte: u8| char::from(byte).to_digit(16);
-    let pairs = digits.chunks_exact(2);
-    pairs
-        .map(|pair| Some((digit(pair[0])? * 16 + digit(pair[1])?) as u8))
-        .collect()
 }

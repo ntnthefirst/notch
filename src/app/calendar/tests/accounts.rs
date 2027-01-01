@@ -300,3 +300,25 @@ fn off_and_away_touch_nothing_on_the_server() {
     assert!(desk.calendars.accounts().is_empty());
     assert_eq!(desk.titles().len(), 2);
 }
+
+#[test]
+fn a_todo_stays_here_when_new_events_go_to_an_account() {
+    let mut desk = Desk::joined("account-todo", &[]);
+    let target = desk.aim();
+    let mut todo = Desk::draft("Kaas kopen");
+    todo.task = Some(crate::calendar::event::Task::Open);
+    desk.take(CalendarEffect::Add(todo));
+    desk.take(CalendarEffect::Add(Desk::draft("Overleg")));
+    let titles = desk.titles();
+    assert!(titles.contains(&(CalendarId::Own, "Kaas kopen".to_owned())));
+    assert!(titles.contains(&(CalendarId::Subscribed(target), "Overleg".to_owned())));
+}
+
+#[test]
+fn the_sync_button_knows_when_an_account_was_fetched() {
+    let desk = Desk::joined("account-fetched", &["a"]);
+    let lent = desk.calendars.lend();
+    let sync = lent.planner().unwrap().sync;
+    assert!(!sync.busy);
+    assert!(sync.updated.is_some());
+}

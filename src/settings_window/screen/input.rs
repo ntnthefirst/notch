@@ -11,7 +11,7 @@ use crate::theme::media::WHEEL_NOTCH;
 use crate::ui::{Action, Event, Id, Phase, Pointed, Stroke, Typed};
 
 use super::super::effect::SettingsEffect;
-use super::super::fields::{self, LINK, PASSWORD};
+use super::super::fields::{self, LINK};
 use super::super::first_run;
 use super::super::model::Model;
 use super::super::sections::{self, Act, Section};
