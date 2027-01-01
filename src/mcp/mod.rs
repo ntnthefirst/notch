@@ -7,9 +7,11 @@
 //!
 //! [`tools`] is everything a tool can do. [`server`] is the protocol as a
 //! state machine without any input or output, [`run`] puts it on the real
-//! streams.
+//! streams. [`http`] is the same protocol over an address on this PC, served
+//! by the running panel itself.
 
 pub mod answer;
+pub mod http;
 pub mod lines;
 pub mod rpc;
 pub mod run;

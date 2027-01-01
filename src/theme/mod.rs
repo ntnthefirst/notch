@@ -29,6 +29,7 @@ pub mod home;
 pub mod icons;
 pub mod kit;
 pub mod live_view;
+pub mod mcp_http;
 pub mod media;
 pub mod media_page;
 pub mod motion;
