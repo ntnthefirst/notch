@@ -102,11 +102,19 @@ fn clearing(
     nothing: bool,
 ) -> Line {
     let line = Line::new(id, cx.say(title)).note(cx.say(note));
+    // What the user pinned goes as well, and is named before it does.
+    let pinned = cx.model.pinned;
+    let sure = if what == Pending::ClearClipboard && pinned > 0 {
+        let also = cx.say(Text::PrefsSurePinned);
+        format!("{} {also} {pinned}.", cx.say(Text::PrefsSure))
+    } else {
+        cx.say(Text::PrefsSure)
+    };
     if cx.state.pending != Some(what) {
         let button = Press::new(id, cx.say(Text::PrefsClear)).disabled(nothing);
         return line.buttons(vec![button]);
     }
-    line.note(cx.say(Text::PrefsSure)).buttons(vec![
+    line.note(sure).buttons(vec![
         Press::new(SURE, cx.say(Text::PrefsYesClear)).emphasis(Emphasis::Danger),
         Press::new(CANCEL, cx.say(Text::PrefsCancel)).emphasis(Emphasis::Quiet),
     ])

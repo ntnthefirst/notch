@@ -286,6 +286,19 @@ fn delete_pin_and_clear_change_the_history() {
 }
 
 #[test]
+fn forgetting_under_privacy_takes_the_pinned_items_too() {
+    rig("forget", |rig| {
+        rig.copy(Clip::text("vast"));
+        let id = rig.id(0);
+        rig.app.carry_out(ClipEffect::Pin { id, pinned: true });
+        assert_eq!(rig.app.pinned(), 1);
+        rig.app.carry_out(ClipEffect::ForgetAll);
+        assert!(rig.texts().is_empty());
+        assert_eq!(rig.app.pinned(), 0);
+    });
+}
+
+#[test]
 fn nothing_copied_while_paused_is_ever_looked_at() {
     rig("pause", |rig| {
         rig.open();

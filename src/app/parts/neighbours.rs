@@ -8,6 +8,7 @@ use super::With;
 use super::ai::Ai;
 use super::calendar::Calendar;
 use super::calls::Calls;
+use super::clipboard::Clipboard;
 use super::focus::Focus;
 use super::mail::Mail;
 use super::media::Media;
@@ -92,8 +93,8 @@ pub fn settings(
     calendar: &mut Calendar,
     smart: &mut Smart,
     mail: &mut Mail,
-    updates: &mut Updates,
+    (updates, clipboard): (&mut Updates, &Clipboard),
     with: &mut With<'_>,
 ) {
-    settings.exchange(ai, calendar, smart, mail, updates, with);
+    settings.exchange(ai, calendar, smart, mail, (updates, clipboard.pinned()), with);
 }

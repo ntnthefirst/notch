@@ -68,6 +68,12 @@ impl Clipboard {
         with.redraw();
     }
 
+    /// How many items are pinned, for the question the window asks before
+    /// it forgets them.
+    pub fn pinned(&self) -> usize {
+        self.app.as_ref().map_or(0, ClipboardApp::pinned)
+    }
+
     /// Puts a text of any page on the clipboard.
     pub fn copy_text(&mut self, text: &Copied, with: &mut With<'_>) {
         if let Some(app) = &mut self.app {

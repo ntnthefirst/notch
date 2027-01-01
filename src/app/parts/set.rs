@@ -152,7 +152,7 @@ impl Set {
             &mut self.calendar,
             &mut self.smart,
             &mut self.mail,
-            &mut self.updates,
+            (&mut self.updates, &self.clipboard),
             with,
         );
     }

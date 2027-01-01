@@ -82,6 +82,7 @@ struct Seen {
     habits: Vec<AppUsage>,
     waved_away: bool,
     updates: UpdateView,
+    pinned: usize,
 }
 
 pub struct Settings {
@@ -184,7 +185,7 @@ impl Settings {
         calendar: &mut Calendar,
         smart: &mut Smart,
         mail: &mut Mail,
-        updates: &mut Updates,
+        (updates, pinned): (&mut Updates, usize),
         with: &mut With<'_>,
     ) {
         if self.window.is_none() && self.mailbox.is_empty() {
@@ -206,7 +207,7 @@ impl Settings {
         if std::mem::take(&mut self.look_up) {
             look_up(ai, with);
         }
-        self.tell(ai, calendar, smart, mail, updates, with);
+        self.tell(ai, calendar, smart, mail, (updates, pinned), with);
     }
 
     fn tell(
@@ -215,7 +216,7 @@ impl Settings {
         calendar: &mut Calendar,
         smart: &Smart,
         mail: &Mail,
-        updates: &Updates,
+        (updates, pinned): (&Updates, usize),
         with: &With<'_>,
     ) {
         let (Some(window), Some(backend)) = (&self.window, &self.backend) else {
@@ -236,6 +237,7 @@ impl Settings {
             habits: smart.summary(with.now.wall.unix_ms),
             waved_away: smart.has_dismissals(),
             updates: updates.view(with),
+            pinned,
         };
         if !self.stale && now == self.seen {
             return;
@@ -246,6 +248,7 @@ impl Settings {
         };
         let mut model = backend.model(book, now.habits.clone(), &now.tools);
         model.waved_away = now.waved_away;
+        model.pinned = now.pinned;
         model.connection.clone_from(&now.connection);
         model.mail.clone_from(&now.mail);
         model.updates.clone_from(&now.updates);

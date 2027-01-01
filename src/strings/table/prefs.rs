@@ -244,8 +244,11 @@ macro_rules! prefs {
                 "The clipboard page is off: nothing is kept.";
             PrefsClearClipboard => "Klembordgeschiedenis", "Clipboard history";
             PrefsClearClipboardNote =>
-                "Vergeet alles wat Notch van het klembord bijhoudt.",
-                "Forgets everything Notch keeps of the clipboard.";
+                "Vergeet alles wat Notch van het klembord bijhoudt, ook wat je hebt vastgezet.",
+                "Forgets everything Notch keeps of the clipboard, pinned items too.";
+            /// In the question before it, followed by how many are pinned.
+            PrefsSurePinned =>
+                "Ook weg, je vastgezette items:", "Your pinned items go too:";
             PrefsCounters => "Geleerde gewoontes", "Learned habits";
             PrefsCountersNote =>
                 "Alleen namen van apps, pagina's en formaten. Blijft op deze pc. Na wissen komt ook terug wat je wegklikte.",

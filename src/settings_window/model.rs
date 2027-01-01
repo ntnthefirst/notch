@@ -76,6 +76,8 @@ pub struct Model {
     pub habits: Vec<AppUsage>,
     /// Whether it is remembered that the user waved offers away.
     pub waved_away: bool,
+    /// How many items of the clipboard history are pinned.
+    pub pinned: usize,
     /// Where the app keeps its files.
     pub data_folder: String,
     /// Why this PC shows no glass, when it does not.

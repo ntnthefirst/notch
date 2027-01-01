@@ -57,6 +57,7 @@ enum State {
     Editing,
     Removing,
     Clearing,
+    Forgetting,
     Renewing,
     Fixed,
     /// The account is at another provider than the usual one.
@@ -172,6 +173,10 @@ impl Look {
         self.state(State::Clearing)
     }
 
+    pub(super) const fn forgetting(self) -> Self {
+        self.state(State::Forgetting)
+    }
+
     pub(super) const fn accounts(self, accounts: Accounts) -> Self {
         self.state(State::Accounts(accounts))
     }
@@ -261,6 +266,11 @@ impl Stage {
             State::Clearing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::ResetHabits);
+            }
+            State::Forgetting => {
+                use crate::settings_window::state::Pending;
+                stage.screen.state.pending = Some(Pending::ClearClipboard);
+                stage.model.pinned = 2;
             }
         }
         Ok(stage)

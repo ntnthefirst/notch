@@ -44,6 +44,8 @@ pub enum ClipEffect {
     Delete(ItemId),
     /// Remove every item that is not pinned.
     ClearAll,
+    /// Remove every item, the pinned ones too: asked under Privacy.
+    ForgetAll,
     /// Stop keeping what is copied, or keep it again.
     Pause(bool),
 }

@@ -217,6 +217,15 @@ impl ClipboardApp {
         }
     }
 
+    /// How many items the user pinned.
+    pub fn pinned(&self) -> usize {
+        let pinned = |watch: &Watch| {
+            let items = watch.history().items().iter();
+            items.filter(|item| item.is_pinned()).count()
+        };
+        self.history.view(pinned).unwrap_or(0)
+    }
+
     /// Does what the page asked.
     pub fn carry_out(&mut self, effect: ClipEffect) -> After {
         self.problem = None;
@@ -242,6 +251,7 @@ impl ClipboardApp {
                 watch.delete(id);
             }),
             ClipEffect::ClearAll => self.change(Watch::clear),
+            ClipEffect::ForgetAll => self.forget(),
             // The part keeps the choice in the settings as well.
             ClipEffect::Pause(paused) => self.allow(self.page_on, !paused),
         }

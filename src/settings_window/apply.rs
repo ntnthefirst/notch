@@ -174,6 +174,7 @@ impl Backend {
             habits: habits.into_iter().map(|usage| self.named(usage)).collect(),
             connection: None,
             waved_away: false,
+            pinned: 0,
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
             mail: Vec::new(),

@@ -68,6 +68,11 @@ pub const SCENES: &[Scene] = scenes![
     "settings-ai-text225", TALL, Look::of(Section::Ai).text(2.25);
     "settings-privacy", TALL, Look::of(Section::Privacy);
     "settings-privacy-sure", TALL, Look::of(Section::Privacy).clearing();
+    "settings-privacy-forget", TALL, Look::of(Section::Privacy).forgetting();
+    "settings-light-privacy", TALL, Look::of(Section::Privacy).light();
+    "settings-privacy-text225", TALL, Look::of(Section::Privacy).text(2.25);
+    "settings-light-general", TALL, Look::of(Section::General).light();
+    "settings-general-text225", TALL, Look::of(Section::General).text(2.25);
     "settings-about", DEFAULT_SIZE, Look::of(Section::About);
     "settings-about-looking", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Looking);
     "settings-about-current", DEFAULT_SIZE, Look::of(Section::About).updates(Updates::Current);
