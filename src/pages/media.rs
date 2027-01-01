@@ -151,6 +151,13 @@ impl Page for MediaPage {
 fn zones(area: Rect) -> [Rect; 3] {
     let (main, right) = area.split_right(SOUND_WIDTH, 2.0 * ZONE_GAP);
     let (art, middle) = main.split_left(ARTWORK, ARTWORK_GAP);
+    // A square: below it the tile of the app has its corner.
+    let art = Rect::new(
+        art.left(),
+        art.top(),
+        art.width(),
+        art.height().min(ARTWORK),
+    );
     [art, middle, right]
 }
 
