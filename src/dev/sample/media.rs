@@ -27,6 +27,8 @@ const SOUND: PcmFormat = PcmFormat {
 const SOUND_FRAMES: u32 = 24_000;
 /// The tones, each with its pitch in Hz and how loud it is.
 const TONES: [(f32, f32); 4] = [(110.0, 0.5), (440.0, 0.3), (1_760.0, 0.25), (5_200.0, 0.1)];
+/// How many times as loud each tone is in the beat that ends the sound.
+const BEAT: [f32; 4] = [1.6, 0.1, 1.4, 0.3];
 
 /// One player and what it has loaded.
 struct Piece {
@@ -290,6 +292,18 @@ pub fn levels(bands: usize) -> Vec<f32> {
         })
         .collect();
     wave.push(&sound);
+    // A beat on top, so the bars stand apart as they do with music.
+    let beat: Vec<u8> = (0..SOUND_FRAMES / 4)
+        .flat_map(|frame| {
+            let time = frame as f32 / rate;
+            let tones = TONES.iter().zip(BEAT);
+            let level: f32 = tones
+                .map(|((pitch, loud), times)| loud * times * (time * pitch * TAU).sin())
+                .sum();
+            level.to_le_bytes()
+        })
+        .collect();
+    wave.push(&beat);
     wave.levels().to_vec()
 }
 

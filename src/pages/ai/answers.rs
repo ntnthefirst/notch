@@ -16,7 +16,7 @@ use crate::theme::clock::SECOND_MS;
 use crate::theme::kit::{ICON_BUTTON, ROW_TALL, SPACE, SPACE_TIGHT};
 use crate::theme::pages::ZONE_GAP;
 use crate::theme::typography::{BODY, CAPTION};
-use crate::ui::{Button, Id, Label, Scroll, Tone, Ui};
+use crate::ui::{Button, Id, Label, Scroll, Tone, Ui, icon_inset};
 
 pub const BACK: Id = AI.child("back");
 pub(super) const DISMISS: Id = AI.child("dismiss");
@@ -72,7 +72,9 @@ fn header(
     let (back, rest) = head.split_left(ICON_BUTTON, SPACE);
     let (rest, close) = rest.split_right(ICON_BUTTON, SPACE_TIGHT);
     let overview = Button::new(Text::AiOverview.get(cx.lang)).faint();
-    ui.icon_button(BACK, back.centered(button), overview, Icon::ChevronLeft)?;
+    // Its icon begins the line, above the words of the question.
+    let back = back.centered(button).moved(-icon_inset(ICON_BUTTON), 0.0);
+    ui.icon_button(BACK, back, overview, Icon::ChevronLeft)?;
     let remaining = model.remaining_ms(question, cx.now_ms());
     let left = format::remaining(remaining);
     let figure = text::frame(ui, CAPTION).tabular();

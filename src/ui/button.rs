@@ -347,6 +347,13 @@ impl Ui<'_> {
     }
 }
 
+/// How far the icon of a bare button lies inside a button of this `width`.
+/// A button that begins a row moves this far out, so its icon lines up with
+/// the text above it.
+pub fn icon_inset(width: f32) -> f32 {
+    ((width - ICON) / 2.0).max(0.0)
+}
+
 /// How large a control is drawn while it is held down this far.
 pub(super) fn press_scale(levels: &Levels) -> f32 {
     1.0 - (1.0 - PRESS_SCALE) * levels.press.clamp(0.0, 1.0)
@@ -458,6 +465,12 @@ mod tests {
             let coat = button.coat(&theme, &REST).bare(&button, &theme, &REST);
             assert_eq!((coat.fill.a, coat.rim), (0.0, WHITE));
         }
+    }
+
+    #[test]
+    fn the_icon_of_a_button_lies_half_the_room_left_over_inside_it() {
+        assert_eq!(icon_inset(ICON + 12.0), 6.0);
+        assert_eq!(icon_inset(0.0), 0.0);
     }
 
     #[test]

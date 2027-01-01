@@ -18,7 +18,7 @@ use crate::strings::Text;
 use crate::theme::kit::{CONTROL, ICON_BUTTON};
 use crate::theme::tray_page::{CONTROL_GAP, PROBLEM_LINES};
 use crate::theme::typography::{BODY, CAPTION};
-use crate::ui::{Button, Id, Key, Label, Role, Scroll, Status, Tone, Ui};
+use crate::ui::{Button, Id, Key, Label, Role, Scroll, Status, Tone, Ui, icon_inset};
 
 const FILES: Id = TRAY.child("files");
 const FILE: Id = FILES.child("file");
@@ -191,7 +191,7 @@ pub(super) fn draw_actions(
     ui.button(CONVERT, convert, button(Text::ShelfConvert))?;
     ui.button(PHONE, phone, button(Text::ShelfToPhone))?;
 
-    let mut left = icons.left();
+    let mut left = icons.left() - icon_inset(ICON_BUTTON);
     let mut next = || {
         let rect = Rect::new(left, icons.top(), ICON_BUTTON, ICON_BUTTON);
         left += ICON_BUTTON + CONTROL_GAP;

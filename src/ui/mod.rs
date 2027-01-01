@@ -36,7 +36,7 @@ mod tick;
 mod tooltip;
 mod visuals;
 
-pub use button::{Button, Emphasis};
+pub use button::{Button, Emphasis, icon_inset};
 pub use context::{Env, Needs, Ui};
 pub use field::{Field, Stroke, Tick, Ticks, Typed};
 pub use frame::{Adding, Element, Frame, Role, Value};

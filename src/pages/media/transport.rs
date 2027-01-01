@@ -12,7 +12,7 @@ use crate::theme::kit::{CHIP, SPACE_WIDE};
 use crate::theme::media_page::{
     PLAY as PLAY_SIDE, SKIP, SPEED as SPEED_WIDTH, SPEEDS, TRANSPORT_SPACE, TRANSPORT_SPACE_TIGHT,
 };
-use crate::ui::{Button, Id, Symbol, Ui};
+use crate::ui::{Button, Id, Symbol, Ui, icon_inset};
 
 pub(super) const STOP: Id = MEDIA.child("stop");
 pub(super) const SHUFFLE: Id = MEDIA.child("shuffle");
@@ -109,7 +109,7 @@ pub(super) fn draw(ui: &mut Ui<'_>, row: Rect, cx: &Context<'_>, session: &Sessi
     let (left, right) = reach(controls);
     let room = if live {
         // From the start of the row, under the words.
-        let play = row.left() + left - PLAY_SIDE / 2.0;
+        let play = row.left() + left - PLAY_SIDE / 2.0 - icon_inset(SKIP);
         Rect::new(play, row.top(), PLAY_SIDE, row.height())
     } else {
         row
