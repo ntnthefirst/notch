@@ -1,10 +1,15 @@
-//! A flag that one thread sets and another waits for.
+//! A flag that one thread sets and another waits for, also across two
+//! processes when it has a name.
 
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 
-use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
-use windows::Win32::System::Threading::{CreateEventW, INFINITE, SetEvent, WaitForMultipleObjects};
-use windows::core::{Error, PCWSTR, Result};
+use windows::Win32::Foundation::{
+    ERROR_ALREADY_EXISTS, GetLastError, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT,
+};
+use windows::Win32::System::Threading::{
+    CreateEventW, EVENT_MODIFY_STATE, INFINITE, OpenEventW, SetEvent, WaitForMultipleObjects,
+};
+use windows::core::{Error, HSTRING, PCWSTR, Result};
 
 /// An event that clears itself when a wait takes it.
 #[derive(Debug)]
@@ -28,6 +33,35 @@ impl Event {
         let handle = unsafe { CreateEventW(None, false, false, PCWSTR::null()) }?;
         // SAFETY: the handle was just returned to us and nothing else owns
         // it.
+        let handle = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+        Ok(Self { handle })
+    }
+
+    /// The same, for another process of this user to set by its name.
+    /// Fails when there is one by that name.
+    pub fn named(name: &str) -> Result<Self> {
+        let name = HSTRING::from(name);
+        // SAFETY: the name is null-terminated and outlives the call. The
+        // error code is read straight after, before another call on this
+        // thread can replace it.
+        let (handle, existed) = unsafe {
+            let handle = CreateEventW(None, false, false, &name)?;
+            (handle, GetLastError() == ERROR_ALREADY_EXISTS)
+        };
+        // SAFETY: as in `new`.
+        let handle = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+        if existed {
+            return Err(Error::from(ERROR_ALREADY_EXISTS));
+        }
+        Ok(Self { handle })
+    }
+
+    /// Opens the event that another process made by this name.
+    pub fn open(name: &str) -> Result<Self> {
+        let name = HSTRING::from(name);
+        // SAFETY: the name is null-terminated and outlives the call.
+        let handle = unsafe { OpenEventW(EVENT_MODIFY_STATE, false, &name) }?;
+        // SAFETY: as in `new`.
         let handle = unsafe { OwnedHandle::from_raw_handle(handle.0) };
         Ok(Self { handle })
     }
@@ -92,6 +126,18 @@ mod tests {
         second.set().unwrap();
         assert_eq!(wait_any(&[&first, &second], Some(0)).unwrap(), Woken::By(0));
         assert_eq!(wait_any(&[&first, &second], Some(0)).unwrap(), Woken::By(1));
+    }
+
+    #[test]
+    fn an_event_with_a_name_is_set_from_elsewhere() {
+        let name = format!("Local\\Notch.UnitTest.Event.{}", std::process::id());
+        assert!(Event::open(&name).is_err());
+        let event = Event::named(&name).unwrap();
+        assert!(Event::named(&name).is_err());
+        Event::open(&name).unwrap().set().unwrap();
+        assert_eq!(wait_any(&[&event], Some(0)).unwrap(), Woken::By(0));
+        drop(event);
+        assert!(Event::open(&name).is_err());
     }
 
     #[test]

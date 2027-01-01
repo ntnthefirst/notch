@@ -122,7 +122,7 @@ fn rename(from: &Path, to: &Path) -> io::Result<()> {
 /// everyday spelling a path stops working at some 260 characters, which a
 /// deep folder and a long file name reach together. The standard library
 /// does the same for its own calls.
-fn long_form(path: &Path) -> io::Result<PathBuf> {
+pub(super) fn long_form(path: &Path) -> io::Result<PathBuf> {
     // The long spelling is taken literally, so the path has to be whole
     // and tidy first: no `..`, no forward slashes.
     let full = std::path::absolute(path)?;

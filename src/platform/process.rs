@@ -5,7 +5,11 @@
 //! when it is cancelled, when its owner lets go of it, or when this
 //! process goes away. Its output is read without ever waiting on it, so a
 //! child that hangs cannot hang us.
+//!
+//! The one exception is [`Command::start_apart`], for the new version of
+//! this app that goes on after this one.
 
+mod apart;
 #[cfg(feature = "dev")]
 mod launch;
 mod leave;
@@ -27,6 +31,7 @@ use windows::Win32::System::Diagnostics::Debug::{
 };
 use windows::Win32::System::Pipes::PeekNamedPipe;
 
+pub use self::apart::{Apart, First, gone_within, own_id};
 #[cfg(feature = "dev")]
 pub use self::launch::{Observer, Outcome};
 pub use self::leave::leave;
