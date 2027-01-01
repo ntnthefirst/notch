@@ -18,10 +18,10 @@ use crate::render::Result;
 use crate::strings::Text;
 use crate::theme::TextStyle;
 use crate::theme::clock::{MINUTE_MS, SECOND_MS};
-use crate::theme::media::WAVE_BANDS;
+use crate::theme::media::{WAVE_BANDS, WAVE_EDGE_DIP};
 use crate::theme::small::{
     ART_RADIUS, GAP, ICON, MIDDLE_MIN, PAD, RING, SECONDS_FROM_MS, SLOT, TEXT_LINE_MAX,
-    VOLUME_LOUD, WAVE_BAR, WAVE_GAP, WAVE_HEIGHT, WAVE_REST,
+    VOLUME_LOUD, WAVE_BAR, WAVE_GAP, WAVE_HEIGHT, WAVE_LIT, WAVE_REST,
 };
 use crate::theme::typography::CAPTION;
 use crate::ui::layout::Insets;
@@ -187,24 +187,27 @@ fn music(
 }
 
 /// The bars of the waveform, each around the middle of `rect`. Without
-/// levels they lie at rest: a row of dots.
-fn wave(ui: &Ui<'_>, rect: Rect, levels: Option<&[f32]>) {
+/// levels they settle to rest: a row of dots.
+fn wave(ui: &mut Ui<'_>, rect: Rect, levels: Option<&[f32]>) {
+    let mut bars = [0.0_f32; WAVE_BANDS];
+    for (bar, level) in bars.iter_mut().zip(levels.unwrap_or(&[])) {
+        *bar = if level.is_nan() {
+            0.0
+        } else {
+            level.clamp(0.0, 1.0)
+        };
+    }
+    ui.glide(WAVE, &mut bars);
     let palette = ui.palette();
-    let color = if levels.is_some() {
-        palette.text
-    } else {
-        palette.text_tertiary
-    };
-    for band in 0..WAVE_BANDS {
-        let level = levels
-            .and_then(|levels| levels.get(band))
-            .map_or(0.0, |level| {
-                if level.is_nan() {
-                    0.0
-                } else {
-                    level.clamp(0.0, 1.0)
-                }
-            });
+    // The colour comes and goes with the movement, not in one step.
+    let loud = bars.iter().fold(0.0_f32, |most, level| most.max(*level));
+    let lit = if levels.is_some() { 1.0 } else { 0.0 };
+    let lit = f32::max(lit, loud * WAVE_LIT);
+    let color = palette.text_tertiary.mix(palette.text, lit);
+    let middle = (WAVE_BANDS - 1) as f32 / 2.0;
+    for (band, level) in bars.into_iter().enumerate() {
+        let from_middle = (band as f32 - middle).abs() / middle;
+        let level = level * (1.0 - WAVE_EDGE_DIP * from_middle);
         let height = WAVE_REST + level * (WAVE_HEIGHT - WAVE_REST);
         let left = rect.left() + band as f32 * (WAVE_BAR + WAVE_GAP);
         let bar = Rect::new(left, rect.center().y - height / 2.0, WAVE_BAR, height);

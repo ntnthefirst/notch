@@ -6,11 +6,13 @@
 //! asks. Presets and thresholds are in [`crate::theme::motion`].
 
 pub mod drag;
+pub mod glide;
 pub mod inertia;
 pub mod roll;
 pub mod spring;
 
 pub use drag::{PageDrag, Pages, Release};
+pub use glide::Glide;
 pub use inertia::Inertia;
 pub use roll::{Cell, Offsets, Roll, RollDirection};
 pub use spring::{Animated, Spring};

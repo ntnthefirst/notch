@@ -122,7 +122,54 @@ struct Coat {
     ink: Color,
 }
 
+impl Coat {
+    /// The coat of an icon button that has no ground of its own at rest: a
+    /// soft round one comes up under the pointer, when it is held and with
+    /// the keyboard's focus. A contrast theme keeps its outline.
+    fn bare(self, button: &Button<'_>, palette: &Palette, levels: &Levels) -> Self {
+        let contrast = palette.ink_active.is_some();
+        let clear = palette.fill_hover.alpha(0.0);
+        let on = if button.second_form.is_some() {
+            0.0
+        } else {
+            levels.on.clamp(0.0, 1.0)
+        };
+        let focus = levels.focus.clamp(0.0, 1.0);
+        let shown = levels.active().max(focus).max(on);
+        let rim = if contrast {
+            palette.rim
+        } else {
+            self.rim.faded(shown)
+        };
+        if button.disabled {
+            let rim = if contrast { self.rim } else { clear };
+            return Self {
+                fill: clear,
+                rim,
+                ..self
+            };
+        }
+        let mut fill = pressable(clear, palette.fill_hover, palette.fill_pressed, levels);
+        // In a contrast theme a filled button also changes its ink, which
+        // only the pointer does. There the focus ring says enough.
+        if !contrast {
+            fill = fill.mix(palette.fill_hover, focus * (1.0 - levels.active()));
+        }
+        Self {
+            fill: fill.mix(palette.tint, on),
+            rim,
+            ..self
+        }
+    }
+}
+
 impl Button<'_> {
+    /// Whether an icon button keeps its ground at rest: the one thing its
+    /// zone is there for, and play and pause.
+    fn is_grounded(&self, symbol: Symbol) -> bool {
+        self.emphasis == Emphasis::Primary || symbol == Symbol::PlayPause
+    }
+
     fn coat(&self, palette: &Palette, levels: &Levels) -> Coat {
         let clear = palette.fill_hover.alpha(0.0);
         let on = match self.second_form {
@@ -221,7 +268,8 @@ impl Ui<'_> {
         Ok((self.width_of(label, style)? + 2.0 * CHIP_PAD).ceil())
     }
 
-    /// A round button around an icon, or around one of the icons that
+    /// A button around an icon, bare unless it is a primary one or play and
+    /// pause, or around one of the icons that
     /// change shape while the button goes in: see [`Symbol`].
     pub fn icon_button(
         &mut self,
@@ -236,14 +284,18 @@ impl Ui<'_> {
         } else {
             button.detail
         };
-        let (rect, coat, levels) = self.pressed_surface(id, rect, button.detail(detail));
+        let symbol = symbol.into();
+        let (rect, mut coat, levels) = self.pressed_surface(id, rect, button.detail(detail));
+        if !button.is_grounded(symbol) {
+            coat = coat.bare(&button, self.env.palette, &levels);
+        }
         let turns = button.turning.then(|| self.turns()).flatten();
         let painter = self.painter;
         painter.scaled(rect.center(), press_scale(&levels), || {
             self.surface(rect, rect.height() / 2.0, coat.fill, coat.rim);
             let square = rect.centered(Size::new(ICON, ICON));
             painter.turned(square.center(), turns.unwrap_or(0.0), || {
-                icon::paint(painter.canvas(), symbol.into(), square, coat.ink, levels.on)
+                icon::paint(painter.canvas(), symbol, square, coat.ink, levels.on)
             })
         })
     }
@@ -371,6 +423,49 @@ mod tests {
             assert_eq!(button.coat(&DARK, &on).fill, DARK.fill);
             assert!(!button.is_on());
         }
+    }
+
+    #[test]
+    fn a_bare_icon_has_no_ground_until_it_is_used() {
+        let button = Button::new("Volgende");
+        let bare = |levels: &Levels| button.coat(&DARK, levels).bare(&button, &DARK, levels);
+        let rest = bare(&REST);
+        assert_eq!(
+            (rest.fill.a, rest.rim.a, rest.ink),
+            (0.0, 0.0, DARK.on_fill)
+        );
+        assert_eq!(bare(&HOVER).fill, DARK.fill_hover);
+        assert_eq!(bare(&PRESSED).fill, DARK.fill_pressed);
+        let focused = Levels { focus: 1.0, ..REST };
+        assert_eq!(bare(&focused).fill, DARK.fill_hover);
+        let on = Levels { on: 1.0, ..REST };
+        let pinned = button.toggled(true);
+        let coat = pinned.coat(&DARK, &on).bare(&pinned, &DARK, &on);
+        assert_eq!(coat.fill, DARK.tint);
+        let off = button.disabled(true);
+        let coat = off.coat(&DARK, &HOVER).bare(&off, &DARK, &HOVER);
+        assert_eq!((coat.fill.a, coat.ink), (0.0, DARK.text_disabled));
+    }
+
+    #[test]
+    fn a_bare_icon_keeps_its_outline_in_a_contrast_theme() {
+        let theme = Palette {
+            ink_active: Some(Color::rgb(1, 2, 3)),
+            rim: WHITE,
+            ..DARK
+        };
+        for button in [Button::new("x"), Button::new("x").faint()] {
+            let coat = button.coat(&theme, &REST).bare(&button, &theme, &REST);
+            assert_eq!((coat.fill.a, coat.rim), (0.0, WHITE));
+        }
+    }
+
+    #[test]
+    fn only_primary_and_play_keep_their_ground() {
+        let plain = Button::new("x");
+        assert!(plain.is_grounded(Symbol::PlayPause));
+        let add = Symbol::Icon(crate::icons::Icon::Add);
+        assert!(plain.primary().is_grounded(add) && !plain.is_grounded(add));
     }
 
     #[test]

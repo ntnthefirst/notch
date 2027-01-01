@@ -11,6 +11,7 @@ use crate::motion::Pace;
 use crate::render::text::{Fit, Lines, TextAlign, Typesetter};
 use crate::render::{Fade, Painter, Result};
 use crate::theme::kit::{CARET_BLINK, FOCUS_GAP, FOCUS_WIDTH, RIM_PX};
+use crate::theme::media::WAVE_DRAW_S;
 use crate::theme::palette::DARK;
 use crate::theme::{Color, Palette, TextStyle};
 
@@ -213,6 +214,17 @@ impl<'a> Ui<'a> {
                 ..Shown::default()
             },
         )
+    }
+
+    /// Moves the bars of a waveform on towards `bars` and writes where they
+    /// are now into it. While any of them moves, the next frame is asked
+    /// for at the pace of [`WAVE_DRAW_S`], which is all a small notch may
+    /// cost.
+    pub fn glide(&mut self, id: Id, bars: &mut [f32]) {
+        let (now, pace) = (self.env.now, self.env.pace);
+        if self.visuals.glide(id, bars, now, pace) {
+            self.wake_at(now + WAVE_DRAW_S);
+        }
     }
 
     /// How far `id` is into each of its states in this frame.

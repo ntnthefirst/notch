@@ -1,4 +1,5 @@
 use super::*;
+use crate::motion::Glide;
 
 const RATE: u32 = 48_000;
 const MONO: PcmFormat = PcmFormat {
@@ -87,10 +88,107 @@ fn each_pitch_lifts_its_own_bar() {
 }
 
 #[test]
-fn a_steady_tone_fills_its_bar() {
-    let waveform = after_tone(1_228.0, 0.3, 2.0);
+fn a_steady_tone_settles_around_the_middle() {
+    let waveform = after_tone(1_228.0, 0.3, 4.0);
     let bar = tallest(&waveform);
-    assert!(waveform.levels()[bar] > 0.9, "{:?}", waveform.levels());
+    let height = waveform.levels()[bar];
+    assert!(height > 0.35 && height < 0.75, "{:?}", waveform.levels());
+}
+
+/// The bars at every frame of the panel, about thirty a second, heard and
+/// as they are drawn.
+fn played(samples: &[f64]) -> (Vec<Vec<f32>>, Vec<Vec<f32>>) {
+    let mut waveform = Waveform::new(MONO, tuning::WAVE_BANDS);
+    let mut glides = [Glide::default(); tuning::WAVE_BANDS];
+    let mut before = [0.0; tuning::WAVE_BANDS];
+    let (mut heard, mut drawn) = (Vec::new(), Vec::new());
+    let step = (RATE * tuning::WAVE_FRAME_MS / 1_000) as usize;
+    for piece in samples.chunks(step) {
+        waveform.push(&frames(piece, MONO));
+        for ((glide, level), shown) in glides.iter_mut().zip(waveform.levels()).zip(&mut before) {
+            let (rise, fall) = (tuning::WAVE_RISE_SPEED, tuning::WAVE_FALL_SPEED);
+            glide.step(tuning::WAVE_DRAW_S as f32, *level, rise, fall);
+            *shown = glide.value();
+        }
+        heard.push(waveform.levels().to_vec());
+        drawn.push(before.to_vec());
+    }
+    (heard, drawn)
+}
+
+/// The largest change of any bar between two frames.
+fn largest_step(frames: &[Vec<f32>]) -> f32 {
+    frames
+        .windows(2)
+        .flat_map(|pair| pair[0].iter().zip(&pair[1]).map(|(a, b)| (a - b).abs()))
+        .fold(0.0, f32::max)
+}
+
+fn highest(frame: &[f32]) -> f32 {
+    frame.iter().copied().fold(0.0, f32::max)
+}
+
+/// A loud bed of sound with a beat on it twice a second.
+fn beat(seconds: f64) -> Vec<f64> {
+    let bed = tone(1_228.0, 0.15, seconds, RATE);
+    (bed.into_iter().enumerate())
+        .map(|(index, sample)| {
+            let on = index % (RATE as usize / 2) < RATE as usize / 10;
+            sample * if on { 5.0 } else { 1.0 }
+        })
+        .collect()
+}
+
+#[test]
+fn a_loud_steady_sound_does_not_hold_the_bars_up() {
+    let loud = tone(1_228.0, 0.9, 10.0, RATE);
+    let (_, drawn) = played(&loud);
+    let high = drawn.iter().filter(|frame| highest(frame) > 0.9).count();
+    assert!(high <= 5, "{high} frames above 90%");
+    let settled = &drawn[drawn.len() / 2..];
+    assert!(settled.iter().all(|frame| highest(frame) < 0.75));
+    assert!(largest_step(settled) < 0.02);
+}
+
+#[test]
+fn a_beat_stands_out_over_a_loud_bed() {
+    let (heard, drawn) = played(&beat(8.0));
+    let settled: Vec<f32> = drawn[120..].iter().map(|frame| highest(frame)).collect();
+    let top = settled.iter().copied().fold(0.0, f32::max);
+    let bottom = settled.iter().copied().fold(1.0, f32::min);
+    assert!(top > 0.7 && bottom < 0.4, "{bottom} to {top}");
+    // The beat does not stay up.
+    let high = settled.iter().filter(|level| **level > 0.9).count();
+    assert!(high * 4 < settled.len(), "{high} of {}", settled.len());
+    // Heard it jumps; drawn it moves.
+    assert!(largest_step(&drawn) < 0.4, "{}", largest_step(&drawn));
+    assert!(largest_step(&drawn) < largest_step(&heard));
+}
+
+#[test]
+fn a_fade_out_and_silence_end_in_dots() {
+    let mut sound = tone(1_228.0, 0.6, 3.0, RATE);
+    let count = sound.len() as f64;
+    for (index, sample) in sound.iter_mut().enumerate().skip(RATE as usize) {
+        *sample *= 1.0 - (index as f64 - f64::from(RATE)) / (count - f64::from(RATE));
+    }
+    sound.resize(sound.len() + 5 * RATE as usize, 0.0);
+    let (heard, drawn) = played(&sound);
+    let late = highest(&drawn[85]);
+    assert!(late < highest(&drawn[25]), "{late}");
+    assert!(largest_step(&drawn[30..]) < 0.25);
+    assert_eq!(highest(heard.last().unwrap()), 0.0);
+    assert_eq!(highest(drawn.last().unwrap()), 0.0);
+}
+
+#[test]
+fn a_quiet_passage_looks_quieter_than_a_loud_one() {
+    let mut sound = tone(1_228.0, 0.5, 4.0, RATE);
+    sound.extend(tone(1_228.0, 0.05, 4.0, RATE));
+    let (_, drawn) = played(&sound);
+    let loud = highest(&drawn[115]);
+    let quiet = highest(drawn.last().unwrap());
+    assert!(quiet < 0.6 * loud && quiet > 0.0, "{quiet} after {loud}");
 }
 
 #[test]
@@ -145,8 +243,7 @@ fn a_first_note_grows_instead_of_popping() {
     // Ten milliseconds in, the bar has only begun to rise.
     assert!(heights[0] < 0.4, "{heights:?}");
     assert!(heights.windows(2).all(|pair| pair[1] - pair[0] < 0.25));
-    assert!(heights.windows(2).all(|pair| pair[1] >= pair[0] - 0.01));
-    assert!(heights[99] > 0.9);
+    assert!(heights[20] > 0.4, "{heights:?}");
 }
 
 #[test]
@@ -179,16 +276,24 @@ fn long_silence_costs_nothing_and_leaves_a_fresh_start() {
 
 #[test]
 fn a_drop_within_a_song_shows_and_then_grows_back() {
-    let mut waveform = after_tone(1_228.0, 0.5, 2.0);
+    let mut waveform = after_tone(1_228.0, 0.5, 4.0);
     let bar = tallest(&waveform);
+    let before = waveform.levels()[bar];
     let soft = frames(&tone(1_228.0, 0.05, 1.0, RATE), MONO);
     waveform.push(&soft);
     let dropped = waveform.levels()[bar];
-    assert!(dropped > 0.05 && dropped < 0.5, "{dropped}");
-    for _ in 0..15 {
+    assert!(
+        dropped > 0.02 && dropped < 0.6 * before,
+        "{dropped} {before}"
+    );
+    for _ in 0..30 {
         waveform.push(&soft);
     }
-    assert!(waveform.levels()[bar] > 0.8, "{:?}", waveform.levels());
+    assert!(
+        waveform.levels()[bar] > 0.8 * before,
+        "{:?}",
+        waveform.levels()
+    );
 }
 
 #[test]
@@ -201,7 +306,7 @@ fn every_sample_format_gives_the_same_bars() {
         waveform.levels().to_vec()
     };
     let reference = bars(SampleFormat::Float32);
-    assert!(reference.iter().any(|level| *level > 0.5));
+    assert!(reference.iter().any(|level| *level > 0.4));
     for sample in [
         SampleFormat::Int16,
         SampleFormat::Int24,

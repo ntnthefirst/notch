@@ -8,7 +8,10 @@ use crate::geometry::Rect;
 use crate::media::Session;
 use crate::strings::Text;
 use crate::theme::Color;
-use crate::theme::media_page::{WAVE_BAR, WAVE_GAP, WAVE_MAX, WAVE_MIN, WAVE_REST, WAVE_SPACE};
+use crate::theme::media::{WAVE_BANDS_MAX, WAVE_EDGE_DIP};
+use crate::theme::media_page::{
+    WAVE_BANDS, WAVE_BAR, WAVE_GAP, WAVE_MAX, WAVE_MIN, WAVE_REST, WAVE_SPACE,
+};
 use crate::ui::{Id, Role, Ui};
 
 pub(super) const WAVE: Id = MEDIA.child("waveform");
@@ -61,12 +64,23 @@ pub(super) fn draw(ui: &mut Ui<'_>, room: Rect, cx: &Context<'_>, session: &Sess
     // At the bottom of the room, right above the timeline.
     let area = Rect::new(room.left(), room.bottom() - height, room.width(), height);
     ui.record(WAVE, Role::Image, area).name(name.get(cx.lang));
-    let levels = cx.models.waveform.filter(|_| playing).unwrap_or(&[]);
+    let heard = cx.models.waveform.filter(|_| playing).unwrap_or(&[]);
+    let mut glided = [0.0_f32; WAVE_BANDS_MAX];
+    let bands = heard.len().min(WAVE_BANDS_MAX);
+    // Every band keeps its place while the sound is gone, so the bars come
+    // down instead of vanishing.
+    for (band, bar) in glided.iter_mut().enumerate().take(bands) {
+        *bar = level(heard, band);
+    }
+    ui.glide(WAVE, &mut glided);
+    let used = if bands == 0 { WAVE_BANDS } else { bands };
+    let levels = &glided[..used.min(WAVE_BANDS_MAX)];
     let palette = ui.palette();
     let (rest, full) = (palette.text_tertiary, palette.text_secondary);
     let bars = bars_in(area.width());
     for bar in 0..bars {
-        let share = height_of(levels, bar, bars);
+        let from_middle = (bar as f32 + 0.5 - bars as f32 / 2.0).abs() / (bars as f32 / 2.0);
+        let share = height_of(levels, bar, bars) * (1.0 - WAVE_EDGE_DIP * from_middle);
         let tall = WAVE_REST + share * (height - WAVE_REST);
         let left = area.left() + bar as f32 * (WAVE_BAR + WAVE_SPACE);
         let rect = Rect::new(left, area.center().y - tall / 2.0, WAVE_BAR, tall);

@@ -79,11 +79,31 @@ pub const WAVE_BLOCK_MS: f64 = 10.0;
 /// How fast a bar rises and falls. The slow fall is what keeps it calm.
 pub const WAVE_ATTACK_MS: f64 = 70.0;
 pub const WAVE_RELEASE_MS: f64 = 380.0;
-/// How fast the bars grow back after a loud passage. Quiet and loud music
-/// fill the same height; only changes within a song show.
-pub const WAVE_GAIN_RELEASE_MS: f64 = 4_000.0;
-/// Sound below this level, as a share of full scale, is not stretched to
-/// full height, so a faint hiss stays small.
+/// How fast the loudest moment of the song is forgotten. A quiet passage
+/// looks quiet against it, and grows back slowly.
+pub const WAVE_GAIN_RELEASE_MS: f64 = 12_000.0;
+/// How many decibels below that loudest moment the bars are down.
+pub const WAVE_LOUDNESS_DB: f64 = 30.0;
+/// A band this many decibels below the loudest band shows nothing.
+pub const WAVE_SHARE_DB: f64 = 30.0;
+/// Each bar is measured against the range its own band had of late. A new
+/// top or bottom is taken quickly, and forgotten slowly.
+pub const WAVE_RANGE_REACH_MS: f64 = 40.0;
+pub const WAVE_FLOOR_RISE_MS: f64 = 600.0;
+pub const WAVE_CEILING_FALL_MS: f64 = 2_500.0;
+/// The range never counts as narrower than this, in decibels, so a steady
+/// sound stays around the middle instead of jumping about.
+pub const WAVE_RANGE_MIN_DB: f64 = 18.0;
+/// Bar height at the bottom of its range. The top is full height.
+pub const WAVE_LOW: f64 = 0.15;
+/// Sound below the first level, in decibels of full scale, shows nothing,
+/// and from the second on it shows in full. A faint hiss stays small.
+pub const WAVE_SILENT_DB: f64 = -80.0;
+pub const WAVE_AUDIBLE_DB: f64 = -45.0;
+/// How much of each neighbouring band a bar takes on.
+pub const WAVE_SPREAD: f64 = 0.12;
+/// The loudest moment never counts as fainter than this, as a share of full
+/// scale, so a faint hiss is not stretched.
 pub const WAVE_FLOOR: f64 = 0.004;
 /// A bar lower than this share of the full height shows nothing at all.
 pub const WAVE_LEVEL_MIN: f64 = 0.02;
@@ -91,6 +111,13 @@ pub const WAVE_LEVEL_MIN: f64 = 0.02;
 /// in its high notes; without the lift the right-hand bars would barely
 /// move.
 pub const WAVE_TILT: f64 = 0.35;
-/// Bar height is the level to this power, which gives soft passages some
-/// height.
-pub const WAVE_CURVE: f64 = 0.7;
+
+/// How much lower the outermost bar is drawn than one in the middle.
+pub const WAVE_EDGE_DIP: f32 = 0.18;
+/// How quickly a drawn bar follows what was heard, up and down: the angular
+/// frequency of a critically damped spring, per second.
+pub const WAVE_RISE_SPEED: f32 = 28.0;
+pub const WAVE_FALL_SPEED: f32 = 11.0;
+/// How often the bars are drawn while they move, in seconds. At the pace of
+/// the display they would cost more than a small notch may.
+pub const WAVE_DRAW_S: f64 = 0.033;

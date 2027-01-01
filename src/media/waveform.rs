@@ -2,8 +2,10 @@
 //! each following how loud its band is.
 //!
 //! Real audio only. Silence in gives nothing out, and the bars never move
-//! by themselves. Quiet and loud music fill the same height, because the
-//! bars are measured against the loudest moment of the last few seconds.
+//! by themselves. Quiet and loud music look alike, because everything is
+//! measured against what the song itself did of late. Each bar moves within
+//! the range its own band had, so a steady loud sound settles around the
+//! middle and beats stand out, and a quiet passage looks quiet.
 
 use std::f64::consts::TAU;
 
@@ -114,6 +116,9 @@ struct Band {
     energy: f64,
     /// How loud the band is, smoothed.
     envelope: f64,
+    /// The quietest and loudest it was of late, in decibels. `None` until
+    /// it is heard.
+    range: Option<(f64, f64)>,
 }
 
 /// The bars of a waveform, fed with sound as it plays.
@@ -131,6 +136,11 @@ pub struct Waveform {
     /// The loudest block of late, fading by `ceiling_fade` per block.
     ceiling: f64,
     ceiling_fade: f64,
+    /// Share of the way a range moves per block: out to a new top or
+    /// bottom, and back for each of the two.
+    reach: f64,
+    floor_rise: f64,
+    ceiling_fall: f64,
 }
 
 impl Waveform {
@@ -152,6 +162,9 @@ impl Waveform {
             release: per_block(tuning::WAVE_RELEASE_MS),
             ceiling: 0.0,
             ceiling_fade: 1.0 - per_block(tuning::WAVE_GAIN_RELEASE_MS),
+            reach: per_block(tuning::WAVE_RANGE_REACH_MS),
+            floor_rise: per_block(tuning::WAVE_FLOOR_RISE_MS),
+            ceiling_fall: per_block(tuning::WAVE_CEILING_FALL_MS),
         }
     }
 
@@ -233,15 +246,48 @@ impl Waveform {
         // The ceiling jumps up with the sound itself and the bars follow
         // at their own pace, so a first note grows instead of popping.
         self.ceiling = (self.ceiling * self.ceiling_fade).max(loudest);
-        let reference = self.ceiling.max(tuning::WAVE_FLOOR);
-        for (band, level) in self.bands.iter().zip(&mut self.levels) {
-            let height = (band.envelope / reference)
-                .min(1.0)
-                .powf(tuning::WAVE_CURVE);
+        self.shape();
+    }
+
+    /// Works out the bars from the envelopes.
+    fn shape(&mut self) {
+        let mut top = 0.0_f64;
+        for band in &self.bands {
+            top = top.max(band.envelope);
+        }
+        let top_db = decibels(top);
+        // How loud this moment is against the loudest of the song.
+        let below = top_db - decibels(self.ceiling.max(tuning::WAVE_FLOOR));
+        let loudness = (1.0 + below / tuning::WAVE_LOUDNESS_DB).clamp(0.0, 1.0);
+        let mut heights = [0.0_f64; tuning::WAVE_BANDS_MAX];
+        let (reach, rise, fall) = (self.reach, self.floor_rise, self.ceiling_fall);
+        for (band, height) in self.bands.iter_mut().zip(&mut heights) {
+            let now = decibels(band.envelope);
+            let heard = ((now - tuning::WAVE_SILENT_DB)
+                / (tuning::WAVE_AUDIBLE_DB - tuning::WAVE_SILENT_DB))
+                .clamp(0.0, 1.0);
+            if heard <= 0.0 {
+                band.range = None;
+                continue;
+            }
+            let (floor, ceiling) = band.range.get_or_insert((now, now));
+            *floor += (now - *floor) * if now < *floor { reach } else { rise };
+            *ceiling += (now - *ceiling) * if now > *ceiling { reach } else { fall };
+            let span = (*ceiling - *floor).max(tuning::WAVE_RANGE_MIN_DB);
+            let place = (0.5 + (now - (*floor + *ceiling) / 2.0) / span).clamp(0.0, 1.0);
+            let share = (1.0 + (now - top_db) / tuning::WAVE_SHARE_DB).clamp(0.0, 1.0);
+            *height = (tuning::WAVE_LOW + (1.0 - tuning::WAVE_LOW) * place) * share * heard;
+        }
+        let last = self.levels.len().saturating_sub(1);
+        for (index, level) in self.levels.iter_mut().enumerate() {
+            let beside = heights[index.saturating_sub(1)] + heights[(index + 1).min(last)];
+            let height =
+                (1.0 - 2.0 * tuning::WAVE_SPREAD) * heights[index] + tuning::WAVE_SPREAD * beside;
+            let height = height * loudness;
             *level = if height < tuning::WAVE_LEVEL_MIN {
                 0.0
             } else {
-                height as f32
+                height.min(1.0) as f32
             };
         }
     }
@@ -253,10 +299,17 @@ impl Waveform {
             band.filter.z2 = 0.0;
             band.energy = 0.0;
             band.envelope = 0.0;
+            band.range = None;
         }
         self.filled = 0;
         self.ceiling = 0.0;
     }
+}
+
+/// A level as a share of full scale, in decibels. Nothing at all is far
+/// below anything that can be heard.
+fn decibels(level: f64) -> f64 {
+    20.0 * level.max(1e-6).log10()
 }
 
 /// Loudness below which a band holds nothing worth keeping.
@@ -287,6 +340,7 @@ fn layout(count: usize, sample_rate: f64) -> Vec<Band> {
                 lift: (centre / low).powf(tuning::WAVE_TILT),
                 energy: 0.0,
                 envelope: 0.0,
+                range: None,
             }
         })
         .collect()

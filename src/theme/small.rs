@@ -33,6 +33,9 @@ pub const GAP: f32 = SPACE;
 pub const WAVE_BAR: f32 = 2.0;
 pub const WAVE_GAP: f32 = 2.0;
 pub const WAVE_HEIGHT: f32 = 14.0;
+/// A bar this share of the full height, or more, is still in full colour
+/// while the bars come down: four times as high as that counts as lit.
+pub const WAVE_LIT: f32 = 4.0;
 pub const WAVE_REST: f32 = 2.0;
 
 /// A text between the two ends is left out when less than this is left

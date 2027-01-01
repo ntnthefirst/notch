@@ -6,7 +6,8 @@
 
 use super::Id;
 use super::store::Store;
-use crate::motion::{Animated, Pace, Spring};
+use crate::motion::{Animated, Glide, Pace, Spring};
+use crate::theme::media::{WAVE_BANDS_MAX, WAVE_FALL_SPEED, WAVE_RISE_SPEED};
 use crate::theme::motion::{CONTROL, FOLLOW, QUICK, SETTLE_FRACTION};
 
 const TRACKS: usize = 5;
@@ -58,6 +59,8 @@ impl Levels {
 #[derive(Default)]
 pub(super) struct Visuals {
     store: Store<[Animated; TRACKS]>,
+    /// The bars of each waveform, and when they were last drawn.
+    bars: Store<(f64, [Glide; WAVE_BANDS_MAX])>,
 }
 
 impl Visuals {
@@ -92,11 +95,34 @@ impl Visuals {
         (Levels::from_array(shown), moving)
     }
 
+    /// Where the bars of `id` are at `now` on their way to `bars`, which
+    /// they are written into, and whether any is still moving.
+    pub(super) fn glide(&mut self, id: Id, bars: &mut [f32], now: f64, pace: Pace) -> bool {
+        let (kept, fresh) = self
+            .bars
+            .get(id, || (now, [Glide::default(); WAVE_BANDS_MAX]));
+        let seconds = (now - kept.0) as f32;
+        kept.0 = now;
+        let mut moving = false;
+        for (bar, glide) in bars.iter_mut().zip(&mut kept.1) {
+            if fresh || pace == Pace::Reduced {
+                *glide = Glide::at(*bar);
+            } else {
+                glide.step(seconds, *bar, WAVE_RISE_SPEED, WAVE_FALL_SPEED);
+            }
+            *bar = glide.value();
+            moving |= glide.is_moving();
+        }
+        moving
+    }
+
     pub(super) fn sweep(&mut self) {
+        self.bars.sweep();
         self.store.sweep();
     }
 
     pub(super) fn clear(&mut self) {
+        self.bars.clear();
         self.store.clear();
     }
 }
@@ -114,6 +140,25 @@ mod tests {
         value: 0.0,
     };
     const ON: Levels = Levels { on: 1.0, ..OFF };
+
+    #[test]
+    fn bars_glide_to_what_is_asked_and_then_rest() {
+        let mut visuals = Visuals::default();
+        let mut bars = [0.0, 0.0];
+        assert!(!visuals.glide(ID, &mut bars, 0.0, Pace::Full));
+        let mut seen = Vec::new();
+        for frame in 1..40 {
+            let mut bars = [1.0, 0.0];
+            let moving = visuals.glide(ID, &mut bars, f64::from(frame) * 0.033, Pace::Full);
+            visuals.sweep();
+            seen.push((bars[0], moving));
+        }
+        assert!(seen[1].0 > 0.0 && seen[1].0 < 1.0 && seen[1].1);
+        assert_eq!(seen[38], (1.0, false));
+        let mut bars = [0.0, 0.0];
+        assert!(!visuals.glide(ID, &mut bars, 2.0, Pace::Reduced));
+        assert_eq!(bars, [0.0, 0.0]);
+    }
 
     #[test]
     fn a_new_element_is_where_it_should_be_at_once() {
