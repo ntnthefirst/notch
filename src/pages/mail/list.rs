@@ -154,7 +154,11 @@ fn row(
         // In a contrast theme the accent does not stand out on the colour
         // of a selected row, and its text does.
         let on_text = selected && palette.ink_active.is_some();
-        let color = if on_text { palette.on_tint } else { palette.accent };
+        let color = if on_text {
+            palette.on_tint
+        } else {
+            palette.accent
+        };
         ui.painter().fill_circle(center, UNREAD_DOT / 2.0, color);
     }
     Ok(())
