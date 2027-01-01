@@ -29,6 +29,7 @@ pub mod pages;
 pub mod shortcut;
 pub mod shortcuts;
 pub mod store;
+pub mod updates;
 
 use crate::json::Object;
 
@@ -90,6 +91,7 @@ sections! {
     notifications: Notifications,
     focus: Focus,
     mail: Mail,
+    updates: Updates,
 }
 
 #[cfg(test)]
