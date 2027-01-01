@@ -2,6 +2,7 @@
 
 use super::appearance::Surface;
 use super::general::{Language, Mode};
+use super::home::{Layout, Widget};
 use super::pages::{Page, PageOrder};
 use super::shortcut::Shortcut;
 use super::*;
@@ -21,7 +22,7 @@ fn equal_settings_have_no_changes() {
 #[test]
 fn each_changed_setting_is_named_on_its_own() {
     let old = Settings::default();
-    let cases: [(Edit, Change); 9] = [
+    let cases: [(Edit, Change); 11] = [
         (
             |s| s.general.mode = Mode::AlwaysVisible,
             Change::General(general::Field::Mode),
@@ -57,6 +58,14 @@ fn each_changed_setting_is_named_on_its_own() {
         (
             |s| s.pages.set_enabled(Page::Ai, false),
             Change::Pages(pages::Field::Disabled),
+        ),
+        (
+            |s| s.home.layout = Layout::Fixed,
+            Change::Home(home::Field::Layout),
+        ),
+        (
+            |s| s.home.put(1, Widget::Notes),
+            Change::Home(home::Field::Middle),
         ),
     ];
     for (change, expected) in cases {

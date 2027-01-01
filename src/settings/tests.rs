@@ -1,5 +1,6 @@
 use super::appearance::Surface;
 use super::general::{Language, Mode};
+use super::home::{Layout, Widget};
 use super::pages::{Page, PageOrder};
 use super::shortcut::Shortcut;
 use super::*;
@@ -66,6 +67,10 @@ fn a_new_settings_file_spells_out_every_setting() {
             r#"{"order":["home","calendar","media","tray","clipboard","notes","calls","#,
             r#""notifications","ai","widgets","focus"],"disabled":[],"opens":"first","only_useful":true}"#
         )
+    );
+    assert_eq!(
+        saved(&fresh, "home"),
+        r#"{"layout":"automatic","left":"music","middle":"calendar","right":"now"}"#
     );
     let text = fresh.to_text();
     assert!(
@@ -254,6 +259,8 @@ fn what_is_saved_reads_back_the_same() {
     chosen.appearance.surface = Surface::Glass;
     chosen.pages.order = PageOrder::new([Page::Focus, Page::Notes]);
     chosen.pages.set_enabled(Page::Home, false);
+    chosen.home.layout = Layout::Fixed;
+    chosen.home.put(0, Widget::Battery);
     document.set(chosen.clone());
 
     let text = document.to_text();
@@ -273,6 +280,16 @@ fn a_file_from_a_newer_version_keeps_its_version_and_what_this_one_does_not_know
     assert_eq!(saved(&document, "version"), "7");
     assert_eq!(saved(&document, "general.density"), r#""compact""#);
     assert_eq!(saved(&document, "holograms"), r#"{"on":true}"#);
+}
+
+#[test]
+fn a_widget_this_version_does_not_have_falls_back_to_the_one_of_its_place() {
+    let document = document(
+        r#"{"home": {"layout": "fixed", "left": "weather", "middle": "notes", "right": 3}}"#,
+    );
+    let home = &document.settings().home;
+    assert_eq!(home.layout, Layout::Fixed);
+    assert_eq!(home.places(), [Widget::Music, Widget::Notes, Widget::Now]);
 }
 
 #[test]
