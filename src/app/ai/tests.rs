@@ -220,3 +220,17 @@ fn a_link_that_cannot_be_made_says_so_and_stays_usable() {
     assert_eq!(part.view.said, Some(Text::AiLinksGone));
     assert!(part.view.tools.iter().all(|tool| !tool.busy));
 }
+
+#[test]
+fn a_question_while_the_page_is_off_is_answered_as_not_available() {
+    let dir = TestDir::new("ai-page-off");
+    let hub = Rc::new(RefCell::new(Hub::new()));
+    let mut part = part(&dir, &hub);
+    let open = ask(&hub, "Doorgaan?", 0);
+    part.set_page(false, 10);
+    assert!(part.view.questions.is_empty());
+    let none = Outcome::NoAnswer(NoAnswer::Off);
+    assert_eq!(outcome(&hub, open, 20), none);
+    let asked = ask(&hub, "Nog een?", 30);
+    assert_eq!(outcome(&hub, asked, 40), none);
+}

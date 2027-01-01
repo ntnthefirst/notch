@@ -93,6 +93,7 @@ pub fn no_answer(reason: NoAnswer) -> ToolResult {
         NoAnswer::Dismissed => "the user closed the question without answering",
         NoAnswer::Withdrawn => "the question was withdrawn",
         NoAnswer::Lost => "Notch no longer has the question",
+        NoAnswer::Off => "the AI page of Notch is switched off, so the user cannot be asked",
     };
     ToolResult::ok(format!("No answer: {why}. {NOT_CONSENT}"))
 }

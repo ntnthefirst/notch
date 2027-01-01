@@ -23,10 +23,18 @@ pub enum NoAnswer {
     Withdrawn,
     /// The panel does not know the question, for instance after a restart.
     Lost,
+    /// The user switched the page off that questions are asked on.
+    Off,
 }
 
 impl NoAnswer {
-    pub const ALL: [Self; 4] = [Self::TimedOut, Self::Dismissed, Self::Withdrawn, Self::Lost];
+    pub const ALL: [Self; 5] = [
+        Self::TimedOut,
+        Self::Dismissed,
+        Self::Withdrawn,
+        Self::Lost,
+        Self::Off,
+    ];
 
     pub const fn code(self) -> &'static str {
         match self {
@@ -34,6 +42,7 @@ impl NoAnswer {
             Self::Dismissed => "dismissed",
             Self::Withdrawn => "withdrawn",
             Self::Lost => "lost",
+            Self::Off => "off",
         }
     }
 
@@ -247,6 +256,26 @@ impl Questions {
             question: id,
             outcome,
         })
+    }
+
+    /// Ends every open question, for the same reason.
+    pub(super) fn close_all(&mut self, reason: NoAnswer, now_ms: u64) -> Vec<Ended> {
+        let open = self.list.iter().filter(|q| q.is_open(now_ms));
+        let ids: Vec<u64> = open.map(|q| q.id).collect();
+        ids.into_iter()
+            .filter_map(|id| self.close(id, None, reason, now_ms))
+            .collect()
+    }
+
+    /// Forgets the oldest ended questions beyond `most`. Where nobody has
+    /// to press, a tool can ask as fast as it likes.
+    pub(super) fn keep_at_most(&mut self, most: usize) {
+        while self.list.len() > most {
+            let Some(at) = self.list.iter().position(|q| q.end.is_some()) else {
+                return;
+            };
+            self.list.remove(at);
+        }
     }
 
     /// The client is gone: nobody is left to hear an answer.

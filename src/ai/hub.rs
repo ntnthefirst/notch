@@ -16,6 +16,7 @@ pub use questions::{AnswerError, AskError, NoAnswer, Outcome, QuestionView};
 pub use sessions::{Change, SessionReport, SessionView, State};
 
 use super::Tool;
+use crate::theme::ai as limits;
 
 /// A tool process that talks to the panel through the MCP server.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,6 +34,8 @@ pub struct Hub {
     questions: questions::Questions,
     notices: notices::Notices,
     events: events::Events,
+    /// The page that shows questions is switched off.
+    off: bool,
 }
 
 impl Hub {
@@ -48,6 +51,19 @@ impl Hub {
         }
         self.sessions.expire(now_ms);
         self.notices.expire(now_ms);
+    }
+
+    /// Whether questions can reach the user. While they cannot, every one
+    /// of them ends at once without an answer, which is never consent: the
+    /// open ones now, and new ones as they are asked.
+    pub fn set_off(&mut self, off: bool, now_ms: u64) {
+        self.tick(now_ms);
+        self.off = off;
+        if off {
+            for ended in self.questions.close_all(NoAnswer::Off, now_ms) {
+                self.tell(&ended, now_ms);
+            }
+        }
     }
 
     /// A hook reports where a session stands.
@@ -86,6 +102,12 @@ impl Hub {
             .ask(&known, question, options, timeout_ms, now_ms)?;
         self.seen(client, now_ms);
         self.sessions.touch(client, now_ms);
+        if self.off {
+            if let Some(ended) = self.questions.close(id, None, NoAnswer::Off, now_ms) {
+                self.tell(&ended, now_ms);
+            }
+            self.questions.keep_at_most(limits::QUESTIONS_ENDED_MAX);
+        }
         Ok(id)
     }
 

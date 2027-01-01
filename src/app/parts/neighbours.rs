@@ -19,7 +19,6 @@ use super::updates::Updates;
 use crate::app::smart::Facts;
 use crate::pages::PageId;
 use crate::panel::View;
-use crate::settings::pages::Page;
 
 /// A focus session holds notifications back and lets them go at its end,
 /// and wants to know which app is in front during a call, which it reads for itself.
@@ -64,8 +63,8 @@ pub fn appearances(
     if let Some(nudge) = focus.take_nudge() {
         smart.nudge(nudge.app);
     }
-    let answers = with.settings.pages.is_enabled(Page::Ai);
-    let questions: Vec<_> = ai.view().open(with.now.ms).filter(|_| answers).collect();
+    // While the AI page is off the hub holds no open question.
+    let questions: Vec<_> = ai.view().open(with.now.ms).collect();
     let open = |view| !matches!(view, View::Small(_));
     let open = with.scene.is_some_and(|scene| open(scene.view));
     let mut facts = Facts {
