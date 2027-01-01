@@ -81,6 +81,43 @@ fn a_client_without_a_folder_gets_its_own_row() {
 }
 
 #[test]
+fn a_client_without_a_folder_joins_the_only_session_it_can_be() {
+    let mut hub = Hub::new();
+    hub.report(&hook("s1", r"C:\code\notch", Change::Prompt), START);
+    let quiet = client("http-1", "");
+    hub.set_status(&quiet, State::Working, "Reading", START + 1);
+    assert_eq!(
+        states(&hub, START + 1),
+        [("notch".to_owned(), State::Working)]
+    );
+    // What it asks and says carries the project of that session.
+    let options = ["Ja".to_owned(), "Nee".to_owned()];
+    hub.ask(&quiet, "Doorgaan?", &options, 60_000, START + 2)
+        .unwrap();
+    assert_eq!(hub.questions(START + 2)[0].project, "notch");
+    hub.notify(&quiet, "Klaar", "", START + 2).unwrap();
+    assert_eq!(hub.notices(START + 2)[0].project, "notch");
+
+    // The other way round: the hook is heard after the client.
+    let mut hub = Hub::new();
+    hub.set_status(&quiet, State::Working, "Reading", START);
+    hub.report(&hook("s1", r"C:\code\notch", Change::Prompt), START + 1);
+    assert_eq!(
+        states(&hub, START + 1),
+        [("notch".to_owned(), State::Working)]
+    );
+}
+
+#[test]
+fn a_client_without_a_folder_is_not_put_under_a_guessed_project() {
+    let mut hub = Hub::new();
+    hub.report(&hook("s1", r"C:\code\a", Change::Prompt), START);
+    hub.report(&hook("s2", r"C:\code\b", Change::Prompt), START);
+    hub.set_status(&client("http-1", ""), State::Working, "?", START + 1);
+    assert_eq!(hub.sessions(START + 1).len(), 3);
+}
+
+#[test]
 fn a_client_that_is_gone_takes_its_session_along() {
     let mut hub = Hub::new();
     hub.set_status(&client("mcp-1", r"C:\code\a"), State::Working, "a", START);

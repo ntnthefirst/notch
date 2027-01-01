@@ -201,16 +201,33 @@ impl Sessions {
         cwd: &str,
         claim: impl Fn(&Session) -> &Option<String>,
     ) -> Option<usize> {
+        let free = || {
+            let all = self.list.iter().enumerate();
+            all.filter(|(_, session)| session.tool == tool && claim(session).is_none())
+        };
+        let here = free()
+            .filter(|(_, session)| text::same_folder(&session.cwd, cwd))
+            .max_by_key(|(_, session)| session.heard_ms);
+        if let Some((index, _)) = here {
+            return Some(index);
+        }
+        // A tool that is linked to the address does not say where it works.
+        // With one session it can be, that is the one; with more, a guess
+        // could put a question under the wrong project.
+        tool?;
+        let mut maybe = free().filter(|(_, session)| cwd.is_empty() || session.cwd.is_empty());
+        match (maybe.next(), maybe.next()) {
+            (Some((index, _)), None) => Some(index),
+            _ => None,
+        }
+    }
+
+    /// The folder this client works in, as far as its session knows.
+    pub(super) fn folder_of(&self, client_id: &str) -> Option<&str> {
         self.list
             .iter()
-            .enumerate()
-            .filter(|(_, session)| {
-                session.tool == tool
-                    && claim(session).is_none()
-                    && text::same_folder(&session.cwd, cwd)
-            })
-            .max_by_key(|(_, session)| session.heard_ms)
-            .map(|(index, _)| index)
+            .find(|session| session.client.as_deref() == Some(client_id))
+            .map(|session| session.cwd.as_str())
     }
 
     /// Adds a session and gives back its position.

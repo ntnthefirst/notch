@@ -80,12 +80,25 @@ impl Hub {
         now_ms: u64,
     ) -> Result<u64, AskError> {
         self.tick(now_ms);
+        let known = self.with_folder(client);
         let id = self
             .questions
-            .ask(client, question, options, timeout_ms, now_ms)?;
+            .ask(&known, question, options, timeout_ms, now_ms)?;
         self.seen(client, now_ms);
         self.sessions.touch(client, now_ms);
         Ok(id)
+    }
+
+    /// The client with the folder of its session, when it does not name
+    /// one itself.
+    fn with_folder(&self, client: &Client) -> Client {
+        let mut client = client.clone();
+        if client.cwd.is_empty()
+            && let Some(folder) = self.sessions.folder_of(&client.id)
+        {
+            folder.clone_into(&mut client.cwd);
+        }
+        client
     }
 
     /// The open questions, oldest first.
@@ -132,7 +145,8 @@ impl Hub {
     pub fn notify(&mut self, client: &Client, title: &str, body: &str, now_ms: u64) -> Option<u64> {
         self.tick(now_ms);
         self.seen(client, now_ms);
-        self.notices.add(client, title, body, now_ms)
+        let client = self.with_folder(client);
+        self.notices.add(&client, title, body, now_ms)
     }
 
     /// The notices that still count, newest first.
