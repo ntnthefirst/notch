@@ -40,7 +40,7 @@ pub(super) enum Told {
 pub(super) struct Letterbox(Mutex<Vec<Told>>);
 
 impl Letterbox {
-    fn put(&self, told: Told) {
+    pub(super) fn put(&self, told: Told) {
         let mut letters = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         letters.push(told);
     }

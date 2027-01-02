@@ -204,22 +204,26 @@ impl UpdatesApp {
                 Told::Looked(Err(trouble)) => self.failed(trouble, now),
                 Told::Fetched(percent) => self.stage = Stage::Fetching(percent),
                 Told::Brought(result) => match result.and_then(|ready| ready.place()) {
-                    Ok(new) => placed = Some(new),
+                    Ok(new) => {
+                        // From here on, and not only once the thread has
+                        // ended: that is told later, maybe on its own.
+                        self.stage = Stage::Restarting;
+                        placed = Some(new);
+                    }
                     Err(trouble) => self.trouble = Some(trouble),
                 },
-                Told::Done => self.rest(placed.is_some()),
+                Told::Done => self.rest(),
             }
         }
         (fresh, placed)
     }
 
-    fn rest(&mut self, takes_over: bool) {
+    /// The thread has ended. What it brought may be about to take over.
+    fn rest(&mut self) {
         self.worker = None;
-        self.stage = if takes_over {
-            Stage::Restarting
-        } else {
-            Stage::Idle
-        };
+        if self.stage != Stage::Restarting {
+            self.stage = Stage::Idle;
+        }
     }
 
     fn answered(&mut self, release: Release, now: u64) {

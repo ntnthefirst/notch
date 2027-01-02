@@ -162,6 +162,31 @@ fn the_button_puts_the_new_version_in_place() {
 }
 
 #[test]
+fn a_new_version_in_its_place_is_not_forgotten_when_the_thread_ends() {
+    let mut bench = Bench::new("updates-letters");
+    let bytes = program();
+    bench.finds("99.0.0", &bytes);
+    bench.look();
+    bench.finds("99.0.0", &bytes);
+    bench.network.answer(whole(&bytes));
+    bench.app.act(UpdateAct::Install, START);
+    let mut letters = Vec::new();
+    while !matches!(letters.last(), Some(Told::Done)) {
+        bench.woken.recv_timeout(PATIENCE).unwrap();
+        letters.extend(bench.app.letters.empty());
+    }
+    // Every letter on its own, as a quick reader finds them.
+    let mut placed = None;
+    for told in letters {
+        bench.app.letters.put(told);
+        placed = bench.app.take_in(START).1.or(placed);
+        assert_eq!(bench.app.stage() == Stage::Restarting, placed.is_some());
+    }
+    assert!(placed.is_some_and(Placed::undo));
+    bench.assert_untouched();
+}
+
+#[test]
 fn another_version_than_the_user_saw_is_shown_first() {
     let mut bench = Bench::new("updates-other");
     let bytes = program();
