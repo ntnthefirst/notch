@@ -3359,6 +3359,18 @@ and a stand-in for Office, on a desktop nobody sees.
   release comes from a folder. Only this shows GitHub itself, and what a
   virus scanner and SmartScreen think of a program they never saw.
 
+### The last release, fetched without a window
+
+- Status: passed on 2027-01-02, with version 1.0.0
+- Appears: nothing. The test fetches the last release from GitHub to a
+  temporary folder, checks it and puts it in the place of a file that stands
+  for the program. Nothing of it is started.
+- Steps: run
+  `powershell -NoProfile -File scripts/low.ps1 test --lib the_last_release_can -- --ignored`.
+- Pass: the run ends with `test result: ok. 1 passed`. That shows that the
+  answer and the file of GitHub are what Notch expects of them.
+- Why by hand: no test sends anything to the internet by itself.
+
 ### An update without internet, and in a folder Notch may not write in
 
 - Status: unverified

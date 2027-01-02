@@ -1,9 +1,13 @@
-//! A check that goes out on the internet. It is not part of the test run:
-//! it is marked `ignore` and only runs when a person asks for it by name,
-//! as `docs/manual-checks.md` describes.
+//! Checks that go out on the internet. They are not part of the test run:
+//! they are marked `ignore` and only run when a person asks for them by
+//! name, as `docs/manual-checks.md` describes.
+
+use std::fs;
 
 use super::WinHttpFetcher;
+use crate::platform::scratch::Scratch;
 use crate::strings::Lang;
+use crate::updates::fetch::{bring, look};
 use crate::widgets::layout::{Item, View, layout};
 use crate::widgets::local::checklist::Ticks;
 use crate::widgets::model::Source;
@@ -36,4 +40,27 @@ fn the_shipped_sources_answer() {
             }
         }
     }
+}
+
+/// Goes the whole way of an update with the last release on GitHub, next to
+/// a file that stands for the program. Nothing of it is ever started.
+#[test]
+#[ignore = "fetches the last release from the internet; run it by hand"]
+fn the_last_release_can_take_the_place_of_a_program() {
+    let folder = Scratch::new("online-update");
+    let program = folder.path().join("notch.exe");
+    fs::write(&program, b"old").unwrap();
+    let release = look(&WinHttpFetcher).unwrap();
+    let asset = release.program.unwrap();
+    let mut heard = 0;
+    let ready = bring(&WinHttpFetcher, &program, &asset, &mut |so_far| {
+        heard = so_far;
+        true
+    });
+    let placed = ready.unwrap().place().unwrap();
+    assert_eq!(heard, asset.size);
+    assert_eq!(fs::metadata(&program).unwrap().len(), asset.size);
+    println!("{:?}, {} bytes", release.version, asset.size);
+    assert!(placed.undo());
+    assert_eq!(fs::read(&program).unwrap(), b"old");
 }

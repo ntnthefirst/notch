@@ -280,7 +280,7 @@ fn no_test_and_no_dev_tool_reaches_a_real_port() {
 }
 
 #[test]
-fn the_test_that_goes_out_on_the_internet_never_runs_by_itself() {
+fn the_tests_that_go_out_on_the_internet_never_run_by_themselves() {
     let text = read(BY_HAND.trim_start_matches("src/"));
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let tests = lines.iter().filter(|line| **line == "#[test]").count();
@@ -288,7 +288,7 @@ fn the_test_that_goes_out_on_the_internet_never_runs_by_itself() {
         .windows(2)
         .filter(|pair| pair[0] == "#[test]" && pair[1].starts_with("#[ignore"))
         .count();
-    assert_eq!((tests, ignored), (1, 1));
+    assert_eq!((tests, ignored), (2, 2));
 }
 
 /// Every call that lies behind a port, with the module that has it.
