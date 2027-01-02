@@ -100,6 +100,7 @@ impl World {
                 caret_blink: Some(CARET_BLINK),
             },
             lang: self.lang,
+            regional: Default::default(),
             wall: self.wall(),
             models: Models {
                 media: self.media.as_ref().map(|sample| &sample.media),
@@ -143,6 +144,7 @@ impl World {
                     .is_some_and(|listed| listed.center.count() > 0),
                 home: self.home,
                 mail: self.mail.as_ref().map(MailWorld::lend),
+                newer_version: self.newer_version,
             },
         };
         draw(&cx)

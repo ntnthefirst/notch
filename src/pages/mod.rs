@@ -30,6 +30,7 @@ pub mod notes;
 pub mod notice;
 pub mod notifications;
 pub mod page;
+pub mod regional;
 pub mod relevant;
 #[cfg(feature = "dev")]
 pub mod scenes;

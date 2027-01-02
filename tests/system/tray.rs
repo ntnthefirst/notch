@@ -112,7 +112,30 @@ fn a_right_click_opens_the_menu_there_and_passes_on_the_choice() {
 
         let shown = Call::Choose(Menu::build(false, Lang::Nl), Anchor { x: 1890, y: -30 });
         let menus = fixture.area.calls();
-        assert_eq!(menus.iter().filter(|call| **call == shown).count(), 4);
+        let times = menus.iter().filter(|call| **call == shown).count();
+        assert_eq!(times, Command::ALL.len());
+    });
+}
+
+#[test]
+fn a_newer_version_is_only_told_in_the_menu() {
+    on_hidden_desktop(|| {
+        let fixture = Fixture::new("newer");
+        fixture.area.pick(None);
+        let before = fixture.area.icon();
+        for newer in [true, false] {
+            fixture.icon.set_newer(newer);
+            assert_eq!(fixture.area.icon(), before);
+            fixture.report(WM_CONTEXTMENU, 1, 2);
+            let plain = Menu::build(false, Lang::Nl);
+            let menu = if newer {
+                plain.with_newer(Lang::Nl)
+            } else {
+                plain
+            };
+            let shown = Call::Choose(menu, Anchor { x: 1, y: 2 });
+            assert_eq!(fixture.area.calls().last(), Some(&shown));
+        }
     });
 }
 

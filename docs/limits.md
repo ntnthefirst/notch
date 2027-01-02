@@ -27,6 +27,19 @@ Every time reading starts, Notch asks for the reports again. When Windows
 gives them and one has been seen to arrive, they are used and the list is
 only asked for once a minute, to notice when the reports stop.
 
+## Holding and muting notifications count inside Notch only
+
+Windows offers no way for another program to hold back or silence its
+pop-ups. "Hold notifications" and muted apps therefore only change what
+Notch shows.
+
+## The temperature unit follows the measurement system
+
+Windows offers programs no separate setting for temperature. The weather
+widget shows Fahrenheit when the region is set to the US measurement
+system, and Celsius otherwise. A weather widget added before this was so
+stays in Celsius until it is removed and added again.
+
 ## The Explorer entries are under "Show more options"
 
 The first level of the right-click menu of Windows 11 is open only to
@@ -360,3 +373,39 @@ its reminders out of reach of other programs.
 
 Instead a to-do is always kept in Notch, also when new events go to an
 account.
+
+## An update proves where it comes from, not who made it
+
+Windows can only tell who made a program when it is signed with a
+certificate, and Notch has none.
+
+Instead Notch takes a new version only from its own page on GitHub, over
+HTTPS, and only when its size and its SHA-256 are the ones GitHub gives for
+it. That proves that the file is the one GitHub offers. Whoever gets into
+the GitHub account of Notch could offer another one. Nothing installs
+before you press the button, and Windows may warn about a copy that you
+download yourself.
+
+## Losing power in the middle of an update
+
+Windows lets nobody replace a program that runs, so an update renames two
+files: the old version steps aside, and the new one takes its name. Windows
+has no way to do both at once.
+
+Everything that fails is undone, and what an interrupted update leaves
+behind is removed the next time Notch starts. The same goes for an old
+version that is still in use, as by the Claude desktop app, which runs a
+`notch.exe` of its own until it closes.
+
+Only when the PC stops exactly
+between the two names there is no `notch.exe`. The old version is then
+beside it as `notch.exe.old-` with sixteen letters and digits. Give it back
+its name `notch.exe`, and everything works as before.
+
+## Notch does not update itself where it may not write
+
+Changing files in a folder such as `Program Files` takes admin rights, which
+Notch never asks for.
+
+Instead the settings say so and open the release page, where you download
+the new version yourself.

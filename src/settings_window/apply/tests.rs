@@ -25,21 +25,21 @@ struct FakeKeys {
 impl Keys for FakeKeys {
     fn apply(&mut self, shortcuts: &Shortcuts) -> Vec<Binding> {
         self.applied.borrow_mut().push(shortcuts.clone());
-        let bound = Action::ALL.map(|action| {
-            let shortcut = action.shortcut(shortcuts);
+        let bound = Action::ALL.into_iter().filter_map(|action| {
+            let shortcut = action.shortcut(shortcuts)?;
             let state = if self.taken.contains(&shortcut.to_string()) {
                 State::Taken
             } else {
                 State::Active
             };
-            Binding {
+            Some(Binding {
                 action,
                 shortcut,
                 state,
                 lost: Vec::new(),
-            }
+            })
         });
-        bound.to_vec()
+        bound.collect()
     }
 }
 
@@ -176,15 +176,28 @@ fn the_explorer_menu_switches_on_and_off() {
 fn a_taken_shortcut_keeps_the_old_one_and_says_why() {
     let mut world = world();
     let taken = shortcut("Ctrl+Alt+K");
-    let outcome = world.carry(SettingsEffect::Shortcut(Action::Toggle, taken));
+    let outcome = world.carry(SettingsEffect::Shortcut(Action::Toggle, Some(taken)));
     assert!(outcome.sentence.is_some_and(|s| s.contains("Ctrl+Alt+K")));
-    assert_eq!(world.backend.settings().shortcuts.toggle, Shortcut::TOGGLE);
+    assert_eq!(
+        world.backend.settings().shortcuts.toggle,
+        Some(Shortcut::TOGGLE)
+    );
     // The old one was registered again.
     let last = world.applied.borrow().last().map(|s| s.toggle);
-    assert_eq!(last, Some(Shortcut::TOGGLE));
+    assert_eq!(last, Some(Some(Shortcut::TOGGLE)));
     let free = shortcut("Ctrl+Alt+J");
-    world.carry(SettingsEffect::Shortcut(Action::Toggle, free));
-    assert_eq!(world.stored().shortcuts.toggle, free);
+    world.carry(SettingsEffect::Shortcut(Action::Toggle, Some(free)));
+    assert_eq!(world.stored().shortcuts.toggle, Some(free));
+}
+
+#[test]
+fn a_shortcut_can_be_switched_off_and_stays_off() {
+    let mut world = world();
+    let off = SettingsEffect::Shortcut(Action::OpenClipboard, None);
+    assert_eq!(world.carry(off).sentence, None);
+    assert_eq!(world.stored().shortcuts.clipboard, None);
+    let last = world.applied.borrow().last().map(|s| s.clipboard);
+    assert_eq!(last, Some(None));
 }
 
 #[test]

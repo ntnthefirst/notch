@@ -234,7 +234,11 @@ fn bar(ui: &mut Ui<'_>, body: Rect, cx: &Context<'_>, bar: Bar<'_>) -> Result<()
         fill,
     };
     switcher::draw(ui, band(body), tabs, bar.bubble)?;
-    corner::draw(ui, band(body), bar.pinned, fill, cx.lang)
+    let state = corner::State {
+        pinned: bar.pinned,
+        newer: cx.models.newer_version,
+    };
+    corner::draw(ui, band(body), state, fill, cx.lang)
 }
 
 /// The page the strip rests on, in the open panel that is the area of

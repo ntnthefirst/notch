@@ -261,3 +261,27 @@ fn addresses_versions_and_answers_stay_out_of_debug_output() {
     assert!(format!("{response:?}").contains("status: 302"));
     assert!(format!("{response:?}").contains("bytes: 22"));
 }
+
+#[test]
+fn only_addresses_that_are_agreed_with_are_asked() {
+    let known = |url: &HttpsUrl| url.host().ends_with("example.com");
+    let run = |first: &str, replies| {
+        let fetcher = FakeFetcher::new(replies);
+        let url = HttpsUrl::parse(first, Purpose::Source).unwrap();
+        let result = follow_among(&request(&url), &known, &mut |request| fetcher.get(request));
+        (result, fetcher.asked().len())
+    };
+    let first = "https://a.example.com/";
+    let on = moved(302, "https://b.example.com/x");
+    let (answer, asked) = run(first, vec![on, ok("there")]);
+    assert_eq!((answer.unwrap().body, asked), (b"there".to_vec(), 2));
+    let away = moved(302, "https://example.org/x");
+    assert_eq!(
+        run(first, vec![away, ok("never")]),
+        (Err(FollowError::Redirect), 1)
+    );
+    assert_eq!(
+        run("https://example.org/", vec![ok("never")]),
+        (Err(FollowError::Redirect), 0)
+    );
+}

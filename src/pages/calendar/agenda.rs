@@ -4,6 +4,7 @@
 use std::fmt;
 
 use super::CALENDAR;
+use super::marks::{draw_bar, draw_tick, strike};
 use super::words;
 use crate::calendar::agenda::{Agenda, CalendarId, Entry, Item, Phase};
 use crate::calendar::date::{Date, Timestamp};
@@ -15,13 +16,11 @@ use crate::motion::Pace;
 use crate::pages::{Context, text};
 use crate::render::Result;
 use crate::strings::Text;
-use crate::theme::accessibility::TARGET_MIN;
-use crate::theme::calendar;
-use crate::theme::calendar_page::{BAR, BAR_REST, EVENT_FADE, EVENT_PAD, STRIKE, TICK};
+use crate::theme::calendar_page::{BAR, EVENT_FADE, EVENT_PAD, TICK};
 use crate::theme::days::DOT_PAST;
 use crate::theme::kit::{CONTROL, ROW_GAP, ROW_PAD};
 use crate::theme::typography::{BODY, CAPTION};
-use crate::ui::{Button, Id, Label, Row, RowSlots, Scroll, Status, TickBox, Tone, Ui};
+use crate::ui::{Button, Id, Label, Row, Scroll, Status, Tone, Ui};
 
 const LIST: Id = CALENDAR.child("agenda");
 const EVENT: Id = LIST.child("event");
@@ -187,7 +186,7 @@ impl List {
             rect.width() + ROW_PAD,
             rect.height(),
         );
-        let name = words::day(cx.lang, day, cx.wall.local.date());
+        let name = words::day(cx.lang, cx.regional, day, cx.wall.local.date());
         // With a to-do among them every title makes room for its box.
         let has_tasks = items.iter().any(|item| item.entry.event.task.is_some());
         let lead = if has_tasks { TICK } else { BAR };
@@ -243,12 +242,22 @@ fn draw_event(
     let today = cx.wall.local.date();
     let late = event.is_open_task() && item.entry.local_start.date() < today;
     let under = if late {
-        let day = words::day(lang, item.entry.local_start.date(), today);
+        let day = words::day(lang, cx.regional, item.entry.local_start.date(), today);
         words::facts(&[Text::TaskOverdue.get(lang), &day])
     } else {
-        words::facts(&[&words::hours(lang, item), &event.location])
+        words::facts(&[&words::hours(lang, cx.regional, item), &event.location])
     };
-    let countdown = words::countdown(lang, item, cx.wall.instant());
+    let mut countdown = words::countdown(lang, item, cx.wall.instant());
+    // When something is goes before how long until then: at large text
+    // on a clock of 12 hours there may be room for one of the two only.
+    if !late && !is_open && !countdown.is_empty() {
+        let end = text::width(ui, &countdown, CAPTION.tabular())?;
+        let room = rect.width() - 2.0 * ROW_PAD - lead - 2.0 * ROW_GAP - end;
+        let hours = words::hours(lang, cx.regional, item);
+        if cx.regional.clock.twelve && text::width(ui, &hours, CAPTION)? > room {
+            countdown.clear();
+        }
+    }
     let join = Text::MeetingJoin.get(lang);
     let end = if is_open {
         ui.button_width(join)?
@@ -297,67 +306,6 @@ fn draw_event(
         ui.label(Rect::new(place.left(), top, place.width(), line), label)?;
     }
     Ok(())
-}
-
-/// The round box of a to-do. Only the user's own can be ticked.
-fn draw_tick(
-    ui: &mut Ui<'_>,
-    place: Rect,
-    cx: &Context<'_>,
-    index: usize,
-    item: &Item<'_, '_>,
-    done: bool,
-) -> Result<()> {
-    let name = if done {
-        Text::TaskUntick
-    } else {
-        Text::TaskTick
-    };
-    // Easier to hit than it looks.
-    let target = place.centered(Size::new(TARGET_MIN, TARGET_MIN));
-    let tick = TickBox {
-        name: name.get(cx.lang),
-        done,
-        colour: calendar::colour_on(ui.palette(), item.entry.colour),
-        fixed: item.entry.calendar != CalendarId::Own,
-    };
-    ui.tick_box(tick_id(index), target, tick)
-}
-
-/// A line through the title of what is done.
-fn strike(ui: &mut Ui<'_>, row: Rect, slots: RowSlots, title: &str) -> Result<()> {
-    let left = slots.leading.right() + ROW_GAP;
-    let room = (slots.trailing.left() - left).max(0.0);
-    let width = text::width(ui, title, BODY)?.min(room);
-    let middle = row.top() + EVENT_PAD + text::line(ui, BODY) / 2.0;
-    let line = Rect::new(left, middle, width, STRIKE);
-    let color = ui.palette().text_secondary;
-    ui.painter().fill_rect(ui.snap_rect(line), color);
-    Ok(())
-}
-
-/// The bar of an event. While the event goes on it fills from the top.
-fn draw_bar(ui: &Ui<'_>, place: Rect, item: &Item<'_, '_>) {
-    let color = calendar::colour_on(ui.palette(), item.entry.colour);
-    let bar = Rect::new(
-        place.left() + (place.width() - BAR) / 2.0,
-        place.top() + EVENT_PAD,
-        BAR,
-        place.height() - 2.0 * EVENT_PAD,
-    );
-    let bar = ui.snap_rect(bar);
-    let progress = match item.phase {
-        Phase::Current { progress } if !item.fills_day() => progress,
-        _ => {
-            ui.painter().fill_rounded(bar, BAR / 2.0, color);
-            return;
-        }
-    };
-    ui.painter()
-        .fill_rounded(bar, BAR / 2.0, color.faded(BAR_REST));
-    let done = (bar.height() * progress.clamp(0.0, 1.0)).max(BAR);
-    let done = Rect::new(bar.left(), bar.top(), bar.width(), done);
-    ui.painter().fill_rounded(done, BAR / 2.0, color);
 }
 
 /// A day with nothing on it.

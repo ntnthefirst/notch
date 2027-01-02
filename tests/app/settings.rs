@@ -8,7 +8,7 @@ use notch::clipboard::port::fake::{Clip, Event};
 use notch::dev::usage::Usage;
 use notch::pages::mail::State;
 use notch::platform::app_window;
-use notch::platform::message::{Button, Message, PointerEvent};
+use notch::platform::message::{Axis, Button, Message, PointerEvent};
 use notch::platform::px::PxPoint;
 use notch::platform::window::{self, WindowId};
 use notch::settings::appearance::{Bubble, Surface};
@@ -34,11 +34,20 @@ const ENTER: usize = 0x0D;
 const VK_V: usize = 0x56;
 
 impl App {
+    /// The app on a PC where it has never run: the first run is due.
+    fn first_time(test: &str) -> Self {
+        let mut settings = Settings::default();
+        settings.updates.automatic = false;
+        Self::build_with(test, false, settings)
+    }
+
     /// Clears what was learned, in the window with the settings.
     pub fn clear_habits(&self) {
         let window = self.open_settings();
         self.click_in(&window, SIDE.item(PRIVACY));
-        self.click_in(&window, Id::new("settings.privacy.habits"));
+        let habits = Id::new("settings.privacy.habits");
+        self.scroll_down_to(&window, habits);
+        self.click_in(&window, habits);
         self.click_in(&window, Id::new("settings.privacy.sure"));
         let id = window.id();
         drop(window);
@@ -62,7 +71,7 @@ impl App {
 
     /// The settings window, opened as the tray menu opens it.
     pub(crate) fn open_settings(&self) -> Rc<SettingsWindow> {
-        assert!(self.stage().show_settings());
+        assert!(self.stage().show_settings(None));
         let window = shown().unwrap();
         self.settle();
         window
@@ -85,6 +94,23 @@ impl App {
             window::send(window.id(), Message::Pointer(event, PxPoint::new(x, y)));
         }
         self.settle();
+    }
+
+    /// Turns the wheel over the section until `element` is well in view.
+    fn scroll_down_to(&self, window: &SettingsWindow, element: Id) {
+        const NOTCH: i32 = -120;
+        // Below the middle, where half a row may still be cut off.
+        const LOW: i32 = 500;
+        // In screen places: over the section of the window in the middle.
+        let over = PxPoint::new(1060, 540);
+        for _ in 0..40 {
+            if window.centre(element).is_some_and(|(_, y)| y < LOW) {
+                return;
+            }
+            let turn = Message::Wheel(Axis::Vertical, NOTCH, over);
+            window::send(window.id(), turn);
+            self.settle();
+        }
     }
 
     pub(crate) fn stored_settings(&self) -> Settings {

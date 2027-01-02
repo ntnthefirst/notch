@@ -333,3 +333,25 @@ fn a_full_folder_is_told_in_a_sentence() {
     assert_eq!(panel.set("w00", &widget_text(None, "New")), Response::Done);
     assert_eq!(panel.listed().len(), WIDGETS_MAX);
 }
+
+#[test]
+fn a_widget_the_user_removed_does_not_come_back_by_a_tool() {
+    let dir = TestDir::new("widgets-host-removed");
+    let mut tools = ToolWidgets::open(dir.data_dir());
+    let widget = json::parse(
+        r#"{"version": 1, "title": "Mine", "size": "small",
+            "elements": [{"type": "text", "text": "Hello"}]}"#,
+    )
+    .unwrap();
+    tools.set("mine", &widget).unwrap();
+    store::discard(&dir.data_dir(), "mine.json").unwrap();
+    assert!(tools.list().is_empty());
+    assert_eq!(tools.set("mine", &widget), Err(USER_REMOVED.to_owned()));
+    assert!(
+        dir.data_dir()
+            .path("widgets/trash/mine.json")
+            .unwrap()
+            .exists()
+    );
+    tools.set("mine-2", &widget).unwrap();
+}

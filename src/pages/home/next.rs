@@ -13,6 +13,7 @@ use crate::calendar::date::{Date, Timestamp};
 use crate::calendar::event::Status as EventStatus;
 use crate::geometry::{Rect, Size};
 use crate::icons::{Icon, Style};
+use crate::pages::regional::Regional;
 use crate::render::Result;
 use crate::strings::{Lang, Text};
 use crate::theme::calendar;
@@ -60,6 +61,7 @@ pub(super) fn upcoming<'a>(
 /// first event that is still to start today says how long until then.
 pub(super) fn when(
     lang: Lang,
+    regional: Regional,
     entry: &Entry<'_>,
     now: Timestamp,
     today: Date,
@@ -69,13 +71,13 @@ pub(super) fn when(
     let mut line = if entry.all_day {
         Text::TimeAllDay.get(lang).to_owned()
     } else if entry.start <= now {
-        let until = format::clock(entry.local_end.time());
+        let until = format::clock(regional, entry.local_end.time());
         let (now_word, until_word) = (Text::TimeNow.get(lang), Text::TimeUntil.get(lang));
         format!("{now_word} \u{b7} {until_word} {until}")
     } else if starts.date() != today {
-        format::start(lang, starts, today)
+        format::start(lang, regional, starts, today)
     } else {
-        let span = format::time_span(starts.time(), entry.local_end.time());
+        let span = format::time_span(regional, starts.time(), entry.local_end.time());
         if first {
             let wait = format::starts_in(lang, entry.start.since(now).as_seconds());
             format!("{wait} \u{b7} {span}")
@@ -163,7 +165,7 @@ fn ready(
     let [first, second, note] = stack(rest, [Row::new(event, 0.0, 0), second, note]);
     for (index, rect) in [first, second].into_iter().enumerate() {
         if let (Some(rect), Some(entry)) = (rect, events.get(index)) {
-            let line = when(cx.lang, entry, now, today, index == 0);
+            let line = when(cx.lang, cx.regional, entry, now, today, index == 0);
             draw_event(ui, rect, index, entry, &line)?;
         }
     }

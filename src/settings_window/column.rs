@@ -13,8 +13,8 @@ use crate::render::Result;
 use crate::theme::calendar::colour_on;
 use crate::theme::kit::{CONTROL, ICON_BUTTON, RADIUS_ROW, SPACE, SPACE_TIGHT};
 use crate::theme::settings_window::{
-    CARD_PAD, CONTROL_GAP, DOT, FIELD_HEIGHT, GROUP_GAP, HEAD_GAP, NOTE_LINES, ROW_MIN, ROW_PAD,
-    SWATCH, TITLE_LINES, WORDS_GAP, WORDS_MIN,
+    CARD_PAD, CONTROL_GAP, DOT, FIELD_HEIGHT, GROUP_GAP, HEAD_GAP, NOTE_LINES, PROGRESS_HEIGHT,
+    ROW_MIN, ROW_PAD, SWATCH, TITLE_LINES, WORDS_GAP, WORDS_MIN,
 };
 use crate::theme::typography::{BODY, CAPTION};
 use crate::ui::{Label, Tone, Ui};
@@ -88,6 +88,7 @@ fn room(ui: &Ui<'_>, line: &Line, width: f32) -> Result<Room> {
 fn high_of(ui: &Ui<'_>, below: &Below) -> f32 {
     match below {
         Below::Field { .. } => FIELD_HEIGHT.max(text::line(ui, BODY) + SPACE),
+        Below::Progress { .. } => PROGRESS_HEIGHT,
         Below::Swatches { .. } | Below::Bubbles { .. } => SWATCH,
         Below::Zones { .. } => zones::height(ui),
     }

@@ -33,12 +33,17 @@ const NOTE: Id = Id::new("first.note");
 const STEP: Id = Id::new("first.step");
 
 fn blocks(step: u8, cx: &Cx<'_>) -> (Text, Text, Vec<Block>) {
-    let shortcut = cx.model.settings.shortcuts.toggle.to_string();
+    let shortcut = cx.model.settings.shortcuts.toggle;
     match step {
         0 => {
+            // The note must not send somebody to a shortcut there is not.
+            let (note, value) = match shortcut {
+                Some(shortcut) => (Text::FirstOpenNote, shortcut.to_string()),
+                None => (Text::FirstOpenNoteNoKeys, cx.say(Text::PrefsShortcutNone)),
+            };
             let line = Line::new(STEP.child("shortcut"), cx.say(Text::PrefsShortcutToggle))
-                .control(super::block::Control::Value(shortcut));
-            (Text::FirstOpenTitle, Text::FirstOpenNote, vec![line.into()])
+                .control(super::block::Control::Value(value));
+            (Text::FirstOpenTitle, note, vec![line.into()])
         }
         1 => {
             let line = Line::new(START, cx.say(Text::PrefsStartWithWindows)).switch(

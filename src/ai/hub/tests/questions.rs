@@ -358,3 +358,25 @@ fn a_client_that_is_gone_leaves_no_open_question_behind() {
     assert_ne!(open[0].id, id);
     assert_eq!(hub.answer(id, 0, START + 2), Err(AnswerError::Closed));
 }
+
+#[test]
+fn with_the_page_off_open_and_new_questions_end_without_an_answer() {
+    let mut hub = Hub::new();
+    let options = ["Ja".to_owned(), "Nee".to_owned()];
+    let client = client("one", "");
+    let open = hub.ask(&client, "Mag dit?", &options, 60_000, 0).unwrap();
+    hub.set_off(true, 10);
+    let none = Outcome::NoAnswer(NoAnswer::Off);
+    assert_eq!(hub.outcome("one", open, 20), none);
+    let asked = hub.ask(&client, "En dit?", &options, 60_000, 30).unwrap();
+    assert_eq!(hub.outcome("one", asked, 40), none);
+    assert!(hub.questions(40).is_empty());
+    // A late press counts for nothing.
+    assert!(hub.answer(asked, 0, 50).is_err());
+    for n in 0..100 {
+        hub.ask(&client, "Weer?", &options, 60_000, 60 + n).unwrap();
+    }
+    hub.set_off(false, 200);
+    let after = hub.ask(&client, "Nu?", &options, 60_000, 210).unwrap();
+    assert_eq!(hub.outcome("one", after, 220), Outcome::Pending);
+}

@@ -22,6 +22,7 @@ pub(super) fn lay(widget: &Widget, data: Option<&Value>) -> Layout {
         data,
         ticks: &ticks,
         lang: Lang::En,
+        fahrenheit: false,
     };
     layout(widget, &view)
 }
@@ -244,6 +245,7 @@ fn a_checklist_row_can_be_ticked_anywhere_on_the_row() {
         data: None,
         ticks: &ticks,
         lang: Lang::En,
+        fahrenheit: false,
     };
     let layout = layout(&widget, &view);
     let checks: Vec<_> = layout
@@ -368,6 +370,7 @@ fn a_place_may_ask_for_larger_lines_and_keep_room_below() {
         data: None,
         ticks: &ticks,
         lang: Lang::En,
+        fahrenheit: false,
     };
     let usual = layout(&widget, &view);
     assert_eq!((texts(&usual).len(), usual.hidden), (4, 0));

@@ -5,6 +5,7 @@ use super::{Late, Stage};
 use crate::app::parts::{Ask, Changed};
 use crate::app::tray;
 use crate::pages::{Carried, Input};
+use crate::platform::window;
 use crate::settings::pages::Opens;
 use crate::settings::{Settings, store};
 
@@ -80,10 +81,20 @@ impl Stage {
             }
             Ask::Settings(change) => self.change_settings(change),
             Ask::ShowSettings => {
-                let shown = self.visit(|set, with| set.settings.show(with));
+                let shown = self.visit(|set, with| set.settings.show(None, with));
                 if shown == Some(false) {
                     self.remote.open();
                 }
+            }
+            Ask::Newer(there_is) => {
+                if let Some(mark) = self.mark.borrow().as_ref() {
+                    mark(there_is);
+                }
+            }
+            Ask::Restart(placed) => {
+                self.successor.replace(Some(placed));
+                // The orderly way out, on which everything is written.
+                let _ = window::ask_to_close(self.remote.window());
             }
             Ask::Saving(on) => {
                 self.alter(|inner| inner.saving = on);

@@ -3,6 +3,8 @@
 //!
 //! What the run loop does with it, all on the thread of the window:
 //!
+//! - [`ClipboardApp::allow`] follows the settings: nothing is looked at
+//!   while the page is off or the user does not want copies remembered.
 //! - It makes one with [`ClipboardApp::start`] on the service window. The
 //!   `wake` it gives is called on this thread and on others; it posts a
 //!   message to the window, and on that message the loop calls
@@ -55,6 +57,10 @@ pub struct Parts {
     pub port: Box<dyn Port>,
     pub lang: Lang,
     pub wake: Wake,
+    /// The clipboard page is switched on.
+    pub page_on: bool,
+    /// The user wants what is copied remembered.
+    pub keep: bool,
 }
 
 /// An item the user asked for, until the keys are up.
@@ -71,7 +77,9 @@ pub struct ClipboardApp {
     /// The last change the history had something to say about, until it is
     /// taken in.
     heard: Rc<Cell<Option<Outcome>>>,
-    paused: bool,
+    page_on: bool,
+    /// Off is what the page calls paused.
+    keep: bool,
     problem: Option<String>,
     /// The window the user came from.
     target: Option<PasteTarget>,
@@ -95,7 +103,7 @@ pub struct Lent<'a> {
 }
 
 impl ClipboardApp {
-    /// Starts keeping what is copied from now on.
+    /// Starts keeping what is copied from now on, when `parts` allows it.
     pub fn start(window: &ServiceWindow, parts: Parts) -> Self {
         let heard = Rc::new(Cell::new(None));
         let told = Rc::clone(&heard);
@@ -111,13 +119,48 @@ impl ClipboardApp {
             pictures: Pictures::new(parts.wake),
             lang: parts.lang,
             heard,
-            paused: false,
+            page_on: parts.page_on,
+            keep: parts.keep,
             problem: None,
             target: None,
             pending: None,
         };
-        app.listen();
+        app.follow();
         app
+    }
+
+    /// What the settings allow now. A page that is switched off forgets
+    /// what was kept, so that switching it on starts afresh.
+    pub fn allow(&mut self, page_on: bool, keep: bool) {
+        if (page_on, keep) == (self.page_on, self.keep) {
+            return;
+        }
+        let closed = self.page_on && !page_on;
+        self.page_on = page_on;
+        self.keep = keep;
+        self.problem = None;
+        self.follow();
+        if closed {
+            self.forget();
+        }
+    }
+
+    /// Listens to Windows, or lets go of it. What is copied while nobody
+    /// listens is never looked at.
+    fn follow(&mut self) {
+        if self.page_on && self.keep {
+            self.listen();
+        } else if let Err(error) = self.history.stop_listening() {
+            self.problem = Some(self.sentence(error));
+        }
+    }
+
+    /// Drops everything that was kept, pinned items too.
+    fn forget(&mut self) {
+        self.change(Watch::forget_all);
+        self.heard.set(None);
+        self.pending = None;
+        self.target = None;
     }
 
     /// Sentences from now on are in `lang`.
@@ -174,6 +217,15 @@ impl ClipboardApp {
         }
     }
 
+    /// How many items the user pinned.
+    pub fn pinned(&self) -> usize {
+        let pinned = |watch: &Watch| {
+            let items = watch.history().items().iter();
+            items.filter(|item| item.is_pinned()).count()
+        };
+        self.history.view(pinned).unwrap_or(0)
+    }
+
     /// Does what the page asked.
     pub fn carry_out(&mut self, effect: ClipEffect) -> After {
         self.problem = None;
@@ -199,14 +251,9 @@ impl ClipboardApp {
                 watch.delete(id);
             }),
             ClipEffect::ClearAll => self.change(Watch::clear),
-            ClipEffect::Pause(true) => match self.history.stop_listening() {
-                Ok(()) => self.paused = true,
-                Err(error) => self.problem = Some(self.sentence(error)),
-            },
-            ClipEffect::Pause(false) => {
-                self.paused = false;
-                self.listen();
-            }
+            ClipEffect::ForgetAll => self.forget(),
+            // The part keeps the choice in the settings as well.
+            ClipEffect::Pause(paused) => self.allow(self.page_on, !paused),
         }
         After::Nothing
     }
@@ -275,7 +322,7 @@ impl Lent<'_> {
     pub fn model(&self) -> ClipModel<'_> {
         ClipModel {
             history: self.watch.history(),
-            paused: self.app.paused,
+            paused: !self.app.keep,
             problem: self.app.problem.as_deref(),
             pictures: self,
         }

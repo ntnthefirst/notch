@@ -12,16 +12,16 @@ pub mod notes;
 pub mod notifications;
 pub mod parts;
 pub mod requests;
+mod rounds;
 pub mod running;
 pub mod smart;
 pub mod stage;
 pub mod tray;
+pub mod updates;
 pub mod widgets;
 
 use std::ffi::OsString;
 use std::io::Write;
-use std::thread;
-use std::time::{Duration, Instant};
 
 use crate::ai::hook;
 use crate::cli::{self, Command, Invocation};
@@ -29,16 +29,11 @@ use crate::cli::{self, Command, Invocation};
 use crate::dev;
 use crate::handover;
 use crate::mcp;
-use crate::panel;
-use crate::platform::{display, folders, instance, locale, window};
+use crate::platform::{display, folders, locale};
 #[cfg(feature = "dev")]
 use crate::profile::Kind;
 use crate::profile::Profile;
-use crate::settings::store;
-use crate::storage::DataDir;
 use crate::strings::{Lang, Text};
-use crate::theme::panel::{SECOND_START_RETRY_MS, SECOND_START_WAIT_MS};
-use running::{Parts, Running};
 
 /// Exit code when all went well, and when something went wrong that has
 /// no code of its own.
@@ -139,7 +134,12 @@ fn run(invocation: Invocation) -> Result<(), Failure> {
             if profile.kind() == Kind::Test {
                 dev::guard::check(invocation.allow_visible).map_err(|_| Failure::Refused)?;
             }
-            run_panel(&profile)
+            let begin = rounds::Begin {
+                after: invocation.after,
+                #[cfg(feature = "dev")]
+                update: invocation.update,
+            };
+            rounds::run(&profile, begin)
         }
         Command::Mcp => {
             mcp::run::run(&profile);
@@ -169,37 +169,6 @@ fn profile_for(invocation: &Invocation) -> Result<Profile, Failure> {
     #[cfg(not(feature = "dev"))]
     let _ = invocation;
     Ok(Profile::user(&folders::local_app_data()?))
-}
-
-/// Runs the app until the window of the panel is closed. Everything it
-/// holds is let go of on the way out: first all that was started for the
-/// panel, then the claim on the profile.
-fn run_panel(profile: &Profile) -> Result<(), Failure> {
-    let instance::Claim::Held(_instance) = instance::claim(profile.mutex_name())? else {
-        ask_the_running_instance(profile);
-        return Ok(());
-    };
-    let loaded = store::load(&DataDir::new(profile.data_dir()));
-    if let Some(note) = &loaded.note {
-        // Nobody reads this unless the output is redirected, like every
-        // other message of the app so far. The panel runs on the defaults.
-        let lang = Lang::from_tags(&locale::preferred_ui_languages());
-        let _ = writeln!(std::io::stderr(), "{}", store::note_sentence(note, lang));
-    }
-    let running = Running::start(profile, loaded.value.settings(), Parts::system()?)?;
-    window::run_loop()?;
-    drop(running);
-    Ok(())
-}
-
-/// A second start does not open a second panel: it has the first one show
-/// itself. That one may still be starting and have no window yet, so this
-/// tries for a moment before it gives up.
-fn ask_the_running_instance(profile: &Profile) {
-    let deadline = Instant::now() + Duration::from_millis(SECOND_START_WAIT_MS);
-    while !panel::reveal_running(profile.window_class()) && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(SECOND_START_RETRY_MS));
-    }
 }
 
 #[cfg(test)]

@@ -7,6 +7,7 @@
 
 mod book;
 
+use crate::pages::regional::Regional;
 use std::path::Path;
 
 pub use book::Book;
@@ -14,6 +15,7 @@ pub use book::Book;
 use super::effect::SettingsEffect;
 use super::model::{LangChoice, Model, ToolState};
 use crate::ai::connection::Share;
+use crate::app::updates::UpdateView;
 use crate::autostart::Autostart;
 use crate::explorer_menu::ExplorerMenu;
 use crate::hotkeys::{Action, Binding, Bindings, State};
@@ -22,7 +24,7 @@ use crate::pages::ai::{AiEffect, LinkState, ToolLink};
 use crate::pages::{Copied, Link};
 use crate::settings::pages::Page;
 use crate::settings::shortcut::Shortcut;
-use crate::settings::shortcuts::Shortcuts;
+use crate::settings::shortcuts::{Shortcuts, registered};
 use crate::settings::store;
 use crate::settings::{Change, Document, Settings};
 use crate::smart::counters::AppUsage;
@@ -104,6 +106,7 @@ pub struct Backend {
     ports: Ports,
     document: Document,
     windows_lang: Lang,
+    regional: Regional,
     bindings: Vec<Binding>,
 }
 
@@ -114,8 +117,14 @@ impl Backend {
             ports,
             document,
             windows_lang: windows,
+            regional: Regional::USUAL,
             bindings,
         }
+    }
+
+    /// How Windows now writes times and dates.
+    pub fn follow(&mut self, regional: Regional) {
+        self.regional = regional;
     }
 
     pub fn settings(&self) -> &Settings {
@@ -160,6 +169,7 @@ impl Backend {
         Model {
             settings: self.settings().clone(),
             windows_lang: LangChoice(self.windows_lang),
+            regional: self.regional,
             starts_with_windows: status.is_ok_and(|status| status.is_on()),
             in_explorer_menu: self.ports.menu.is_enabled(lang).unwrap_or(false),
             shortcut_problems: Action::ALL.map(problem),
@@ -173,9 +183,12 @@ impl Backend {
             habits: habits.into_iter().map(|usage| self.named(usage)).collect(),
             connection: None,
             waved_away: false,
+            pinned: 0,
+            notification_access: None,
             data_folder: self.ports.data.root().display().to_string(),
             glass: None,
             mail: Vec::new(),
+            updates: UpdateView::default(),
         }
     }
 
@@ -232,8 +245,9 @@ impl Backend {
             SettingsEffect::Close => Outcome::handed(Handed::Close),
             SettingsEffect::Mail(wish) => Outcome::handed(Handed::Mail(wish)),
             SettingsEffect::OpenLink(link) => Outcome::handed(Handed::OpenLink(link)),
-            // The window does this by itself and never passes it on.
-            SettingsEffect::Window(_) => Outcome::default(),
+            // The window does the one by itself, and the part that has the
+            // updates the other: neither is passed on to here.
+            SettingsEffect::Window(_) | SettingsEffect::Update(_) => Outcome::default(),
         }
     }
 
@@ -257,15 +271,15 @@ impl Backend {
         self.change(settings)
     }
 
-    fn shortcut(&mut self, action: Action, shortcut: Shortcut) -> Outcome {
+    fn shortcut(&mut self, action: Action, shortcut: Option<Shortcut>) -> Outcome {
         let lang = self.lang();
-        let old = self.settings().shortcuts.clone();
+        let old = registered(self.settings());
         let mut settings = self.settings().clone();
         match action {
             Action::Toggle => settings.shortcuts.toggle = shortcut,
             Action::OpenClipboard => settings.shortcuts.clipboard = shortcut,
         }
-        self.bindings = self.ports.keys.apply(&settings.shortcuts);
+        self.bindings = self.ports.keys.apply(&registered(&settings));
         let refused = self
             .bindings
             .iter()

@@ -23,5 +23,5 @@ pub mod testing;
 mod url;
 
 pub(crate) use fetch::REDIRECTS;
-pub use fetch::{Call, FetchError, Fetcher, FollowError, Request, Response, follow};
+pub use fetch::{Call, FetchError, Fetcher, FollowError, Request, Response, follow, follow_among};
 pub use url::{HttpsUrl, Purpose, UrlError, is_public};

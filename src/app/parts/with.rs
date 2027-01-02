@@ -32,6 +32,7 @@ use crate::strings::Lang;
 use crate::theme::Palette;
 use crate::theme::clock::SECOND_MS;
 use crate::ui::{Env, Id};
+use crate::updates::place::Placed;
 
 /// Has [`Part::heard`](super::Part::heard) called, from any thread.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
@@ -131,6 +132,10 @@ pub enum Ask {
     Settings(Box<dyn FnOnce(&mut Settings)>),
     /// Show the window with the settings.
     ShowSettings,
+    /// There is a newer version of Notch, or not any more.
+    Newer(bool),
+    /// End the app and pass it on to the version that took its place.
+    Restart(Placed),
     /// Battery saver is on or off.
     Saving(bool),
     /// Have a screen reader say this.
@@ -223,6 +228,7 @@ impl With<'_> {
                 caret_blink: self.look.caret_blink,
             },
             lang: self.look.lang,
+            regional: self.look.regional,
             wall: self.now.wall,
             models: Models {
                 home: HomeModel::from(self.settings),

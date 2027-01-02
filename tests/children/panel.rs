@@ -19,7 +19,7 @@ use notch::storage::DataDir;
 use super::{PATIENCE, SHORT, Scratch, notch};
 
 /// Time between two looks at something that is about to happen.
-const POLL: Duration = Duration::from_millis(20);
+pub const POLL: Duration = Duration::from_millis(20);
 
 /// What the panel answers when the tooling asks what it shows.
 const SHOWS_NOTHING: isize = 1;
@@ -36,7 +36,7 @@ fn start_panel(desktop: &IsolatedDesktop, dir: &Path) -> Child {
 }
 
 /// The window of the panel that runs on this profile, once it is there.
-fn panel_window(desktop: &IsolatedDesktop, dir: &Path) -> WindowId {
+pub fn panel_window(desktop: &IsolatedDesktop, dir: &Path) -> WindowId {
     let profile = Profile::test(dir);
     let deadline = Instant::now() + PATIENCE;
     loop {
@@ -59,7 +59,7 @@ fn panel_state(desktop: &IsolatedDesktop, panel: WindowId) -> Option<isize> {
 }
 
 /// Closes the panel the way Windows does when the session ends.
-fn close_panel(desktop: &IsolatedDesktop, panel: WindowId) {
+pub fn close_panel(desktop: &IsolatedDesktop, panel: WindowId) {
     desktop
         .run(|| window::ask_to_close(panel))
         .unwrap()

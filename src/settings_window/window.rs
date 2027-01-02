@@ -15,7 +15,7 @@ use windows::core::Result;
 
 use self::keys::Units;
 use super::apply::{Handed, Outcome};
-use super::{Model, Screen, SettingsEffect, WindowAct};
+use super::{Model, Screen, Section, SettingsEffect, WindowAct};
 use crate::brand::ClassIcons;
 use crate::motion::Pace;
 use crate::pages::{Input, Typing};
@@ -183,7 +183,7 @@ impl SettingsWindow {
 
     /// The section on screen, for a test.
     #[cfg(feature = "dev")]
-    pub fn section(&self) -> Option<super::Section> {
+    pub fn section(&self) -> Option<Section> {
         let state = self.inner.state.try_borrow().ok()?;
         Some(state.screen.section())
     }
@@ -194,6 +194,14 @@ impl SettingsWindow {
         let state = self.inner.state.try_borrow().ok()?;
         let [blue, green, red, _] = state.surface.as_ref()?.pixel_at(x, y)?;
         Some([red, green, blue])
+    }
+
+    /// Goes to this section, as if the user had chosen it.
+    pub fn go(&self, section: Section) {
+        if let Ok(mut state) = self.inner.state.try_borrow_mut() {
+            state.screen.show(section);
+        }
+        self.refresh();
     }
 
     /// Shows one sentence about something that was done outside the

@@ -4,6 +4,7 @@ use windows::core::Result;
 
 use super::accounts::Accounts;
 use super::made_up::{lengthen, model};
+use super::updates::Updates;
 #[cfg(test)]
 use crate::dev::offscreen::Offscreen;
 #[cfg(test)]
@@ -56,11 +57,15 @@ enum State {
     Editing,
     Removing,
     Clearing,
+    Forgetting,
+    /// Windows does not let Notch read notifications.
+    Unallowed,
     Renewing,
     Fixed,
     /// The account is at another provider than the usual one.
     At(Provider),
     Accounts(Accounts),
+    Updates(Updates),
 }
 
 impl Look {
@@ -170,8 +175,20 @@ impl Look {
         self.state(State::Clearing)
     }
 
+    pub(super) const fn unallowed(self) -> Self {
+        self.state(State::Unallowed)
+    }
+
+    pub(super) const fn forgetting(self) -> Self {
+        self.state(State::Forgetting)
+    }
+
     pub(super) const fn accounts(self, accounts: Accounts) -> Self {
         self.state(State::Accounts(accounts))
+    }
+
+    pub(super) const fn updates(self, updates: Updates) -> Self {
+        self.state(State::Updates(updates))
     }
 }
 
@@ -251,9 +268,18 @@ impl Stage {
             }
             State::At(provider) => stage.screen.state.mail.provider = provider,
             State::Accounts(accounts) => accounts.set(&mut stage),
+            State::Updates(updates) => updates.set(&mut stage.model),
             State::Clearing => {
                 use crate::settings_window::state::Pending;
                 stage.screen.state.pending = Some(Pending::ResetHabits);
+            }
+            State::Unallowed => {
+                stage.model.notification_access = Some(crate::notifications::Access::Denied);
+            }
+            State::Forgetting => {
+                use crate::settings_window::state::Pending;
+                stage.screen.state.pending = Some(Pending::ClearClipboard);
+                stage.model.pinned = 2;
             }
         }
         Ok(stage)

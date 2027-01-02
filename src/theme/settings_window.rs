@@ -45,6 +45,8 @@ pub const PASTE_MAX_BYTES: usize = 64 * 1024;
 /// The dot with the colour of a calendar, and the round target around a
 /// colour that can be picked.
 pub const DOT: f32 = 10.0;
+/// The height of the line with a bar that shows how far something is.
+pub const PROGRESS_HEIGHT: f32 = 8.0;
 pub const SWATCH: f32 = 28.0;
 pub const SWATCH_DOT: f32 = 16.0;
 /// A colour that stands out less than this from the card gets a line.

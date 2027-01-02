@@ -186,6 +186,7 @@ fn every_layout_stays_on_the_grid_inside_the_card_without_overlap() {
                     data,
                     ticks: &ticks,
                     lang,
+                    fahrenheit: false,
                 };
                 let layout = layout(&widget, &view);
                 check(&layout, &format!("in round {round}"));
@@ -209,6 +210,7 @@ fn the_same_widget_and_view_always_give_the_same_layout() {
             data: None,
             ticks: &ticks,
             lang: Lang::Nl,
+            fahrenheit: false,
         };
         assert_eq!(layout(&widget, &view), layout(&widget, &view));
     }
@@ -232,6 +234,7 @@ fn a_full_widget_of_every_size_fits() {
             data: None,
             ticks: &ticks,
             lang: Lang::En,
+            fahrenheit: false,
         };
         let layout = layout(&widget, &view);
         check(&layout, size);

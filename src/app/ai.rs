@@ -150,6 +150,15 @@ impl AiPart {
         !(same_sessions && same_questions && same_notices)
     }
 
+    /// Whether the AI page is switched on. While it is off, questions are
+    /// answered at once as not available: nobody would see them.
+    pub fn set_page(&mut self, on: bool, now_ms: u64) -> bool {
+        if let Ok(mut hub) = self.hub.try_borrow_mut() {
+            hub.set_off(!on, now_ms);
+        }
+        self.refresh(now_ms)
+    }
+
     /// Looks up the links when the page comes on screen.
     pub fn follow(&mut self, wants: Wants, now_ms: u64) -> bool {
         let watched = wants.has(Want::AiTools);

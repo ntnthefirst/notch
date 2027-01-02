@@ -138,6 +138,8 @@ pub struct World {
     pub notes: Option<NotesWorld>,
     /// The mail, with an account.
     pub mail: Option<MailWorld>,
+    /// There is a newer version of Notch.
+    pub newer_version: bool,
     pub notifications: Option<super::notifications::Listed>,
     pub microphone: Option<bool>,
     /// The open windows: the player's, so its icons lead to it.
@@ -207,6 +209,7 @@ impl World {
             clipboard: None,
             notes: None,
             mail: None,
+            newer_version: false,
             notifications: None,
             microphone: Some(false),
             windows: vec![OpenWindow {

@@ -70,17 +70,18 @@ impl Bindings {
     }
 
     /// Makes what is registered match the settings, at once, and reports
-    /// on every action. A shortcut that did not change is left as it is; one
+    /// on every action that has a shortcut. A shortcut that did not change is left as it is; one
     /// that failed before is tried again.
     pub fn apply(&mut self, shortcuts: &Shortcuts) -> Vec<Binding> {
         let wanted = Action::ALL.map(|action| action.shortcut(shortcuts));
-        let repeats = |index: usize| wanted[..index].contains(&wanted[index]);
+        let repeats =
+            |index: usize| wanted[index].is_some() && wanted[..index].contains(&wanted[index]);
 
         // Everything that goes is given back before anything is claimed,
         // so two actions can swap their shortcuts.
         for action in Action::ALL {
             let index = action.index();
-            let stays = self.held[index] == Some(wanted[index]) && !repeats(index);
+            let stays = self.held[index] == wanted[index] && !repeats(index);
             if self.held[index].is_some() && !stays {
                 self.port.unregister(action);
                 self.held[index] = None;
@@ -89,20 +90,20 @@ impl Bindings {
 
         Action::ALL
             .into_iter()
-            .map(|action| {
+            .filter_map(|action| {
                 let index = action.index();
-                let shortcut = wanted[index];
+                let shortcut = wanted[index]?;
                 let state = if repeats(index) {
                     State::Duplicate
                 } else {
                     self.claim(action, shortcut)
                 };
-                Binding {
+                Some(Binding {
                     action,
                     shortcut,
                     state,
                     lost: altgr_clashes(&shortcut),
-                }
+                })
             })
             .collect()
     }

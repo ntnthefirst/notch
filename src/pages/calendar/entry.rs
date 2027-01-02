@@ -23,7 +23,7 @@ use crate::render::Result;
 use crate::strings::{Lang, Text};
 use crate::theme::calendar;
 use crate::theme::calendar_page::{ENTRY_GAP, FIELD as FIELD_HEIGHT};
-use crate::theme::kit::{CHIP, ICON_BUTTON};
+use crate::theme::kit::{CHIP, ICON_BUTTON, ROW_GAP};
 use crate::theme::typography::{BODY, CAPTION};
 use crate::ui::{Button, Field, Id, Label, Role, Tone, Ui};
 
@@ -103,7 +103,7 @@ impl Typed {
     /// Starts to change an event: the line someone would type to get it.
     pub(super) fn change(&mut self, entry: &Entry<'_>, cx: &Context<'_>, planner: &Planner<'_>) {
         let event = entry.event;
-        let line = words::line_of(cx.lang, event);
+        let line = words::line_of(cx.lang, cx.regional, event);
         self.editor.set_text(&line);
         self.changing = Some(Changing {
             uid: Uid::of(entry),
@@ -244,14 +244,18 @@ impl Typed {
         let is_task = draft.task.is_some();
         // A to-do without a time is for its day: "all day" says nothing.
         let when = match &draft.time {
-            EventTime::AllDay { start, .. } if is_task => words::day(lang, *start, today),
-            time => words::when_typed(lang, time, today),
+            EventTime::AllDay { start, .. } if is_task => {
+                words::day(lang, cx.regional, *start, today)
+            }
+            time => words::when_typed(lang, cx.regional, time, today),
         };
         let rule = draft.rule.as_ref();
-        let repeats = rule.map_or(String::new(), |rule| words::repeats(lang, rule));
-        let more = words::facts(&[&repeats, &draft.location]);
+        let repeats = rule.map_or(String::new(), |rule| {
+            words::repeats(lang, cx.regional, rule)
+        });
+        let mut more = words::facts(&[&repeats, &draft.location]);
         let task = Text::TaskName.get(lang);
-        let when = words::facts(&[if is_task { task } else { "" }, &when]);
+        let mut when = words::facts(&[if is_task { task } else { "" }, &when]);
 
         let (about, button) = rect.split_right(ICON_BUTTON, ENTRY_GAP);
         let (about, switch) = if self.can_be_todo() {
@@ -259,6 +263,17 @@ impl Typed {
         } else {
             (about, Rect::EMPTY)
         };
+        // On a clock of 12 hours the times may not fit behind the day. They
+        // go first then: a time without its AM or PM says the wrong thing.
+        if cx.regional.clock.twelve
+            && let EventTime::Timed { start, end } = &draft.time
+            && start.local.date() == end.local.date()
+            && text::width(ui, &when, CAPTION.tabular())? > about.width() - 2.0 * ROW_GAP
+        {
+            let day = words::day(lang, cx.regional, start.local.date(), today);
+            more = words::facts(&[&day, &more]);
+            when = words::time_or_span(cx.regional, start.local.time(), end.local.time());
+        }
         let small = text::line(ui, CAPTION);
         let third = if more.is_empty() {
             Row::NONE

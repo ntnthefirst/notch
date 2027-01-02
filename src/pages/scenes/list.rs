@@ -303,6 +303,13 @@ pub const SCENES: &[Scene] = &[
         Axes::LANG,
         widgets::gallery_large,
     ),
+    Scene::new("widgets-removing", OPEN, Axes::LANG, widgets::removing),
+    Scene::new(
+        "widgets-removing-225",
+        OPEN,
+        Axes::LANG,
+        widgets::removing_large,
+    ),
     Scene::new("widgets-form", OPEN, Axes::LANG, widgets::form),
     Scene::new("widgets-form-225", OPEN, Axes::LANG, widgets::form_large),
     Scene::new("widgets-text-150", OPEN, Axes::LANG, widgets::text_150),

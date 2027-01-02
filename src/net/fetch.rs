@@ -177,6 +177,19 @@ pub trait Fetcher {
         let _ = call;
         Err(FetchError::Failed)
     }
+
+    /// As [`get`](Fetcher::get), for an answer that is too large to hold in
+    /// memory: the body of a 200 goes to `take` piece by piece and is not
+    /// in the response. When `take` gives back `false` the rest is not
+    /// read and the request has failed. A fetcher without this refuses.
+    fn download(
+        &self,
+        request: &Request<'_>,
+        take: &mut dyn FnMut(&[u8]) -> bool,
+    ) -> Result<Response, FetchError> {
+        let _ = (request, take);
+        Err(FetchError::Failed)
+    }
 }
 
 /// Shared by whoever needs the network: the calendar and the widgets each
@@ -188,6 +201,14 @@ impl<T: Fetcher + ?Sized> Fetcher for Arc<T> {
 
     fn call(&self, call: &Call<'_>) -> Result<Response, FetchError> {
         (**self).call(call)
+    }
+
+    fn download(
+        &self,
+        request: &Request<'_>,
+        take: &mut dyn FnMut(&[u8]) -> bool,
+    ) -> Result<Response, FetchError> {
+        (**self).download(request, take)
     }
 }
 
@@ -212,13 +233,26 @@ impl From<FetchError> for FollowError {
 /// address along the way passes [`HttpsUrl::redirect`] before anything is
 /// sent to it. Each request along the way has the limits of the first.
 pub fn follow(fetcher: &dyn Fetcher, first: &Request<'_>) -> Result<Response, FollowError> {
+    follow_among(first, &|_| true, &mut |request| fetcher.get(request))
+}
+
+/// As [`follow`], for addresses that `known` agrees with and no others,
+/// the first one included. `send` makes each of the requests.
+pub fn follow_among(
+    first: &Request<'_>,
+    known: &dyn Fn(&HttpsUrl) -> bool,
+    send: &mut dyn FnMut(&Request<'_>) -> Result<Response, FetchError>,
+) -> Result<Response, FollowError> {
     let mut current = first.url.clone();
     for _ in 0..=REDIRECTS_MAX {
+        if !known(&current) {
+            return Err(FollowError::Redirect);
+        }
         let request = Request {
             url: &current,
             ..*first
         };
-        let response = fetcher.get(&request)?;
+        let response = send(&request)?;
         if !REDIRECTS.contains(&response.status) {
             return Ok(response);
         }

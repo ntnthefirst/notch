@@ -25,7 +25,7 @@ use crate::{calls, fullscreen, shelf};
 
 use super::{
     ai, calendar, clipboard, focus, home, mail, media, notifications, settings, smart, tray,
-    widgets,
+    updates, widgets,
 };
 
 /// What each part gets.
@@ -43,6 +43,7 @@ pub struct Tools {
     pub settings: settings::Tools,
     pub smart: smart::Tools,
     pub mail: mail::Tools,
+    pub updates: updates::Tools,
 }
 
 /// What the run loop keeps for itself.
@@ -65,7 +66,7 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
     let Ports {
         tray, hotkeys, screen, run_key, classes, clipboard, sound, players, listening,
         inbox, dimmer, meters, installed, icons, opener, calls, live_view, camera, front,
-        document, downloads, network, sharing, children, carry, ai_tools, ai_gate, dial,
+        document, downloads, network, sharing, children, carry, ai_tools, ai_gate, dial, program,
         #[cfg(feature = "dev")]
             fakes: _,
     } = ports;
@@ -102,6 +103,10 @@ pub fn hand_out(ports: Ports) -> (Own, Tools) {
         ai: ai::Tools {
             roots: ai_tools,
             gate: ai_gate,
+        },
+        updates: updates::Tools {
+            network: network.clone(),
+            program,
         },
         widgets: widgets::Tools {
             network,

@@ -77,7 +77,7 @@ impl Settings {
                 with.ask(Ask::Settings(Box::new(move |settings| *settings = now)));
             }
             Some(Handed::ClearClipboard) => {
-                with.ask(Ask::Do(Effect::Clipboard(ClipEffect::ClearAll)));
+                with.ask(Ask::Do(Effect::Clipboard(ClipEffect::ForgetAll)));
             }
             Some(Handed::ResetHabits) => smart.reset(),
             // The AI part does it: one thread writes the files of the tools.

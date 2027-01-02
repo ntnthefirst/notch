@@ -97,6 +97,7 @@ mod tests {
                 ..Env::dark(1.0, 5.0)
             },
             lang: Lang::Nl,
+            regional: Default::default(),
             wall: Wall {
                 unix_ms: 5_000,
                 local: Date::new(2026, 11, 10).unwrap().at(noon),

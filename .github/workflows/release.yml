@@ -1,0 +1,62 @@
+# Publishes a release when main gets a higher version than the newest one:
+# merging a pull request that raises the version in Cargo.toml is all it
+# takes. Any other change to main publishes nothing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  RUSTUP_TOOLCHAIN: 1.97.1-x86_64-pc-windows-gnu
+
+jobs:
+  plan:
+    name: Compare the versions
+    runs-on: windows-2025
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '& ./scripts/release.ps1 -Plan; exit $LASTEXITCODE'
+
+  check:
+    name: Check
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    uses: ./.github/workflows/check.yml
+
+  publish:
+    name: Publish
+    needs: [plan, check]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    # Only this job may write, and only to make the release.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rust-mingw --no-self-update
+      - name: Publish
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: '& ./scripts/release.ps1 -Publish; exit $LASTEXITCODE'

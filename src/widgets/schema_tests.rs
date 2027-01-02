@@ -223,6 +223,7 @@ fn the_examples_in_the_guide_are_valid_and_fit_their_card() {
             data: None,
             ticks: &ticks,
             lang: Lang::En,
+            fahrenheit: false,
         };
         assert_eq!(layout(&widget, &view).hidden, 0, "{example}");
     }
@@ -311,6 +312,7 @@ fn the_guide_shows_numbers_the_way_the_app_writes_them() {
             data: Some(&data),
             ticks: &ticks,
             lang,
+            fahrenheit: false,
         };
         match &layout(&widget, &view).items[1] {
             super::layout::Item::Text(run) => run.text.clone(),

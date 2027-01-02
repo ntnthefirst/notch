@@ -145,9 +145,9 @@ fn asked(ui: &mut Ui<'_>, inner: Rect, cx: &Context<'_>, question: &QuestionView
 /// The quiet state: the day at the start, the time at the end.
 fn clock(ui: &mut Ui<'_>, inner: Rect, cx: &Context<'_>) -> Result<()> {
     let now = cx.wall.local;
-    let time = format::clock(now.time());
+    let time = format::clock(cx.regional, now.time());
     let left = trailing(ui, inner, TIME, &time, Tone::Secondary)?;
-    let date = format::date_short(cx.lang, now.date());
+    let date = format::date_short(cx.lang, cx.regional, now.date());
     words(ui, left, DATE, &date, Tone::Tertiary, true)?;
     ui.wake_at(cx.next_tick(MINUTE_MS));
     Ok(())

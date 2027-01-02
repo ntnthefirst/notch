@@ -81,6 +81,8 @@ mod system;
 #[macro_use]
 mod tray;
 #[macro_use]
+mod updates;
+#[macro_use]
 mod widgets;
 
 gather! {
@@ -106,5 +108,6 @@ gather! {
         reader
         prefs
         mail
+        updates
     ]
 }

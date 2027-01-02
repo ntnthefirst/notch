@@ -147,6 +147,11 @@ impl NotificationsApp {
         let _ = inbox.look(Box::new(self.center.shows()), Box::new(on_look));
     }
 
+    /// What Windows last said about reading them; `None` until asked.
+    pub const fn access(&self) -> Option<Access> {
+        self.access
+    }
+
     pub const fn has_any(&self) -> bool {
         self.any
     }
@@ -170,7 +175,10 @@ impl NotificationsApp {
                     self.answered(access);
                     self.refresh();
                 }
-                News::Found(found) => self.any = found.any,
+                News::Found(found) => {
+                    self.access = Some(found.access);
+                    self.any = found.any;
+                }
                 News::Opened(failure) => self.unopened = failure,
             }
         }

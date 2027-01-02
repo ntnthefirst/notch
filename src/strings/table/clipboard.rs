@@ -49,6 +49,8 @@ macro_rules! clipboard {
             ClipEmpty => "Nog niets gekopieerd", "Nothing copied yet";
             ClipEmptyHint => "Wat je kopieert, staat hier.", "What you copy shows up here.";
             ClipPausedEmpty => "Klembord gepauzeerd", "Clipboard paused";
+            /// On the home page while the clipboard page is off.
+            ClipOffEmpty => "Klembord staat uit", "Clipboard is off";
             ClipPausedHint => "Druk op afspelen om weer te bewaren.", "Press play to keep copies again.";
             ClipNothingFound => "Niets gevonden", "Nothing found";
             ClipNothingFoundHint => "Probeer een ander woord.", "Try another word.";

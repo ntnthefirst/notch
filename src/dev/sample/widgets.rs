@@ -59,6 +59,7 @@ impl Card {
             data: self.data.as_ref(),
             ticks: &self.ticks,
             lang,
+            fahrenheit: false,
         };
         layout(&self.widget, &view)
     }

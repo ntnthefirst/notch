@@ -21,6 +21,7 @@ use crate::media::Media;
 use crate::pages::ai::AiView;
 use crate::pages::focus::{FocusBoard, SystemBoard};
 use crate::pages::media::Around;
+use crate::pages::regional::Regional;
 use crate::strings::Lang;
 use crate::theme::clock::SECOND_MS;
 use crate::ui::{Env, Picture};
@@ -34,6 +35,8 @@ pub struct Context<'a> {
     /// milliseconds were fed the same clock: see [`Context::now_ms`].
     pub env: Env<'a>,
     pub lang: Lang,
+    /// How the user's region writes times, dates and temperatures.
+    pub regional: Regional,
     /// The time on the wall, for clocks, dates and the calendar.
     pub wall: Wall,
     pub models: Models<'a>,
@@ -157,6 +160,8 @@ pub struct Models<'a> {
     pub home: HomeModel,
     /// The mail. `None` without an account.
     pub mail: Option<MailModel<'a>>,
+    /// Whether there is a newer version of Notch, which the gear shows.
+    pub newer_version: bool,
 }
 
 impl Default for Models<'_> {
@@ -190,6 +195,7 @@ impl Default for Models<'_> {
             has_notifications: false,
             home: HomeModel::default(),
             mail: None,
+            newer_version: false,
         }
     }
 }
@@ -255,6 +261,7 @@ mod tests {
         Context {
             env: Env::dark(1.0, now),
             lang: Lang::Nl,
+            regional: Default::default(),
             wall: Wall { unix_ms, local },
             models: Models::default(),
         }

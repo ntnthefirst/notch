@@ -22,7 +22,7 @@
         {
           "type": "stat",
           "label": { "nl": "Nu", "en": "Now" },
-          "value": "{{current.temperature_2m | fixed:1}}",
+          "value": "{{current.temperature_2m | degrees:1}}",
           "unit": "°C"
         },
         {
@@ -30,7 +30,7 @@
           "items": [
             {
               "label": { "nl": "Voelt als", "en": "Feels like" },
-              "value": "{{current.apparent_temperature | fixed:0}}°"
+              "value": "{{current.apparent_temperature | degrees:0}}°"
             },
             {
               "label": "Wind",

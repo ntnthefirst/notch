@@ -8,6 +8,7 @@
 mod commands;
 mod ownership;
 mod panel;
+mod updating;
 
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -8,6 +8,7 @@ mod card;
 mod effects;
 mod form;
 mod gallery;
+mod remove;
 
 #[cfg(test)]
 #[cfg(feature = "dev")]
@@ -44,6 +45,7 @@ const GALLERY: Id = WIDGETS.child("gallery");
 const BACK: Id = WIDGETS.child("back");
 const PICK: Id = WIDGETS.child("pick");
 const STATE: Id = WIDGETS.child("state");
+const TIDY: Id = WIDGETS.child("tidy");
 
 /// What the page shows.
 #[derive(Default)]
@@ -51,6 +53,8 @@ enum Mode {
     #[default]
     Cards,
     Gallery,
+    /// Taking widgets away. The file that waits for a second press.
+    Remove(Option<String>),
     /// The parameters of a shipped widget, before it is added.
     Form(Box<Form>),
 }
@@ -137,6 +141,14 @@ impl Widgets {
     /// The buttons beside the cards: to the screen before and after, and
     /// to the gallery.
     fn draw_column(&self, ui: &mut Ui<'_>, column: Rect, cx: &Context<'_>) -> Result<()> {
+        self.draw_steps(ui, column, cx)?;
+        let add = Button::new(Text::WidgetsAdd.get(cx.lang)).quiet();
+        let square = Rect::new(column.left(), column.bottom() - NAV, NAV, NAV);
+        ui.icon_button(GALLERY, square, add, Icon::Add)
+    }
+
+    /// The buttons to the screen before and after, when there is one.
+    fn draw_steps(&self, ui: &mut Ui<'_>, column: Rect, cx: &Context<'_>) -> Result<()> {
         let square = |top: f32| Rect::new(column.left(), top, NAV, NAV);
         if self.screens > 1 {
             let place = format!("{}/{}", self.screen + 1, self.screens);
@@ -150,8 +162,7 @@ impl Widgets {
             let below = square(column.top() + NAV + SPACE);
             ui.icon_button(NEXT, below, button, Icon::ChevronDown)?;
         }
-        let add = Button::new(Text::WidgetsAdd.get(cx.lang)).quiet();
-        ui.icon_button(GALLERY, square(column.bottom() - NAV), add, Icon::Add)
+        Ok(())
     }
 
     /// A step to another screen of cards. Returns whether there is more
@@ -163,7 +174,8 @@ impl Widgets {
     }
 
     fn turn(&mut self, wheel: Wheel) -> bool {
-        if wheel.dy == 0 || wheel.is_sideways() || !matches!(self.mode, Mode::Cards) {
+        let cards = matches!(self.mode, Mode::Cards | Mode::Remove(_));
+        if wheel.dy == 0 || wheel.is_sideways() || !cards {
             return false;
         }
         self.wheel += wheel.dy;
@@ -188,6 +200,7 @@ impl Widgets {
             data: card.data.as_ref(),
             ticks: &card.ticks,
             lang: cx.lang,
+            fahrenheit: cx.regional.fahrenheit,
         };
         let mut hits = layout(&card.widget, &view).hits.into_iter();
         if !hits.any(|hit| hit.action == target.action) {
@@ -227,9 +240,14 @@ impl Page for Widgets {
             // How old it is changes by the minute.
             ui.wake_at(cx.next_tick(MINUTE_MS));
         }
+        // With the last one gone there is nothing left to take away.
+        if matches!(self.mode, Mode::Remove(_)) && board.is_empty() {
+            self.mode = Mode::Cards;
+        }
         match &mut self.mode {
             Mode::Gallery => gallery::draw(ui, area, board, cx),
             Mode::Form(form) => form.draw(ui, area, cx),
+            Mode::Remove(_) => self.draw_removal(ui, area, board, cx),
             Mode::Cards if board.is_empty() => {
                 let empty = Status::empty(
                     Text::WidgetsEmpty.get(cx.lang),
@@ -255,11 +273,16 @@ impl Page for Widgets {
         };
         match &mut self.mode {
             Mode::Gallery if id == BACK => self.mode = Mode::Cards,
+            Mode::Gallery if id == TIDY => {
+                self.mode = Mode::Remove(None);
+                self.screen = 0;
+            }
             Mode::Gallery => {
                 if let Some(form) = gallery::act(id, cx, reply) {
                     self.mode = Mode::Form(Box::new(form));
                 }
             }
+            Mode::Remove(_) => self.remove_act(id, cx, reply),
             Mode::Form(form) => {
                 if form.act(id, cx, reply) {
                     self.mode = Mode::Gallery;
@@ -288,11 +311,11 @@ impl Page for Widgets {
                 used
             }
             (_, Loose::Wheel(wheel)) => self.turn(wheel),
-            (Mode::Gallery, Loose::Key(stroke)) if stroke.key == Key::Escape => {
+            (Mode::Gallery | Mode::Remove(_), Loose::Key(stroke)) if stroke.key == Key::Escape => {
                 self.mode = Mode::Cards;
                 true
             }
-            (Mode::Cards, Loose::Key(stroke)) => match stroke.key {
+            (Mode::Cards | Mode::Remove(_), Loose::Key(stroke)) => match stroke.key {
                 Key::Up => self.step(-1),
                 Key::Down => self.step(1),
                 _ => false,
@@ -303,12 +326,16 @@ impl Page for Widgets {
 
     fn hidden(&mut self) {
         self.targets = Vec::new();
+        // A press long ago does not count as the first of two.
+        if let Mode::Remove(sure) = &mut self.mode {
+            *sure = None;
+        }
     }
 
     fn text_of<'a>(&'a self, id: Id, _: &Context<'a>) -> Option<&'a str> {
         match &self.mode {
             Mode::Form(form) => form.text_of(id),
-            Mode::Cards | Mode::Gallery => None,
+            Mode::Cards | Mode::Gallery | Mode::Remove(_) => None,
         }
     }
 

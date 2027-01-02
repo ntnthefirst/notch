@@ -78,6 +78,8 @@ pub enum Filter {
     Compact,
     /// `percent:1`: a share of one as a percentage, 0.425 becomes 42.5%.
     Percent(u8),
+    /// `degrees:1`: degrees Celsius in the unit the user's region has.
+    Degrees(u8),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -132,8 +134,27 @@ impl Template {
             .any(|part| matches!(part, Part::Value { .. }))
     }
 
+    /// Whether it shows a number of degrees, in the unit of the region.
+    pub fn in_degrees(&self) -> bool {
+        let degrees = |part: &Part| {
+            matches!(
+                part,
+                Part::Value {
+                    filter: Filter::Degrees(_),
+                    ..
+                }
+            )
+        };
+        self.parts.iter().any(degrees)
+    }
+
     /// Fills the template in. Without data every value is missing.
     pub fn render(&self, data: Option<&Value>, lang: Lang) -> Rendered {
+        self.render_in(data, lang, false)
+    }
+
+    /// The same, with temperatures in Fahrenheit when `fahrenheit`.
+    pub fn render_in(&self, data: Option<&Value>, lang: Lang, fahrenheit: bool) -> Rendered {
         let mut text = String::new();
         let mut missing = false;
         for part in &self.parts {
@@ -141,7 +162,7 @@ impl Template {
                 Part::Text(literal) => text.push_str(literal),
                 Part::Value { path, filter } => {
                     let found = data.and_then(|data| data.lookup(path));
-                    match found.and_then(|value| show(value, *filter, lang)) {
+                    match found.and_then(|value| show(value, *filter, lang, fahrenheit)) {
                         Some(shown) => text.push_str(&shown),
                         None => {
                             missing = true;
@@ -312,11 +333,16 @@ fn parse_filter(text: &str) -> Result<Filter, TemplateError> {
         "percent" => decimals().map(Filter::Percent),
         "compact" if argument.is_none() => Ok(Filter::Compact),
         "compact" => Err(TemplateError::BadArgument),
+        "degrees" => decimals().map(Filter::Degrees),
         _ => Err(TemplateError::UnknownFilter),
     }
 }
 
-fn show(value: &Value, filter: Filter, lang: Lang) -> Option<String> {
+/// Fahrenheit for a degree Celsius, and where its scale has Celsius' zero.
+const FAHRENHEIT_STEP: f64 = 1.8;
+const FAHRENHEIT_ZERO: f64 = 32.0;
+
+fn show(value: &Value, filter: Filter, lang: Lang, fahrenheit: bool) -> Option<String> {
     match (value, filter) {
         (Value::Number(number), filter) => {
             let number = number.as_f64()?;
@@ -325,6 +351,11 @@ fn show(value: &Value, filter: Filter, lang: Lang) -> Option<String> {
                 Filter::Fixed(decimals) => format::fixed(number, decimals, lang),
                 Filter::Compact => format::compact(number, lang),
                 Filter::Percent(decimals) => format::percent(number, decimals, lang),
+                Filter::Degrees(decimals) if fahrenheit => {
+                    let number = number * FAHRENHEIT_STEP + FAHRENHEIT_ZERO;
+                    format::fixed(number, decimals, lang)
+                }
+                Filter::Degrees(decimals) => format::fixed(number, decimals, lang),
             }
         }
         (Value::String(text), Filter::Plain) => Some(clip(&tidy(text), VALUE_MAX_CHARS)),

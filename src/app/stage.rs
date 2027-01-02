@@ -40,6 +40,7 @@ use crate::shelf::carry::Carry;
 use crate::smart::restraint::Situation;
 use crate::storage::DataDir;
 use crate::strings::Lang;
+use crate::updates::place::Placed;
 
 /// Reads how Windows is set up.
 pub type ReadLook = Box<dyn Fn() -> Look>;
@@ -48,6 +49,9 @@ pub type Apply = Box<dyn Fn(&Settings)>;
 
 /// What hears of another language.
 pub type Speak = Box<dyn Fn(Lang)>;
+
+/// What hears whether there is a newer version.
+pub type Mark = Box<dyn Fn(bool)>;
 
 /// What the stage is built from.
 pub struct Build<'a> {
@@ -80,6 +84,9 @@ pub struct Stage {
     chooser: Rc<Chooser>,
     apply: RefCell<Option<Apply>>,
     speak: RefCell<Option<Speak>>,
+    mark: RefCell<Option<Mark>>,
+    /// The new version that takes over once the app has ended.
+    successor: RefCell<Option<Placed>>,
     data: DataDir,
     carry: Box<dyn Carry>,
     /// What the parts asked for and is still to be done.
@@ -168,6 +175,8 @@ impl Stage {
             chooser: build.chooser,
             apply: RefCell::new(None),
             speak: RefCell::new(None),
+            mark: RefCell::new(None),
+            successor: RefCell::new(None),
             data: build.data,
             carry: build.carry,
             asks: RefCell::default(),
@@ -195,6 +204,17 @@ impl Stage {
     /// in the notification area.
     pub fn on_language(&self, speak: Speak) {
         self.speak.replace(Some(speak));
+    }
+
+    /// Who hears that there is a newer version and is not a part.
+    pub fn on_newer(&self, mark: Mark) {
+        self.mark.replace(Some(mark));
+    }
+
+    /// The version that the app is to be passed on to, when it ends for
+    /// that.
+    pub fn take_successor(&self) -> Option<Placed> {
+        self.successor.take()
     }
 
     /// Lets something happen, has every part follow it, and then does what

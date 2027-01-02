@@ -17,6 +17,11 @@ pub(super) fn blocks(cx: &Cx<'_>) -> Vec<Block> {
             .switch(HIDE, notifications.hide_content, false)
             .into(),
         cx.head(Text::PrefsMuted),
+        Block::Text {
+            key: APP.child("only"),
+            text: cx.say(Text::PrefsOnlyInNotch),
+            tone: Tone::Secondary,
+        },
     ];
     let muted = &notifications.muted.0;
     if muted.is_empty() {

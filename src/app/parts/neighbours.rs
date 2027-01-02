@@ -8,16 +8,17 @@ use super::With;
 use super::ai::Ai;
 use super::calendar::Calendar;
 use super::calls::Calls;
+use super::clipboard::Clipboard;
 use super::focus::Focus;
 use super::mail::Mail;
 use super::media::Media;
 use super::notifications::Notifications;
 use super::settings::Settings;
 use super::smart::Smart;
+use super::updates::Updates;
 use crate::app::smart::Facts;
 use crate::pages::PageId;
 use crate::panel::View;
-use crate::settings::pages::Page;
 
 /// A focus session holds notifications back and lets them go at its end,
 /// and wants to know which app is in front during a call, which it reads for itself.
@@ -62,8 +63,8 @@ pub fn appearances(
     if let Some(nudge) = focus.take_nudge() {
         smart.nudge(nudge.app);
     }
-    let answers = with.settings.pages.is_enabled(Page::Ai);
-    let questions: Vec<_> = ai.view().open(with.now.ms).filter(|_| answers).collect();
+    // While the AI page is off the hub holds no open question.
+    let questions: Vec<_> = ai.view().open(with.now.ms).collect();
     let open = |view| !matches!(view, View::Small(_));
     let open = with.scene.is_some_and(|scene| open(scene.view));
     let mut facts = Facts {
@@ -83,15 +84,17 @@ pub fn appearances(
 }
 
 /// The window with the settings shows how the AI tools are linked, which
-/// calendars and mail accounts there are and what was learned, as the parts
-/// that own those know it.
+/// calendars and mail accounts there are, what was learned and whether
+/// there is a newer version, as the parts that own those know it.
 pub fn settings(
     settings: &mut Settings,
     ai: &mut Ai,
     calendar: &mut Calendar,
     smart: &mut Smart,
     mail: &mut Mail,
+    (updates, clipboard, notifications): (&mut Updates, &Clipboard, &Notifications),
     with: &mut With<'_>,
 ) {
-    settings.exchange(ai, calendar, smart, mail, with);
+    let kept = (updates, notifications, clipboard.pinned());
+    settings.exchange(ai, calendar, smart, mail, kept, with);
 }

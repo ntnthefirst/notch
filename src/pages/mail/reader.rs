@@ -229,11 +229,11 @@ impl Head {
         let subject = message.map_or("", |message| subject(message, cx));
         let from = message.map(|message| {
             let at = local(message.summary.received, cx);
-            let day = format::date_short(cx.lang, at.date());
+            let day = format::date_short(cx.lang, cx.regional, at.date());
             format!(
                 "{}, {day} {}",
                 sender(message, cx),
-                format::clock(at.time())
+                format::clock(cx.regional, at.time())
             )
         });
         let address = address(message, mail);

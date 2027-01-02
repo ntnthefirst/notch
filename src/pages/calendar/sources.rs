@@ -6,6 +6,7 @@ use super::CALENDAR;
 use super::model::{Listed, Planner, Standing, Syncing};
 use crate::geometry::{Point, Rect, Size};
 use crate::icons::{Icon, Style};
+use crate::pages::regional::Regional;
 use crate::pages::{Context, format, text};
 use crate::render::Result;
 use crate::strings::{Lang, Text};
@@ -78,7 +79,7 @@ pub(super) fn draw(
         ICON_BUTTON,
         ICON_BUTTON,
     );
-    let tip = tooltip(lang, planner.sync, standing);
+    let tip = tooltip(lang, cx.regional, planner.sync, standing);
     let again = Button::new(Text::CalendarRefresh.get(lang))
         .faint()
         .detail(&tip)
@@ -88,8 +89,8 @@ pub(super) fn draw(
 
 /// What the button that fetches says under the pointer: what is wrong, or
 /// when something last came in.
-fn tooltip(lang: Lang, sync: Syncing, standing: Standing) -> String {
-    let updated = |text: Text, at| text.get(lang).replace("{}", &format::clock(at));
+fn tooltip(lang: Lang, regional: Regional, sync: Syncing, standing: Standing) -> String {
+    let updated = |text: Text, at| text.get(lang).replace("{}", &format::clock(regional, at));
     match (standing, sync.updated) {
         _ if sync.busy => Text::SyncBusy.get(lang).to_owned(),
         (Standing::Failed(failure), _) => failure.sentence(lang).to_owned(),
@@ -175,7 +176,7 @@ mod tests {
             busy: false,
             updated: Time::new(14, 2, 0),
         };
-        let told = |sync, standing| tooltip(Lang::Nl, sync, standing);
+        let told = |sync, standing| tooltip(Lang::Nl, Regional::USUAL, sync, standing);
         assert_eq!(told(done, Standing::Fresh), "Bijgewerkt om 14:02");
         let busy = Syncing { busy: true, ..done };
         assert_eq!(told(busy, Standing::Fresh), "Bezig met bijwerken");

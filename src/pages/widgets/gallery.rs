@@ -2,7 +2,7 @@
 
 use super::card::icon_of;
 use super::form::Form;
-use super::{BACK, WIDGETS};
+use super::{BACK, TIDY, WIDGETS};
 use crate::geometry::Rect;
 use crate::icons::{Icon, Style};
 use crate::pages::context::Context;
@@ -71,7 +71,13 @@ pub(super) fn draw(ui: &mut Ui<'_>, area: Rect, board: &Board, cx: &Context<'_>)
     }
     let back = Button::new(Text::WidgetsBack.get(cx.lang)).quiet();
     let square = Rect::new(column.left(), column.top(), NAV, NAV);
-    ui.icon_button(BACK, square, back, Icon::Close)
+    ui.icon_button(BACK, square, back, Icon::Close)?;
+    if board.is_empty() {
+        return Ok(());
+    }
+    let tidy = Button::new(Text::WidgetsRemoveAny.get(cx.lang)).quiet();
+    let below = Rect::new(column.left(), column.bottom() - NAV, NAV, NAV);
+    ui.icon_button(TIDY, below, tidy, Icon::Delete)
 }
 
 /// The part of a tile above its button, and the button.

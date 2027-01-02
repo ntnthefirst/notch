@@ -15,6 +15,7 @@ use super::settings::Settings;
 use super::smart::Smart;
 use super::tools::Tools;
 use super::tray::Tray;
+use super::updates::Updates;
 use super::widgets::Widgets;
 use super::{Lend, Lends, Name, Part, Start, With, neighbours};
 use crate::calls::OpenWindow;
@@ -38,6 +39,7 @@ pub struct Set {
     pub smart: Smart,
     pub accessibility: Accessibility,
     pub mail: Mail,
+    pub updates: Updates,
 }
 
 impl Set {
@@ -60,6 +62,7 @@ impl Set {
             smart,
             accessibility: Accessibility::connect(start),
             mail: Mail::connect(tools.mail, start),
+            updates: Updates::connect(tools.updates, start),
         }
     }
 
@@ -80,6 +83,7 @@ impl Set {
             Name::Smart => &mut self.smart,
             Name::Accessibility => &mut self.accessibility,
             Name::Mail => &mut self.mail,
+            Name::Updates => &mut self.updates,
         }
     }
 
@@ -148,6 +152,7 @@ impl Set {
             &mut self.calendar,
             &mut self.smart,
             &mut self.mail,
+            (&mut self.updates, &self.clipboard, &self.notifications),
             with,
         );
     }
@@ -185,6 +190,7 @@ impl Set {
             smart: self.smart.lend(),
             windows: self.home.windows(),
             mail: self.mail.lend(),
+            updates: self.updates.lend(),
         }
     }
 }
@@ -204,6 +210,7 @@ pub struct Lent<'a> {
     smart: <Smart as Lends>::Lent<'a>,
     windows: &'a [OpenWindow],
     mail: <Mail as Lends>::Lent<'a>,
+    updates: <Updates as Lends>::Lent<'a>,
 }
 
 impl Lent<'_> {
@@ -222,6 +229,7 @@ impl Lent<'_> {
         self.smart.fill(&mut models);
         models.windows = self.windows;
         self.mail.fill(&mut models);
+        self.updates.fill(&mut models);
         models
     }
 }

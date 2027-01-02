@@ -146,7 +146,10 @@ fn an_old_file_becomes_settings_and_keeps_what_nobody_knows() {
     let settings = document.settings();
     assert_eq!(settings.general.mode, Mode::AlwaysVisible);
     assert_eq!(settings.general.language, Language::Dutch);
-    assert_eq!(settings.shortcuts.toggle.to_string(), "Ctrl+Alt+H");
+    assert_eq!(
+        settings.shortcuts.toggle.map(|s| s.to_string()).as_deref(),
+        Some("Ctrl+Alt+H")
+    );
     // What no step and no section knows is still there, where it was.
     let saved = document.to_json();
     assert_eq!(saved.lookup("version").and_then(Value::as_u64), Some(3));

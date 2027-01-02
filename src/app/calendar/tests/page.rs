@@ -45,6 +45,7 @@ impl<'a> Loop<'a> {
                 caret_blink: None,
             },
             lang: Lang::Nl,
+            regional: Default::default(),
             wall: wall(fixture.now),
             models: Models {
                 calendar: lent.state(),

@@ -86,7 +86,7 @@ fn line_under(
             let seconds = i64::try_from(left.div_ceil(SECOND_MS)).unwrap_or(i64::MAX);
             let ends = cx.wall.local.plus(Span::seconds(seconds));
             let until = Text::TimeUntil.get(cx.lang);
-            format!("{until} {}", format::clock(ends.time()))
+            format!("{until} {}", format::clock(cx.regional, ends.time()))
         }
     };
     caption(ui, rect, &words, Tone::Secondary, UNDER)

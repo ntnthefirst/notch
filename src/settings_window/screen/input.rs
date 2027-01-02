@@ -105,12 +105,12 @@ impl Screen {
             Ok(chosen) => {
                 let taken = Hotkey::ALL
                     .into_iter()
-                    .any(|other| other != action && other.shortcut(shortcuts) == chosen);
+                    .any(|other| other != action && other.shortcut(shortcuts) == Some(chosen));
                 if taken {
                     self.state.refused = Some(Text::ShortcutDuplicate.get(lang).to_owned());
                 } else {
                     self.state.record(None);
-                    return vec![SettingsEffect::Shortcut(action, chosen)];
+                    return vec![SettingsEffect::Shortcut(action, Some(chosen))];
                 }
             }
         }

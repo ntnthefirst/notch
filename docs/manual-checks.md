@@ -3321,3 +3321,78 @@ and a stand-in for Office, on a desktop nobody sees.
 - Pass: less than two seconds of processor time in that hour, and the new
   message is there as the page opens, also after the sleep.
 - Why by hand: it needs a real server that keeps a connection for an hour.
+
+## Updates
+
+### A real update from GitHub, from the dot to the new version
+
+- Status: unverified
+- Needs: two versions on the releases page, both with the update check in
+  them, and the older one in a folder of your own. The repository has to be
+  public.
+- Appears: the panel, the settings window, and for a moment no icon in the
+  tray while one version passes the app on to the other. Notch contacts
+  GitHub.
+- Steps:
+  1. Switch on `Starten met Windows`, link Claude Code if you use it,
+     and type a line in a note.
+  2. Leave the PC alone for a little over five minutes. Open the panel and
+     look at the gear, then right-click the tray icon and press the entry
+     about the new version.
+  3. Compare what is new with the release on GitHub. Press the button to
+     install, and look at the progress, the tray icon and the panel.
+  4. Open the settings again and look at the version. Look in the folder of
+     `notch.exe`, and at the note.
+  5. Sign out of Windows and in again. Ask Claude Code for the state of
+     Notch.
+- Pass:
+  - Step 2: a small dot on the gear and the entry in the menu, and no
+    notification, window or sound before you pressed.
+  - Step 3: within a minute Notch is back. No window flashes, and Windows
+    asks nothing.
+  - Step 4: the new number, `Je hebt de nieuwste versie`, only `notch.exe`
+    in the folder without `.old-` or `.update-` behind it, and the line in
+    the note.
+  - Step 5: Notch starts with Windows, in its new version, and the tool
+    still reaches it.
+- Why by hand: the tests pass the app on between real processes, but the
+  release comes from a folder. Only this shows GitHub itself, and what a
+  virus scanner and SmartScreen think of a program they never saw.
+
+### An update without internet, and in a folder Notch may not write in
+
+- Status: unverified
+- Needs: an older version, as above.
+- Steps:
+  1. Turn on airplane mode, open Settings, `Over`, and press `Nu kijken`.
+     Turn it off and press again.
+  2. Press the button to install, and turn on airplane mode while it
+     downloads. Turn it off again.
+  3. Quit Notch. Copy the older `notch.exe` to a new folder in
+     `C:\Program Files`, start it there, and press the button to install.
+     Press `Openen op GitHub`.
+  4. Quit it and remove that folder.
+- Pass:
+  - Steps 1 and 2: one sentence says that GitHub cannot be reached. The old
+    version goes on, and trying again works.
+  - Step 3: it says that it may not write there, Windows never asks for
+    admin rights, and the release page opens in your browser.
+- Why by hand: a real connection that goes away, and the real rights of
+  that folder.
+## Settings of Windows that Notch follows
+
+### Time, date and temperature
+
+- Status: unverified
+- Steps:
+  1. With Notch running, open Windows Settings, `Time & language`,
+     `Language & region`, `Regional format`, and choose English (United
+     States).
+  2. Open the notch: look at the clock, the week, the agenda, the mail list
+     and the weather widget (removed and added again).
+  3. Set the format back.
+- Pass: after step 1 the clock has AM or PM, the month stands before the
+  day and the weather is in Fahrenheit, without a restart and with nothing
+  cut off. After step 3 it is as before.
+- Why by hand: it changes a real setting of Windows.
+

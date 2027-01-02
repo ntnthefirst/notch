@@ -106,6 +106,22 @@ pub(super) fn gallery_large(canvas: &Canvas<'_>, variant: &Variant) -> Result<()
     after(canvas, variant, &world, 2.25, &[PAGE.child("pick")])
 }
 
+/// Taking widgets away, with one waiting for its second press.
+pub(super) fn removing(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    removal(canvas, variant, 1.0)
+}
+
+pub(super) fn removing_large(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
+    removal(canvas, variant, 2.25)
+}
+
+fn removal(canvas: &Canvas<'_>, variant: &Variant, text: f32) -> Result<()> {
+    let world = world(variant, State::Full);
+    let sure = PAGE.child("remove").child("weather.json");
+    let gallery = [PAGE.child("gallery"), PAGE.child("tidy"), sure];
+    after(canvas, variant, &world, text, &gallery)
+}
+
 pub(super) fn form(canvas: &Canvas<'_>, variant: &Variant) -> Result<()> {
     let world = world(variant, State::Empty);
     let weather = PAGE.child("tile").child("weather");

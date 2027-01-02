@@ -109,6 +109,9 @@ fn glass_that_fails_leaves_the_page_on_a_solid_panel_in_the_same_frame() {
         let app = App::with_pages("no-blur");
         learn(&app, Facts::IDEAL);
         app.open(Page::Calendar);
+        // The calendars come from a thread of their own, with frames.
+        app.until(|app| app.look(|_, cx| cx.models.planner.is_some()));
+        app.pass(SETTLE_MS);
         assert_eq!(colours(&app), Look::Glass.palette(false));
         let shown = app.look(|host, _| host.kit().frame().elements().len());
 

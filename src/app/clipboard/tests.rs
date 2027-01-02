@@ -27,6 +27,8 @@ use crate::platform::service_window::{Message, message};
 use crate::render::Canvas;
 use crate::ui::{Id, Key, Stroke};
 
+mod forgetting;
+
 /// How long a test waits for another thread before it gives up.
 const PATIENCE: Duration = Duration::from_secs(20);
 const EDITOR: PasteTarget = PasteTarget(0x1234);
@@ -59,6 +61,8 @@ fn rig(tag: &str, test: impl FnOnce(&mut Rig<'_>) + Send) {
                 wake: std::sync::Arc::new(move || {
                     let _ = wake.send(());
                 }),
+                page_on: true,
+                keep: true,
             };
             let app = ClipboardApp::start(&window, parts);
             test(&mut Rig {

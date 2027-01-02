@@ -49,6 +49,13 @@ macro_rules! prefs {
             PrefsRecordingNote => "Escape annuleert.", "Escape cancels.";
             PrefsRecord => "Wijzigen", "Change";
             PrefsReset => "Standaard", "Default";
+            PrefsShortcutNone => "Geen", "None";
+            /// Under the shortcut for the clipboard while its page is off.
+            PrefsShortcutPageOff =>
+                "De klembordpagina staat uit: de toets doet nu niets.",
+                "The clipboard page is off: the keys do nothing now.";
+            /// The button that records a shortcut, while there is none.
+            PrefsShortcutChoose => "Kiezen", "Choose";
 
             PrefsBubble => "Bolletje achter de knoppen", "Bubble behind the buttons";
             PrefsBubbleNote =>
@@ -139,6 +146,13 @@ macro_rules! prefs {
             PrefsColour => "Kleur", "Colour";
             PrefsAdd => "Toevoegen", "Add";
             PrefsYourCalendars => "Toegevoegd via een link", "Added by link";
+            PrefsReminders => "Herinneringen", "Reminders";
+            PrefsRemindersNote =>
+                "Vlak voor een afspraak zie je een herinnering op de kleine notch.",
+                "Shortly before an event a reminder shows on the small notch.";
+            PrefsRemindersPageOff =>
+                "De pagina Agenda staat uit: er komen geen herinneringen.",
+                "The Calendar page is off: there are no reminders.";
             PrefsNoCalendars => "Nog geen agenda's toegevoegd.", "No calendars added yet.";
             PrefsEdit => "Wijzigen", "Edit";
             PrefsSave => "Opslaan", "Save";
@@ -165,6 +179,15 @@ macro_rules! prefs {
             PrefsHoldNote =>
                 "Ze komen tevoorschijn als de sessie voorbij is.",
                 "They show when the session is over.";
+            /// Said of holding and of muting.
+            PrefsOnlyInNotch =>
+                "Dit geldt alleen in Notch: Windows toont zelf nog pop-ups.",
+                "This only counts in Notch: Windows still shows its own pop-ups.";
+            PrefsHoldPageOff =>
+                "De pagina Meldingen staat uit.", "The Notifications page is off.";
+            PrefsHoldNoAccess =>
+                "Notch mag je meldingen niet lezen. Geef toegang via de pagina Meldingen.",
+                "Notch may not read your notifications. Allow it on the Notifications page.";
             PrefsDistracting => "Afleidende apps", "Distracting apps";
             PrefsDistractingNote =>
                 "Staat zo'n app tijdens focus een minuut vooraan, dan krijg je een seintje.",
@@ -220,18 +243,45 @@ macro_rules! prefs {
             PrefsCopy => "Kopiëren", "Copy";
             PrefsKeptSettings => "Instellingen", "Settings";
             PrefsKeptNotes => "Notities, ook verwijderde", "Notes, deleted ones too";
-            PrefsKeptEvents => "Eigen afspraken", "Your own events";
+            PrefsKeptEvents => "Eigen afspraken en taken", "Your own events and to-dos";
             PrefsKeptLinks => "Agendalinks, versleuteld", "Calendar links, encrypted";
+            PrefsKeptAccounts =>
+                "Agenda-accounts: server, naam en agenda's, het app-wachtwoord versleuteld",
+                "Calendar accounts: server, name and calendars, the app password encrypted";
+            PrefsKeptCopies =>
+                "Een kopie van je agenda's uit links en accounts, niet versleuteld",
+                "A copy of your calendars from links and accounts, not encrypted";
+            PrefsKeptUnsent =>
+                "Agendawijzigingen die nog verstuurd moeten worden, niet versleuteld",
+                "Calendar changes still to be sent, not encrypted";
+            PrefsKeptUpdates =>
+                "Wanneer Notch naar een nieuwere versie keek, en wat er was",
+                "When Notch looked for a newer version, and what it found";
+            PrefsKeptShelf =>
+                "De lijst van de pagina Bestanden, geen kopie\u{eb}n",
+                "The list on the Files page, not copies";
             PrefsKeptWidgets => "Widgets", "Widgets";
             PrefsKeptAi => "Wat bij AI-programma's is toegevoegd", "What was added to AI programs";
             PrefsKeptKey => "De sleutel voor AI-tools, versleuteld", "The key for AI tools, encrypted";
             PrefsKeptMemory => "Alleen in het geheugen", "In memory only";
-            PrefsKeptClipboard => "Klembordgeschiedenis en meldingen", "Clipboard history and notifications";
+            PrefsKeptClipboard =>
+                "Klembordgeschiedenis, meldingen en mail",
+                "Clipboard history, notifications and mail";
             PrefsClear => "Wissen", "Clear";
+            PrefsClipboardKeep => "Klembord onthouden", "Remember the clipboard";
+            PrefsClipboardKeepNote =>
+                "Uit is pauzeren, zoals met de knop op de klembordpagina: er komt niets nieuws bij, ook na een herstart.",
+                "Off is pausing, as the button on the clipboard page does: nothing new is kept, also after a restart.";
+            PrefsClipboardPageOff =>
+                "De klembordpagina staat uit: er wordt niets bewaard.",
+                "The clipboard page is off: nothing is kept.";
             PrefsClearClipboard => "Klembordgeschiedenis", "Clipboard history";
             PrefsClearClipboardNote =>
-                "Vergeet alles wat Notch van het klembord bijhoudt.",
-                "Forgets everything Notch keeps of the clipboard.";
+                "Vergeet alles wat Notch van het klembord bijhoudt, ook wat je hebt vastgezet.",
+                "Forgets everything Notch keeps of the clipboard, pinned items too.";
+            /// In the question before it, followed by how many are pinned.
+            PrefsSurePinned =>
+                "Ook weg, je vastgezette items:", "Your pinned items go too:";
             PrefsCounters => "Geleerde gewoontes", "Learned habits";
             PrefsCountersNote =>
                 "Alleen namen van apps, pagina's en formaten. Blijft op deze pc. Na wissen komt ook terug wat je wegklikte.",
@@ -245,8 +295,6 @@ macro_rules! prefs {
 
             PrefsVersion => "Versie", "Version";
             PrefsLicence => "Licentie", "Licence";
-            PrefsUpdates => "Updates", "Updates";
-            PrefsNoUpdates => "Notch zoekt niet zelf naar updates.", "Notch does not check for updates.";
             PrefsThirdParty => "Van anderen", "From others";
             PrefsThirdWeather => "Weergegevens van Open-Meteo.com, CC BY 4.0.", "Weather data by Open-Meteo.com, CC BY 4.0.";
             PrefsThirdIcons =>
@@ -258,6 +306,10 @@ macro_rules! prefs {
             FirstOpenNote =>
                 "Duw de muis tegen het midden van de bovenrand, of gebruik de sneltoets.",
                 "Push the mouse against the middle of the top edge, or use the shortcut.";
+            /// The same while the shortcut to show and hide is switched off.
+            FirstOpenNoteNoKeys =>
+                "Duw de muis tegen het midden van de bovenrand.",
+                "Push the mouse against the middle of the top edge.";
             FirstStartTitle => "Starten met Windows?", "Start with Windows?";
             FirstStartNote =>
                 "Dan staat Notch klaar als je inlogt. Je kunt dit later aanpassen.",

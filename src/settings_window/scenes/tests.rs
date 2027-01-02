@@ -3,6 +3,7 @@
 
 use super::accounts::Accounts;
 use super::stage::{Look, Stage};
+use super::updates::Updates;
 use crate::accessibility::audit;
 use crate::dev::offscreen::Offscreen;
 use crate::geometry::Rect;
@@ -36,6 +37,10 @@ fn looks() -> Vec<(String, Look)> {
         Accounts::Renewing,
     ] {
         looks.push((format!("{accounts:?}"), calendar.accounts(accounts)));
+    }
+    for updates in Updates::ALL {
+        let about = Look::of(Section::About);
+        looks.push((format!("{updates:?}"), about.updates(updates)));
     }
     looks.push(("no calendars".to_owned(), calendar.bare()));
     let home = Look::of(Section::Home);

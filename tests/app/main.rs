@@ -36,4 +36,5 @@ mod smart;
 mod support;
 mod tray;
 mod trouble;
+mod updates;
 mod widgets;

@@ -201,6 +201,8 @@ pub struct View<'a> {
     pub data: Option<&'a Value>,
     pub ticks: &'a Ticks,
     pub lang: Lang,
+    /// Temperatures in Fahrenheit.
+    pub fahrenheit: bool,
 }
 
 /// What the place a card is shown in asks of its layout. The default is
@@ -260,7 +262,9 @@ pub fn layout(widget: &Widget, view: &View<'_>) -> Layout {
 pub fn layout_in(widget: &Widget, view: &View<'_>, room: Room) -> Layout {
     let size = widget.size.card();
     let width = size.width - 2.0 * CARD_PADDING;
-    let title = widget.title.render(view.data, view.lang);
+    let title = widget
+        .title
+        .render_in(view.data, view.lang, view.fahrenheit);
     let title_line = room.line(Role::Title);
     let mut layout = Layout {
         size,

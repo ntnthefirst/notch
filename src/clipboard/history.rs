@@ -177,6 +177,11 @@ impl History {
         self.items.split_off(border)
     }
 
+    /// Removes every item, the pinned ones too, and hands them back.
+    pub fn forget_all(&mut self) -> Vec<Item> {
+        std::mem::take(&mut self.items)
+    }
+
     fn position(&self, id: ItemId) -> Option<usize> {
         self.items.iter().position(|item| item.id() == id)
     }

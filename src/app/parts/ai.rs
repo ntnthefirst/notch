@@ -12,6 +12,7 @@ use crate::app::ai::{AiPart, Setup};
 use crate::mcp::http::Gate;
 use crate::pages::ai::{AiEffect, AiView};
 use crate::pages::{Copied, Models};
+use crate::settings::pages::Page;
 
 pub struct Tools {
     pub roots: Roots,
@@ -29,7 +30,7 @@ impl Ai {
         // Without a path there is nothing to link the tools to, and the
         // page says so when a switch is turned.
         let exe = std::env::current_exe().unwrap_or_default();
-        let app = AiPart::new(
+        let mut app = AiPart::new(
             start.hub.clone(),
             Setup {
                 roots: tools.roots,
@@ -39,6 +40,7 @@ impl Ai {
             },
             start.wake(Name::Ai),
         );
+        app.set_page(start.settings.pages.is_enabled(Page::Ai), start.now.ms);
         Self { app, open: false }
     }
 
@@ -94,6 +96,11 @@ impl Part for Ai {
     }
 
     fn changed(&mut self, what: Changed, with: &mut With<'_>) {
+        if what == Changed::Settings {
+            let on = with.settings.pages.is_enabled(Page::Ai);
+            let changed = self.app.set_page(on, with.now.ms);
+            with.redraw_if(changed);
+        }
         if matches!(what, Changed::Answered | Changed::Awake) {
             self.take_in(with);
         }

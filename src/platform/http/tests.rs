@@ -7,6 +7,7 @@
 //! to see whether one still arrives.
 
 mod call;
+mod download;
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};

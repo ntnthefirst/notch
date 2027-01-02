@@ -32,6 +32,8 @@ pub const OPTIONS_MIN: usize = 2;
 pub const OPTIONS_MAX: usize = 6;
 /// Most questions open at the same time, over all tools.
 pub const QUESTIONS_OPEN_MAX: usize = 8;
+/// How many ended questions are remembered at most.
+pub const QUESTIONS_ENDED_MAX: usize = 32;
 pub const QUESTION_TIMEOUT_MIN_MS: u64 = 10 * SECOND_MS;
 pub const QUESTION_TIMEOUT_DEFAULT_MS: u64 = 2 * MINUTE_MS;
 pub const QUESTION_TIMEOUT_MAX_MS: u64 = 15 * MINUTE_MS;

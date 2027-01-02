@@ -120,17 +120,23 @@ fn under_title(ui: &Ui<'_>, rect: Rect) -> Rect {
     )
 }
 
-fn view<'a>(card: &'a Card, lang: Lang) -> View<'a> {
+fn view<'a>(card: &'a Card, lang: Lang, fahrenheit: bool) -> View<'a> {
     View {
         data: card.data.as_ref(),
         ticks: &card.ticks,
         lang,
+        fahrenheit,
     }
 }
 
 /// How the card is laid out in `rect` at the text size of the frame, and
 /// the height its foot takes.
-fn arrange(ui: &Ui<'_>, rect: Rect, card: &Card, lang: Lang) -> Result<(Layout, f32)> {
+fn arrange(
+    ui: &Ui<'_>,
+    rect: Rect,
+    card: &Card,
+    (lang, fahrenheit): (Lang, bool),
+) -> Result<(Layout, f32)> {
     let foot = match &card.trouble {
         Some(sentence) => footer_height(ui, rect, sentence)?,
         None => 0.0,
@@ -140,7 +146,10 @@ fn arrange(ui: &Ui<'_>, rect: Rect, card: &Card, lang: Lang) -> Result<(Layout, 
         name: text::line(ui, text::name(ui, BODY)) / BODY.line,
         reserved: if foot > 0.0 { foot + SPACE_TIGHT } else { 0.0 },
     };
-    Ok((layout_in(&card.widget, &view(card, lang), room), foot))
+    Ok((
+        layout_in(&card.widget, &view(card, lang, fahrenheit), room),
+        foot,
+    ))
 }
 
 pub(super) fn draw(
@@ -151,8 +160,12 @@ pub(super) fn draw(
     targets: &mut Vec<Target>,
 ) -> Result<()> {
     let id = WIDGETS.child("card").child(card.widget.id.as_str());
-    let (layout, foot) = arrange(ui, rect, card, cx.lang)?;
-    let title = card.widget.title.render(card.data.as_ref(), cx.lang).text;
+    let (layout, foot) = arrange(ui, rect, card, (cx.lang, cx.regional.fahrenheit))?;
+    let title = card
+        .widget
+        .title
+        .render_in(card.data.as_ref(), cx.lang, cx.regional.fahrenheit)
+        .text;
     surface(ui, rect);
     // A reader hears what "+2" stands for with the name of the card.
     let name = match layout.hidden {

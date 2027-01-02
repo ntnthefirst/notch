@@ -38,9 +38,6 @@ use crate::widgets::shipped;
 use crate::widgets::source::{Schedule, Worker};
 use crate::widgets::store;
 
-/// How many files with the same name can be set aside.
-const ASIDE_MAX: u32 = 99;
-
 /// Wakes the window's thread when an answer is in.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
@@ -158,7 +155,11 @@ impl WidgetSources {
                 true
             }
             WidgetsEffect::Remove(shipped) => {
-                self.remove(shipped, now_ms);
+                self.discard(&format!("{shipped}.json"), now_ms);
+                true
+            }
+            WidgetsEffect::Discard(file) => {
+                self.discard(file, now_ms);
                 true
             }
         }
@@ -173,6 +174,7 @@ impl WidgetSources {
             data: card.data.as_ref(),
             ticks: &card.ticks,
             lang: self.lang,
+            fahrenheit: false,
         };
         let wanted = HitAction::Report(action.to_owned());
         let has = layout(&card.widget, &view)
@@ -202,7 +204,7 @@ impl WidgetSources {
     }
 
     /// Puts a widget that comes with the app into the folder. A file that
-    /// has its name is set aside first, never written over.
+    /// has its name goes to the trash first, never written over.
     fn add(&mut self, id: &str, values: &Values, now_ms: u64) {
         let values: Vec<(&str, &str)> = values
             .0
@@ -211,7 +213,8 @@ impl WidgetSources {
             .collect();
         let file = shipped::find(id).and_then(|found| found.with_params(&values).ok());
         let saved = match file {
-            Some(text) if self.set_aside(id) => store::set(&self.dir, &text, self.lang)
+            Some(text) => store::discard(&self.dir, &format!("{id}.json"))
+                .and_then(|()| store::set(&self.dir, &text, self.lang))
                 .map(|_| ())
                 .map_err(|error| error.sentence(self.lang)),
             _ => Err(Text::WidgetNotSaved.get(self.lang).to_owned()),
@@ -220,25 +223,10 @@ impl WidgetSources {
         self.board.problem = saved.err();
     }
 
-    fn remove(&mut self, id: &str, now_ms: u64) {
-        let gone = shipped::find(id).is_some() && self.set_aside(id);
+    /// Takes a widget, or a file that is none, out of the folder.
+    fn discard(&mut self, file: &str, now_ms: u64) {
+        let gone = store::discard(&self.dir, file);
         self.reload(now_ms);
-        let failed = Text::WidgetNotRemoved.get(self.lang);
-        self.board.problem = (!gone).then(|| failed.to_owned());
-    }
-
-    /// Renames the file of the widget `id`, when there is one, so that it
-    /// no longer counts as a widget. Returns whether the name is free now.
-    fn set_aside(&self, id: &str) -> bool {
-        let Some(id) = WidgetId::parse(id) else {
-            return false;
-        };
-        let name = store::file_name(&id);
-        let there = self.dir.path(&name).is_ok_and(|path| path.exists());
-        !there
-            || (1..=ASIDE_MAX).any(|number| {
-                let aside = format!("{name}.removed-{number}");
-                self.dir.move_new(&name, &aside).unwrap_or(false)
-            })
+        self.board.problem = gone.err().map(|error| error.sentence(self.lang));
     }
 }

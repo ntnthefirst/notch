@@ -4,6 +4,7 @@ use std::fmt;
 
 use crate::ai::connection::Share;
 use crate::app::calendar::AccountAct;
+use crate::app::updates::UpdateAct;
 use crate::hotkeys::Action;
 use crate::mail::account::Wish;
 use crate::pages::ai::AiEffect;
@@ -28,7 +29,7 @@ pub enum SettingsEffect {
     StartWithWindows(bool),
     ExplorerMenu(bool),
     /// Register this shortcut; keep the old one when that fails.
-    Shortcut(Action, Shortcut),
+    Shortcut(Action, Option<Shortcut>),
     /// Link or unlink a tool, or change the address tools talk to.
     Ai(AiEffect),
     /// Put the connection for AI tools on the clipboard, in this form.
@@ -64,6 +65,8 @@ pub enum SettingsEffect {
     Mail(Wish),
     /// Open a page of a provider in the browser.
     OpenLink(Link),
+    /// Look for a newer version, or put it in place.
+    Update(UpdateAct),
 }
 
 /// Names what is asked and nothing the user wrote.
@@ -73,7 +76,7 @@ impl fmt::Debug for SettingsEffect {
             Self::Change(_) => f.write_str("Change(..)"),
             Self::StartWithWindows(on) => write!(f, "StartWithWindows({on})"),
             Self::ExplorerMenu(on) => write!(f, "ExplorerMenu({on})"),
-            Self::Shortcut(action, shortcut) => write!(f, "Shortcut({action:?}, {shortcut})"),
+            Self::Shortcut(action, shortcut) => write!(f, "Shortcut({action:?}, {shortcut:?})"),
             Self::Ai(effect) => write!(f, "Ai({effect:?})"),
             Self::Share(form) => write!(f, "Share({form:?})"),
             Self::AddCalendar { colour, .. } => write!(f, "AddCalendar(colour {colour})"),
@@ -92,6 +95,7 @@ impl fmt::Debug for SettingsEffect {
             // Both leave out what was typed.
             Self::Mail(wish) => write!(f, "Mail({wish:?})"),
             Self::OpenLink(link) => write!(f, "{link:?}"),
+            Self::Update(act) => write!(f, "Update({act:?})"),
         }
     }
 }

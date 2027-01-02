@@ -147,6 +147,7 @@ pub(super) fn below(ui: &mut Ui<'_>, below: &Below, rect: Rect, fields: &Fields)
             bubbles(ui, *id, rect, *chosen, names);
             Ok(())
         }
+        Below::Progress { id, name, part } => ui.progress_bar(*id, rect, name, Some(*part)),
         Below::Zones { id, places, names } => zones::draw(ui, *id, rect, places, names),
     }
 }

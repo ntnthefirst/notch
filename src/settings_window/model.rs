@@ -2,13 +2,16 @@
 //! outside them stand. The window keeps none of it, so a switch whose
 //! change failed is drawn back where it was by the next frame.
 
+use crate::pages::regional::Regional;
 use std::fmt;
 
 use crate::ai::Tool;
 use crate::ai::link::Route;
 use crate::app::calendar::{AccountEntry, JoinState};
+use crate::app::updates::UpdateView;
 use crate::look::Obstacle;
 use crate::mail::account::Entry;
+use crate::notifications::Access;
 use crate::pages::ai::Connected;
 use crate::settings::Settings;
 use crate::smart::counters::AppUsage;
@@ -57,6 +60,8 @@ pub struct Model {
     pub settings: Settings,
     /// The language Windows is set to.
     pub windows_lang: LangChoice,
+    /// How the user's region writes a time.
+    pub regional: Regional,
     /// What Windows says: whether it starts the app.
     pub starts_with_windows: bool,
     /// What the registry says: whether Explorer shows the entries.
@@ -75,12 +80,18 @@ pub struct Model {
     pub habits: Vec<AppUsage>,
     /// Whether it is remembered that the user waved offers away.
     pub waved_away: bool,
+    /// How many items of the clipboard history are pinned.
+    pub pinned: usize,
+    /// What Windows last said about reading notifications.
+    pub notification_access: Option<Access>,
     /// Where the app keeps its files.
     pub data_folder: String,
     /// Why this PC shows no glass, when it does not.
     pub glass: Option<Obstacle>,
     /// The mail accounts, and how each stands.
     pub mail: Vec<Entry>,
+    /// Whether there is a newer version of Notch.
+    pub updates: UpdateView,
 }
 
 /// The language of Windows, Dutch until it is known.
